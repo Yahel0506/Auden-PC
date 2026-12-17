@@ -1,7 +1,8 @@
-import type { SpotifyPlaylist, SpotifyTrack } from '@bitchord/shared/bridge';
+import type { SpotifyAlbum, SpotifyArtist, SpotifyPage, SpotifyPlaylist, SpotifyTrack } from '@bitchord/shared/bridge';
 import { best, type MatchCandidate } from '@/data/match/trackMatcher';
 import type { Track } from '@/data/music/types';
 import { getBridge } from '@/extension/bridge';
+import { withSpotifyRetry } from './retry';
 
 /**
  * Spotify through the extension (prompt §7.1): the library, a playlist's
@@ -27,6 +28,31 @@ export async function fetchSpotifyPlaylists(): Promise<SpotifyPlaylist[]> {
     if (page.raw === 0 || offset >= page.total) break;
   }
   return out;
+}
+
+/**
+ * Every entry of a paged Spotify list, [read] one page at a time. Each page is retried on its own
+ * (withSpotifyRetry), so a throttle in the middle asks for the same offset again rather than starting over.
+ */
+async function pagedList<T>(read: (offset: number) => Promise<SpotifyPage<T>>, signal?: AbortSignal): Promise<T[]> {
+  const out: T[] = [];
+  for (let offset = 0; ; ) {
+    const page = await withSpotifyRetry(() => read(offset), { signal });
+    out.push(...page.items);
+    offset += page.raw;
+    if (page.raw === 0 || offset >= page.total) break;
+  }
+  return out;
+}
+
+/** The saved albums (needs an extension with the `spotify.library` capability). */
+export function fetchSpotifyAlbums(signal?: AbortSignal): Promise<SpotifyAlbum[]> {
+  return pagedList((offset) => bridge().call('spotify.albums', { offset }, { timeoutMs: 30_000, signal }), signal);
+}
+
+/** The followed artists (needs an extension with the `spotify.library` capability). */
+export function fetchSpotifyArtists(signal?: AbortSignal): Promise<SpotifyArtist[]> {
+  return pagedList((offset) => bridge().call('spotify.artists', { offset }, { timeoutMs: 30_000, signal }), signal);
 }
 
 export function fetchSpotifyPlaylistInfo(playlistId: string) {

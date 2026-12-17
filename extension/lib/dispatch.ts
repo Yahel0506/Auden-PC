@@ -31,15 +31,21 @@ export interface DispatchHost {
 
 function failure(id: string, error: unknown): BridgeResponse {
   const known = (error as { code?: string }).code;
+  const spotifyKind = error instanceof spotify.SpotifyError ? error.kind : null;
   const code: BridgeErrorCode =
     error instanceof spotify.SpotifyAuthError
       ? 'unauthenticated'
       : known === 'forbidden' || known === 'unauthenticated' || known === 'permission'
       ? known
-      : error instanceof TypeError
+      : error instanceof TypeError || spotifyKind === 'network'
         ? 'network'
         : 'internal';
-  return errorResponse(id, code, error instanceof Error ? error.message : String(error));
+  const response = errorResponse(id, code, error instanceof Error ? error.message : String(error));
+  // The old `code` stays for an older page; a newer one reads the kind (and Spotify's Retry-After) from here.
+  if (error instanceof spotify.SpotifyError && !response.ok) {
+    response.error.detail = { kind: error.kind, ...(error.retryAfterSec !== undefined && { retryAfterSec: error.retryAfterSec }) };
+  }
+  return response;
 }
 
 export function createDispatcher(host: DispatchHost): (request: BridgeRequest) => Promise<BridgeResponse> {
@@ -103,6 +109,14 @@ export function createDispatcher(host: DispatchHost): (request: BridgeRequest) =
         case 'spotify.playlists': {
           const { offset } = (request as BridgeRequest<'spotify.playlists'>).params;
           return okResponse<'spotify.playlists'>(request.id, await spotify.playlists(offset ?? 0));
+        }
+        case 'spotify.albums': {
+          const { offset } = (request as BridgeRequest<'spotify.albums'>).params;
+          return okResponse<'spotify.albums'>(request.id, await spotify.albums(offset ?? 0));
+        }
+        case 'spotify.artists': {
+          const { offset } = (request as BridgeRequest<'spotify.artists'>).params;
+          return okResponse<'spotify.artists'>(request.id, await spotify.artists(offset ?? 0));
         }
         case 'spotify.tracks': {
           const { playlistId, offset } = (request as BridgeRequest<'spotify.tracks'>).params;

@@ -196,6 +196,7 @@ const CAPABILITIES: Capability[] = [
   'addon',
   'lyrics',
   'spotify',
+  'spotify.library',
   ...(discord.AVAILABLE ? (['discord'] as const) : []),
 ];
 

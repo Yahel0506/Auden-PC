@@ -90,6 +90,22 @@ function watchCookies(): void {
 
 // ---- storage -----------------------------------------------------------------
 
+const sessionItems = new Map<string, unknown>();
+const sessionStorageArea = {
+  async get(keys?: string | string[] | Record<string, unknown> | null): Promise<Record<string, unknown>> {
+    if (keys === null || keys === undefined) return Object.fromEntries(sessionItems);
+    if (typeof keys === 'string') return sessionItems.has(keys) ? { [keys]: sessionItems.get(keys) } : {};
+    if (Array.isArray(keys)) return Object.fromEntries(keys.filter((k) => sessionItems.has(k)).map((k) => [k, sessionItems.get(k)]));
+    return Object.fromEntries(Object.entries(keys).map(([k, fallback]) => [k, sessionItems.has(k) ? sessionItems.get(k) : fallback]));
+  },
+  async set(items: Record<string, unknown>): Promise<void> {
+    for (const [key, value] of Object.entries(items)) sessionItems.set(key, value);
+  },
+  async remove(keys: string | string[]): Promise<void> {
+    for (const key of Array.isArray(keys) ? keys : [keys]) sessionItems.delete(key);
+  },
+};
+
 let storage: FileStorage | null = null;
 export function extensionStorage(): FileStorage {
   storage ??= new FileStorage(join(app.getPath('userData'), 'bitchord-extension.json'));
@@ -149,6 +165,8 @@ const shim = {
       remove: (keys: string | string[]) => extensionStorage().remove(keys),
       clear: () => extensionStorage().clear(),
     },
+    // storage.session: in memory, as the browser's own session area is; it is gone when the app quits.
+    session: sessionStorageArea,
     onChanged: {
       addListener(listener: (changes: Record<string, unknown>, area: string) => void) {
         extensionStorage().onChanged(listener);
