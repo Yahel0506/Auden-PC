@@ -65,6 +65,8 @@
   "connect_ui_this_browser": "這台電腦",
   "connect_ui_auden_for_android": "Android 版 Auden",
   "connect_ui_auden_for_tv": "TV 版 Auden",
+  "connect_ui_playing": "正在播放",
+  "connect_ui_auden_for_pc": "PC 版 Auden",
   "connect_ui_playing_on": "正在 {name} 上播放",
 "settings_page.play_on_my_other_devices": "在我的其他裝置上播放",
 "settings_page.shows_your_other_devices_with": "在「音訊輸出」中顯示使用此帳號開啟 Auden 的其他裝置，讓你將播放移轉至那些裝置，並從這裡控制。"

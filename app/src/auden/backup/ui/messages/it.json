@@ -65,6 +65,8 @@
   "connect_ui_this_browser": "Questo computer",
   "connect_ui_auden_for_android": "Auden per Android",
   "connect_ui_auden_for_tv": "Auden per TV",
+  "connect_ui_playing": "In riproduzione",
+  "connect_ui_auden_for_pc": "Auden per PC",
   "connect_ui_playing_on": "Riproduzione su {name}",
 "settings_page.play_on_my_other_devices": "Riproduci sugli altri miei dispositivi",
 "settings_page.shows_your_other_devices_with": "Mostra gli altri dispositivi con Auden aperto su questo account tra le uscite audio, così puoi trasferire la riproduzione e controllarla da qui."

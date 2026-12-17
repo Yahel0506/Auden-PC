@@ -65,6 +65,8 @@
   "connect_ui_this_browser": "Cet ordinateur",
   "connect_ui_auden_for_android": "Auden pour Android",
   "connect_ui_auden_for_tv": "Auden pour TV",
+  "connect_ui_playing": "Lecture en cours",
+  "connect_ui_auden_for_pc": "Auden pour PC",
   "connect_ui_playing_on": "Lecture sur {name}",
 "settings_page.play_on_my_other_devices": "Lire sur mes autres appareils",
 "settings_page.shows_your_other_devices_with": "Affiche dans Sortie audio les autres appareils sur lesquels Auden est ouvert avec ce compte. Vous pouvez leur transférer la lecture et la contrôler d’ici."

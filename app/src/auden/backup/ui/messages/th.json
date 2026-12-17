@@ -65,6 +65,8 @@
   "connect_ui_this_browser": "คอมพิวเตอร์เครื่องนี้",
   "connect_ui_auden_for_android": "Auden สำหรับ Android",
   "connect_ui_auden_for_tv": "Auden สำหรับทีวี",
+  "connect_ui_playing": "กำลังเล่น",
+  "connect_ui_auden_for_pc": "Auden สำหรับพีซี",
   "connect_ui_playing_on": "กำลังเล่นบน {name}",
 "settings_page.play_on_my_other_devices": "เล่นบนอุปกรณ์อื่นของฉัน",
 "settings_page.shows_your_other_devices_with": "แสดงอุปกรณ์อื่นที่เปิด Auden ด้วยบัญชีนี้ในเอาต์พุตเสียง คุณจึงโอนการเล่นไปยังอุปกรณ์นั้นและควบคุมจากที่นี่ได้"

@@ -65,6 +65,8 @@
   "connect_ui_this_browser": "Bu bilgisayar",
   "connect_ui_auden_for_android": "Android için Auden",
   "connect_ui_auden_for_tv": "TV için Auden",
+  "connect_ui_playing": "Çalıyor",
+  "connect_ui_auden_for_pc": "PC için Auden",
   "connect_ui_playing_on": "{name} üzerinde çalıyor",
 "settings_page.play_on_my_other_devices": "Diğer cihazlarımda çal",
 "settings_page.shows_your_other_devices_with": "Bu hesapta Auden açık olan diğer cihazlarını Ses çıkışı'nda gösterir; çalmayı onlara aktarabilir ve buradan kontrol edebilirsin."

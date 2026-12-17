@@ -65,6 +65,8 @@
   "connect_ui_this_browser": "यह कंप्यूटर",
   "connect_ui_auden_for_android": "Android के लिए Auden",
   "connect_ui_auden_for_tv": "TV के लिए Auden",
+  "connect_ui_playing": "चल रहा है",
+  "connect_ui_auden_for_pc": "PC के लिए Auden",
   "connect_ui_playing_on": "{name} पर चल रहा है",
 "settings_page.play_on_my_other_devices": "मेरे दूसरे डिवाइसों पर चलाएँ",
 "settings_page.shows_your_other_devices_with": "ऑडियो आउटपुट में इस खाते पर Auden खुले आपके दूसरे डिवाइस दिखाता है; वहाँ प्लेबैक भेजें और यहीं से नियंत्रित करें।"

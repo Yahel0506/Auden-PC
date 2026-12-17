@@ -65,6 +65,8 @@
   "connect_ui_this_browser": "Máy tính này",
   "connect_ui_auden_for_android": "Auden cho Android",
   "connect_ui_auden_for_tv": "Auden cho TV",
+  "connect_ui_playing": "Đang phát",
+  "connect_ui_auden_for_pc": "Auden cho PC",
   "connect_ui_playing_on": "Đang phát trên {name}",
 "settings_page.play_on_my_other_devices": "Phát trên thiết bị khác của tôi",
 "settings_page.shows_your_other_devices_with": "Hiển thị các thiết bị khác đang mở Auden bằng tài khoản này trong mục Đầu ra âm thanh, để bạn có thể chuyển nội dung đang phát và điều khiển từ đây."

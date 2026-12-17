@@ -6,6 +6,7 @@ import { ExplicitBadge } from '@/components/music/ExplicitBadge';
 import { VideoSurface } from '@/components/music/VideoSurface';
 import { albumHref, artistHref } from '@/components/music/links';
 import { PrefetchLink } from '@/components/PrefetchLink';
+import { RemoteLine, useRemoteDevice } from '@/auden/connect/ui/RemoteOutput';
 import { artistCredits, creditSegments } from '@/lib/artistCredits';
 import { sizedArtwork } from '@/lib/artwork';
 import type { Track } from '@/data/music/types';
@@ -106,6 +107,7 @@ export function Lcd() {
     return entry && entry.videoId === s.nowPlaying?.videoId ? entry : null;
   });
   const video = useHasVideo(nowPlaying?.videoId);
+  const remote = useRemoteDevice();
 
   if (!nowPlaying) {
     return (
@@ -181,7 +183,15 @@ export function Lcd() {
           <span className="truncate type-callout-medium text-key">{error}</span>
         ) : (
           <span className="truncate type-callout-medium text-secondary">
-            {artist ? (
+            {artist && remote ? (
+              <span className="flex min-w-0 items-center">
+                <span className="min-w-0 truncate">
+                  <Credits videoId={videoId} line={artist} artists={track?.artists ?? []} />
+                </span>
+                <span className="shrink-0 px-1">·</span>
+                <RemoteLine />
+              </span>
+            ) : artist ? (
               <Credits videoId={videoId} line={artist} artists={track?.artists ?? []} />
             ) : status === 'loading' ? (
               <span className="mt-[3px] block h-2 w-18 animate-matching rounded-pill bg-quinary motion-reduce:animate-none" aria-hidden="true" />

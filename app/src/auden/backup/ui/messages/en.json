@@ -65,6 +65,8 @@
   "connect_ui_this_browser": "This computer",
   "connect_ui_auden_for_android": "Auden for Android",
   "connect_ui_auden_for_tv": "Auden for TV",
+  "connect_ui_playing": "Playing",
+  "connect_ui_auden_for_pc": "Auden for PC",
   "connect_ui_playing_on": "Playing on {name}",
 "settings_page.play_on_my_other_devices": "Play on my other devices",
 "settings_page.shows_your_other_devices_with": "Shows your other devices with Auden open on this account in Audio output, so you can hand playback to them and control it from here."

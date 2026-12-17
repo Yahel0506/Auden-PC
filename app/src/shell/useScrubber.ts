@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getAudio as localAudio, getMixBeat, getPlayhead, isRemote, usePlayer } from '@/state/player';
 
-/** This computer's audio, or none while a phone is the one playing (BitChord Connect): then the playhead and length are the phone's. */
+/** This computer's audio, or none while a phone is the one playing (Auden Connect): then the playhead and length are the phone's. */
 const getAudio = () => (isRemote() ? null : localAudio());
 
 export function clock(seconds: number): string {

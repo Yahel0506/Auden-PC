@@ -65,6 +65,8 @@
   "connect_ui_this_browser": "המחשב הזה",
   "connect_ui_auden_for_android": "Auden ל-Android",
   "connect_ui_auden_for_tv": "Auden לטלוויזיה",
+  "connect_ui_playing": "מתנגן",
+  "connect_ui_auden_for_pc": "Auden למחשב",
   "connect_ui_playing_on": "מתנגן ב-{name}",
 "settings_page.play_on_my_other_devices": "השמעה במכשירים האחרים שלי",
 "settings_page.shows_your_other_devices_with": "מציג ב״פלט שמע״ את המכשירים האחרים שבהם Auden פתוח בחשבון הזה, כדי להעביר אליהם את ההשמעה ולשלוט בה מכאן."

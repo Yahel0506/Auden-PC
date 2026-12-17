@@ -41,7 +41,7 @@ export function PlayerBar() {
   const toggleSidePanel = useUi((s) => s.toggleSidePanel);
   const fullScreenPhase = useUi((s) => s.fullScreenPhase);
   const setFullScreen = useUi((s) => s.setFullScreen);
-  // While a phone plays (BitChord Connect) the store mirrors it, so this is the phone's track then.
+  // While a phone plays (Auden Connect) the store mirrors it, so this is the phone's track then.
   const hasTrack = usePlayer((s) => s.nowPlaying !== null);
   const videoId = usePlayer((s) => s.nowPlaying?.videoId ?? null);
   const artworkUrl = usePlayer((s) => s.nowPlaying?.artworkUrl ?? null);

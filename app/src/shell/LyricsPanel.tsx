@@ -357,7 +357,7 @@ function LyricsView({
     if (!elReady || paused || !el) return;
     const audio = getAudio();
     if (isRemote()) {
-      // A phone is playing (BitChord Connect): follow its playhead, run on between its reports.
+      // A phone is playing (Auden Connect): follow its playhead, run on between its reports.
       const clock = new LyricClock(adjustedLyricsPositionMs((getPlayhead()?.sec ?? 0) * 1000, offsetRef.current));
       let frame = 0;
       const tick = () => {

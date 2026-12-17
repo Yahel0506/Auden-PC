@@ -137,20 +137,6 @@ contextBridge.exposeInMainWorld('bitchordDesktop', {
       error?: string;
     }) => ipcRenderer.send('bitchord-playback:tray-rpc-result', result),
   },
-  connect: {
-    snapshot: () => ipcRenderer.invoke('bitchord-connect:snapshot'),
-    set: (change: unknown) => ipcRenderer.invoke('bitchord-connect:set', change),
-    pair: (id: string) => ipcRenderer.invoke('bitchord-connect:pair', id),
-    cancelPairing: () => ipcRenderer.invoke('bitchord-connect:cancel-pairing'),
-    forget: (id: string) => ipcRenderer.invoke('bitchord-connect:forget', id),
-    rescan: () => ipcRenderer.invoke('bitchord-connect:rescan'),
-    send: (id: string, message: unknown) => ipcRenderer.invoke('bitchord-connect:send', id, message),
-    onEvent: (callback: (event: unknown) => void) => {
-      const handler = (_event: unknown, value: unknown) => callback(value);
-      ipcRenderer.on('bitchord-connect:event', handler);
-      return () => ipcRenderer.removeListener('bitchord-connect:event', handler);
-    },
-  },
   updates: {
     snapshot: () => ipcRenderer.invoke('bitchord-update:snapshot'),
     check: () => ipcRenderer.invoke('bitchord-update:check'),

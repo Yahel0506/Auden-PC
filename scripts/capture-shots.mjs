@@ -273,8 +273,8 @@ async function captureConnectOnly() {
         const deviceShot = join(shotsDir, `connect-devices-${size.width}x${size.height}.png`);
         await page.screenshot({ path: deviceShot, animations: 'disabled', caret: 'hide' });
         console.log(`shots/connect-devices-${size.width}x${size.height}.png`);
-        await picker.click();
-        await page.getByRole('menuitemradio').waitFor({ state: 'hidden' });
+        await page.keyboard.press('Escape');
+        await page.getByRole('menuitemradio').first().waitFor({ state: 'hidden' });
         const remoteShot = join(shotsDir, `connect-remote-${size.width}x${size.height}.png`);
         await page.screenshot({ path: remoteShot, animations: 'disabled', caret: 'hide' });
         console.log(`shots/connect-remote-${size.width}x${size.height}.png`);

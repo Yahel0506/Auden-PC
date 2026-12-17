@@ -65,6 +65,8 @@
   "connect_ui_this_browser": "このコンピューター",
   "connect_ui_auden_for_android": "Android版Auden",
   "connect_ui_auden_for_tv": "TV版Auden",
+  "connect_ui_playing": "再生中",
+  "connect_ui_auden_for_pc": "PC版Auden",
   "connect_ui_playing_on": "{name}で再生中",
 "settings_page.play_on_my_other_devices": "ほかのデバイスで再生",
 "settings_page.shows_your_other_devices_with": "このアカウントでAudenを開いているほかのデバイスが音声出力に表示されます。再生を引き継ぎ、この画面から操作できます。"

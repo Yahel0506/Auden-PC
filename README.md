@@ -52,7 +52,6 @@ Looking for the phone, TV or watch app? It lives in **[kushagrasinghx/BitChord](
 - **Spotify integration** — play your Spotify playlists and Liked Songs.
 - **Discord Rich Presence** — track, artist, album and progress.
 - **Listen Together** — host or join a party and listen in sync with friends, on PC or phone.
-- **BitChord Connect** — find phones running BitChord on your network and hand playback between phone and computer.
 
     </td>
     <td width="50%" valign="top">

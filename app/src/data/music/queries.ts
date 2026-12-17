@@ -215,7 +215,7 @@ export function useLikeStatus(videoId: string | null) {
 type LikeListener = (videoId: string, liked: boolean) => void;
 const likeListeners = new Set<LikeListener>();
 
-/** Hears every like or unlike made here (and its rollback), for BitChord Connect to pass on. */
+/** Hears every like or unlike made here (and its rollback), for Auden Connect to pass on. */
 export function onLocalLike(listener: LikeListener): () => void {
   likeListeners.add(listener);
   return () => likeListeners.delete(listener);

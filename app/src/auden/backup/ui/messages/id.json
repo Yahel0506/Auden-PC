@@ -65,6 +65,8 @@
   "connect_ui_this_browser": "Komputer ini",
   "connect_ui_auden_for_android": "Auden untuk Android",
   "connect_ui_auden_for_tv": "Auden untuk TV",
+  "connect_ui_playing": "Sedang diputar",
+  "connect_ui_auden_for_pc": "Auden untuk PC",
   "connect_ui_playing_on": "Diputar di {name}",
 "settings_page.play_on_my_other_devices": "Putar di perangkat saya yang lain",
 "settings_page.shows_your_other_devices_with": "Menampilkan perangkat Anda yang sedang membuka Auden dengan akun ini di Keluaran audio, agar pemutaran dapat dialihkan dan dikontrol dari sini."

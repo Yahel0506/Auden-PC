@@ -65,6 +65,8 @@
   "connect_ui_this_browser": "이 컴퓨터",
   "connect_ui_auden_for_android": "Android용 Auden",
   "connect_ui_auden_for_tv": "TV용 Auden",
+  "connect_ui_playing": "재생 중",
+  "connect_ui_auden_for_pc": "PC용 Auden",
   "connect_ui_playing_on": "{name}에서 재생 중",
 "settings_page.play_on_my_other_devices": "다른 기기에서 재생",
 "settings_page.shows_your_other_devices_with": "같은 계정으로 Auden을 열어 둔 다른 기기를 오디오 출력 메뉴에 표시합니다. 해당 기기로 재생을 넘겨 이곳에서 제어할 수 있습니다."
