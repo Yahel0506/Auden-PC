@@ -5,6 +5,10 @@ import { useConnectSession } from '@/auden/connect/useConnectSession';
 import { useDiscordPresence } from '@/playback/discordPresence';
 import { startHistoryReporting } from '@/playback/historyReporting';
 import { startPlayRecorder } from '@/auden/stats/recorder';
+import { startAudenQuerySync } from '@/auden/db';
+import { installLocalLibrary } from '@/auden/library/localResolver';
+import { startAutoSync } from '@/auden/playlists/autoSync';
+import { JobBanner } from '@/auden/jobs/JobBanner';
 import { startLivePresence } from '@/playback/livePresence';
 import { Outlet, useNavigate } from 'react-router';
 import { PrefetchLink } from '@/components/PrefetchLink';
@@ -59,6 +63,12 @@ export function AppShell() {
   useEffect(() => startHistoryReporting(), []);
   // Records local Auden listening independently of account history.
   useEffect(() => startPlayRecorder(), []);
+  // Auden's own library: queries over the on-device database are kept fresh.
+  useEffect(() => startAudenQuerySync(), []);
+  // Local files: tells the player which songs have a file on this device, and keeps that current.
+  useEffect(() => installLocalLibrary(), []);
+  // Saved copies of YouTube Music / Spotify playlists gain their new songs (at most every 6 h, when the tab is in front).
+  useEffect(() => startAutoSync(), []);
   // Counts this tab in the "listening now" figure beside the phone and PC apps.
   useEffect(() => startLivePresence(), []);
   // Desktop app: mirror settings into the user's Music folder config file.
@@ -174,7 +184,10 @@ export function AppShell() {
         </div>
         <PlayerBar />
       </div>
-      {banner}
+      <div>
+        <JobBanner />
+        {banner}
+      </div>
 <FullScreenHost />
       <AudioPipelineDialog />
       <AutomixOverviewDialog />

@@ -171,7 +171,9 @@ describe('Sidebar Downloads placement', () => {
     const madeIdx = links.findIndex((l) => l.text === 'Made for You');
     const dlIdx = links.findIndex((l) => l.text === 'Downloads');
     expect(madeIdx).toBeGreaterThan(-1);
-    expect(dlIdx).toBe(madeIdx + 1);
+    // On This Device now sits between Made for You and Downloads inside Library.
+    expect(links[madeIdx + 1]!.href).toBe('/local');
+    expect(dlIdx).toBe(madeIdx + 2);
     expect(links[dlIdx]!.href).toBe('/downloads');
 
     // Downloads stays reachable under Library even when signed out.

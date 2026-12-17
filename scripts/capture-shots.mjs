@@ -21,6 +21,7 @@ const fixturePort = port + 1;
 const fixtureUrl = `http://${host}:${fixturePort}/shots.html`;
 const fixtureOrigin = new URL(fixtureUrl).origin;
 const connectFixtureUrl = `http://${host}:${port}/shots-connect.html`;
+const libraryFixtureUrl = `http://${host}:${port}/shots-library.html`;
 const sizes = [
   { width: 1440, height: 900 },
   { width: 1100, height: 720 },
@@ -36,6 +37,10 @@ const selectedScreens = new Set(['home', 'settings']);
 const args = process.argv.slice(2);
 if (args.length === 1 && args[0] === '--connect-only') {
   await captureConnectOnly();
+  process.exit(0);
+}
+if (args.length === 1 && args[0] === '--library-only') {
+  await captureLibraryOnly();
   process.exit(0);
 }
 for (let index = 0; index < args.length; index++) {
@@ -278,6 +283,106 @@ async function captureConnectOnly() {
         const remoteShot = join(shotsDir, `connect-remote-${size.width}x${size.height}.png`);
         await page.screenshot({ path: remoteShot, animations: 'disabled', caret: 'hide' });
         console.log(`shots/connect-remote-${size.width}x${size.height}.png`);
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await browser?.close();
+    if (server.exitCode === null) {
+      server.kill('SIGTERM');
+      await Promise.race([
+        new Promise((resolve) => server.once('exit', resolve)),
+        delay(5000),
+      ]);
+    }
+  }
+}
+
+async function captureLibraryOnly() {
+  const server = spawn(process.execPath, [
+    join(root, 'app', 'node_modules', 'vite', 'bin', 'vite.js'),
+    '--host', host, '--port', String(port), '--strictPort',
+  ], { cwd: join(root, 'app'), stdio: ['ignore', 'pipe', 'pipe'] });
+  let serverOutput = '';
+  server.stdout.on('data', (chunk) => { serverOutput += chunk.toString(); });
+  server.stderr.on('data', (chunk) => { serverOutput += chunk.toString(); });
+  let browser;
+  try {
+    await mkdir(shotsDir, { recursive: true });
+    for (let attempt = 0; attempt < 80; attempt++) {
+      if (server.exitCode !== null) throw new Error(`Vite fixture server exited.\n${serverOutput}`);
+      try {
+        const response = await fetch(libraryFixtureUrl);
+        if (response.ok) break;
+      } catch { /* Vite is still starting. */ }
+      if (attempt === 79) throw new Error(`Vite fixture server did not start.\n${serverOutput}`);
+      await delay(250);
+    }
+
+    browser = await chromium.launch({ headless: true });
+    for (const size of sizes) {
+      const suffix = `${size.width}x${size.height}`;
+      const context = await browser.newContext({
+        viewport: size,
+        deviceScaleFactor: 1,
+        locale: 'en-US',
+        timezoneId: 'UTC',
+        colorScheme: 'dark',
+        reducedMotion: 'reduce',
+      });
+      await context.route('**/*', async (route) => {
+        if (new URL(route.request().url()).origin === new URL(libraryFixtureUrl).origin) return route.continue();
+        return route.abort('blockedbyclient');
+      });
+      await context.routeWebSocket('**/*', (socket) => socket.close({ code: 1000, reason: 'External traffic disabled for screenshots' }));
+      try {
+        const page = await context.newPage();
+        const open = async (route) => {
+          await page.goto(`${libraryFixtureUrl}?route=${encodeURIComponent(route)}`, { waitUntil: 'domcontentloaded', timeout: 15000 });
+          await page.waitForFunction(() => Boolean(window.__libraryShotFixture), null, { timeout: 15000 });
+          const fixture = await page.evaluate(() => window.__libraryShotFixture);
+          if (!fixture.ready) throw new Error(`Library fixture failed to seed: ${fixture.error}`);
+          await page.evaluate(() => document.fonts.ready);
+          return fixture;
+        };
+        const expectVisible = async (texts, where) => {
+          await where.getByText(texts[0], { exact: true }).first().waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+          for (const text of texts) {
+            const count = await where.getByText(text, { exact: true }).count();
+            if (!count) {
+              const visibleText = (await page.locator('body').innerText()).slice(0, 600);
+              throw new Error(`Library screen is missing "${text}" (blank or broken page?). Visible text: ${JSON.stringify(visibleText)}`);
+            }
+          }
+        };
+        const shoot = async (name) => {
+          await delay(800);
+          const path = join(shotsDir, `${name}-${suffix}.png`);
+          await page.screenshot({ path, animations: 'disabled', caret: 'hide' });
+          console.log(`shots/${name}-${suffix}.png`);
+        };
+
+        // Songs tab of the on-device library.
+        const songs = await open('/local');
+        await expectVisible(songs.songTitles, page.locator('body'));
+        await shoot('library');
+
+        // Playlists tab.
+        const playlistFixture = await open('/local?tab=playlists');
+        for (const title of Object.keys(playlistFixture.playlists)) {
+          if (!(await page.getByText(title, { exact: true }).count())) {
+            throw new Error(`Playlists tab is missing playlist "${title}".`);
+          }
+        }
+        await shoot('library-playlists');
+
+        // One playlist's detail page, by the id the fixture seeded.
+        const playlistId = playlistFixture.playlistIds['Night Drive'];
+        if (!playlistId) throw new Error('Fixture did not seed the "Night Drive" playlist.');
+        await open(`/local/playlist/${encodeURIComponent(playlistId)}`);
+        await expectVisible(playlistFixture.playlists['Night Drive'], page.locator('body'));
+        await shoot('playlist-detail');
       } finally {
         await context.close();
       }

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { act, createElement, useRef } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, createElement, useRef, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, NavigationType, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -72,9 +73,15 @@ function Harness() {
 
 let host: HTMLDivElement;
 let root: Root;
+let queryClient: QueryClient;
+
+function withQuery(node: ReactNode) {
+  return createElement(QueryClientProvider, { client: queryClient }, node);
+}
 
 beforeEach(() => {
   resetNavigationMemory();
+  queryClient = new QueryClient();
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
@@ -137,7 +144,7 @@ describe('navigationMemory', () => {
   it('returns to the previous search page and scroll position when clicking Search or Settings again', () => {
     act(() => {
       root.render(
-        createElement(MemoryRouter, { initialEntries: ['/search?q=khalid'] }, createElement(Harness)),
+        withQuery(createElement(MemoryRouter, { initialEntries: ['/search?q=khalid'] }, createElement(Harness))),
       );
     });
     expect(getLocationText()).toBe('/search?q=khalid');
@@ -166,7 +173,7 @@ describe('navigationMemory', () => {
 
   it('preserves Home scroll position across entering and exiting Settings', () => {
     act(() => {
-      root.render(createElement(MemoryRouter, { initialEntries: ['/home'] }, createElement(Harness)));
+      root.render(withQuery(createElement(MemoryRouter, { initialEntries: ['/home'] }, createElement(Harness))));
     });
     expect(getLocationText()).toBe('/home');
 

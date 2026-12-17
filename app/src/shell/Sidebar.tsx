@@ -24,6 +24,8 @@ import { config } from '@/config';
 import { desktop } from '@/desktop';
 import { LIBRARY_SECTIONS, type LibrarySection } from '@/data/music/library';
 import { useLibraryPlaylists, useSignedIn } from '@/data/music/queries';
+import { t as translateUi } from '@/auden/backup/ui/i18n';
+import { useLocalPlaylists } from '@/auden/playlists/store';
 import { useSpotifyPlaylists } from '@/data/spotify/queries';
 import { useExtensionUpdate } from '@/extension/useExtensionUpdate';
 import { useSpotifySignedIn } from '@/extension/useSpotifyAuth';
@@ -41,6 +43,8 @@ import {
 interface NavItem {
   to: string;
   label: string;
+  /** The label is a translation key, not English text. */
+  translate?: boolean;
   Icon: (props: NavIconProps) => React.ReactNode;
 }
 
@@ -58,16 +62,37 @@ const LIBRARY_ICONS: Record<Exclude<LibrarySection, 'playlists'>, NavItem['Icon'
   'made-for-you': MadeForYouIcon,
 };
 
+// Songs from the user's own folders: no account needed, so it is also shown signed out.
+const ON_DEVICE: NavItem = { to: '/local', label: 'sidebar.on_this_device', translate: true, Icon: SongsIcon };
+
 const LIBRARY: NavItem[] = [
   ...(Object.keys(LIBRARY_ICONS) as (keyof typeof LIBRARY_ICONS)[]).map((section) => ({
     to: `/library/${section}`,
     label: LIBRARY_SECTIONS[section].title,
     Icon: LIBRARY_ICONS[section],
   })),
+  ON_DEVICE,
   { to: '/downloads', label: 'Downloads', Icon: DownloadsNavIcon },
 ];
 
 const DOWNLOADS_ONLY: NavItem[] = [{ to: '/downloads', label: 'Downloads', Icon: DownloadsNavIcon }];
+
+/** The playlists kept on this device, under "On This Device" for everyone. */
+function LocalPlaylistNav({ onNavigate }: { onNavigate: () => void }) {
+  const lists = useLocalPlaylists();
+  if (!lists.data?.length) return null;
+  return (
+    <ul className={list} aria-label={translateUi('sidebar.playlists_on_this_device')}>
+      {lists.data.map(({ playlist }) => (
+        <li key={playlist.id}>
+          <SectionNavLink to={`/local/playlist/${encodeURIComponent(playlist.id)}`} className={item} onNavigate={onNavigate}>
+            <span className={`${navLabel} ps-8`}>{playlist.title}</span>
+          </SectionNavLink>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 // A sidebar row; NavLink sets aria-current on the page's own row.
 const item =
@@ -123,11 +148,11 @@ function SectionNavLink({
 function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate: () => void }) {
   return (
     <ul className={list}>
-      {items.map(({ to, label, Icon }) => (
+      {items.map(({ to, label, translate, Icon }) => (
         <li key={to}>
           <SectionNavLink to={to} className={item} onNavigate={onNavigate}>
             <Icon size={24} className={icon} />
-            <span className={navLabel}>{label}</span>
+            <span className={navLabel}>{translate ? translateUi(label) : label}</span>
           </SectionNavLink>
         </li>
       ))}
@@ -144,6 +169,7 @@ function LibraryNav({ onNavigate }: { onNavigate: () => void }) {
     <>
       <h2 className={sectionHeader}>Library</h2>
       <NavList items={LIBRARY} onNavigate={onNavigate} />
+      <LocalPlaylistNav onNavigate={onNavigate} />
       <h2 className={sectionHeader}>Playlists</h2>
       <ul className={list}>
         <li>
@@ -274,7 +300,8 @@ export function Sidebar() {
           ) : (
             <>
               <h2 className={sectionHeader}>Library</h2>
-              <NavList items={DOWNLOADS_ONLY} onNavigate={close} />
+              <NavList items={[ON_DEVICE, ...DOWNLOADS_ONLY]} onNavigate={close} />
+              <LocalPlaylistNav onNavigate={close} />
             </>
           )}
           {spotifySignedIn && <SpotifyNav onNavigate={close} />}
