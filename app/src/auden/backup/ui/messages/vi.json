@@ -56,5 +56,16 @@
   "backup_section.from_another_app": "Bản sao lưu này đến từ ứng dụng khác.",
   "backup_section.playlists_updating": "Danh sách phát đã lưu đang được cập nhật. Hãy thử lại sau một phút.",
   "backup_section.restore_already_running": "Đang khôi phục một bản sao lưu khác.",
-  "backup_section.previous_app": "ứng dụng trước đây"
+  "backup_section.previous_app": "ứng dụng trước đây",
+  "device_picker.audio_output": "Đầu ra âm thanh",
+  "device_picker.connect_to_a_device": "Kết nối với thiết bị",
+  "device_picker.open_auden_on_another_device": "Mở Auden trên thiết bị khác bằng tài khoản này để thiết bị đó xuất hiện tại đây.",
+  "connect_ui_devicepicker_connecting": "Đang kết nối…",
+  "connect_ui_devicepicker_not_connected_yet_devices_appear": "Chưa kết nối. Các thiết bị dùng cùng tài khoản YouTube Music hoặc Spotify (qua tiện ích Auden) sẽ xuất hiện; khi không có tài khoản, chúng cần cùng tên phòng trên mạng này.",
+  "connect_ui_this_browser": "Máy tính này",
+  "connect_ui_auden_for_android": "Auden cho Android",
+  "connect_ui_auden_for_tv": "Auden cho TV",
+  "connect_ui_playing_on": "Đang phát trên {name}",
+"settings_page.play_on_my_other_devices": "Phát trên thiết bị khác của tôi",
+"settings_page.shows_your_other_devices_with": "Hiển thị các thiết bị khác đang mở Auden bằng tài khoản này trong mục Đầu ra âm thanh, để bạn có thể chuyển nội dung đang phát và điều khiển từ đây."
 }

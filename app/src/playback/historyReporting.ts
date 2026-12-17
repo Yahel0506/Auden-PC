@@ -5,7 +5,7 @@ import { getBridge } from '@/extension/bridge';
 import { extensionQueryKey } from '@/extension/useExtension';
 import { ensureYtAuth } from '@/extension/useYtAuth';
 import { queryClient } from '@/lib/queryClient';
-import { getAudio, isRestoredPlayback, onTrackEnded, usePlayer } from '@/state/player';
+import { getAudio, isMirrored, isRestoredPlayback, onTrackEnded, usePlayer } from '@/state/player';
 import { getActiveExclusivePlayheadSec } from '@/playback/exclusiveTransport';
 import { getSignedInnertube } from './youtube/innertube';
 import { trackLog } from './trackLog';
@@ -206,6 +206,7 @@ function close(): void {
 function sample(): void {
   const { nowPlaying, status } = usePlayer.getState();
   const videoId = nowPlaying?.videoId ?? null;
+  if (isMirrored()) return close();
   if (session && session.videoId !== videoId) close();
   if (!videoId) return;
   if (status === 'paused') {
@@ -225,7 +226,7 @@ function sample(): void {
     if (!useHistorySettings.getState().share || !extensionSupportsStats()) return;
     opening = videoId;
     void ensureYtAuth()
-      .then((auth) => (auth.signedIn ? open(videoId) : undefined))
+      .then((auth) => (auth.signedIn && !isMirrored() ? open(videoId) : undefined))
       .catch(() => undefined)
       .finally(() => {
         if (opening === videoId) opening = null;

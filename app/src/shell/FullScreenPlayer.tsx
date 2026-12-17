@@ -37,7 +37,8 @@ import { QualityBadge } from './QualityBadge';
 import { useScrubber } from './useScrubber';
 import { VersionLoadingSheen, useVersionSwitching } from './VersionSheen';
 import { VideoQuality } from './VideoQuality';
-import { VOLUME_LEAVE_GRACE_MS, VolumeControl } from './VolumeControl';
+import { fadeForVolume, VOLUME_LEAVE_GRACE_MS, VolumeControl } from './VolumeControl';
+import { DevicePicker } from '@/auden/connect/ui/DevicePicker';
 
 /**
  * Full screen, backed by the OS window when running in the desktop app (so it
@@ -1082,6 +1083,7 @@ export function FullScreenPlayer() {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setVolumeOpen(false);
         }}
       >
+        <DevicePicker className={`${chromeStyle} ${fadeForVolume}`} />
         <div className="relative">
           <VolumeControl
             open={volumeOpen}

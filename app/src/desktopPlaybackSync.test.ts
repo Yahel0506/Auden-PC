@@ -226,7 +226,7 @@ describe('useDesktopPlaybackSync', () => {
   let root: ReturnType<typeof createRoot>;
 
   beforeEach(() => {
-    usePlayer.setState({ queue: [], index: -1, nowPlaying: null, status: 'idle', error: null, syncSong: true });
+    usePlayer.setState({ queue: [], index: -1, nowPlaying: null, status: 'idle', error: null, syncSong: true, mirror: false });
     savedSnapshots.length = 0;
     authStatusMock = { state: 'ready', auth: { signedIn: true, active: { id: '0:own' } } };
     localPlaybackMock = async () => null;
@@ -275,6 +275,61 @@ describe('useDesktopPlaybackSync', () => {
     expect(savedSnapshots.length).toBeGreaterThan(0);
     expect(spy).toHaveBeenCalled();
     spy.mockRestore();
+  });
+
+  it('keeps the local last-played snapshot while leaving a mirrored queue paused', async () => {
+    ytHistoryMock = async () => null;
+    await act(async () => {
+      root.render(createElement(Harness, { tick: 1 }));
+    });
+
+    act(() => {
+      playerModule.restoreLastPlayback({ track: song, positionSec: 31 });
+      usePlayer.setState({ status: 'playing' });
+    });
+    await vi.waitFor(() => {
+      expect(savedSnapshots.at(-1)).toMatchObject({ track: { videoId: song.videoId } });
+    });
+
+    const remoteSong = { ...phoneSong, videoId: 'remoteQueueSong' };
+    act(() => {
+      playerModule.mirrorPlayer.show({
+        tracks: [remoteSong], index: 0, playing: false, shuffle: false, repeat: 'off', volume: 0.5,
+      });
+      playerModule.mirrorPlayer.leave();
+      window.dispatchEvent(new Event('pagehide'));
+    });
+
+    expect(usePlayer.getState().status).toBe('paused');
+    expect(savedSnapshots.at(-1)).toMatchObject({ track: { videoId: song.videoId } });
+
+    act(() => usePlayer.setState({ status: 'playing' }));
+    await vi.waitFor(() => {
+      expect(savedSnapshots.at(-1)).toMatchObject({ track: { videoId: 'remoteQueueSong' } });
+    });
+  });
+
+  it('does not apply an async local restore over an empty mirrored session', async () => {
+    let resolveLocal!: (value: unknown) => void;
+    localPlaybackMock = () => new Promise((resolve) => { resolveLocal = resolve; });
+    ytHistoryMock = async () => null;
+    await act(async () => {
+      root.render(createElement(Harness, { tick: 1 }));
+    });
+
+    act(() => {
+      playerModule.mirrorPlayer.show({
+        tracks: [], index: -1, playing: false, shuffle: false, repeat: 'off', volume: 0.5,
+      });
+    });
+    await act(async () => {
+      resolveLocal({ accountId: '0:own', track: song, positionSec: 20, durationSec: 200, source: null, savedAt: 1000 });
+      await Promise.resolve();
+    });
+
+    expect(usePlayer.getState().mirror).toBe(true);
+    expect(usePlayer.getState().nowPlaying).toBeNull();
+    act(() => playerModule.mirrorPlayer.leave(true));
   });
 
   it('pre-fetches local last-played device track even when signed out or before extension settles', async () => {

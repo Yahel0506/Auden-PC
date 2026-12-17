@@ -56,5 +56,16 @@
   "backup_section.from_another_app": "此备份来自其他应用。",
   "backup_section.playlists_updating": "已保存的播放列表正在更新。请稍后一分钟重试。",
   "backup_section.restore_already_running": "恢复操作已在进行中。",
-  "backup_section.previous_app": "之前的应用"
+  "backup_section.previous_app": "之前的应用",
+  "device_picker.audio_output": "音频输出",
+  "connect_ui_devicepicker_connecting": "正在连接…",
+  "device_picker.connect_to_a_device": "连接设备",
+  "device_picker.open_auden_on_another_device": "在使用此账号的另一台设备上打开 Auden，该设备就会显示在这里。",
+  "connect_ui_devicepicker_not_connected_yet_devices_appear": "尚未连接。同一 YouTube Music 或 Spotify 账户（通过 Auden 扩展程序）的设备会显示在这里；未登录账户时，同一网络上具有相同房间名称的设备也会显示。",
+  "connect_ui_this_browser": "此电脑",
+  "connect_ui_auden_for_android": "Android 版 Auden",
+  "connect_ui_auden_for_tv": "TV 版 Auden",
+  "connect_ui_playing_on": "正在 {name} 上播放",
+"settings_page.play_on_my_other_devices": "在我的其他设备上播放",
+"settings_page.shows_your_other_devices_with": "在“音频输出”中显示使用此账号打开 Auden 的其他设备，以便切换播放设备并从此处控制播放。"
 }

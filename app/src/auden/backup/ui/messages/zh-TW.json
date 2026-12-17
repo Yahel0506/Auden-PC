@@ -56,5 +56,16 @@
   "backup_section.from_another_app": "此備份來自其他應用。",
   "backup_section.playlists_updating": "已儲存的播放清單正在更新。請稍後一分鐘重試。",
   "backup_section.restore_already_running": "恢復操作已在進行中。",
-  "backup_section.previous_app": "先前的應用"
+  "backup_section.previous_app": "先前的應用",
+  "device_picker.audio_output": "音訊輸出",
+  "connect_ui_devicepicker_connecting": "正在連線…",
+  "device_picker.connect_to_a_device": "連線至裝置",
+  "device_picker.open_auden_on_another_device": "在另一台裝置上使用相同帳號開啟 Auden，就會顯示在這裡。",
+  "connect_ui_devicepicker_not_connected_yet_devices_appear": "尚未連接。同一 YouTube Music 或 Spotify 帳號（通過 Auden 擴充功能）的設備會顯示在這裡；未登錄帳號時，同一網路上具有相同房間名稱的設備也會顯示。",
+  "connect_ui_this_browser": "這台電腦",
+  "connect_ui_auden_for_android": "Android 版 Auden",
+  "connect_ui_auden_for_tv": "TV 版 Auden",
+  "connect_ui_playing_on": "正在 {name} 上播放",
+"settings_page.play_on_my_other_devices": "在我的其他裝置上播放",
+"settings_page.shows_your_other_devices_with": "在「音訊輸出」中顯示使用此帳號開啟 Auden 的其他裝置，讓你將播放移轉至那些裝置，並從這裡控制。"
 }

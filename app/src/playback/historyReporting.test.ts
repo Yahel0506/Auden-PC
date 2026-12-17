@@ -6,11 +6,13 @@ const pings: string[] = [];
 const ended = new Set<() => void>();
 const audio: { currentTime: number; ended?: boolean } = { currentTime: 0, ended: false };
 let restoredPlayback = false;
+let mirrored = false;
 const player = create<{ nowPlaying: { videoId: string } | null; status: string }>()(() => ({ nowPlaying: null, status: 'idle' }));
 
 vi.mock('@/state/player', () => ({
   usePlayer: player,
   getAudio: () => audio,
+  isMirrored: () => mirrored,
   isRestoredPlayback: () => restoredPlayback,
   onTrackEnded: (listener: () => void) => {
     ended.add(listener);
@@ -53,12 +55,14 @@ const playbacks = () => pings.filter((u) => u.includes('/playback')).length;
 describe('history reporting', () => {
   let stop: (() => void) | null = null;
   afterEach(() => {
+    vi.useRealTimers();
     stop?.();
     stop = null;
     pings.length = 0;
     audio.currentTime = 0;
     audio.ended = false;
     restoredPlayback = false;
+    mirrored = false;
     player.setState({ nowPlaying: null, status: 'idle' });
   });
 
@@ -104,5 +108,31 @@ describe('history reporting', () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(playbacks()).toBe(0);
+  });
+
+  it('does not register a mirrored play, including when mirroring starts during auth', async () => {
+    stop = startHistoryReporting();
+    player.setState({ nowPlaying: { videoId: 'abcdefghijk' }, status: 'playing' });
+    mirrored = true;
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(playbacks()).toBe(0);
+  });
+
+  it('closes a registered play when mirroring starts', async () => {
+    vi.useFakeTimers();
+    stop = startHistoryReporting();
+    player.setState({ nowPlaying: { videoId: 'abcdefghijk' }, status: 'playing' });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(playbacks()).toBe(1);
+
+    audio.currentTime = 42;
+    // The reporter closes using its last sampled position, rather than reading
+    // an audio position that may already belong to the mirrored device.
+    await vi.advanceTimersByTimeAsync(5_000);
+    mirrored = true;
+    player.setState({ status: 'buffering' });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(pings.some((u) => u.includes('/watchtime') && u.includes('final=1') && u.includes('et=42'))).toBe(true);
   });
 });

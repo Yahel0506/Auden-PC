@@ -1,12 +1,14 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
-import { ArchiveRestore, ChevronRight, Download, Laptop, Monitor, Palette, PlayCircle, Puzzle, Search, User, Users, Video, X } from 'lucide-react';
+import { ArchiveRestore, ChevronRight, Download, Monitor, Palette, PlayCircle, Puzzle, Search, User, Users, Video, X } from 'lucide-react';
 import { ensureAddonsLoaded, useAddons } from '@/addons/store';
 import { config } from '@/config';
 import { desktop } from '@/desktop';
 import { PageHeader } from '@/components/PageHeader';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { useParty } from '@/party/useParty';
-import { useConnect } from '@/connect/session';
+import { useConnectSettings } from '@/auden/connect/store';
+import { t as translateUi } from '@/auden/backup/ui/i18n';
+import { Toggle } from './IntegrationSettings';
 import { settingsUi } from './settingsStyles';
 
 export function Glyph({ Icon, color, ink }: { Icon: ComponentType<{ size?: number }>; color: string; ink?: string }) {
@@ -45,18 +47,6 @@ function AddonsLinkRow() {
   return <LinkRow to="/settings/addons" icon={<Puzzle size={20} />} title="Addons" value={value} />;
 }
 
-/** Settings -> Connect to Phone, under Listen Together as on the phone. */
-function ConnectLinkRow() {
-  const snapshot = useConnect((s) => s.snapshot);
-  const connected = snapshot?.devices.filter((d) => d.connected) ?? [];
-  const value = !snapshot?.enabled
-    ? 'Off'
-    : connected.length
-      ? `Connected to ${connected.map((d) => d.name).join(', ')}`
-      : 'Play on your phone over Wi-Fi, hotspot or USB';
-  return <LinkRow to="/settings/connect" icon={<Laptop size={20} />} title="Connect to Phone" value={value} />;
-}
-
 const DESKTOP_DETAIL = desktop?.platform === 'darwin' ? 'Menu bar' : 'System tray';
 const COLOPHON_LINKS = [{ label: 'GitHub', href: 'https://github.com/Yahel0506/Auden-PC' }] as const;
 
@@ -77,7 +67,9 @@ export default function SettingsPage() {
     desktopMatch ||
     playbackMatch ||
     ['Downloads', 'Content Preference', 'Appearance'].some((title) => match(title));
-  const connectMatch = config.desktop && match('Connect to Phone');
+  const connectMatch = config.desktop && match('Play on my other devices');
+  const connectEnabled = useConnectSettings((s) => s.enabled);
+  const setConnectEnabled = useConnectSettings((s) => s.setEnabled);
   const dataMatch = match('Backup') || match('Restore') || match('Your Data');
   const anyMatch = accountMatch || listenTogetherMatch || connectMatch || generalMatch || dataMatch;
 
@@ -122,7 +114,14 @@ export default function SettingsPage() {
               {listenTogetherMatch && (
                 <LinkRow to="/settings/listen-together" icon={<Users size={20} />} title="Listen Together" value={party.code ? `In party ${party.code}` : 'Listen in sync with friends'} />
               )}
-              {connectMatch && <ConnectLinkRow />}
+            {connectMatch && config.connectUrl && (
+              <Toggle
+                label={translateUi('settings_page.play_on_my_other_devices')}
+                detail={translateUi('settings_page.shows_your_other_devices_with')}
+                checked={connectEnabled}
+                onChange={setConnectEnabled}
+              />
+            )}
             </Card>
           </>
         )}

@@ -61,7 +61,9 @@ function useVolumeWheel(onStep: () => void) {
     const el = ref.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
-      const { volume, setVolume } = usePlayer.getState();
+      const state = usePlayer.getState();
+      const volume = state.mirror ? state.mirrorVolume : state.volume;
+      const setVolume = state.setVolume;
       const next = nextVolumeFromWheel(volume, e.deltaY);
       if (next === volume) return;
       e.preventDefault();
@@ -76,11 +78,14 @@ function useVolumeWheel(onStep: () => void) {
 
 export function VolumeControl({ open, onOpen, className, iconSize = 20 }: VolumeControlProps) {
   const volume = usePlayer((s) => s.volume);
+  const mirror = usePlayer((s) => s.mirror);
+  const mirrorVolume = usePlayer((s) => s.mirrorVolume);
   const muted = usePlayer((s) => s.muted);
   const exclusiveActive = usePlayer((s) => Boolean(s.exclusiveState?.active));
   const setVolume = usePlayer((s) => s.setVolume);
   const toggleMute = usePlayer((s) => s.toggleMute);
-  const level = muted ? 0 : exclusiveActive ? 1 : volume;
+  const effectiveMuted = mirror ? mirrorVolume === 0 : muted;
+  const level = mirror ? mirrorVolume : muted ? 0 : exclusiveActive ? 1 : volume;
   const wheelRef = useVolumeWheel(onOpen);
   const [dragging, setDragging] = useState(false);
 
@@ -128,8 +133,8 @@ export function VolumeControl({ open, onOpen, className, iconSize = 20 }: Volume
       </div>
       <button
         className={className}
-        aria-label={muted ? 'Unmute' : 'Mute'}
-        aria-pressed={muted}
+        aria-label={effectiveMuted ? 'Unmute' : 'Mute'}
+        aria-pressed={effectiveMuted}
         onClick={toggleMute}
         onPointerEnter={onOpen}
         onFocus={onOpen}

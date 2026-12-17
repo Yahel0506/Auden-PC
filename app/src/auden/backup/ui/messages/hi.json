@@ -56,5 +56,16 @@
   "backup_section.from_another_app": "यह बैकअप किसी दूसरे ऐप का है।",
   "backup_section.playlists_updating": "आपकी सहेजी गई प्लेलिस्ट अपडेट हो रही हैं। एक मिनट बाद फिर कोशिश करें।",
   "backup_section.restore_already_running": "एक रीस्टोर पहले से चल रहा है।",
-  "backup_section.previous_app": "पिछले ऐप"
+  "backup_section.previous_app": "पिछले ऐप",
+  "device_picker.audio_output": "ऑडियो आउटपुट",
+  "device_picker.connect_to_a_device": "किसी डिवाइस से कनेक्ट करें",
+  "device_picker.open_auden_on_another_device": "इस खाते वाले किसी दूसरे डिवाइस पर Auden खोलें; वह यहाँ दिखेगा।",
+  "connect_ui_devicepicker_connecting": "कनेक्ट हो रहा है…",
+  "connect_ui_devicepicker_not_connected_yet_devices_appear": "अभी कनेक्ट नहीं है। इसी YouTube Music या Spotify खाते वाले डिवाइस यहाँ दिखेंगे (Auden एक्सटेंशन के ज़रिए)—या, खाता न होने पर, इस नेटवर्क पर इसी पार्टी नाम वाले डिवाइस।",
+  "connect_ui_this_browser": "यह कंप्यूटर",
+  "connect_ui_auden_for_android": "Android के लिए Auden",
+  "connect_ui_auden_for_tv": "TV के लिए Auden",
+  "connect_ui_playing_on": "{name} पर चल रहा है",
+"settings_page.play_on_my_other_devices": "मेरे दूसरे डिवाइसों पर चलाएँ",
+"settings_page.shows_your_other_devices_with": "ऑडियो आउटपुट में इस खाते पर Auden खुले आपके दूसरे डिवाइस दिखाता है; वहाँ प्लेबैक भेजें और यहीं से नियंत्रित करें।"
 }

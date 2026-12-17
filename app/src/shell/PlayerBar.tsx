@@ -16,7 +16,7 @@ import { TrackMenu } from '@/components/music/TrackMenu';
 import { highestArtwork } from '@/lib/artwork';
 import { meshPalette } from '@/lib/meshPalette';
 import { usePlayer } from '@/state/player';
-import { DevicesButton } from '@/connect/DevicesButton';
+import { DevicePicker } from '@/auden/connect/ui/DevicePicker';
 import { useUi } from '@/state/ui';
 import { preloadFullScreenPlayer } from './fullScreenLoader';
 import { Lcd } from './Lcd';
@@ -265,8 +265,7 @@ export function PlayerBar() {
           >
             <UpNextIcon size={18} />
           </button>
-          {/* BitChord Connect: last before the volume, which must stay last for its slider to sit right. */}
-          <DevicesButton className={fading} />
+          <DevicePicker className={fading} />
           <VolumeControl
             open={volumeOpen}
             onOpen={() => {

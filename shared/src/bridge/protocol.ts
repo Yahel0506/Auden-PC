@@ -87,7 +87,8 @@ export interface SpotifyAuthState {
   connected: boolean;
   /** A token was minted for the account: library, playlists and canvas will work. */
   signedIn: boolean;
-  user: { name: string; avatarUrl: string | null } | null;
+  /** Stable Spotify username when the profile exposes it; older extension versions may omit it. */
+  user: { name: string; avatarUrl: string | null; id?: string } | null;
   /** Signed in to the browser but no token came back: what went wrong, for display. */
   problem: string | null;
 }

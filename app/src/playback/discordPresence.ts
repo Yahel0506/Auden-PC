@@ -3,7 +3,7 @@ import type { DiscordNowPlaying } from '@bitchord/shared/bridge';
 import { getBridge } from '@/extension/bridge';
 import { useDiscord, useDiscordOptions } from '@/extension/useDiscord';
 import { sizedArtwork } from '@/lib/artwork';
-import { getAudio, usePlayer } from '@/state/player';
+import { getAudio, isMirrored, usePlayer } from '@/state/player';
 import { getActiveExclusivePlayheadSec } from '@/playback/exclusiveTransport';
 
 /**
@@ -50,7 +50,7 @@ export function startPublisher(): () => void {
     const options = useDiscordOptions.getState().options;
     const bridge = getBridge();
     if (!bridge) return;
-    if (status === 'paused' || status === 'idle' || status === 'error') {
+    if (isMirrored() || status === 'paused' || status === 'idle' || status === 'error') {
       if (sent === 'clear') return;
       sent = 'clear';
       void bridge.call('discord.presence', { track: null, options }).catch(() => (sent = null));

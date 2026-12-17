@@ -56,5 +56,16 @@
   "backup_section.from_another_app": "That backup is from another app.",
   "backup_section.playlists_updating": "Your saved playlists are being updated. Try again in a minute.",
   "backup_section.restore_already_running": "A restore is already running.",
-  "backup_section.previous_app": "an earlier app"
+  "backup_section.previous_app": "an earlier app",
+  "device_picker.audio_output": "Audio output",
+  "device_picker.connect_to_a_device": "Connect to a device",
+  "device_picker.open_auden_on_another_device": "Open Auden on another device with this account and it shows up here.",
+  "connect_ui_devicepicker_connecting": "Connecting…",
+  "connect_ui_devicepicker_not_connected_yet_devices_appear": "Not connected yet. Devices appear with the same YouTube Music or Spotify account (through the Auden extension) — or, with no account, the same party name on this network.",
+  "connect_ui_this_browser": "This computer",
+  "connect_ui_auden_for_android": "Auden for Android",
+  "connect_ui_auden_for_tv": "Auden for TV",
+  "connect_ui_playing_on": "Playing on {name}",
+"settings_page.play_on_my_other_devices": "Play on my other devices",
+"settings_page.shows_your_other_devices_with": "Shows your other devices with Auden open on this account in Audio output, so you can hand playback to them and control it from here."
 }

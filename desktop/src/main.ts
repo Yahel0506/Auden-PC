@@ -33,7 +33,6 @@ import {
   startExclusivePlayback,
   stopExclusivePlayback,
 } from './exclusiveAudio';
-import { serveConnect } from './connect/ipc';
 import { serveDisabledUpdates } from './updates';
 
 
@@ -384,8 +383,6 @@ app.whenReady().then(async () => {
   installHeaderRules();
   serveBridge();
   await serveDesktopSettings();
-  // BitChord Connect: phones running BitChord on this network (connect/manager.ts).
-  serveConnect(() => mainWindow, fromPage);
   // No Auden desktop release feed has been verified; prevent BitChord updates.
   serveDisabledUpdates();
 

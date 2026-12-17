@@ -1,6 +1,6 @@
 import type { Track } from '@/data/music/types';
 import type { QueueTier } from '@/playback/queue/timeline';
-import { getAudio, partyPlayer, setPartyHooks, syncPartyMixing, usePlayer } from '@/state/player';
+import { getAudio, isMirrored, partyPlayer, setPartyHooks, syncPartyMixing, usePlayer } from '@/state/player';
 import { controlsLocked, msUntilStart, party, partyPositionMs, useParty, type PartyState } from './listenTogether';
 import type { PartyTrack } from './models';
 import { autoplaySupplierId, detectSingleMove, partyQueueIndexOf, partyUpcomingAfter } from './queueReading';
@@ -125,6 +125,7 @@ function onIntent(): void {
 function publish(): void {
   const state = useParty.getState();
   if (!state.code) return;
+  if (isMirrored()) return;
   const { queue, index } = usePlayer.getState();
   const entry = current();
   if (!entry) return;

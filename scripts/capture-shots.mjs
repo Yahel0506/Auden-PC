@@ -20,6 +20,7 @@ const baseUrl = `http://${host}:${port}`;
 const fixturePort = port + 1;
 const fixtureUrl = `http://${host}:${fixturePort}/shots.html`;
 const fixtureOrigin = new URL(fixtureUrl).origin;
+const connectFixtureUrl = `http://${host}:${port}/shots-connect.html`;
 const sizes = [
   { width: 1440, height: 900 },
   { width: 1100, height: 720 },
@@ -33,6 +34,10 @@ const availableScreens = [
 ];
 const selectedScreens = new Set(['home', 'settings']);
 const args = process.argv.slice(2);
+if (args.length === 1 && args[0] === '--connect-only') {
+  await captureConnectOnly();
+  process.exit(0);
+}
 for (let index = 0; index < args.length; index++) {
   const arg = args[index];
   if (arg === '--all') {
@@ -204,4 +209,87 @@ async function waitForElectronMain(app) {
   }
   const openUrls = app.windows().map((candidate) => candidate.url()).join(', ') || '(none)';
   throw new Error(`Electron main window app://bitchord did not open. Current windows: ${openUrls}`);
+}
+
+async function captureConnectOnly() {
+  const server = spawn(process.execPath, [
+    join(root, 'app', 'node_modules', 'vite', 'bin', 'vite.js'),
+    '--host', host, '--port', String(port), '--strictPort',
+  ], { cwd: join(root, 'app'), stdio: ['ignore', 'pipe', 'pipe'] });
+  let serverOutput = '';
+  server.stdout.on('data', (chunk) => { serverOutput += chunk.toString(); });
+  server.stderr.on('data', (chunk) => { serverOutput += chunk.toString(); });
+  let browser;
+  try {
+    await mkdir(shotsDir, { recursive: true });
+    for (let attempt = 0; attempt < 80; attempt++) {
+      if (server.exitCode !== null) throw new Error(`Vite fixture server exited.\n${serverOutput}`);
+      try {
+        const response = await fetch(connectFixtureUrl);
+        if (response.ok) break;
+      } catch { /* Vite is still starting. */ }
+      if (attempt === 79) throw new Error(`Vite fixture server did not start.\n${serverOutput}`);
+      await delay(250);
+    }
+
+    browser = await chromium.launch({ headless: true });
+    for (const size of sizes) {
+      const context = await browser.newContext({
+        viewport: size,
+        deviceScaleFactor: 1,
+        locale: 'en-US',
+        timezoneId: 'UTC',
+        colorScheme: 'dark',
+        reducedMotion: 'reduce',
+      });
+      await context.route('**/*', async (route) => {
+        if (new URL(route.request().url()).origin === new URL(connectFixtureUrl).origin) return route.continue();
+        return route.abort('blockedbyclient');
+      });
+      await context.routeWebSocket('**/*', (socket) => socket.close({ code: 1000, reason: 'External traffic disabled for screenshots' }));
+      try {
+        const page = await context.newPage();
+        await page.goto(connectFixtureUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
+        await page.evaluate(() => document.fonts.ready);
+        await page.waitForFunction(() => Boolean(window.__connectShotFixture));
+        await page.evaluate(() => window.__connectShotFixture.apply());
+        await page.getByRole('button', { name: 'Audio output' }).waitFor({ state: 'visible' });
+        const snapshot = await page.evaluate(() => window.__connectShotFixture.snapshot());
+        if (!snapshot.mirror || snapshot.title !== 'Midnight City' || snapshot.activeId !== 'auden-phone-fixture' || snapshot.devices.length !== 3) {
+          throw new Error(`Connect fixture state is incomplete: ${JSON.stringify(snapshot)}`);
+        }
+        const picker = page.getByRole('button', { name: 'Audio output' });
+        await picker.click();
+        const items = page.getByRole('menuitemradio');
+        await items.first().waitFor({ state: 'visible' });
+        for (const deviceName of ['This computer', 'Yahel’s phone', 'Living room TV']) {
+          if (!(await page.getByText(deviceName, { exact: true }).count())) {
+            throw new Error(`Connect fixture is missing device ${deviceName}.`);
+          }
+        }
+        if (await items.count() !== 3 || await page.getByRole('menuitemradio', { checked: true }).count() !== 1) {
+          throw new Error('Connect device picker must show three devices and exactly one active device.');
+        }
+        const deviceShot = join(shotsDir, `connect-devices-${size.width}x${size.height}.png`);
+        await page.screenshot({ path: deviceShot, animations: 'disabled', caret: 'hide' });
+        console.log(`shots/connect-devices-${size.width}x${size.height}.png`);
+        await picker.click();
+        await page.getByRole('menuitemradio').waitFor({ state: 'hidden' });
+        const remoteShot = join(shotsDir, `connect-remote-${size.width}x${size.height}.png`);
+        await page.screenshot({ path: remoteShot, animations: 'disabled', caret: 'hide' });
+        console.log(`shots/connect-remote-${size.width}x${size.height}.png`);
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await browser?.close();
+    if (server.exitCode === null) {
+      server.kill('SIGTERM');
+      await Promise.race([
+        new Promise((resolve) => server.once('exit', resolve)),
+        delay(5000),
+      ]);
+    }
+  }
 }

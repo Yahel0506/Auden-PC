@@ -56,5 +56,16 @@
   "backup_section.from_another_app": "Это резервная копия другого приложения.",
   "backup_section.playlists_updating": "Сохранённые плейлисты обновляются. Повторите попытку через минуту.",
   "backup_section.restore_already_running": "Восстановление уже выполняется.",
-  "backup_section.previous_app": "предыдущего приложения"
+  "backup_section.previous_app": "предыдущего приложения",
+  "device_picker.audio_output": "Вывод звука",
+  "device_picker.connect_to_a_device": "Подключиться к устройству",
+  "device_picker.open_auden_on_another_device": "Откройте Auden на другом устройстве с этим аккаунтом, и оно появится здесь.",
+  "connect_ui_devicepicker_connecting": "Подключение…",
+  "connect_ui_devicepicker_not_connected_yet_devices_appear": "Устройства пока не подключены. Здесь появятся устройства с одним аккаунтом YouTube Music или Spotify (через расширение Auden) либо без аккаунта, но с одинаковым именем вечеринки в этой сети.",
+  "connect_ui_this_browser": "Этот компьютер",
+  "connect_ui_auden_for_android": "Auden для Android",
+  "connect_ui_auden_for_tv": "Auden для ТВ",
+  "connect_ui_playing_on": "Воспроизводится на {name}",
+"settings_page.play_on_my_other_devices": "Воспроизводить на других устройствах",
+"settings_page.shows_your_other_devices_with": "Показывает устройства с открытым Auden и этим аккаунтом в разделе вывода звука. Передавайте на них воспроизведение и управляйте им отсюда."
 }

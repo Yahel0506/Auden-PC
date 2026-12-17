@@ -581,7 +581,7 @@ export function invalidateSession(): void {
   profileCache = null;
 }
 
-let profileCache: { name: string; avatarUrl: string | null } | null = null;
+let profileCache: { name: string; avatarUrl: string | null; id?: string } | null = null;
 
 export async function authState(): Promise<SpotifyAuthState> {
   const cookie = await browser.cookies.get({ url: `${WEB_PLAYER}/`, name: 'sp_dc' }).catch(() => null);
@@ -595,6 +595,8 @@ export async function authState(): Promise<SpotifyAuthState> {
       profileCache = {
         name: str(profile?.name) ?? str(profile?.username) ?? 'Spotify',
         avatarUrl: sized(path(profile, 'avatar', 'sources'), 64),
+        // Two accounts can share a display name; username distinguishes their Connect rooms.
+        ...(str(profile?.username) && { id: str(profile?.username)! }),
       };
     }
     return { ...base, signedIn: true, user: profileCache };

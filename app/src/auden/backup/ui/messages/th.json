@@ -56,5 +56,16 @@
   "backup_section.from_another_app": "ข้อมูลสำรองนี้มาจากแอปอื่น",
   "backup_section.playlists_updating": "กำลังอัปเดตเพลย์ลิสต์ที่บันทึกไว้ โปรดลองอีกครั้งในอีกสักครู่",
   "backup_section.restore_already_running": "กำลังกู้คืนข้อมูลอยู่แล้ว",
-  "backup_section.previous_app": "แอปก่อนหน้า"
+  "backup_section.previous_app": "แอปก่อนหน้า",
+  "connect_ui_devicepicker_connecting": "กำลังเชื่อมต่อ…",
+  "device_picker.audio_output": "เอาต์พุตเสียง",
+  "device_picker.connect_to_a_device": "เชื่อมต่อกับอุปกรณ์",
+  "device_picker.open_auden_on_another_device": "เปิด Auden บนอุปกรณ์อีกเครื่องด้วยบัญชีนี้ แล้วอุปกรณ์นั้นจะแสดงที่นี่",
+  "connect_ui_devicepicker_not_connected_yet_devices_appear": "ยังไม่ได้เชื่อมต่อ อุปกรณ์จะแสดงขึ้นเมื่อใช้บัญชี YouTube Music หรือ Spotify เดียวกัน (ผ่านส่วนขยาย Auden) หรือเมื่อใช้ชื่อปาร์ตี้เดียวกันบนเครือข่ายนี้โดยไม่ต้องมีบัญชี",
+  "connect_ui_this_browser": "คอมพิวเตอร์เครื่องนี้",
+  "connect_ui_auden_for_android": "Auden สำหรับ Android",
+  "connect_ui_auden_for_tv": "Auden สำหรับทีวี",
+  "connect_ui_playing_on": "กำลังเล่นบน {name}",
+"settings_page.play_on_my_other_devices": "เล่นบนอุปกรณ์อื่นของฉัน",
+"settings_page.shows_your_other_devices_with": "แสดงอุปกรณ์อื่นที่เปิด Auden ด้วยบัญชีนี้ในเอาต์พุตเสียง คุณจึงโอนการเล่นไปยังอุปกรณ์นั้นและควบคุมจากที่นี่ได้"
 }

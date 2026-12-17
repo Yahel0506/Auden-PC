@@ -111,6 +111,10 @@ interface PlayerState extends Settings {
   mixing: boolean;
   /** True while a song radio station replaced the normal queue. */
   radioActive: boolean;
+  /** True while this player displays and controls a session playing on another Auden device. */
+  mirror: boolean;
+  /** Remote playback level, kept separate from this computer's system volume. */
+  mirrorVolume: number;
   /** Live native Bit-Perfect state when exclusive hardware pass-through is driving playback. */
   exclusiveState: ExclusiveAudioState | null;
 
@@ -257,6 +261,8 @@ export function revertToOriginal(): boolean {
  * underneath). The lyrics and the seek bars read this.
  */
 export function getPlayhead(): { sec: number; paused: boolean } | null {
+  const m = mirrored();
+  if (m) return m.playhead();
   const r = remote();
   if (r) return r.playhead();
   const front = decks?.[active] ?? null;
@@ -852,12 +858,49 @@ export interface RemoteHooks {
   shuffleForPhone(on: boolean): boolean;
 }
 
+/** Commands to the active Auden Connect device while this player mirrors its session. */
+export interface MirrorHooks {
+  togglePlay(): void;
+  next(): void;
+  previous(): void;
+  seek(seconds: number): void;
+  toggleShuffle(): void;
+  cycleRepeat(): void;
+  setVolume(volume: number): void;
+  toggleMute(): void;
+  jumpTo(index: number): void;
+  playNext(tracks: Track[]): void;
+  addToQueue(tracks: Track[]): void;
+  removeAt(index: number): void;
+  move(from: number, to: number): void;
+  clearUpNext(): void;
+  load(tracks: Track[], index: number): boolean;
+  leave(): void;
+  playhead(): { sec: number; paused: boolean } | null;
+}
+
+export interface MirrorView {
+  tracks: Track[];
+  index: number;
+  playing: boolean;
+  shuffle: boolean;
+  repeat: RepeatMode;
+  volume: number;
+}
+
 let remoteHooks: RemoteHooks | null = null;
+let mirrorHooks: MirrorHooks | null = null;
+let mirrorStash: Pick<Settings, 'volume' | 'muted' | 'shuffle' | 'repeat'> | null = null;
 export function setRemoteHooks(hooks: RemoteHooks | null): void {
   remoteHooks = hooks;
 }
+export function setMirrorHooks(hooks: MirrorHooks | null): void {
+  mirrorHooks = hooks;
+}
+export const isMirrored = (): boolean => usePlayer.getState().mirror;
+const mirrored = (): MirrorHooks | null => (usePlayer.getState().mirror ? mirrorHooks : null);
 /** The player shows (and drives) a phone's playback; this computer's own audio is paused underneath. */
-export const isRemote = () => !!remoteHooks?.active();
+export const isRemote = () => !!remoteHooks?.active() || isMirrored();
 const remote = () => (remoteHooks?.active() ? remoteHooks : null);
 const inParty = () => !!partyHooks?.inParty();
 
@@ -884,10 +927,17 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
   automixState: null,
   mixing: false,
   radioActive: false,
+  mirror: false,
+  mirrorVolume: 1,
   exclusiveState: null,
 
   playTracks(tracks, startIndex, source) {
     if (!tracks.length) return;
+    const m = mirrored();
+    if (m) {
+      if (m.load(tracks, startIndex)) return;
+      m.leave();
+    }
     if (remoteHooks?.playTracks(tracks, startIndex)) return;
     radioRestore = null;
     radioToken++;
@@ -906,6 +956,11 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
   },
 
   playTrack(track, source) {
+    const m = mirrored();
+    if (m) {
+      if (m.load([track], 0)) return;
+      m.leave();
+    }
     if (remoteHooks?.playTracks([track], 0)) return;
     radioRestore = null;
     radioToken++;
@@ -1004,16 +1059,22 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
   },
 
   playNext(tracks, source = null) {
+    const m = mirrored();
+    if (m) return m.playNext(tracks);
     insertUser(tracks, source, true);
     intent();
   },
 
   addToQueue(tracks, source = null) {
+    const m = mirrored();
+    if (m) return m.addToQueue(tracks);
     insertUser(tracks, source, false);
     intent();
   },
 
   jumpTo(target) {
+    const m = mirrored();
+    if (m) return m.jumpTo(target);
     const r = remote();
     if (r) return r.jumpTo(target);
     const { queue, index } = get();
@@ -1026,6 +1087,8 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
   },
 
   removeAt(at) {
+    const m = mirrored();
+    if (m) return m.removeAt(at);
     const { queue, index } = get();
     if (at === index || at < 0 || at >= queue.length) return;
     set({ queue: queue.filter((_, i) => i !== at), index: at < index ? index - 1 : index });
@@ -1034,6 +1097,8 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
   },
 
   move(from, to) {
+    const m = mirrored();
+    if (m) return m.move(from, to);
     const { queue, index } = get();
     if (from <= index || to <= index || from >= queue.length || to >= queue.length || from === to) return;
     const next = [...queue];
@@ -1044,6 +1109,8 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
   },
 
   clearUpNext() {
+    const m = mirrored();
+    if (m) return m.clearUpNext();
     const { queue, index } = get();
     const drop = new Set(upcomingUserQueueIndices(queue.map((e) => e.tier), index));
     set({ queue: queue.filter((_, i) => !drop.has(i)) });
@@ -1052,6 +1119,8 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
 
   next() {
     set((s) => ({ nextPulse: s.nextPulse + 1 }));
+    const m = mirrored();
+    if (m) return m.next();
     const r = remote();
     if (r) return r.next();
     void advance(false).then(intent);
@@ -1059,6 +1128,8 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
 
   previous() {
     set((s) => ({ prevPulse: s.prevPulse + 1 }));
+    const m = mirrored();
+    if (m) return m.previous();
     const r = remote();
     if (r) return r.previous();
     const { index, queue, repeat } = get();
@@ -1071,6 +1142,8 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
   },
 
   togglePlay() {
+    const m = mirrored();
+    if (m) return m.togglePlay();
     const r = remote();
     if (r) return r.togglePlay();
     // A loop mix holds both elements paused: settle it onto a playing song first.
@@ -1129,6 +1202,8 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
   },
 
   seek(seconds) {
+    const m = mirrored();
+    if (m) return m.seek(seconds);
     const r = remote();
     if (r) return r.seek(seconds);
     const front = decks?.[active] ?? null;
@@ -1153,6 +1228,8 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
   },
 
   toggleShuffle() {
+    const m = mirrored();
+    if (m) return m.toggleShuffle();
     const r = remote();
     if (r) return r.toggleShuffle();
     if (remoteHooks?.shuffleForPhone(!get().shuffle)) {
@@ -1195,6 +1272,8 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
   },
 
   cycleRepeat() {
+    const m = mirrored();
+    if (m) return m.cycleRepeat();
     const r = remote();
     if (r) return r.cycleRepeat();
     const repeat: RepeatMode = { off: 'all', all: 'one', one: 'off' }[get().repeat] as RepeatMode;
@@ -1213,6 +1292,8 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
   },
 
   setVolume(volume) {
+    const m = mirrored();
+    if (m) return m.setVolume(Math.min(1, Math.max(0, volume)));
     const r = remote();
     if (r) return r.setVolume(Math.min(1, Math.max(0, volume)));
     set({ volume: Math.min(1, Math.max(0, volume)), muted: false });
@@ -1221,6 +1302,8 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
   },
 
   toggleMute() {
+    const m = mirrored();
+    if (m) return m.toggleMute();
     set({ muted: !get().muted });
     applyVolumes();
     saveSettings(get());
@@ -1289,6 +1372,23 @@ if (import.meta.env.DEV) {
 
 function positions(queue: readonly QueueEntry[]): Map<string, number> {
   return new Map(queue.map((e, i) => [e.entryId, i]));
+}
+
+/** Returns entries in their pre-shuffle order, keeping entries added since the shuffle at the end. */
+export function canonicalOrderOf(entries: readonly QueueEntry[]): QueueEntry[] {
+  if (!canonical) return [...entries];
+  return entries
+    .map((entry, i) => ({ entry, at: canonical!.get(entry.entryId) ?? Number.MAX_SAFE_INTEGER - entries.length + i }))
+    .sort((a, b) => a.at - b.at)
+    .map(({ entry }) => entry);
+}
+
+/** Adopts another device's canonical video order so turning shuffle off restores the same queue. */
+export function adoptShuffleOrder(order: readonly string[]): void {
+  const { queue } = usePlayer.getState();
+  const free = new Map<string, number[]>();
+  order.forEach((id, i) => free.set(id, [...(free.get(id) ?? []), i]));
+  canonical = new Map(queue.map((entry, i) => [entry.entryId, free.get(entry.track.videoId)?.shift() ?? order.length + i]));
 }
 
 function insertUser(tracks: Track[], source: QueueSource | null, isNext: boolean) {
@@ -2159,11 +2259,21 @@ function applyTrack(track: LoadedTrack, from?: Track, aliasVideoIds?: string[]) 
   followVideo();
 }
 
+let videoFollowRequest = 0;
+let followedVideoDeck: typeof import('@/playback/youtube/videoDeck') | null = null;
+let videoIsFollowing = false;
+
 /** A music video's picture follows the deck in front (playback/youtube/videoDeck.ts, loaded with the engine). */
 function followVideo() {
   const deck = decks?.[active];
-  if (!deck) return;
-  void import('@/playback/youtube/videoDeck').then((m) => m.followVideo(deck.engine, deck.audio));
+  if (!deck || isMirrored()) return;
+  const request = ++videoFollowRequest;
+  void import('@/playback/youtube/videoDeck').then((m) => {
+    if (request !== videoFollowRequest || isMirrored()) return;
+    followedVideoDeck = m;
+    videoIsFollowing = true;
+    m.followVideo(deck.engine, deck.audio);
+  });
 }
 
 const endedListeners = new Set<() => void>();
@@ -2453,6 +2563,73 @@ export const partyPlayer = {
   },
 };
 
+/** Displays another Auden device's queue without starting any of its audio here. */
+export const mirrorPlayer = {
+  show(view: MirrorView): void {
+    const before = usePlayer.getState();
+    if (!before.mirror) {
+      mirrorStash = {
+        volume: before.volume,
+        muted: before.muted,
+        shuffle: before.shuffle,
+        repeat: before.repeat,
+      };
+
+      // Stop every local playback path before replacing the visible queue.
+      partyPlayer.pause();
+      cancelCrossfade();
+      loadToken++;
+      holding = false;
+      mixLoaded = null;
+      graph?.dj.stop();
+      decks?.forEach((deck) => void deck.engine.stop().catch(() => {}));
+      // Invalidate an import still in flight; it must not start local video after mirroring begins.
+      videoFollowRequest++;
+      if (videoIsFollowing) {
+        followedVideoDeck?.stopVideo();
+        videoIsFollowing = false;
+      }
+      canonical = null;
+      radioRestore = null;
+      radioToken++;
+    }
+
+    const track = view.tracks[view.index];
+    connectPlayer.mirror({
+      queue: view.tracks,
+      index: track ? view.index : -1,
+      nowPlaying: track ? hintOf(track) : null,
+      status: track ? (view.playing ? 'playing' : 'paused') : 'idle',
+      volume: view.volume,
+      repeat: view.repeat,
+      shuffle: view.shuffle,
+      source: { title: 'Auden Connect', type: 'queue' },
+    });
+    updateMediaSession(track ? hintOf(track) : null);
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.playbackState = track ? (view.playing ? 'playing' : 'paused') : 'none';
+    }
+  },
+
+  leave(clear = false): void {
+    const state = usePlayer.getState();
+    if (!state.mirror) return;
+    const restore = mirrorStash;
+    mirrorStash = null;
+    usePlayer.setState({
+      mirror: false,
+      ...(restore ?? {}),
+      ...(clear
+        ? { queue: [], index: -1, nowPlaying: null, status: 'idle' as const, error: null }
+        : { status: 'paused' as const }),
+      deck: state.deck + 1,
+    });
+    applyVolumes();
+    if (clear) updateMediaSession(null);
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = clear ? 'none' : 'paused';
+  },
+};
+
 // ---- BitChord Connect's door: a phone handing its music to this computer ----------------
 
 export const connectPlayer = {
@@ -2494,8 +2671,11 @@ export const connectPlayer = {
         : view.nowPlaying,
       status: view.status,
       error: null,
-      volume: view.volume,
-      muted: false,
+      mirror: true,
+      mirrorVolume: view.volume,
+      mixing: false,
+      automixState: null,
+      radioActive: false,
       repeat: view.repeat,
       shuffle: view.shuffle,
     });

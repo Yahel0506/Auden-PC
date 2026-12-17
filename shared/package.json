@@ -5,7 +5,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./bridge": "./src/bridge/index.ts",
-    "./connect": "./src/connect/protocol.ts"
+    "./connect": "./src/connect/protocol.ts",
+    "./auden-connect": "./src/auden-connect/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",

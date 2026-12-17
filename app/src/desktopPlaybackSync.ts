@@ -22,6 +22,7 @@ import {
   getAudio,
   getPlayhead,
   isApplyingPrefetch,
+  isMirrored,
   onUserSeek,
   prefetchRestoredTrack,
   restoreLastPlayback,
@@ -155,6 +156,7 @@ function capturePlaybackSnapshot(
   authSettled: boolean,
   recentLocalIds: readonly string[],
 ): SavedPlayback | null {
+  if (isMirrored()) return null;
   const { queue, index, nowPlaying } = usePlayer.getState();
   const track = trackFromNowPlaying();
   if (!nowPlaying || !track) return null;
@@ -223,10 +225,12 @@ export function useDesktopPlaybackSync(onNavigate?: (to: string) => void): void 
   const lastYtVideoRef = useRef<{ accountId: string | null; videoId: string } | null>(null);
   const lastYtSyncAtRef = useRef<number>(0);
   const userInteractedRef = useRef(false);
+  const suppressMirroredPlaybackRef = useRef(false);
   const localSavedRef = useRef<SavedPlayback | null>(null);
   const recentLocalIdsRef = useRef<string[]>([]);
 
   const applyRestore = (choice: ResumeChoice, replace: boolean): boolean => {
+    if (isMirrored()) return false;
     const previousRestored = restoredVideoRef.current;
     restoredVideoRef.current = choice.track.videoId;
     restoringRef.current = true;
@@ -274,7 +278,7 @@ export function useDesktopPlaybackSync(onNavigate?: (to: string) => void): void 
       .catch(() => {});
 
     const push = () => {
-      if (!userInteractedRef.current) return;
+      if (!userInteractedRef.current || suppressMirroredPlaybackRef.current || isMirrored()) return;
       const snapshot = capturePlaybackSnapshot(
         lastYtVideoRef.current,
         localSavedRef.current,
@@ -287,7 +291,7 @@ export function useDesktopPlaybackSync(onNavigate?: (to: string) => void): void 
       }
     };
     const saveNow = () => {
-      if (!userInteractedRef.current) return;
+      if (!userInteractedRef.current || suppressMirroredPlaybackRef.current || isMirrored()) return;
       const snapshot = capturePlaybackSnapshot(
         lastYtVideoRef.current,
         localSavedRef.current,
@@ -312,6 +316,10 @@ export function useDesktopPlaybackSync(onNavigate?: (to: string) => void): void 
 
     const unsub = usePlayer.subscribe((state, prev) => {
       bindAudioSeek();
+      if (state.mirror || prev.mirror) {
+        if (state.mirror) suppressMirroredPlaybackRef.current = true;
+        return;
+      }
       if (isApplyingPrefetch()) {
         if (state.nowPlaying && !userInteractedRef.current) restoredVideoRef.current = state.nowPlaying.videoId;
         return;
@@ -328,12 +336,21 @@ export function useDesktopPlaybackSync(onNavigate?: (to: string) => void): void 
         ]);
       }
       if (
+        suppressMirroredPlaybackRef.current &&
+        state.status !== 'playing' &&
+        state.status !== 'loading' &&
+        state.deck === prev.deck
+      ) {
+        return;
+      }
+      if (
         state.status === 'playing' ||
         state.status === 'loading' ||
         state.deck !== prev.deck ||
         (state.nowPlaying && state.nowPlaying.videoId !== restoredVideoRef.current)
       ) {
         userInteractedRef.current = true;
+        suppressMirroredPlaybackRef.current = false;
       }
       if (
         state.nowPlaying?.videoId !== prev.nowPlaying?.videoId ||

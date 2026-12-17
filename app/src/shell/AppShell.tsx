@@ -1,7 +1,7 @@
 ﻿import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { resumeSession } from '@/party/listenTogether';
 import { startPartySync } from '@/party/partySync';
-import { startConnect } from '@/connect/session';
+import { useConnectSession } from '@/auden/connect/useConnectSession';
 import { useDiscordPresence } from '@/playback/discordPresence';
 import { startHistoryReporting } from '@/playback/historyReporting';
 import { startPlayRecorder } from '@/auden/stats/recorder';
@@ -49,6 +49,7 @@ export function AppShell() {
   const navigate = useNavigate();
   useKeyboardShortcuts();
   useDiscordPresence();
+  useConnectSession();
   // Listen Together: pick a party back up after a reload, and keep the player in step with it.
   useEffect(() => {
     resumeSession();
@@ -62,8 +63,6 @@ export function AppShell() {
   useEffect(() => startLivePresence(), []);
   // Desktop app: mirror settings into the user's Music folder config file.
   useEffect(() => startConfigSync(), []);
-  // Desktop app: BitChord Connect, phones running BitChord on this network.
-  useEffect(() => startConnect(), []);
   // Desktop app: persist & restore last played track + timestamp (local or YouTube account).
   useDesktopPlaybackSync(navigate);
   const extension = useExtension();

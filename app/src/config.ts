@@ -10,6 +10,8 @@ export const config = {
   androidAppUrl: import.meta.env.VITE_ANDROID_APP_URL || 'https://github.com/Yahel0506/Auden/releases',
   /** BitChord's Listen Together server. vite.config.ts refuses a production build without it. */
   partyServerUrl: import.meta.env.VITE_PARTY_SERVER_URL ?? '',
+  /** Auden Connect server shared by Auden Web, mobile, and PC. */
+  connectUrl: (import.meta.env.VITE_CONNECT_URL ?? 'https://auden-connect.yahelloppez.workers.dev').replace(/\/+$/, ''),
   /**
    * Running in the desktop app (desktop), whose preload sets this flag.
    * The app is its own bridge there, so nothing asks for the extension.

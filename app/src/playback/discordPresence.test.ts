@@ -3,16 +3,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { create } from 'zustand';
 
 const calls: { track: unknown }[] = [];
+const trackCalls = () => calls.filter((call) => call.track !== null);
+let mirrored = false;
 let audio: (EventTarget & { currentTime: number; duration: number; playbackRate: number }) | null = null;
 const player = create<{ nowPlaying: { videoId: string; title: string; artist: string } | null; status: string; queue: []; index: number; deck: number }>()(
   () => ({ nowPlaying: null, status: 'idle', queue: [], index: 0, deck: 0 }),
 );
 
-vi.mock('@/state/player', () => ({ usePlayer: player, getAudio: () => audio }));
+vi.mock('@/state/player', () => ({ usePlayer: player, getAudio: () => audio, isMirrored: () => mirrored }));
 vi.mock('@/extension/bridge', () => ({
   getBridge: () => ({
     call: async (_: string, payload: { track: unknown }) => {
-      if (payload.track) calls.push(payload);
+      calls.push(payload);
     },
   }),
 }));
@@ -25,6 +27,9 @@ describe('discord presence', () => {
   let stop: (() => void) | null = null;
   afterEach(() => {
     stop?.();
+    stop = null;
+    mirrored = false;
+    calls.length = 0;
     vi.useRealTimers();
   });
 
@@ -37,12 +42,12 @@ describe('discord presence', () => {
     audio = Object.assign(new EventTarget(), { currentTime: 0, duration: 200, playbackRate: 1 });
     player.setState({ nowPlaying: { videoId: 'abcdefghijk', title: 't', artist: 'a' }, status: 'playing' });
     await vi.advanceTimersByTimeAsync(500);
-    expect(calls).toHaveLength(1);
+    expect(trackCalls()).toHaveLength(1);
 
     audio.currentTime = 90;
     audio.dispatchEvent(new Event('seeked'));
     await vi.advanceTimersByTimeAsync(500);
-    expect(calls).toHaveLength(2);
+    expect(trackCalls()).toHaveLength(2);
   });
 
   it('republishes a seek that buffers before it plays again', async () => {
@@ -52,7 +57,7 @@ describe('discord presence', () => {
     player.setState({ nowPlaying: { videoId: 'bcdefghijkl', title: 't', artist: 'a' }, status: 'playing' });
     stop = startPublisher();
     await vi.advanceTimersByTimeAsync(500);
-    expect(calls).toHaveLength(1);
+    expect(trackCalls()).toHaveLength(1);
 
     // Every seek of the element goes waiting → playing, and the push must survive it.
     audio.currentTime = 90;
@@ -61,6 +66,20 @@ describe('discord presence', () => {
     await vi.advanceTimersByTimeAsync(500);
     player.setState({ status: 'playing' });
     await vi.advanceTimersByTimeAsync(500);
-    expect(calls).toHaveLength(2);
+    expect(trackCalls()).toHaveLength(2);
+  });
+
+  it('clears Discord presence while mirroring', async () => {
+    vi.useFakeTimers();
+    audio = Object.assign(new EventTarget(), { currentTime: 0, duration: 200, playbackRate: 1 });
+    player.setState({ nowPlaying: { videoId: 'cdefghijklm', title: 't', artist: 'a' }, status: 'playing' });
+    stop = startPublisher();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(calls.at(-1)?.track).not.toBeNull();
+
+    mirrored = true;
+    player.setState({ status: 'buffering' });
+    await vi.advanceTimersByTimeAsync(500);
+    expect(calls.at(-1)?.track).toBeNull();
   });
 });

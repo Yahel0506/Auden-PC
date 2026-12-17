@@ -56,5 +56,16 @@
   "backup_section.from_another_app": "Cadangan ini berasal dari aplikasi lain.",
   "backup_section.playlists_updating": "Playlist tersimpan sedang diperbarui. Coba lagi sebentar lagi.",
   "backup_section.restore_already_running": "Pemulihan sedang berlangsung.",
-  "backup_section.previous_app": "aplikasi sebelumnya"
+  "backup_section.previous_app": "aplikasi sebelumnya",
+  "device_picker.audio_output": "Keluaran audio",
+  "device_picker.connect_to_a_device": "Hubungkan ke perangkat",
+  "device_picker.open_auden_on_another_device": "Buka Auden di perangkat lain dengan akun ini agar perangkat tersebut muncul di sini.",
+  "connect_ui_devicepicker_connecting": "Menghubungkan…",
+  "connect_ui_devicepicker_not_connected_yet_devices_appear": "Belum terhubung. Perangkat dengan akun YouTube Music atau Spotify yang sama akan muncul (melalui ekstensi Auden). Jika tidak memakai akun, gunakan nama pesta yang sama di jaringan ini.",
+  "connect_ui_this_browser": "Komputer ini",
+  "connect_ui_auden_for_android": "Auden untuk Android",
+  "connect_ui_auden_for_tv": "Auden untuk TV",
+  "connect_ui_playing_on": "Diputar di {name}",
+"settings_page.play_on_my_other_devices": "Putar di perangkat saya yang lain",
+"settings_page.shows_your_other_devices_with": "Menampilkan perangkat Anda yang sedang membuka Auden dengan akun ini di Keluaran audio, agar pemutaran dapat dialihkan dan dikontrol dari sini."
 }
