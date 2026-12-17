@@ -158,11 +158,6 @@ export default function LocalLibraryPage() {
     </div>
   ) : tab === 'songs' ? (
     <>
-      {!selecting && items.length > 0 && (
-        <div className="mx-(--body-gutter) mb-2 flex justify-end">
-          <button className="type-callout-emphasized text-key hover:underline" onClick={() => useSelection.getState().enter()}>{translateUi('selection.select')}</button>
-        </div>
-      )}
       <TrackList tracks={items.map((i) => i.track)} variant="playlist" source={{ title: translateUi('local_library_page.on_this_device'), type: 'library', id: 'local' }} />
     </>
   ) : openGroup ? (
@@ -249,6 +244,11 @@ export default function LocalLibraryPage() {
           </button>
         ))}
         <span className="flex-1" />
+        {tab === 'songs' && !selecting && items.length > 0 && (
+          <button className="h-8 rounded-pill px-3.5 type-callout-emphasized text-secondary hover:bg-quinary hover:text-primary" onClick={() => useSelection.getState().enter()}>
+            {translateUi('selection.select')}
+          </button>
+        )}
         <button className={button} onClick={() => void onAdd()}>{translateUi("local_library_page.add_folder")}</button>
       </nav>
 

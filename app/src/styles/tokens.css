@@ -67,6 +67,8 @@
 
   /* ---- z-index ----------------------------------------------------------- */
   --z-default: 1;
+  /* The extension banner: under the selection bar, the player and the menus; modals hide it. */
+  --z-banner: 9000;
   --z-bubbles: 50;
   --z-gpu: 1001;
   --z-web-chrome: 9901;

@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, ChevronRight, Download, FileMusic, Plus, Smartphone } from 'lucide-react';
+import { Check, ChevronRight, Download, FileMusic, Plus, Smartphone } from 'lucide-react';
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { SiSpotify, SiYoutubemusic } from 'react-icons/si';
 import { useNavigate } from 'react-router';
@@ -58,11 +58,12 @@ export function NewPlaylistDialog() {
  */
 function FlowBody() {
   const close = useNewPlaylistFlow((s) => s.close);
+  const start = useNewPlaylistFlow((s) => s.start);
   const navigate = useNavigate();
   const signedIn = useSignedIn();
   const library = useLibraryPlaylists();
   const fileInput = useRef<HTMLInputElement>(null);
-  const [step, setStep] = useState<Step>('root');
+  const [step, setStep] = useState<Step>(start === 'import' ? 'source' : 'root');
   const [source, setSource] = useState<Source>('file');
   const [online, setOnline] = useState(false);
   const [name, setName] = useState('');
@@ -227,7 +228,7 @@ function FlowBody() {
       actions = (
         <>
           {cancel}
-          <DialogButton tone="primary" onClick={continueImport}>{translateUi('new_playlist_flow.continue')}</DialogButton>
+          <DialogButton tone="primary" onClick={continueImport}>{translateUi(source === 'file' ? 'new_playlist_flow.choose_files' : 'new_playlist_flow.continue')}</DialogButton>
         </>
       );
       break;
@@ -351,17 +352,13 @@ function FlowBody() {
           pickFiles(picked);
         }}
       />
-      <Dialog title={heading} onClose={dismiss} actions={actions}>
-        {back && (
-          <button
-            type="button"
-            aria-label={translateUi('new_playlist_flow.back')}
-            onClick={() => go(back)}
-            className="-mt-1 -ml-1 grid size-7 place-items-center self-start rounded-full text-secondary hover:bg-quinary"
-          >
-            <ArrowLeft size={18} aria-hidden />
-          </button>
-        )}
+      <Dialog
+        title={heading}
+        onClose={dismiss}
+        actions={actions}
+        onBack={back ? () => go(back) : undefined}
+        backLabel={translateUi('new_playlist_flow.back')}
+      >
         {body}
       </Dialog>
     </>

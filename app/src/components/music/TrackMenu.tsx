@@ -571,7 +571,7 @@ function DownloadMenuRow({ track, onClose }: { track: Track; onClose: () => void
         trailing={pct ? <span className="type-caption-1 font-semibold text-primary tabular-nums">{pct}</span> : undefined}
         onSelect={() => cancelDownload(track.videoId)}
       >
-        Downloading
+        {translateUi('track_menu.downloading')}
       </MenuItem>
     );
   }
@@ -580,11 +580,11 @@ function DownloadMenuRow({ track, onClose }: { track: Track; onClose: () => void
     return (
       <MenuItem
         icon={<AlertCircle size={17} className="text-red" />}
-        trailing={<span className="type-caption-1 font-semibold text-red">Retry</span>}
+        trailing={<span className="type-caption-1 font-semibold text-red">{translateUi('track_menu.retry')}</span>}
         description={failure}
         onSelect={() => void downloadTrack(track)}
       >
-        Download failed
+        {translateUi('track_menu.download_failed')}
       </MenuItem>
     );
   }
@@ -597,20 +597,20 @@ function DownloadMenuRow({ track, onClose }: { track: Track; onClose: () => void
             <DownloadedIcon size={17} />
           </span>
         }
-        trailing={<span className="type-caption-1 font-medium text-primary">Remove</span>}
+        trailing={<span className="type-caption-1 font-medium text-primary">{translateUi('track_menu.remove')}</span>}
         onSelect={() => {
           onClose();
           void removeDownloadedTrack(track.videoId);
         }}
       >
-        Downloaded
+        {translateUi('track_menu.downloaded')}
       </MenuItem>
     );
   }
 
   return (
     <MenuItem icon={<DownloadIcon size={17} />} onSelect={() => void downloadTrack(track)}>
-      Download
+      {translateUi('track_menu.download')}
     </MenuItem>
   );
 }

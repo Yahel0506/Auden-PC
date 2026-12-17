@@ -68,26 +68,26 @@ export function SelectionBar() {
     const tracks = picks().filter(playable);
     if (!tracks.length) return;
     usePlayer.getState().playNext(tracks);
-    toast('Playing next');
+    toast(t('selection.toast_playing_next'));
   };
 
   const addToQueue = () => {
     const tracks = picks().filter(playable);
     if (!tracks.length) return;
     usePlayer.getState().addToQueue(tracks);
-    toast('Added to queue');
+    toast(t('selection.toast_added_to_queue'));
   };
 
   const like = () => {
     for (const track of picks().filter(ownSong)) {
-      setLiked.mutate({ videoId: track.videoId, liked: true }, { onError: () => toast('Couldn’t update your likes') });
+      setLiked.mutate({ videoId: track.videoId, liked: true }, { onError: () => toast(t('selection.toast_likes_failed')) });
     }
   };
 
   const download = () => {
     const tracks = picks().filter(ownSong);
     for (const track of tracks) void downloadTrack(track, { silent: true });
-    if (tracks.length) toast(`Downloading ${tracks.length} songs`);
+    if (tracks.length) toast(t('selection.toast_downloading', { count: tracks.length }));
   };
 
   const removeFromPlaylist = () => {
@@ -100,7 +100,7 @@ export function SelectionBar() {
     setPlaylistAnchor(null);
     if (!tracks.length) return;
     void addToPlaylist(playlistId, tracks);
-    toast(tracks.length > 1 ? `Added ${tracks.length} songs to ${title}` : `Added to ${title}`);
+    toast(tracks.length > 1 ? t('selection.toast_added_many', { count: tracks.length, title }) : t('selection.toast_added_to', { title }));
     useSelection.getState().exit();
   };
 

@@ -6,13 +6,45 @@ interface BannerProps {
   detail: string;
   action: ReactNode;
   onDismiss?: () => void;
+  /**
+   * `band`: the full-width key-colour strip under the player (the job banner).
+   * `card`: an elevated card inside the content column, right of the sidebar,
+   * with the accent only on its action. An invitation, not an error.
+   */
+  variant?: 'band' | 'card';
 }
 
 /**
  * The full-width key-colour band Apple pins under the player for signed-out
  * visitors (report §1). An invitation, not an error.
  */
-export function Banner({ title, detail, action, onDismiss }: BannerProps) {
+export function Banner({ title, detail, action, onDismiss, variant = 'band' }: BannerProps) {
+  if (variant === 'card') {
+    return (
+      <div className="relative z-(--z-banner) pr-(--body-gutter) pb-3 pl-[calc(var(--web-navigation-width)+var(--body-gutter))] max-sm:pl-4 max-sm:pr-4">
+        <div
+          className="flex min-h-[64px] items-center gap-4 rounded-[12px] bg-page py-3 pr-3 pl-5 text-primary shadow-glass max-sm:pl-4"
+          role="region"
+          aria-label={title}
+        >
+          <div className="min-w-0 flex-1">
+            <p className="type-callout-emphasized text-primary">{title}</p>
+            <p className="mt-0.5 type-callout text-secondary">{detail}</p>
+          </div>
+          <div className="shrink-0">{action}</div>
+          {onDismiss && (
+            <button
+              className="grid size-7 shrink-0 place-items-center rounded-full text-tertiary hover:bg-quinary hover:text-primary"
+              onClick={onDismiss}
+              aria-label="Dismiss"
+            >
+              <X size={16} strokeWidth={2.2} />
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
   return (
     <div
       className="relative z-(--z-web-chrome) flex min-h-[71px] items-center gap-4 bg-key-bg px-[30px] py-3 text-white max-sm:pr-4 max-sm:pl-5"
@@ -39,3 +71,7 @@ export function Banner({ title, detail, action, onDismiss }: BannerProps) {
 
 export const bannerButtonClass =
   'inline-flex h-8 items-center whitespace-nowrap rounded-pill bg-white px-4 type-body-emphasized text-black hover:bg-[#ffffffe0]';
+
+/** The card's action: the one accent on it, a filled key-coloured pill. */
+export const bannerCardButtonClass =
+  'inline-flex h-8 items-center whitespace-nowrap rounded-pill bg-key px-4 type-body-emphasized text-white hover:opacity-90';

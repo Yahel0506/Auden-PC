@@ -356,7 +356,12 @@ async function captureLibraryOnly() {
             }
           }
         };
-        const shoot = async (name) => {
+        // Page shots (no modal open) must show the extension banner: it is waited for, and a missing one fails the run.
+        const extensionBanner = page.getByRole('region', { name: 'Play YouTube Music with the Auden extension.', exact: true });
+        const shoot = async (name, { banner = false } = {}) => {
+          if (banner) await extensionBanner.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {
+            throw new Error(`The extension banner is not shown before the "${name}" screenshot.`);
+          });
           await delay(800);
           const path = join(shotsDir, `${name}-${suffix}.png`);
           await page.screenshot({ path, animations: 'disabled', caret: 'hide' });
@@ -366,23 +371,25 @@ async function captureLibraryOnly() {
         // Songs tab of the on-device library.
         const songs = await open('/local');
         await expectVisible(songs.songTitles, page.locator('body'));
-        await shoot('library');
+        await shoot('library', { banner: true });
 
         // Playlists tab.
         const playlistFixture = await open('/local?tab=playlists');
+        // The playlists load after the page opens: wait for the first one before checking them all.
+        await page.getByText(Object.keys(playlistFixture.playlists)[0], { exact: true }).first().waitFor({ state: 'visible', timeout: 15000 });
         for (const title of Object.keys(playlistFixture.playlists)) {
           if (!(await page.getByText(title, { exact: true }).count())) {
             throw new Error(`Playlists tab is missing playlist "${title}".`);
           }
         }
-        await shoot('library-playlists');
+        await shoot('library-playlists', { banner: true });
 
         // One playlist's detail page, by the id the fixture seeded.
         const playlistId = playlistFixture.playlistIds['Night Drive'];
         if (!playlistId) throw new Error('Fixture did not seed the "Night Drive" playlist.');
         await open(`/local/playlist/${encodeURIComponent(playlistId)}`);
         await expectVisible(playlistFixture.playlists['Night Drive'], page.locator('body'));
-        await shoot('playlist-detail');
+        await shoot('playlist-detail', { banner: true });
 
         // Helpers for the dialogs below: each one asserts what it needs before a screenshot is taken.
         const nightDriveId = playlistFixture.playlistIds['Night Drive'];
@@ -417,12 +424,12 @@ async function captureLibraryOnly() {
         // Multi-selection on Night Drive: three songs picked, the floating selection bar above the player bar.
         await open(playlistRoute(nightDriveId));
         await expectVisible(playlistFixture.playlists['Night Drive'], page.locator('body'));
-        await page.getByRole('button', { name: 'Select', exact: true }).click();
+        await openMenuItem('Select');
         for (const title of ['Midnight Drive', 'Glass Horizon', 'Slow Harbor']) {
           await page.getByText(title, { exact: true }).first().click();
         }
         await expectText('3 selected');
-        await shoot('multiselect');
+        await shoot('multiselect', { banner: true });
 
         // The playlist editor with a description set.
         await open(playlistRoute(nightDriveId));

@@ -106,8 +106,10 @@ export async function importFiles(files: File[], opts: { online?: boolean } = {}
 
 function describeSave(outcome: SaveOutcome, what: string): string {
   if ('failed' in outcome) return outcome.failed;
-  const tail = outcome.unmatched ? ` (${outcome.unmatched} not found on YouTube Music)` : '';
-  return outcome.created ? `Saved “${outcome.name}” to this device${tail}.` : `“${what}” is up to date: ${outcome.added} new, ${outcome.removed} removed${tail}.`;
+  const tail = outcome.unmatched ? translateUi('playlists_actions.unmatched_tail', { count: outcome.unmatched }) : '';
+  return outcome.created
+    ? translateUi('playlists_actions.saved_to_device', { name: outcome.name, tail })
+    : translateUi('playlists_actions.up_to_date', { what, added: outcome.added, removed: outcome.removed, tail });
 }
 
 /** Saves a YouTube Music playlist or album as a copy on this device. */

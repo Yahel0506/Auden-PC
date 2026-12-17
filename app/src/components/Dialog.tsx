@@ -1,5 +1,7 @@
 import { useEffect, useId, type ButtonHTMLAttributes, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { ArrowLeft } from 'lucide-react';
+import { useModalOpen } from '@/state/modalOpen';
 
 /**
  * The app's popup: a scrim, a 14px card that fades in with a slight zoom, a
@@ -22,10 +24,25 @@ export interface DialogProps {
   onSubmit?: () => void;
   /** alertdialog for a question that interrupts; dialog for a task. */
   role?: 'dialog' | 'alertdialog';
+  /** Given, a back arrow sits to the left of the title and calls this. */
+  onBack?: () => void;
+  backLabel?: string;
 }
 
-export function Dialog({ title, description, children, actions, onClose, onSubmit, role = 'dialog' }: DialogProps) {
+export function Dialog({
+  title,
+  description,
+  children,
+  actions,
+  onClose,
+  onSubmit,
+  role = 'dialog',
+  onBack,
+  backLabel = 'Back',
+}: DialogProps) {
   const id = useId();
+  const pushModal = useModalOpen((s) => s.push);
+  const popModal = useModalOpen((s) => s.pop);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -33,12 +50,35 @@ export function Dialog({ title, description, children, actions, onClose, onSubmi
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  // Counted while open, so the extension banner and other page chrome step out from under it.
+  useEffect(() => {
+    pushModal();
+    return popModal;
+  }, [pushModal, popModal]);
+
   const card = 'flex w-[min(420px,calc(100vw-32px))] animate-zoom flex-col gap-3 rounded-[14px] bg-page p-5 shadow-glass';
+  const heading = (
+    <h2 id={`${id}-title`} className="type-title-2-emphasized">
+      {title}
+    </h2>
+  );
   const body = (
     <>
-      <h2 id={`${id}-title`} className="type-title-2-emphasized">
-        {title}
-      </h2>
+      {onBack ? (
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label={backLabel}
+            onClick={onBack}
+            className="-ml-1 grid size-7 shrink-0 place-items-center rounded-full text-secondary hover:bg-quinary"
+          >
+            <ArrowLeft size={18} aria-hidden />
+          </button>
+          {heading}
+        </div>
+      ) : (
+        heading
+      )}
       {description && (
         <div id={`${id}-body`} className="flex flex-col gap-2 type-body text-secondary">
           {description}

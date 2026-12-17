@@ -1,48 +1,64 @@
+import { Download, Plus } from 'lucide-react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { Artwork } from '@/components/music/Artwork';
+import { seeAllGrid } from '@/pages/pageStyles';
 import { importFiles } from '../actions';
 import { useLocalPlaylists, type PlaylistSummary } from '../store';
 import { useCoverOf } from './cover';
 import { useNewPlaylistFlow } from './newPlaylistFlow';
 
-const button = 'type-callout-emphasized text-key hover:underline disabled:opacity-50';
-const ACCEPT = '.m3u,.m3u8,.xspf,.json,.auden.json';
+const importButton = 'inline-flex items-center gap-1.5 type-callout-emphasized text-key hover:underline';
+const tonalButton = 'inline-flex h-8 items-center gap-1.5 rounded-pill bg-quinary px-3.5 type-callout-emphasized text-primary hover:bg-quaternary';
 
-function Row({ summary }: { summary: PlaylistSummary }) {
+/** The flow at its first step: the tab's New Playlist button, and the one in the empty state. */
+function NewPlaylistButton() {
+  return (
+    <button type="button" className={tonalButton} onClick={() => useNewPlaylistFlow.getState().open()}>
+      <Plus size={15} aria-hidden />
+      {translateUi('playlists_tab.new_playlist')}
+    </button>
+  );
+}
+
+/** A playlist as a square lockup, like the album grids: cover, name and its song count. */
+function Card({ summary }: { summary: PlaylistSummary }) {
   const cover = useCoverOf(summary);
   const { playlist, count } = summary;
+  const to = `/local/playlist/${encodeURIComponent(playlist.id)}`;
   return (
-    <li>
-      <PrefetchLink to={`/local/playlist/${encodeURIComponent(playlist.id)}`} className="flex h-[60px] items-center gap-3 rounded-[12px] px-2 hover:bg-tracklist-hover">
-        <div className="w-11 shrink-0">
-          <Artwork src={cover} displayWidth={44} radius="var(--radius-artwork-small)" />
-        </div>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate type-body-emphasized text-primary">{playlist.title}</span>
-          <span className="block truncate type-callout text-secondary">
-            {translateUi('playlists_tab.song_count', { count })}
-            {playlist.sourceId ? translateUi("playlists_ui_playliststab_saved_copy") : ''}
-          </span>
+    <li className="flex min-w-0 flex-col [contain:layout_style]">
+      <div className="group/art relative rounded-artwork-md">
+        <Artwork src={cover} displayWidth={280} aspect={1} radius="var(--radius-artwork-medium)" />
+        {/* Hover and keyboard focus scrim, as on the other lockups. */}
+        <div className="pointer-events-none absolute inset-0 z-2 rounded-[inherit] bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-hover/art:opacity-100 group-has-[:focus-visible]/art:opacity-100" />
+        <PrefetchLink to={to} className="absolute inset-0 z-1 rounded-[inherit]" aria-label={playlist.title} />
+      </div>
+      <div className="mt-2 flex min-w-0 flex-col gap-px">
+        <PrefetchLink to={to} className="block truncate type-callout text-primary hover:underline">
+          {playlist.title}
+        </PrefetchLink>
+        <span className="block truncate type-callout text-secondary">
+          {translateUi('playlists_tab.song_count', { count })}
+          {playlist.sourceId ? translateUi('playlists_ui_playliststab_saved_copy') : ''}
         </span>
-      </PrefetchLink>
+      </div>
     </li>
   );
 }
 
-/** Playlists on this device, with import by picking or dropping playlist files. */
+/** Playlists on this device as a grid of covers, with import by picking or dropping playlist files. */
 export function PlaylistsTab() {
   const lists = useLocalPlaylists();
-  const input = useRef<HTMLInputElement>(null);
   const [dropping, setDropping] = useState(false);
-  const [online, setOnline] = useState(false);
+  // Dropped files import with the search off; the import step is where it is switched on.
   const run = (files: File[]) => {
-    if (files.length) void importFiles(files, { online });
+    if (files.length) void importFiles(files);
   };
   return (
     <div
-      className="mx-(--body-gutter) rounded-[12px] data-dropping:outline-2 data-dropping:outline-dashed data-dropping:outline-key"
+      className="rounded-[12px] data-dropping:outline-2 data-dropping:outline-dashed data-dropping:outline-key"
       data-dropping={dropping || undefined}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes('Files')) {
@@ -59,19 +75,24 @@ export function PlaylistsTab() {
         run([...e.dataTransfer.files].filter((f) => /\.(m3u8?|xspf|json)$/i.test(f.name)));
       }}
     >
-      <div className="flex flex-wrap items-center gap-4 pb-3">
-        <button className={button} onClick={() => useNewPlaylistFlow.getState().open()}>{translateUi("playlists_tab.new_playlist")}</button>
-        <button className={button} onClick={() => input.current?.click()}>{translateUi("playlists_tab.import")}</button>
-        <label className="flex items-center gap-1.5 type-callout text-secondary">
-          <input type="checkbox" checked={online} onChange={(e) => setOnline(e.target.checked)} />
-          {translateUi("playlists_tab.search_youtube_for_unmatched_songs")}
-        </label>
-        <input ref={input} type="file" hidden multiple accept={ACCEPT} onChange={(e) => { run([...(e.target.files ?? [])]); e.target.value = ''; }} />
+      <div className="mx-(--body-gutter) flex flex-wrap items-center gap-4 pb-3">
+        <NewPlaylistButton />
+        <button type="button" className={importButton} onClick={() => useNewPlaylistFlow.getState().open('import')}>
+          <Download size={15} aria-hidden />
+          {translateUi('playlists_tab.import')}
+        </button>
       </div>
       {lists.data?.length ? (
-        <ul aria-label={translateUi("playlists_tab.playlists")}>{lists.data.map((s) => <Row key={s.playlist.id} summary={s} />)}</ul>
+        <ul aria-label={translateUi('playlists_tab.playlists')} className={seeAllGrid}>
+          {lists.data.map((s) => (
+            <Card key={s.playlist.id} summary={s} />
+          ))}
+        </ul>
       ) : (
-        <p className="py-10 text-center type-callout text-secondary">{translateUi("playlists_tab.no_playlists_yet_create_one")}</p>
+        <div className="mx-(--body-gutter) flex flex-col items-center gap-3 py-10 text-center">
+          <p className="type-callout text-secondary">{translateUi('playlists_tab.no_playlists_yet_create_one')}</p>
+          <NewPlaylistButton />
+        </div>
       )}
     </div>
   );

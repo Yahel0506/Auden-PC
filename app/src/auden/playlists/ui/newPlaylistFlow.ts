@@ -1,15 +1,21 @@
 import { create } from 'zustand';
 
-/** Whether the "New playlist" flow is on screen. The sidebar's "+" and the Playlists tab's button both open it. */
+/** Where the flow starts: its first card list, or straight at "Import from" (the Playlists tab's Import button). */
+export type NewPlaylistStart = 'root' | 'import';
+
+/** Whether the "New playlist" flow is on screen. The sidebar's "+" and the Playlists tab's buttons both open it. */
 interface NewPlaylistFlow {
   isOpen: boolean;
-  open: () => void;
+  /** The step the flow opens on; read when it opens, so each open starts where its caller asked. */
+  start: NewPlaylistStart;
+  open: (start?: NewPlaylistStart) => void;
   close: () => void;
 }
 
 export const useNewPlaylistFlow = create<NewPlaylistFlow>()((set) => ({
   isOpen: false,
-  open: () => set({ isOpen: true }),
+  start: 'root',
+  open: (start = 'root') => set({ isOpen: true, start }),
   close: () => set({ isOpen: false }),
 }));
 

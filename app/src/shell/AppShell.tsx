@@ -20,7 +20,7 @@ import { useUi } from '@/state/ui';
 import { startConfigSync } from '@/desktopConfigSync';
 import { useDesktopPlaybackSync } from '@/desktopPlaybackSync';
 import { useKeyboardShortcuts } from './useKeyboardShortcuts';
-import { Banner, bannerButtonClass } from './Banner';
+import { Banner, bannerCardButtonClass } from './Banner';
 import { MobileTopBar } from './MobileTopBar';
 import { PlayerBar } from './PlayerBar';
 import { SelectionBar } from './SelectionBar';
@@ -37,6 +37,7 @@ import { SoftwareUpdateHost } from './UpdateDialog';
 import { Toaster } from '@/components/Toaster';
 import { FullScreenPlayer } from './fullScreenLoader';
 import { useRouteMemoryAndScroll } from './navigationMemory';
+import { useModalOpen } from '@/state/modalOpen';
 
 const mobile = isMobileBrowser();
 
@@ -123,14 +124,20 @@ export function AppShell() {
     });
   }, []);
 
+  // Under any open modal the banner steps away: it is page chrome and must never sit on top of a dialog.
+  // Both are read every render (no short-circuit), so the hook order never changes.
+  const portalModalCount = useModalOpen((s) => s.count);
+  const uiModalDepth = useUi((s) => s.modalDepth);
+  const modalOpen = portalModalCount > 0 || uiModalDepth > 0;
   let banner = null;
   if (mobile) {
     banner = (
       <Banner
+        variant="card"
         title="Auden is better in the app."
         detail="Phone browsers can’t run the Auden extension. The Android app has everything."
         action={
-          <a className={bannerButtonClass} href={config.androidAppUrl} target="_blank" rel="noreferrer">
+          <a className={bannerCardButtonClass} href={config.androidAppUrl} target="_blank" rel="noreferrer">
             Get the App
           </a>
         }
@@ -139,10 +146,11 @@ export function AppShell() {
   } else if (extension.state === 'missing' && !bannerDismissed) {
     banner = (
       <Banner
+        variant="card"
         title="Play YouTube Music with the Auden extension."
         detail="Playback, YouTube Music sign-in, Spotify and Discord need the extension. Addons and lyrics work without it."
         action={
-          <PrefetchLink className={bannerButtonClass} to="/extension">
+          <PrefetchLink className={bannerCardButtonClass} to="/extension">
             Get the Extension
           </PrefetchLink>
         }
@@ -150,6 +158,7 @@ export function AppShell() {
       />
     );
   }
+  if (modalOpen) banner = null;
 
   return (
     <div className="grid h-full grid-rows-[minmax(0,1fr)_auto]">

@@ -23,8 +23,8 @@ const moreButton = 'grid size-9 place-items-center rounded-full border-[0.75px] 
 function missingRow(entryId: number, title: string | undefined): Track {
   return {
     videoId: `missing:${entryId}`,
-    title: title ?? 'Unavailable',
-    artists: [{ name: 'This song has no file or YouTube version here.', id: null }],
+    title: title ?? translateUi('local_playlist_page.unavailable'),
+    artists: [{ name: translateUi('local_playlist_page.no_file_or_version'), id: null }],
     album: null,
     durationSec: null,
     explicit: false,
@@ -119,16 +119,17 @@ export default function LocalPlaylistPage() {
             >
               <Ellipsis size={18} strokeWidth={2} aria-hidden="true" />
             </button>
-            {!selecting && items.length > 0 && (
-              <button className="ms-2 type-callout-emphasized text-key hover:underline" onClick={() => useSelection.getState().enter()}>
-                {translateUi('selection.select')}
-              </button>
-            )}
           </div>
         </div>
       </div>
       {menu && (
         <Menu anchor={menu} placement="below-end" onClose={closeMenu} label={title} panelClassName="w-[240px]">
+          {!selecting && items.length > 0 && (
+            <>
+              <MenuItem onSelect={() => (closeMenu(), useSelection.getState().enter())}>{translateUi('selection.select')}</MenuItem>
+              <MenuSeparator />
+            </>
+          )}
           <MenuItem onSelect={() => (closeMenu(), setEditing(true))}>{translateUi('playlist_editor.title')}</MenuItem>
           <MenuItem onSelect={() => (closeMenu(), void duplicate(id).then((copy) => copy && navigate(`/local/playlist/${encodeURIComponent(copy)}`)))}>{translateUi("local_playlist_page.duplicate")}</MenuItem>
           <MenuItem onSelect={() => (closeMenu(), void downloadPlaylist(id, 'M3U8'))}>{translateUi("local_playlist_page.m3u8_songs_with_files")}</MenuItem>
@@ -142,7 +143,7 @@ export default function LocalPlaylistPage() {
             destructive
             onSelect={() => {
               closeMenu();
-              if (window.confirm(`Delete “${title}”? The songs stay in your library.`)) void removePlaylist(id).then(() => navigate('/local?tab=playlists'));
+              if (window.confirm(translateUi('local_playlist_page.delete_confirm', { title }))) void removePlaylist(id).then(() => navigate('/local?tab=playlists'));
             }}
           >
             {translateUi("local_playlist_page.delete")}
@@ -171,7 +172,7 @@ export default function LocalPlaylistPage() {
               <button
                 type="button"
                 className="absolute end-11 top-1/2 -translate-y-1/2 type-callout text-secondary opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 hover:text-primary"
-                aria-label={`Remove ${rows[i]!.title}`}
+                aria-label={translateUi('local_playlist_page.remove_named', { title: rows[i]!.title })}
                 onClick={() => void removeFromPlaylist(id, items[i]!.entryId)}
               >
                 {translateUi("local_playlist_page.remove")}

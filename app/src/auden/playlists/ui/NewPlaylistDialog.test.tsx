@@ -114,7 +114,7 @@ describe('NewPlaylistDialog', () => {
     const input = document.querySelector<HTMLInputElement>('input[type=file]')!;
     expect(input.multiple).toBe(true);
     const picker = vi.spyOn(input, 'click');
-    click(button('Continue'));
+    click(button('Choose files…'));
     expect(picker).toHaveBeenCalledTimes(1);
     const file = new File(['#EXTM3U'], 'road.m3u8', { type: 'audio/x-mpegurl' });
     Object.defineProperty(input, 'files', { value: [file], configurable: true });

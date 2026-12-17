@@ -43,7 +43,7 @@ function MatchDialog({ row, onClose }: { row: Track; onClose: () => void }) {
   return (
     <Dialog
       title={translateUi('spotify_match_dialog.fix_spotify_match')}
-      description={`Which YouTube Music song is “${row.title}”${artistsOf(row) ? ` by ${artistsOf(row)}` : ''}?`}
+      description={artistsOf(row) ? translateUi('spotify_match.description_by', { title: row.title, artists: artistsOf(row) }) : translateUi('spotify_match.description', { title: row.title })}
       onClose={onClose}
       actions={<DialogButton onClick={onClose}>{translateUi('playlists_actions.cancel')}</DialogButton>}
     >

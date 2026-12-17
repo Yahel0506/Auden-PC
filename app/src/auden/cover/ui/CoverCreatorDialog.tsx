@@ -8,6 +8,7 @@ import { CoverCanvas } from './CoverCanvas';
 import { CreatorPanel } from './CoverPanels';
 import { type CoverTab, editorReducer, initialEditorState } from './editorState';
 import { makeLayerEnv } from './canvasEnv';
+import { useModalOpen } from '@/state/modalOpen';
 
 export interface CoverCreatorProps {
   open: boolean;
@@ -45,6 +46,12 @@ function isTyping(target: EventTarget | null): boolean {
 
 function CreatorSession({ playlistTitle, songCount, initialDesign, images: initialImages, onSave, onCancel }: Omit<CoverCreatorProps, 'open'>) {
   const titleId = useId();
+  const pushModal = useModalOpen((s) => s.push);
+  const popModal = useModalOpen((s) => s.pop);
+  useEffect(() => {
+    pushModal();
+    return popModal;
+  }, [pushModal, popModal]);
   const [state, dispatch] = useReducer(editorReducer, undefined, () => initialEditorState(playlistTitle, initialDesign));
   const images = useRef(new Map<string, ImageBitmap>());
   // The pictures as they were given or picked, kept for saving (the bitmaps are only for drawing).
@@ -159,7 +166,7 @@ function CreatorSession({ playlistTitle, songCount, initialDesign, images: initi
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex h-[min(640px,calc(100vh-32px))] w-[min(880px,calc(100vw-32px))] animate-zoom flex-col overflow-hidden rounded-[14px] bg-page shadow-glass"
+        className="flex max-h-[min(640px,calc(100vh-32px))] w-[min(880px,calc(100vw-32px))] animate-zoom flex-col overflow-hidden rounded-[14px] bg-page shadow-glass"
       >
         <header className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 py-3">
           <div className="justify-self-start">
@@ -186,7 +193,8 @@ function CreatorSession({ playlistTitle, songCount, initialDesign, images: initi
             {error}
           </p>
         )}
-        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pb-5 md:flex-row">
+        {/* On a wide screen the body is as tall as the square cover (480px) so the dialog ends right under it. */}
+        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pb-5 md:h-[480px] md:flex-row">
           <div
             className="flex shrink-0 flex-col items-center md:w-[480px]"
             // A press outside the square (not on a control) lets go of the selection.

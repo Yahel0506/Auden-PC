@@ -45,7 +45,10 @@ interface TrackListProps {
 }
 
 /* Multi-selection (state/selection.ts): a checkbox in the first column, the row click toggles. */
-const rowPicked = 'data-picked:bg-[color-mix(in_srgb,var(--systemPrimary)_8%,transparent)]';
+const rowPicked = [
+  'after:pointer-events-none after:absolute after:inset-x-2 after:inset-y-0 after:-z-10 after:content-[""] after:hidden after:rounded-[inherit]',
+  'after:bg-[color-mix(in_srgb,var(--systemPrimary)_8%,transparent)] data-picked:after:block',
+].join(' ');
 
 /** A round checkbox; ticked it fills with the accent. */
 function SelectBox({ checked, label, className = '', onClick }: { checked: boolean; label: string; className?: string; onClick?: (e: MouseEvent) => void }) {
