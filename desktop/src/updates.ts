@@ -239,3 +239,17 @@ export function serveUpdates(window: () => BrowserWindow | null, fromPage: FromP
   setTimeout(() => void checkForUpdate(), FIRST_CHECK_DELAY_MS);
   setInterval(() => void checkForUpdate(), CHECK_INTERVAL_MS).unref();
 }
+
+/** Auden has no verified desktop release feed yet. Keep the bridge inert until it has one. */
+export function serveDisabledUpdates(): void {
+  for (const channel of [
+    'bitchord-update:snapshot',
+    'bitchord-update:check',
+    'bitchord-update:download',
+    'bitchord-update:cancel',
+    'bitchord-update:install',
+    'bitchord-update:open-release',
+  ]) {
+    ipcMain.handle(channel, () => null);
+  }
+}

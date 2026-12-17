@@ -210,9 +210,9 @@ export function sameTrayState(a: TrayPlaybackState, b: TrayPlaybackState): boole
 }
 
 export function formatTrayTooltip(state: TrayPlaybackState): string {
-  if (!state.hasTrack || !state.title) return 'BitChord';
+  if (!state.hasTrack || !state.title) return 'Auden';
   const summary = state.artist ? `${state.title} — ${state.artist}` : state.title;
-  return `${truncateText(summary, 96)} • BitChord`;
+  return `${truncateText(summary, 96)} • Auden`;
 }
 
 export function computeTrayPopupBounds(
@@ -280,7 +280,7 @@ export function buildTrayMenuTemplate(
     },
     { label: state.muted ? 'Unmute' : 'Mute', type: 'checkbox', checked: state.muted, click: () => callbacks.onAction('toggleMute') },
     { type: 'separator' },
-    { label: 'Open BitChord', click: callbacks.onShow },
+    { label: 'Open Auden', click: callbacks.onShow },
   );
 
   if (callbacks.windowVisible) {
@@ -289,7 +289,7 @@ export function buildTrayMenuTemplate(
 
   items.push(
     { type: 'separator' },
-    { label: 'Quit BitChord', click: callbacks.onQuit },
+    { label: 'Quit Auden', click: callbacks.onQuit },
   );
 
   return items;
@@ -599,8 +599,8 @@ export function closeToTray(window: BrowserWindow, event: Electron.Event): void 
     if (seen || process.platform !== 'win32' || !tray) return;
     tray.displayBalloon({
       iconType: 'info',
-      title: 'BitChord is still running',
-      content: 'Music keeps playing. Click the tray icon to bring BitChord back, or right-click it to quit.',
+      title: 'Auden is still running',
+      content: 'Music keeps playing. Click the tray icon to bring Auden back, or right-click it to quit.',
     });
     await settingsStore().set({ trayHintShown: true });
   })();

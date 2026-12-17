@@ -34,7 +34,7 @@ import {
   stopExclusivePlayback,
 } from './exclusiveAudio';
 import { serveConnect } from './connect/ipc';
-import { serveUpdates } from './updates';
+import { serveDisabledUpdates } from './updates';
 
 
 /**
@@ -259,7 +259,7 @@ function createMainWindow(): void {
     height: 820,
     minWidth: 760,
     minHeight: 560,
-    title: 'BitChord',
+    title: 'Auden',
     show: false,
     backgroundColor: '#000000',
     autoHideMenuBar: true,
@@ -386,8 +386,8 @@ app.whenReady().then(async () => {
   await serveDesktopSettings();
   // BitChord Connect: phones running BitChord on this network (connect/manager.ts).
   serveConnect(() => mainWindow, fromPage);
-  // Software updates from TeamBitChord/BitChord-PC's releases (updates.ts).
-  serveUpdates(() => mainWindow, fromPage);
+  // No Auden desktop release feed has been verified; prevent BitChord updates.
+  serveDisabledUpdates();
 
   // The app's own folder in the user's Music directory, and its JSON config.
   ipcMain.handle('bitchord-app:get-root', (event) => (fromPage(event) ? ensureAppFolders() : null));

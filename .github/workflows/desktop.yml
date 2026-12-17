@@ -100,7 +100,7 @@ jobs:
           echo "Desktop version $version"
 
       - name: Typecheck
-        run: pnpm --filter @bitchord/desktop typecheck
+        run: pnpm --filter @auden/desktop typecheck
 
       # The Bit-Perfect engine (desktop/native/wasapi_exclusive.cpp) links
       # against node.lib from node-gyp's header cache, which a fresh runner
@@ -111,7 +111,7 @@ jobs:
         run: npx --yes node-gyp install
 
       - name: Build the site and the app
-        run: pnpm --filter @bitchord/desktop build:app
+        run: pnpm --filter @auden/desktop build:app
         env:
           VITE_PARTY_SERVER_URL: ${{ secrets.VITE_PARTY_SERVER_URL || vars.VITE_PARTY_SERVER_URL || 'https://party.example.com' }}
           BITCHORD_ADDON_AUTH_URL: ${{ secrets.BITCHORD_ADDON_AUTH_URL }}

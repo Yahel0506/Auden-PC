@@ -8,6 +8,7 @@ import { PrefetchLink } from '@/components/PrefetchLink';
 import { useParty } from '@/party/useParty';
 import { useConnect } from '@/connect/session';
 import { settingsUi } from './settingsStyles';
+import { BackupSection } from '@/auden/backup/ui/BackupSection';
 
 export function Glyph({ Icon, color, ink }: { Icon: ComponentType<{ size?: number }>; color: string; ink?: string }) {
   return (
@@ -85,7 +86,8 @@ export default function SettingsPage() {
     playbackMatch ||
     ['Downloads', 'Content Preference', 'Appearance'].some((title) => match(title));
   const connectMatch = config.desktop && match('Connect to Phone');
-  const anyMatch = accountMatch || listenTogetherMatch || connectMatch || generalMatch;
+  const backupMatch = match('Backup') || match('Restore');
+  const anyMatch = accountMatch || listenTogetherMatch || connectMatch || generalMatch || backupMatch;
 
   return (
     <div className={settingsUi.centered}>
@@ -155,6 +157,8 @@ export default function SettingsPage() {
           </Card>
         )}
 
+        {backupMatch && <BackupSection />}
+
         {q && !anyMatch && (
           <p className="py-10 text-center type-body text-secondary">No settings match “{query.trim()}”</p>
         )}
@@ -162,7 +166,7 @@ export default function SettingsPage() {
         {!q && (
           <footer className="mt-6 mb-2 text-center type-caption-1 leading-[18px] text-secondary">
             <p className="flex flex-wrap items-center justify-center gap-x-2">
-              <span>BitChord Desktop</span>
+              <span>Auden Desktop</span>
               {COLOPHON_LINKS.map((link) => (
                 <a
                   key={link.label}
