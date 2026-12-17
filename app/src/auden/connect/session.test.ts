@@ -63,7 +63,7 @@ vi.mock('@/state/player', () => ({
   adoptShuffleOrder: vi.fn(),
   canonicalOrderOf: (entries: unknown[]) => entries,
 }));
-vi.mock('@/playback/source', () => ({ isShareable: (t: { source?: string }) => t.source !== 'local' }));
+vi.mock('@/playback/source', () => ({ isShareable: (t: { source?: string }) => (t.source ?? 'youtube') === 'youtube' }));
 
 const track = (id: string, source?: string) => ({ videoId: id, title: `T${id}`, artists: [{ name: 'X', id: null }], album: null, durationSec: 200, explicit: false, thumbnail: null, index: null, plays: null, source });
 const entry = (id: string, source?: string) => ({ entryId: `e${id}`, track: track(id, source), tier: 'user', source: null });

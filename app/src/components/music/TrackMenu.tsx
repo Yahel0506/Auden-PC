@@ -258,8 +258,8 @@ function SleepTimerChoices({ onBack, onDone }: { onBack: () => void; onDone: () 
 
 /** Android's LyricsOffsetSheet as a subpage of the player's three-dot menu. */
 function LyricsOffsetChoices({ onBack }: { onBack: () => void }) {
-  const offsetMs = useLyricsSettings((s) => s.offsetMs);
-  const setOffsetMs = useLyricsSettings((s) => s.setOffsetMs);
+  const offsetMs = useLyricsSettings((s) => s.lyricsOffsetMs);
+  const setOffsetMs = useLyricsSettings((s) => s.setLyricsOffsetMs);
   const [dragging, setDragging] = useState(false);
 
   const fraction =
@@ -666,7 +666,7 @@ function TrackMenuItems({
   const [view, setView] = useState<'main' | 'playlists' | 'sleep-timer' | 'lyrics-offset'>('main');
   const signedIn = useSignedIn();
   const automix = usePlayer((s) => s.automix);
-  const lyricsOffsetMs = useLyricsSettings((s) => s.offsetMs);
+  const lyricsOffsetMs = useLyricsSettings((s) => s.lyricsOffsetMs);
   const sleepEndsAt = useSleepTimer((s) => s.endsAt);
   const sleepAfterTrack = useSleepTimer((s) => s.afterTrack);
   const navigate = useNavigate();

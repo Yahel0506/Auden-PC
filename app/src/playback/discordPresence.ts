@@ -5,6 +5,7 @@ import { useDiscord, useDiscordOptions } from '@/extension/useDiscord';
 import { sizedArtwork } from '@/lib/artwork';
 import { getAudio, isMirrored, usePlayer } from '@/state/player';
 import { getActiveExclusivePlayheadSec } from '@/playback/exclusiveTransport';
+import { isShareable } from '@/playback/source';
 
 /**
  * Tells the extension what's playing, for the Discord card (prompt §7.2).
@@ -50,7 +51,10 @@ export function startPublisher(): () => void {
     const options = useDiscordOptions.getState().options;
     const bridge = getBridge();
     if (!bridge) return;
-    if (isMirrored() || status === 'paused' || status === 'idle' || status === 'error') {
+    // A library file (or any track that isn't a YouTube song) is not published: the presence is cleared, as when paused.
+    const current = usePlayer.getState().queue[usePlayer.getState().index];
+    const notShared = !!current && !isShareable(current.track);
+    if (isMirrored() || status === 'paused' || status === 'idle' || status === 'error' || notShared) {
       if (sent === 'clear') return;
       sent = 'clear';
       void bridge.call('discord.presence', { track: null, options }).catch(() => (sent = null));

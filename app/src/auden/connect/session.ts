@@ -27,6 +27,7 @@ import {
 import { ConnectClient, MultiConnectClient, type ConnectLink, type ConnectStatus } from './client';
 import { applyOptimistic } from './optimistic';
 import { remotePlayheadSec, useConnect } from './store';
+import { isShareable as isShareableSource } from '@/playback/source';
 
 /**
  * Auden Connect, the glue: one signed-in account's devices handing playback to each other (web/connect, the
@@ -88,13 +89,9 @@ const toTrack = (c: ConnectTrack): Track => ({
   plays: null,
 });
 
-// The PC Track model currently represents YouTube songs only. Preserve the
-// Web guard for callers that mark a future/local-only track structurally.
-const isShareable = (track: Track): boolean => {
-  const source = (track as Track & { source?: string | null }).source;
-  return (source == null || source === 'youtube')
-    && !['disk:', 'src:', 'auden:local:', 'auden:clip:'].some((prefix) => track.videoId.startsWith(prefix));
-};
+// Only a YouTube song goes to the room (playback/source.ts); a downloaded or addon id never does.
+const isShareable = (track: Track): boolean =>
+  isShareableSource(track) && !['auden:', 'disk:', 'src:'].some((prefix) => track.videoId.startsWith(prefix));
 
 /** The most of a long queue that is carried: some of what played, all of what is next, up to the protocol's limit. */
 const BEHIND = 10;

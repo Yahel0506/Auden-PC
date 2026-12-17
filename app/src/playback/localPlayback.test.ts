@@ -111,6 +111,8 @@ vi.mock('./youtube/premium', () => ({
 import { useDownloads } from './download';
 import { fetchTrackAudio } from './automix/fetchAudio';
 import { YouTubeEngine } from './youtube/engine';
+import { FILE_UNAVAILABLE, localTrackId, setLocalResolver } from './source';
+import type { Track } from '@/data/music/types';
 
 beforeEach(() => {
   attachedElement = null;
@@ -279,5 +281,131 @@ describe('local download playback & transitions', () => {
     expect(mockFetch).toHaveBeenCalledWith('bitchord-local://track/Mix%20Track.m4a', expect.any(Object));
     expect(mockGetInnertube).not.toHaveBeenCalled();
     expect(new Uint8Array(res.bytes)).toEqual(localBytes);
+  });
+});
+
+function trackOf(videoId: string, source?: Track['source']): Track {
+  return {
+    videoId,
+    ...(source ? { source } : {}),
+    title: 'Mine',
+    artists: [{ id: null, name: 'Me' }],
+    album: null,
+    durationSec: 180,
+    explicit: false,
+    thumbnail: null,
+    index: null,
+    plays: null,
+  };
+}
+
+function metaOfTrack(track: Track) {
+  return { title: track.title, artist: 'Me', album: null, durationSec: track.durationSec, artworkUrl: null, track };
+}
+
+describe('library files and linked files play from their blob', () => {
+  const flac = () => new Blob([new Uint8Array(16)], { type: 'audio/flac' });
+  const realCreate = URL.createObjectURL;
+  const realRevoke = URL.revokeObjectURL;
+  let revoked: string[];
+
+  beforeEach(() => {
+    revoked = [];
+    let n = 0;
+    URL.createObjectURL = vi.fn(() => `blob:fake/${++n}`);
+    URL.revokeObjectURL = vi.fn((url: string) => {
+      revoked.push(url);
+    });
+    mockGetInnertube.mockReset();
+    mockResolvePlayer.mockReset();
+  });
+
+  afterEach(() => {
+    setLocalResolver(null);
+    URL.createObjectURL = realCreate;
+    URL.revokeObjectURL = realRevoke;
+  });
+
+  it('plays a library track from its own file, never through YouTube, and releases the URL on stop', async () => {
+    const resolver = vi.fn(async () => flac());
+    setLocalResolver(resolver, () => true);
+    const audio = makeFakeAudio();
+    const engine = new YouTubeEngine(audio);
+    const track = trackOf(localTrackId(7), 'local');
+
+    const loaded = await engine.load(track.videoId, { autoplay: true, meta: metaOfTrack(track) });
+
+    expect(resolver).toHaveBeenCalledWith(expect.objectContaining({ videoId: 'auden:local:7' }));
+    expect(loaded.stream.mode).toBe('local');
+    expect(loaded.stream.codec).toBe('FLAC');
+    expect(loaded.title).toBe('Mine');
+    // The element's own duration wins over the row's, as for a downloaded file (the fake element reports 210s).
+    expect(loaded.durationSec).toBe(210);
+    expect(audio.src).toBe('blob:fake/1');
+    expect(mockGetInnertube).not.toHaveBeenCalled();
+    expect(mockResolvePlayer).not.toHaveBeenCalled();
+    expect(mockShakaLoad).not.toHaveBeenCalled();
+
+    await engine.stop();
+    expect(revoked).toEqual(['blob:fake/1']);
+  });
+
+  it('fails a library track whose file is missing with the unavailable message, never falling back to YouTube', async () => {
+    setLocalResolver(async () => null, () => true);
+    const engine = new YouTubeEngine(makeFakeAudio());
+    const track = trackOf(localTrackId(8), 'local');
+
+    await expect(engine.load(track.videoId, { meta: metaOfTrack(track) })).rejects.toThrow(FILE_UNAVAILABLE);
+    expect(mockGetInnertube).not.toHaveBeenCalled();
+    expect(mockResolvePlayer).not.toHaveBeenCalled();
+  });
+
+  it('fails a library track when no library is installed', async () => {
+    setLocalResolver(null);
+    const engine = new YouTubeEngine(makeFakeAudio());
+    const track = trackOf(localTrackId(9), 'local');
+
+    await expect(engine.load(track.videoId, { meta: metaOfTrack(track) })).rejects.toThrow(FILE_UNAVAILABLE);
+    expect(mockGetInnertube).not.toHaveBeenCalled();
+  });
+
+  it('plays a YouTube track from its linked file when the file is there', async () => {
+    const resolver = vi.fn(async () => flac());
+    setLocalResolver(resolver, () => true);
+    const audio = makeFakeAudio();
+    const engine = new YouTubeEngine(audio);
+    const track = trackOf('yt-linked');
+
+    const loaded = await engine.load(track.videoId, { autoplay: true, meta: metaOfTrack(track) });
+
+    expect(resolver).toHaveBeenCalledWith(expect.objectContaining({ videoId: 'yt-linked' }));
+    expect(loaded.stream.mode).toBe('local');
+    expect(audio.src).toBe('blob:fake/1');
+    expect(mockGetInnertube).not.toHaveBeenCalled();
+  });
+
+  it('plays a linked track from YouTube when its file cannot be read', async () => {
+    setLocalResolver(async () => {
+      throw new Error('permission was refused');
+    }, () => true);
+    mockGetInnertube.mockRejectedValue(new Error('stopped at YouTube'));
+    const audio = makeFakeAudio();
+    const engine = new YouTubeEngine(audio);
+    const track = trackOf('yt-linked');
+
+    await expect(engine.load(track.videoId, { meta: metaOfTrack(track) })).rejects.toThrow('stopped at YouTube');
+    expect(mockGetInnertube).toHaveBeenCalled();
+    expect(audio.src).not.toMatch(/^blob:/);
+  });
+
+  it('does not read anything for a YouTube track with no linked file', async () => {
+    const resolver = vi.fn(async () => flac());
+    setLocalResolver(resolver, () => false);
+    mockGetInnertube.mockRejectedValue(new Error('stopped at YouTube'));
+    const engine = new YouTubeEngine(makeFakeAudio());
+    const track = trackOf('yt-plain');
+
+    await expect(engine.load(track.videoId, { meta: metaOfTrack(track) })).rejects.toThrow('stopped at YouTube');
+    expect(resolver).not.toHaveBeenCalled();
   });
 });

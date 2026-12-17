@@ -5,6 +5,8 @@ import shaka from 'shaka-player/dist/shaka-player.compiled';
 import { Constants, Utils, YT, type Innertube } from 'youtubei.js/web';
 import { timed, trackLog } from '../trackLog';
 import { resolveLocalDownload, type ResolvedLocalDownload } from '../downloadedStore';
+import { FILE_UNAVAILABLE, getLinkProbe, getLocalResolver, localRowIdOf, obtainMedium, type Medium, type MediumContext } from '@/playback/source';
+import type { Track } from '@/data/music/types';
 import { botguard } from './botguard';
 import { config } from '@/config';
 import { desktop } from '@/desktop';
@@ -92,6 +94,8 @@ export interface TrackMeta {
   album: string | null;
   durationSec: number | null;
   artworkUrl: string | null;
+  /** The queue's track itself: a file it plays from (its own, or a linked one) is found from it (playback/source.ts). */
+  track?: Track | null;
 }
 
 /**
@@ -181,6 +185,8 @@ export class YouTubeEngine {
   private onYouTube: { videoId: string; meta: TrackMeta; kbps: number | null } | null = null;
   /** A local downloaded audio file is attached directly to this.audio (Shaka detached). */
   private localPlaying = false;
+  /** The blob URL of a library or linked file being played: revoked when the element lets go of it. */
+  private localObjectUrl: string | null = null;
   /** Native Bit-Perfect exclusive playback state when desktop exclusive output drives this deck directly. */
   private exclusiveSession: {
     durationSec: number;
@@ -409,6 +415,27 @@ export class YouTubeEngine {
       this.checkCurrent(generation);
 
       if (!youtubeOnly) {
+        // A file on this device: a library track's own, or a YouTube track's linked file (web's resolveMedium).
+        const medium = await this.mediumOf(videoId, meta, inParty, isVideo);
+        this.checkCurrent(generation);
+        if (medium?.kind === 'unavailable') throw new UnplayableError(medium.reason);
+        if (medium?.kind === 'file') {
+          const objectUrl = URL.createObjectURL(medium.blob);
+          const file = { videoId, path: '', url: objectUrl, ext: extOf(medium.blob), meta: null, sizeBytes: medium.blob.size, objectUrl };
+          try {
+            return await this.playLocal(videoId, file, meta, startSec, autoplay, generation, started);
+          } catch (error) {
+            if (error instanceof SupersededError) {
+              if (this.localObjectUrl !== objectUrl) URL.revokeObjectURL(objectUrl);
+              throw error;
+            }
+            this.clearLocalAudio();
+            URL.revokeObjectURL(objectUrl);
+            // A library file has no YouTube side to fall back to; a linked one plays from YouTube, as web does.
+            if (localRowIdOf(videoId) !== null) throw new UnplayableError(FILE_UNAVAILABLE);
+            trackLog.w(`linked file playback failed (${describe(error)}); playing from YouTube`, videoId);
+          }
+        }
         const local = await resolveLocalDownload(videoId).catch(() => null);
         this.checkCurrent(generation);
         if (local) {
@@ -1377,12 +1404,33 @@ export class YouTubeEngine {
     this.audio.pause();
     this.audio.removeAttribute('src');
     this.audio.load();
+    if (this.localObjectUrl) {
+      URL.revokeObjectURL(this.localObjectUrl);
+      this.localObjectUrl = null;
+    }
+  }
+
+  /**
+   * The file that plays [videoId] instead of YouTube: a library track's own file (unavailable when there is none),
+   * or a YouTube track's linked file. Null for the stream (and for a downloaded copy, which the caller tries next).
+   */
+  private async mediumOf(videoId: string, meta: TrackMeta | null, inParty: boolean, isVideo: boolean): Promise<Medium | null> {
+    const ownFile = localRowIdOf(videoId) !== null;
+    if (videoId.startsWith('disk:') || (isVideo && !ownFile)) return null;
+    const track = meta?.track;
+    if (!track) return ownFile ? { kind: 'unavailable', reason: FILE_UNAVAILABLE } : null;
+    const ctx: MediumContext = { inParty, clip: () => null, local: getLocalResolver(), hasLink: getLinkProbe() };
+    const medium = await obtainMedium(track, ctx);
+    if (medium.kind === 'youtube' && medium.fellBack) {
+      trackLog.w(`the linked file couldn't be read (${medium.fellBack}); playing from YouTube`, videoId);
+    }
+    return medium.kind === 'youtube' ? null : medium;
   }
 
   /** Plays a locally saved file directly through Chromium's media engine with Shaka detached cleanly. */
   private async playLocal(
     videoId: string,
-    local: ResolvedLocalDownload,
+    local: ResolvedLocalDownload & { sizeBytes?: number; objectUrl?: string },
     meta: TrackMeta | null,
     startSec: number,
     autoplay: boolean,
@@ -1404,6 +1452,7 @@ export class YouTubeEngine {
 
     this.clearLocalAudio();
     this.localPlaying = true;
+    this.localObjectUrl = local.objectUrl ?? null;
     const audio = this.audio;
     audio.muted = !autoplay;
 
@@ -1464,10 +1513,8 @@ export class YouTubeEngine {
       webm: 'Opus',
     };
     const codec = extCodecMap[local.ext.toLowerCase()] ?? local.ext.toUpperCase();
-    const bitrateKbps =
-      local.meta?.sizeBytes && durationSec > 0
-        ? Math.round((local.meta.sizeBytes * 8) / (durationSec * 1000)) || null
-        : null;
+    const sizeBytes = local.sizeBytes ?? local.meta?.sizeBytes;
+    const bitrateKbps = sizeBytes && durationSec > 0 ? Math.round((sizeBytes * 8) / (durationSec * 1000)) || null : null;
     const format = [codec, bitrateKbps ? `${bitrateKbps}kbps` : null].filter(Boolean).join(' ');
     const artwork = local.meta?.track.thumbnail ?? meta?.artworkUrl ?? null;
 
@@ -1543,6 +1590,28 @@ function isRefusal(error: shaka.util.Error): boolean {
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+const MIME_EXT: Record<string, string> = {
+  'audio/mpeg': 'mp3',
+  'audio/mp3': 'mp3',
+  'audio/flac': 'flac',
+  'audio/x-flac': 'flac',
+  'audio/mp4': 'm4a',
+  'audio/aac': 'aac',
+  'audio/ogg': 'ogg',
+  'audio/opus': 'opus',
+  'audio/wav': 'wav',
+  'audio/x-wav': 'wav',
+  'audio/webm': 'webm',
+};
+
+/** The extension a file plays as: its name's, else from its type (the codec label playLocal shows comes from it). */
+function extOf(blob: Blob): string {
+  const name = (blob as Partial<File>).name ?? '';
+  const dot = name.lastIndexOf('.');
+  if (dot > 0) return name.slice(dot + 1).toLowerCase();
+  return MIME_EXT[blob.type.split(';')[0]!.trim().toLowerCase()] ?? 'audio';
+}
 
 function describe(error: unknown): string {
   if (error instanceof shaka.util.Error) {
