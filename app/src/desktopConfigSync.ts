@@ -62,7 +62,7 @@ export function startConfigSync(): (() => void) | undefined {
         order: s.order,
         disabled: s.disabled,
         preferSyllables: s.preferSyllables,
-        offsetMs: s.offsetMs,
+        offsetMs: s.lyricsOffsetMs,
       },
     });
   };
@@ -103,7 +103,7 @@ export function startConfigSync(): (() => void) | undefined {
             disabled: entry.disabled.filter((id): id is LyricsSourceId => typeof id === 'string'),
           }),
           ...(typeof entry.preferSyllables === 'boolean' && { preferSyllables: entry.preferSyllables }),
-          ...(typeof entry.offsetMs === 'number' && Number.isFinite(entry.offsetMs) && { offsetMs: entry.offsetMs }),
+          ...(typeof entry.offsetMs === 'number' && Number.isFinite(entry.offsetMs) && { lyricsOffsetMs: entry.offsetMs }),
         });
       } else {
         pushLyrics();

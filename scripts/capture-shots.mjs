@@ -22,6 +22,7 @@ const fixtureUrl = `http://${host}:${fixturePort}/shots.html`;
 const fixtureOrigin = new URL(fixtureUrl).origin;
 const connectFixtureUrl = `http://${host}:${port}/shots-connect.html`;
 const libraryFixtureUrl = `http://${host}:${port}/shots-library.html`;
+const lyricsFixtureUrl = `http://${host}:${port}/shots-lyrics.html`;
 const sizes = [
   { width: 1440, height: 900 },
   { width: 1100, height: 720 },
@@ -37,6 +38,10 @@ const selectedScreens = new Set(['home', 'settings']);
 const args = process.argv.slice(2);
 if (args.length === 1 && args[0] === '--connect-only') {
   await captureConnectOnly();
+  process.exit(0);
+}
+if (args.length === 1 && args[0] === '--lyrics-only') {
+  await captureLyricsOnly();
   process.exit(0);
 }
 if (args.length === 1 && (args[0] === '--library-only' || args[0] === '--b3-only')) {
@@ -501,4 +506,180 @@ async function captureLibraryOnly() {
       ]);
     }
   }
+}
+
+
+async function captureLyricsOnly() {
+  const server = spawn(process.execPath, [
+    join(root, 'app', 'node_modules', 'vite', 'bin', 'vite.js'),
+    '--host', host, '--port', String(port), '--strictPort',
+  ], { cwd: join(root, 'app'), stdio: ['ignore', 'pipe', 'pipe'] });
+  let serverOutput = '';
+  server.stdout.on('data', (chunk) => { serverOutput += chunk.toString(); });
+  server.stderr.on('data', (chunk) => { serverOutput += chunk.toString(); });
+  let browser;
+  try {
+    await mkdir(shotsDir, { recursive: true });
+    for (let attempt = 0; attempt < 80; attempt++) {
+      if (server.exitCode !== null) throw new Error(`Vite fixture server exited.\n${serverOutput}`);
+      try {
+        const response = await fetch(lyricsFixtureUrl);
+        if (response.ok) break;
+      } catch { /* Vite is still starting. */ }
+      if (attempt === 79) throw new Error(`Vite fixture server did not start.\n${serverOutput}`);
+      await delay(250);
+    }
+
+    browser = await chromium.launch({ headless: true });
+    for (const size of sizes) {
+      const suffix = `${size.width}x${size.height}`;
+      // Motion stays on: the synced shot is taken mid-scroll, and the dialogs animate in.
+      const context = await browser.newContext({
+        viewport: size,
+        deviceScaleFactor: 1,
+        locale: 'en-US',
+        timezoneId: 'UTC',
+        colorScheme: 'dark',
+        reducedMotion: 'no-preference',
+      });
+      await context.route('**/*', async (route) => {
+        if (new URL(route.request().url()).origin === new URL(lyricsFixtureUrl).origin) return route.continue();
+        return route.abort('blockedbyclient');
+      });
+      await context.routeWebSocket('**/*', (socket) => socket.close({ code: 1000, reason: 'External traffic disabled for screenshots' }));
+      try {
+        const page = await context.newPage();
+        // Each shot opens a fresh fixture page, seeded and positioned as the shot needs.
+        const open = async ({ positionSec, translate = false, songOffsetMs = null }) => {
+          await page.goto(lyricsFixtureUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
+          await page.waitForFunction(() => Boolean(window.__lyricsShotFixture), null, { timeout: 15000 });
+          await page.evaluate(() => document.fonts.ready);
+          await page.evaluate((options) => window.__lyricsShotFixture.apply(options), { positionSec, translate, songOffsetMs });
+          await page.evaluate(() => window.__lyricsShotFixture.openSidePanel());
+          const panel = page.getByRole('complementary', { name: 'Lyrics', exact: true });
+          await expectVisible(panel, 'The lyrics side panel');
+          await expectVisible(page.getByText('Midnight City', { exact: true }).first(), 'The player bar title "Midnight City"');
+          return panel;
+        };
+        // The text of the highlighted line inside am-lyrics (its shadow root), or null.
+        const activeLine = () => page.evaluate(() => {
+          const root = document.querySelector('am-lyrics')?.shadowRoot;
+          const active = root?.querySelector('.lyrics-line.active');
+          return active ? active.textContent.replace(/\s+/g, ' ').trim() : null;
+        });
+        const expectActive = async (text) => {
+          await page.waitForFunction((expected) => {
+            const root = document.querySelector('am-lyrics')?.shadowRoot;
+            const active = root?.querySelector('.lyrics-line.active');
+            return !!active && active.textContent.replace(/\s+/g, ' ').trim().includes(expected);
+          }, text, { timeout: 10000 }).catch(async () => {
+            throw new Error(`The highlighted lyric line is not "${text}" (got ${JSON.stringify(await activeLine())}).`);
+          });
+        };
+        const expectVisible = async (locator, what) => {
+          await locator.waitFor({ state: 'visible', timeout: 12000 }).catch(() => {});
+          if (!(await locator.count()) || !(await locator.first().isVisible())) {
+            const visibleText = (await page.locator('body').innerText()).slice(0, 600);
+            throw new Error(`${what} is not visible (blank or broken page?). Visible text: ${JSON.stringify(visibleText)}`);
+          }
+        };
+        const expectText = async (text, where = page) => {
+          await expectVisible(where.getByText(text, { exact: true }).first(), `"${text}"`);
+        };
+        const save = async (name) => {
+          const path = join(shotsDir, `${name}-${suffix}.png`);
+          await page.screenshot({ path, caret: 'hide' });
+          console.log(`shots/${name}-${suffix}.png`);
+        };
+        const LINE_SIX = 'Hold the lantern high above the river';
+        const LINE_SEVEN = 'Let the tide carry what we learned';
+        const settle = 1200; // The side panel's slide-in and the lines' first placement.
+
+        // 1. Synced lyrics: line 6 is active, then the position moves on one line and the shot is taken 150 ms later.
+        const sixSec = await lyricsStart(6);
+        const synced = await open({ positionSec: sixSec + 1.2 });
+        await expectText(LINE_SIX, synced);
+        await expectActive(LINE_SIX);
+        await delay(settle);
+        await page.evaluate((sec) => window.__lyricsShotFixture.setPosition(sec), (await lyricsStart(7)) + 1.2);
+        await delay(150);
+        await expectActive(LINE_SEVEN);
+        await save('lyrics-synced');
+
+        // 2. Provider dialog: the provider button in the panel header opens the list.
+        await open({ positionSec: sixSec + 1.2 });
+        await expectText(LINE_SIX);
+        await expectActive(LINE_SIX);
+        await delay(settle);
+        await page.getByRole('complementary', { name: 'Lyrics', exact: true }).hover();
+        await delay(350);
+        await page.getByRole('button', { name: 'LRCLIB', exact: true }).click();
+        const providers = page.getByRole('dialog', { name: 'Choose lyrics provider', exact: true });
+        await expectVisible(providers, 'The provider dialog');
+        await expectVisible(providers.getByText('Saved lyrics', { exact: true }), 'The "Saved lyrics" section');
+        await expectVisible(providers.getByText('Use for this song', { exact: true }).first(), 'The "Use for this song" button');
+        await delay(700);
+        await save('lyrics-provider');
+
+        // 3. Offset dialog: the song's own offset is +0.3 s, so the timing button is lit.
+        await open({ positionSec: sixSec + 1.2, songOffsetMs: 300 });
+        await expectText(LINE_SIX);
+        await delay(settle);
+        const timingPanel = page.getByRole('complementary', { name: 'Lyrics', exact: true });
+        await timingPanel.hover();
+        await delay(350);
+        await page.getByRole('button', { name: 'Timing…', exact: true }).click();
+        const offset = page.getByRole('dialog', { name: 'Lyrics offset', exact: true });
+        await expectVisible(offset, 'The offset dialog');
+        await expectVisible(offset.getByText('+0.3 s', { exact: true }), 'The offset value "+0.3 s"');
+        await delay(700);
+        await save('lyrics-offset');
+
+        // 4. Manage: Lyric settings (gear) -> Saved lyrics -> Manage lyrics; the library batch button is shown.
+        await open({ positionSec: sixSec + 1.2 });
+        await expectText(LINE_SIX);
+        await delay(settle);
+        await timingPanel.hover();
+        await delay(350);
+        await page.getByRole('button', { name: 'Lyric settings', exact: true }).click();
+        const settings = page.getByRole('dialog', { name: 'Lyric settings', exact: true });
+        await expectVisible(settings, 'The lyric settings dialog');
+        await settings.getByRole('button', { name: /Manage lyrics/ }).click();
+        const manage = page.getByRole('dialog', { name: 'Manage lyrics', exact: true });
+        await expectVisible(manage, 'The manage lyrics dialog');
+        await expectVisible(manage.getByRole('button', { name: 'Get lyrics for the library', exact: true }), 'The "Get lyrics for the library" button');
+        await expectVisible(manage.getByText('Midnight City', { exact: false }).first(), 'The saved "Midnight City" entry');
+        await delay(700);
+        await save('lyrics-manage');
+
+        // 5. Translation: the translate toggle on, translated lines under the originals (endpoint answered in place).
+        await open({ positionSec: sixSec + 1.2 });
+        await expectText(LINE_SIX);
+        await delay(settle);
+        await timingPanel.hover();
+        await delay(350);
+        await page.getByRole('button', { name: 'Translate lyrics', exact: true }).click();
+        await expectText(`Translated: ${LINE_SIX}`);
+        await expectText(LINE_SIX);
+        await delay(700);
+        await save('lyrics-translation');
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await browser?.close();
+    if (server.exitCode === null) {
+      server.kill('SIGTERM');
+      await Promise.race([
+        new Promise((resolve) => server.once('exit', resolve)),
+        delay(5000),
+      ]);
+    }
+  }
+}
+
+/** The start (seconds) of lyric line [index], as the fixture seeds it. */
+async function lyricsStart(index) {
+  return 2 + index * 4.2;
 }

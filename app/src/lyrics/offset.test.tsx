@@ -57,7 +57,7 @@ beforeEach(() => {
   mockConfigGet.mockReset();
   mockConfigGet.mockResolvedValue({});
   mockConfigSet.mockClear();
-  useLyricsSettings.setState({ offsetMs: 0 });
+  useLyricsSettings.setState({ lyricsOffsetMs: 0 });
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
@@ -80,10 +80,10 @@ describe('lyrics offset', () => {
     expect(adjustedLyricsSeekTargetSec(10_000, -1_500)).toBe(8.5);
     expect(adjustedLyricsSeekTargetSec(1_000, -3_000)).toBe(0);
 
-    useLyricsSettings.getState().setOffsetMs(9_999);
-    expect(useLyricsSettings.getState().offsetMs).toBe(MAX_LYRICS_OFFSET_MS);
-    useLyricsSettings.getState().setOffsetMs(-9_999);
-    expect(useLyricsSettings.getState().offsetMs).toBe(MIN_LYRICS_OFFSET_MS);
+    useLyricsSettings.getState().setLyricsOffsetMs(9_999);
+    expect(useLyricsSettings.getState().lyricsOffsetMs).toBe(MAX_LYRICS_OFFSET_MS);
+    useLyricsSettings.getState().setLyricsOffsetMs(-9_999);
+    expect(useLyricsSettings.getState().lyricsOffsetMs).toBe(MIN_LYRICS_OFFSET_MS);
 
     expect(formatLyricsOffset(0)).toBe('+0.0 s');
     expect(formatLyricsOffset(1_500)).toBe('+1.5 s');
@@ -95,12 +95,12 @@ describe('lyrics offset', () => {
     const stop = startConfigSync();
 
     await vi.waitFor(() => {
-      expect(useLyricsSettings.getState().offsetMs).toBe(1_200);
+      expect(useLyricsSettings.getState().lyricsOffsetMs).toBe(1_200);
       expect(useLyricsSettings.getState().preferSyllables).toBe(true);
     });
 
     mockConfigSet.mockClear();
-    useLyricsSettings.getState().setOffsetMs(-600);
+    useLyricsSettings.getState().setLyricsOffsetMs(-600);
     expect(mockConfigSet).toHaveBeenCalledWith({
       lyrics: expect.objectContaining({ offsetMs: -600 }),
     });
@@ -149,16 +149,16 @@ describe('lyrics offset', () => {
     act(() => plusBtn.click());
     act(() => plusBtn.click());
     expect(readout()).toBe('+0.2 s');
-    expect(useLyricsSettings.getState().offsetMs).toBe(200);
+    expect(useLyricsSettings.getState().lyricsOffsetMs).toBe(200);
     expect(resetBtn.disabled).toBe(false);
 
     act(() => minusBtn.click());
     expect(readout()).toBe('+0.1 s');
-    expect(useLyricsSettings.getState().offsetMs).toBe(100);
+    expect(useLyricsSettings.getState().lyricsOffsetMs).toBe(100);
 
     act(() => resetBtn.click());
     expect(readout()).toBe('+0.0 s');
-    expect(useLyricsSettings.getState().offsetMs).toBe(0);
+    expect(useLyricsSettings.getState().lyricsOffsetMs).toBe(0);
     expect(resetBtn.disabled).toBe(true);
   });
 });

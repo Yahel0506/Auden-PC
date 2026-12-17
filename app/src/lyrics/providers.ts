@@ -86,6 +86,111 @@ const versionOf = (title: string) =>
 const artistsOf = (artist: string) => new Set(artist.split(ARTIST_SEPARATORS).map(normalized).filter(Boolean));
 const sameSet = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every((x) => b.has(x));
 
+// ---- Romanization (TrackMatcher.romajiOf) ------------------------------------------------------
+
+const KANA_ROMAJI = new Map<string, string>();
+const kanaRow = (consonant: string, kana: string, vowels = 'aiueo') =>
+  [...kana].forEach((k, index) => KANA_ROMAJI.set(k, `${consonant}${vowels[index]}`));
+kanaRow('', 'あいうえお');
+kanaRow('k', 'かきくけこ');
+kanaRow('g', 'がぎぐげご');
+kanaRow('s', 'さしすせそ');
+KANA_ROMAJI.set('し', 'shi');
+kanaRow('z', 'ざじずぜぞ');
+KANA_ROMAJI.set('じ', 'ji');
+kanaRow('t', 'たちつてと');
+KANA_ROMAJI.set('ち', 'chi').set('つ', 'tsu');
+kanaRow('d', 'だぢづでど');
+KANA_ROMAJI.set('ぢ', 'ji').set('づ', 'zu');
+kanaRow('n', 'なにぬねの');
+kanaRow('h', 'はひふへほ');
+KANA_ROMAJI.set('ふ', 'fu');
+kanaRow('b', 'ばびぶべぼ');
+kanaRow('p', 'ぱぴぷぺぽ');
+kanaRow('m', 'まみむめも');
+KANA_ROMAJI.set('や', 'ya').set('ゆ', 'yu').set('よ', 'yo');
+kanaRow('r', 'らりるれろ');
+KANA_ROMAJI.set('わ', 'wa').set('を', 'wo').set('ん', 'n').set('ゔ', 'vu');
+KANA_ROMAJI.set('ぁ', 'a').set('ぃ', 'i').set('ぅ', 'u').set('ぇ', 'e').set('ぉ', 'o');
+KANA_ROMAJI.set('ゃ', 'ya').set('ゅ', 'yu').set('ょ', 'yo').set('ゎ', 'wa');
+KANA_ROMAJI.set('ゕ', 'ka').set('ゖ', 'ke');
+const SMALL_Y = new Map([['ゃ', 'ya'], ['ゅ', 'yu'], ['ょ', 'yo']]);
+const SMALL_V = new Map([['ぁ', 'a'], ['ぃ', 'i'], ['ぅ', 'u'], ['ぇ', 'e'], ['ぉ', 'o']]);
+const CONS_OVERRIDES: [string, string][] = [['shi', 'sh'], ['chi', 'ch'], ['tsu', 'ts'], ['fu', 'f'], ['ji', 'j'], ['zu', 'z']];
+const KANA = /[぀-ヿ]/;
+
+/** Katakana folded onto hiragana, so one table reads both. */
+const hiragana = (c: string | undefined) => (c !== undefined && c >= 'ァ' && c <= 'ヶ' ? String.fromCharCode(c.charCodeAt(0) - 0x60) : c);
+
+/**
+ * Hepburn romaji for kana; anything else (kanji, Latin, digits) passes
+ * through. Bridges コイコガレ and "koikogare", not kanji (no algorithmic reading).
+ */
+export function romajiOf(text: string): string {
+  let out = '';
+  let geminate = false;
+  let lastVowel = null as string | null;
+  const emit = (roma: string) => {
+    let r = roma;
+    if (geminate) {
+      geminate = false;
+      r = r.startsWith('ch') || r.startsWith('ts') ? `t${r}` : r.startsWith('sh') ? `s${r}` : `${r[0]}${r}`;
+    }
+    out += r;
+    lastVowel = [...r].filter((ch) => 'aeiou'.includes(ch)).at(-1) ?? null;
+  };
+  let i = 0;
+  while (i < text.length) {
+    const c = hiragana(text[i])!;
+    if (c === 'っ') {
+      geminate = true;
+      i++;
+    } else if (c === 'ー') {
+      if (lastVowel) out += lastVowel;
+      i++;
+    } else if (c === 'ん') {
+      const peek = KANA_ROMAJI.get(hiragana(text[i + 1]) ?? '')?.[0];
+      // "m" before b, m and p; catalogue romaji drops the apostrophe, so none is written.
+      emit(peek === 'b' || peek === 'm' || peek === 'p' ? 'm' : 'n');
+      i++;
+    } else {
+      const base = KANA_ROMAJI.get(c);
+      if (base === undefined) {
+        out += c;
+        lastVowel = null;
+        geminate = false;
+        i++;
+        continue;
+      }
+      const next = hiragana(text[i + 1]);
+      const small = next === undefined ? undefined : (SMALL_Y.get(next) ?? SMALL_V.get(next));
+      if (small !== undefined) {
+        const cons = CONS_OVERRIDES.find(([key]) => base.startsWith(key))?.[1] ?? base.slice(0, -1);
+        // sh/ch/j already carry the glide: しゃ is "sha", not "shya".
+        const glide = cons === 'sh' || cons === 'ch' || cons === 'j' ? small.replace(/^y/, '') : small;
+        emit(cons + glide);
+        i += 2;
+      } else {
+        emit(base);
+        i++;
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Same title with one side in kana: "コイコガレ" and "Koi Kogare" (spaces ignored). Read from
+ * the raw title, since normalizing first strips the dakuten that romaji needs. Latin on both sides is not this case.
+ */
+const sameRomanized = (a: string, b: string) => {
+  const core = (title: string) => title.replace(BRACKETED, ' ').split(' - ')[0]!;
+  const wanted = core(a);
+  const got = core(b);
+  if (!KANA.test(wanted) && !KANA.test(got)) return false;
+  return normalized(romajiOf(wanted)).replace(/ /g, '') === normalized(romajiOf(got)).replace(/ /g, '');
+};
+
 /** The hit that is this recording, or null: every test a requirement, the closest length wins. */
 export function bestLrcRedHit(hits: LrcRedHit[], title: string, artist: string, durationMs: number): LrcRedHit | null {
   const wantedTitle = coreOf(title);
@@ -97,7 +202,7 @@ export function bestLrcRedHit(hits: LrcRedHit[], title: string, artist: string, 
     (hit) =>
       !!hit.title &&
       !!lrcRedDocument(hit.isrc) &&
-      coreOf(hit.title) === wantedTitle &&
+      (coreOf(hit.title) === wantedTitle || sameRomanized(hit.title, title)) &&
       sameSet(versionOf(hit.title), wantedVersion) &&
       (!wantedArtists.size || [...artistsOf(hit.artist ?? '')].some((a) => wantedArtists.has(a))) &&
       distance(hit) <= 3,

@@ -119,6 +119,18 @@ export interface LookupOptions {
   /** Skip saved local sidecar lyrics (used when downloading fresh lyrics). */
   ignoreLocal?: boolean;
   onSource?: (source: LyricsSourceId, state: SourceState) => void;
+  /**
+   * Stop waiting for slower providers after this long and answer with the best found so far (a
+   * line-synced or plain result beats losing everything to one hung mirror). The batch uses it.
+   */
+  settleAfterMs?: number;
+  /** Ask these providers, in this order, instead of the current settings (a batch snapshots them at its start). */
+  sequence?: readonly LyricsSourceId[];
+  /**
+   * Ask the providers afresh: a remembered answer is not used, and neither is the download's saved copy
+   * (a batch looks every song up; a saved copy would be stored back as if it came from a provider).
+   */
+  fresh?: boolean;
 }
 
 async function lookupSavedLocalLyrics(videoId: string, savedPath: string | null): Promise<LyricsResult | null> {
@@ -133,16 +145,16 @@ async function lookupSavedLocalLyrics(videoId: string, savedPath: string | null)
 
 export async function lookupLyrics(
   track: LyricsTrack,
-  { only, ignoreLocal, onSource }: LookupOptions = {},
+  { only, ignoreLocal, onSource, settleAfterMs, sequence: given, fresh }: LookupOptions = {},
 ): Promise<LyricsResult | null> {
-  const savedPath = !only && !ignoreLocal ? (useDownloads.getState().downloaded[track.videoId] ?? null) : null;
-  const sequence = only ? [only] : enabledSources();
+  const savedPath = !only && !ignoreLocal && !fresh ? (useDownloads.getState().downloaded[track.videoId] ?? null) : null;
+  const sequence = only ? [only] : [...(given ?? enabledSources())];
   if (!sequence.length && !savedPath) return null;
   const { preferSyllables } = useLyricsSettings.getState();
   // preferSyllables picks a different winner from the same answers, so it is part of the key.
   const key = `${track.videoId}|${track.durationMs}|${track.title}|${track.artist}|${only ?? ''}|${savedPath ?? ''}|${sequence.join(',')}|${preferSyllables}`;
   const cached = cache.get(key);
-  if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.result;
+  if (!fresh && cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.result;
 
   const localLyrics = await lookupSavedLocalLyrics(track.videoId, savedPath);
   if (localLyrics) {
@@ -150,8 +162,9 @@ export async function lookupLyrics(
     return localLyrics;
   }
   // One device asks the lyrics servers, not two: a connected phone answers
-  // from its own lookup. A provider picked by hand is still asked from here.
-  if (!only && peerLyrics) {
+  // from its own lookup. A provider picked by hand is still asked from here, and so is a fresh
+  // lookup (a batch), which wants this device's own answers.
+  if (!only && !fresh && peerLyrics) {
     const shared = await peerLyrics(track).catch(() => undefined);
     if (shared !== undefined) {
       if (shared && shared.source !== 'local') onSource?.(shared.source, 'found');
@@ -218,6 +231,8 @@ export async function lookupLyrics(
     }
   };
 
+  /** Every answer that has arrived, for settling early on what is already in hand. */
+  const finished = new Map<LyricsSourceId, LyricsResult | null>();
   const run = (source: LyricsSourceId) => {
     onSource?.(source, 'pending');
     return fetchFrom(source)
@@ -225,6 +240,7 @@ export async function lookupLyrics(
       .then((parsed) => {
         // An instrumental's notice is no lyrics, from whichever source relays it (QQ through Portato, KuGou).
         const result = parsed?.lines.some((l) => l.text.trim()) && !isInstrumentalNotice(parsed.lines) ? toResult(source, parsed) : null;
+        finished.set(source, result);
         onSource?.(source, result ? 'found' : 'missing');
         return result;
       });
@@ -235,9 +251,22 @@ export async function lookupLyrics(
   let lineSynced: LyricsResult | null = null;
   let plain: LyricsResult | null = null;
   let winner: LyricsResult | null = null;
+  const timedOut = Symbol('settle');
+  let settledEarly = false;
+  const deadline =
+    settleAfterMs !== undefined ? new Promise<typeof timedOut>((resolve) => setTimeout(() => resolve(timedOut), settleAfterMs)) : null;
   for (const entry of racing) {
     if (entry.source === 'genius' && (lineSynced || plain)) continue;
-    const found = await (entry.job ?? run(entry.source));
+    const pending = entry.job ?? run(entry.source);
+    const answer = deadline ? await Promise.race([pending, deadline]) : await pending;
+    if (answer === timedOut) {
+      // One slow provider must not cost the answers that already arrived: best of those, in order.
+      const have = sequence.map((source) => finished.get(source)).filter((r): r is LyricsResult => !!r);
+      winner = have.find((r) => r.wordSynced) ?? have.find((r) => r.synced) ?? have[0] ?? null;
+      settledEarly = true;
+      break;
+    }
+    const found = answer;
     if (!found) continue;
     if (found.wordSynced) {
       winner = found;
@@ -251,6 +280,7 @@ export async function lookupLyrics(
     else plain ??= found;
   }
   winner ??= lineSynced ?? plain;
-  cache.set(key, { at: Date.now(), result: winner });
+  // An answer cut short by the deadline is not the final word: the panel, with no deadline, may do better.
+  if (!settledEarly) cache.set(key, { at: Date.now(), result: winner });
   return winner;
 }

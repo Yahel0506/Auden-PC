@@ -102,3 +102,37 @@ describe('TTML writer', () => {
     expect(ttml).not.toContain('begin=');
   });
 });
+
+describe('duet voices (LrcLib.parseLrc)', () => {
+  it('drops the v1:/v2: tag from the words and puts each voice on its own side', () => {
+    const lines = parseLrc('[00:10.00]v1: I been tryna\n[00:12.00]V2: Hey there\n[00:14.00]v1: call').filter((l) => l.text);
+    expect(lines.map((l) => [l.text, l.alignment])).toEqual([
+      ['I been tryna', 'start'],
+      ['Hey there', 'end'],
+      ['call', 'start'],
+    ]);
+  });
+  it('reads the tag from a word-stamped line and keeps its words', () => {
+    const [l] = parseLrc('[00:10.00]v2: <00:10.00>Hey <00:10.50>there').filter((x) => x.text);
+    expect(l).toMatchObject({ text: 'Hey there', alignment: 'start' });
+    expect(l!.words.map((w) => w.text)).toEqual(['Hey', 'there']);
+  });
+  it('lets a voice override the alignment marker, and leaves untagged lines alone', () => {
+    const lines = parseLrc('[00:01.00]v1: one\n[00:02.00]<R>plain\n[00:03.00]v2: two').filter((l) => l.text);
+    expect(lines.map((l) => [l.text, l.alignment])).toEqual([
+      ['one', 'start'],
+      ['plain', 'end'],
+      ['two', 'end'],
+    ]);
+  });
+  it('does not treat a word that merely starts with v1 as a tag', () => {
+    expect(parseLrc('[00:01.00]v10 is a number')[0]!.text).toBe('v10 is a number');
+  });
+  it('takes the same tags out of an enhanced LRC', () => {
+    const lines = parseEnhancedLrc('[00:01.00]v1: <00:01.00>one <00:01.50>two\n[00:03.00]v2: three');
+    expect(lines.filter((l) => l.text).map((l) => [l.text, l.alignment])).toEqual([
+      ['one two', 'start'],
+      ['three', 'end'],
+    ]);
+  });
+});

@@ -1,23 +1,20 @@
 // Registers <am-lyrics>.
 import '@uimaxbai/am-lyrics/am-lyrics.js';
-import { Check, ChevronDown, Languages, Minus, Settings2, Speech } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { ChevronDown, Languages, Loader2, Settings2, Speech, Timer } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { PillLoader } from '@/components/PillLoader';
 import { useCanvas } from '@/data/spotify/canvas';
 import { desktop } from '@/desktop';
 import { getBridge } from '@/extension/bridge';
-import { Menu, MenuHeader, MenuItem, MenuSeparator } from '@/components/Menu';
+import { t as translateUi } from '@/auden/backup/ui/i18n';
+import { useLyricsOffset, type LyricsOffset } from '@/auden/lyrics/actions';
 import { LyricClock } from '@/lyrics/clock';
 import { onUngrantedChange, ungrantedOrigins } from '@/lyrics/http';
-import type { LyricsResult, LyricsResultSource, SourceState } from '@/lyrics/repository';
-import {
-  adjustedLyricsPositionMs,
-  adjustedLyricsSeekTargetSec,
-  enabledSources,
-  useLyricsSettings,
-} from '@/lyrics/settings';
-import { sourceById, type LyricsSourceId } from '@/lyrics/sources';
+import type { LyricsResult, LyricsResultSource, LyricsTrack } from '@/lyrics/repository';
+import { adjustedLyricsPositionMs, adjustedLyricsSeekTargetSec, useLyricsSettings } from '@/lyrics/settings';
+import { sourceById, sourceLabel, type LyricsSourceId } from '@/lyrics/sources';
 import { useLyrics, useLyricsUi } from '@/lyrics/useLyrics';
+import { translatedTtml, translationTarget } from '@/lyrics/translate';
 import { useIsDarkTheme } from '@/lib/usePageTint';
 import { isWordSynced } from '@/lyrics/model';
 import { parseTtml } from '@/lyrics/parse';
@@ -25,6 +22,8 @@ import { setKaraokeSingable, useKaraoke } from '@/playback/karaoke/store';
 import { getAudio, getAudioOutputDelaySec, getPlayhead, isRemote, usePlayer } from '@/state/player';
 import { KaraokeControl, KaraokeNote } from './KaraokeControl';
 import { LyricsSettings } from './LyricsSettings';
+import { LyricsOffsetDialog } from './LyricsOffsetDialog';
+import { LyricsProviderDialog } from './LyricsProviderDialog';
 
 type AmLyricsElement = HTMLElement & {
   currentTime: number;
@@ -70,7 +69,9 @@ const NO_BLUR = ':host([no-blur]) .lyrics-line { filter: none !important; }';
 function getLyricSheet(): CSSStyleSheet {
   if (!sharedLyricSheet) {
     sharedLyricSheet = new CSSStyleSheet();
-    sharedLyricSheet.replaceSync(HIDE_FOOTER + HIDE_HEADER + FAR_LINES + LIGHT_THEME + FULL_SIZE + NO_BLUR);
+    sharedLyricSheet.replaceSync(
+      HIDE_FOOTER + HIDE_HEADER + UNSUNG + IDLE_FAR_LINES + SPRING + INACTIVE_SCALE + TRANSLATION_ALPHA + LIGHT_THEME + FULL_SIZE + NO_BLUR,
+    );
   }
   return sharedLyricSheet;
 }
@@ -102,15 +103,34 @@ function useLyricFont(): boolean {
 }
 
 /**
- * am-lyrics fades the four lines either side of the current one (0.7, 0.58,
- * 0.46) and leaves every line past them at its base 0.8, so the fifth line on
- * came back brighter. Those stay at the farthest step. Gaps keep their own
- * opacity, and the library's !important rules (scrolling by hand, unsynced
- * lyrics) still win.
+ * The phone's unsung alpha (UNSUNG_ALPHA, 0.45): every line that is not the one being sung, or the one just before
+ * it, sits at that alpha, and the library's own gradient of fades over the neighbours is left to the library's
+ * !important rules (scrolling by hand, unsynced lyrics). Light panels keep their own palette (LIGHT_THEME).
  */
-const FAR_LINES =
-  ':host(:not([data-light])) .lyrics-line:not(.active):not(.pre-active):not(.lyrics-activest):not(.post-active-line):not(.next-active-line)' +
-  ':not(.prev-2):not(.prev-3):not(.next-2):not(.next-3):not(.lyrics-gap) { opacity: 0.46; }';
+const UNSUNG =
+  ':host(:not([data-light])) .lyrics-line:not(.active):not(.pre-active):not(.lyrics-gap) { opacity: 0.45; }';
+
+/**
+ * Lines well away from the one being sung hold no transition, blur or compositing layer of their own: on a
+ * 120 Hz integrated GPU, each one is a cost for a line nobody can see. They take them back as they come near.
+ */
+const IDLE_FAR_LINES =
+  ':host .lyrics-line:not(.active):not(.pre-active):not(.post-active-line):not(.next-active-line)' +
+  ':not(.prev-2):not(.prev-3):not(.next-2):not(.next-3):not(.lyrics-gap) { transition: none !important; filter: none !important; will-change: auto !important; }';
+
+/**
+ * Line and scroll movement settles on the spring (--spring-soft: critically damped, with no bounce to speak of),
+ * where the library eases it with a plain curve. Only the lines move; the scroll is the library's own.
+ */
+const SPRING =
+  ':host .lyrics-line, :host .lyrics-line-container { transition-timing-function: var(--spring-soft) !important; }';
+
+/** The phone's INACTIVE_SCALE (0.98): the lines not being sung sit a touch smaller, anchored to their start. */
+const INACTIVE_SCALE =
+  ':host .lyrics-line:not(.active):not(.pre-active) .lyrics-line-container { transform: scale(0.98); transform-origin: left center; }';
+
+/** The translation under a line: the phone's SUB_LYRIC_ALPHA (0.85). Its size stays the library's (relative to the lines). */
+const TRANSLATION_ALPHA = ':host .lyrics-translation-container { opacity: 0.85 !important; }';
 
 /** Crisp light-mode palette (#222225 active, #B8B8BC / --lyrics-inactive inactive) for light panels. */
 const LIGHT_THEME = `
@@ -185,7 +205,11 @@ function LyricsView({
   noBlur = false,
   hasCanvas = false,
   darkSurface = false,
+  offsetMs,
+  translated = false,
+  romanized = false,
 }: {
+  /** The lines as the library should show them: translated, when the translation is on and written. */
   ttml: string;
   full: boolean;
   trackId?: string;
@@ -193,6 +217,11 @@ function LyricsView({
   noBlur?: boolean;
   hasCanvas?: boolean;
   darkSurface?: boolean;
+  /** The offset in force for this song (its own, else the global one). */
+  offsetMs: number;
+  /** Whether [ttml] carries its translation, and the translation is to be shown. */
+  translated?: boolean;
+  romanized?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const element = useRef<AmLyricsElement | null>(null);
@@ -202,12 +231,9 @@ function LyricsView({
   const mixing = usePlayer((s) => s.mixing);
   const liveVideoId = usePlayer((s) => s.nowPlaying?.videoId);
   const videoId = trackId ?? liveVideoId;
-  const offsetMs = useLyricsSettings((s) => s.offsetMs);
   const offsetRef = useRef(offsetMs);
   const offsetEpochRef = useRef(0);
   const [elReady, setElReady] = useState(false);
-  const [romanization, setRomanization] = useState(false);
-  const [translation, setTranslation] = useState(false);
   const isDarkTheme = useIsDarkTheme();
   // Keep light dark-text styling on the light frosted glass panel (`!isDarkTheme`) unless Canvas/fullscreen provides dark backing.
   const isLightPanel = !full && !hasCanvas && !darkSurface && !isDarkTheme;
@@ -306,6 +332,9 @@ function LyricsView({
   useEffect(() => {
     const el = element.current;
     if (!el || appliedTtml.current === ttml) return;
+    // Before the new lines arrive: with the translation on, a line without one would be fetched by the library
+    // itself (into English). It goes off here, and comes back on once these lines carry their own translation.
+    if (el.showTranslation && !translated) el.toggleTranslation();
     appliedTtml.current = ttml;
     let cancelled = false;
     // Pause time pushes while TTML updates so Lit never sees `ttml` and `currentTime` dirty together.
@@ -326,6 +355,29 @@ function LyricsView({
       cancelled = true;
     };
   }, [ttml]);
+
+  // The translation is on once the lines carry it (ttml is the translated one by now, set above): turned off
+  // again if it should not be shown. Never before the lines are in, for the library would ask for them itself.
+  useEffect(() => {
+    const el = element.current;
+    if (!el) return;
+    let cancelled = false;
+    void (async () => {
+      await Promise.resolve(el.updateComplete);
+      await Promise.resolve(el.updateComplete);
+      if (cancelled || element.current !== el) return;
+      if (translated ? !el.showTranslation && el.ttml === ttml : el.showTranslation) el.toggleTranslation();
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [translated, ttml]);
+
+  // The pronounce line is the library's own (Latin script, no locale involved): it follows the setting.
+  useEffect(() => {
+    const el = element.current;
+    if (el && !!el.showRomanization !== romanized) void el.toggleRomanization();
+  }, [romanized, elReady]);
 
   useEffect(() => {
     if (element.current) element.current.noBlur = noBlur;
@@ -444,21 +496,6 @@ function LyricsView({
     };
   }, [elReady, deck, videoId, ttml, mixing, paused, status]);
 
-  // The library toggles these on itself; read the property back after the call
-  // so the buttons stay in step with what the lyrics are actually showing.
-  const toggleRomanization = () => {
-    const el = element.current;
-    if (!el) return;
-    void el.toggleRomanization();
-    setRomanization(el.showRomanization);
-  };
-  const toggleTranslation = () => {
-    const el = element.current;
-    if (!el) return;
-    void el.toggleTranslation();
-    setTranslation(el.showTranslation);
-  };
-
   // am-lyrics renders and scrolls itself; it only needs the space. Full screen fades it out at the top and bottom.
   return (
     <div className={`relative flex min-h-0 flex-1${full ? '' : ' pb-(--bar-clearance)'}`}>
@@ -470,34 +507,6 @@ function LyricsView({
             : 'flex min-h-0 flex-1'
         }
       />
-      {/* A floating glass capsule over the lines, revealed with the provider
-          picker on hover; the same control in the side panel and full screen. */}
-      <div className="liquid-glass pointer-events-none absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-pill p-1 opacity-0 scale-[0.98] transition-[opacity,scale] duration-200 ease-out group-hover/panel:pointer-events-auto group-hover/panel:opacity-100 group-hover/panel:scale-100 focus-within:pointer-events-auto focus-within:opacity-100 focus-within:scale-100">
-        <button
-          type="button"
-          className={`grid size-9 place-items-center rounded-pill transition-[background-color,color,scale] active:scale-95 ${
-            romanization ? 'bg-quinary text-primary' : 'text-secondary hover:bg-quinary hover:text-primary'
-          }`}
-          title="Pronounce"
-          aria-label="Pronounce"
-          aria-pressed={romanization}
-          onClick={toggleRomanization}
-        >
-          <Speech size={17} />
-        </button>
-        <button
-          type="button"
-          className={`grid size-9 place-items-center rounded-pill transition-[background-color,color,scale] active:scale-95 ${
-            translation ? 'bg-quinary text-primary' : 'text-secondary hover:bg-quinary hover:text-primary'
-          }`}
-          title="Translate"
-          aria-label="Translate"
-          aria-pressed={translation}
-          onClick={toggleTranslation}
-        >
-          <Languages size={17} />
-        </button>
-      </div>
     </div>
   );
 }
@@ -508,38 +517,90 @@ function useUngranted(): string[] {
     .filter(Boolean);
 }
 
-const NO_STATES: Partial<Record<LyricsSourceId, SourceState>> = {};
-
 /** The desktop window controls take the top 44px on Windows and Linux; keep the picker clear of them. */
 const PANEL_TOP = desktop?.windowControls && desktop.platform !== 'darwin' ? 'top-11' : 'top-0';
 
-/** The provider picker: which provider these lyrics are from, and the others' answers for this track. */
-function ProviderPicker({
+/** A round control in the panel's header (translate, pronounce, timing), lit while it is on. */
+function HeaderDisc({
+  label,
+  on,
+  busy = false,
+  onClick,
+  children,
+}: {
+  label: string;
+  on: boolean;
+  busy?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className={`grid size-7 place-items-center rounded-pill transition-[background-color,color,scale] active:scale-95 ${
+        on ? 'bg-quinary text-primary' : 'text-secondary hover:bg-quinary hover:text-primary'
+      }`}
+      title={label}
+      aria-label={label}
+      aria-pressed={on}
+      onClick={onClick}
+    >
+      {busy ? <Loader2 size={14} className="animate-spin" /> : children}
+    </button>
+  );
+}
+
+/**
+ * The lyrics' header, as the phone's player has its controls: which provider these lyrics are from (opens the
+ * provider list), translate and pronounce, the song's timing, karaoke, and the lyric settings. It shows on
+ * hover, over the top of the lines in the side panel.
+ */
+function LyricsHeader({
   current,
   full,
-  videoId: trackId,
+  videoId,
   flushTop = false,
   singable,
+  chosen,
+  result,
+  saved,
+  songKey,
+  offset,
+  translateOn,
+  romanizeOn,
+  translating,
 }: {
   current: LyricsResultSource | null;
   full: boolean;
-  videoId?: string;
+  videoId: string;
   flushTop?: boolean;
   singable: boolean;
+  /** The provider the song is set to: picked now or remembered; null = Best available. */
+  chosen: LyricsSourceId | null;
+  /** The lyrics on screen for the playing song (what "Save these lyrics" keeps). */
+  result: LyricsResult | null | undefined;
+  saved: boolean;
+  songKey: string | null;
+  offset: LyricsOffset;
+  translateOn: boolean;
+  romanizeOn: boolean;
+  translating: boolean;
 }) {
-  const liveVideoId = usePlayer((s) => s.nowPlaying?.videoId ?? '');
-  const videoId = trackId ?? liveVideoId;
-  const states = useLyricsUi((s) => s.states[videoId]) ?? NO_STATES;
-  const picked = useLyricsUi((s) => s.picked[videoId]);
-  const pick = useLyricsUi((s) => s.pick);
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [providers, setProviders] = useState(false);
+  const [timing, setTiming] = useState(false);
   const [settings, setSettings] = useState(false);
-  const close = useCallback(() => setAnchor(null), []);
-  const label = current === 'local' ? 'Local Storage' : current ? sourceById(current)?.label : 'Lyrics';
+  const title = usePlayer((s) => s.nowPlaying?.title ?? '');
+  const artist = usePlayer((s) => s.nowPlaying?.artist ?? '');
+  const label = current === 'local' ? 'Local Storage' : (current && sourceLabel(sourceById(current))) || 'Lyrics';
+  const track = (): LyricsTrack => {
+    const player = usePlayer.getState();
+    const entry = player.queue[player.index];
+    const durationSec = entry?.track.durationSec || player.nowPlaying?.durationSec || 0;
+    return { videoId, title, artist, durationMs: Math.round(durationSec * 1000), album: entry?.track.album?.name ?? null };
+  };
 
   return (
-    // Shown on hover: in full screen it sits quietly above the lines; in the
-    // side panel it takes the old toolbar's place over the top of the lyrics.
+    // In full screen the header sits quietly above the lines, shown on hover.
     <div
       className={
         full
@@ -550,60 +611,61 @@ function ProviderPicker({
       <div
         className={
           full
-            ? 'contents'
+            ? 'flex items-center gap-1'
             : 'liquid-glass relative flex items-center gap-1 rounded-pill p-1 opacity-0 scale-[0.98] transition-[opacity,scale] duration-200 ease-out group-hover/panel:pointer-events-auto group-hover/panel:opacity-100 group-hover/panel:scale-100 focus-within:pointer-events-auto focus-within:opacity-100 focus-within:scale-100'
         }
       >
         <button
+          type="button"
           className="inline-flex h-7 items-center gap-1 rounded-pill px-2.5 type-callout-emphasized text-secondary transition-colors hover:bg-quinary hover:text-primary"
-          aria-haspopup="menu"
-          onClick={(e) => setAnchor(e.currentTarget)}
+          aria-haspopup="dialog"
+          onClick={() => setProviders(true)}
         >
           <span>{label}</span>
           <ChevronDown size={14} />
         </button>
+        <HeaderDisc
+          label={translateUi(translateOn ? 'lyrics_panel.show_original' : 'lyrics_panel.translate')}
+          on={translateOn}
+          busy={translating}
+          onClick={() => useLyricsSettings.getState().setTranslateLyrics(!translateOn)}
+        >
+          <Languages size={16} />
+        </HeaderDisc>
+        <HeaderDisc
+          label={translateUi(romanizeOn ? 'lyrics_panel.show_original' : 'lyrics_panel.romanize')}
+          on={romanizeOn}
+          onClick={() => useLyricsSettings.getState().setRomanizeLyrics(!romanizeOn)}
+        >
+          <Speech size={16} />
+        </HeaderDisc>
+        <HeaderDisc label={translateUi('lyrics_panel.timing')} on={offset.effective !== 0} onClick={() => setTiming(true)}>
+          <Timer size={16} />
+        </HeaderDisc>
         <KaraokeControl singable={singable} />
         <button
+          type="button"
           className="grid size-7 place-items-center rounded-pill text-secondary transition-colors hover:bg-quinary hover:text-primary"
-          aria-label="Lyric settings"
+          aria-label={translateUi('lyrics_panel.lyric_settings')}
+          title={translateUi('lyrics_panel.lyric_settings')}
           onClick={() => setSettings(true)}
         >
           <Settings2 size={16} />
         </button>
-        {anchor && (
-          <Menu anchor={anchor} placement="below-start" onClose={close} label="Lyrics provider">
-            <MenuItem checked={!picked} onSelect={() => (close(), pick(videoId, null))}>
-              Best available
-            </MenuItem>
-            <MenuSeparator />
-            <MenuHeader>Providers</MenuHeader>
-            {enabledSources().map((id) => {
-              const state = states[id];
-              return (
-                <MenuItem
-                  key={id}
-                  checked={picked === id}
-                  trailing={
-                    state === 'pending' ? (
-                      <PillLoader size={13} />
-                    ) : state === 'found' ? (
-                      <Check size={13} />
-                    ) : state === 'missing' ? (
-                      <Minus size={13} />
-                    ) : undefined
-                  }
-                  onSelect={() => (close(), pick(videoId, id))}
-                >
-                  {sourceById(id)?.label}
-                </MenuItem>
-              );
-            })}
-            <MenuSeparator />
-            <MenuItem onSelect={() => (close(), setSettings(true))}>Lyric Settings…</MenuItem>
-          </Menu>
-        )}
-        {settings && <LyricsSettings onClose={() => setSettings(false)} />}
       </div>
+      {providers && (
+        <LyricsProviderDialog
+          videoId={videoId}
+          songKey={songKey}
+          track={track()}
+          chosen={chosen}
+          result={result}
+          saved={saved}
+          onClose={() => setProviders(false)}
+        />
+      )}
+      {timing && <LyricsOffsetDialog songKey={songKey} onClose={() => setTiming(false)} />}
+      {settings && <LyricsSettings onClose={() => setSettings(false)} />}
     </div>
   );
 }
@@ -613,15 +675,17 @@ function PermissionNotice({ origins }: { origins: string[] }) {
   return (
     <div className="mx-4 my-1.5 flex items-center gap-2.5 rounded-[10px] bg-quinary px-2.5 py-2 type-callout text-secondary">
       <span>
-        {names.slice(0, 2).join(', ')}
-        {names.length > 2 ? ` and ${names.length - 2} more` : ''} need the extension’s permission.
+        {translateUi('lyrics_panel.providers_need_extension_permission', {
+          providers: names.slice(0, 2).join(', '),
+          additional: names.length > 2 ? translateUi('lyrics_panel.and_more', { count: names.length - 2 }) : '',
+        })}
       </span>
       <button
         className="flex-none type-callout-emphasized text-key"
         // The notice stays until the extension confirms the grant (checked when this tab comes back).
         onClick={() => void getBridge()?.call('lyrics.requestPermissions', { origins })}
       >
-        Allow
+        {translateUi('lyrics_panel.allow')}
       </button>
     </div>
   );
@@ -696,6 +760,7 @@ export function LyricsPanel({
   darkSurface?: boolean;
 }) {
   const lyrics = useLyrics();
+  const offset = useLyricsOffset(lyrics.songKey);
   const hasTrack = usePlayer((s) => s.nowPlaying !== null);
   const videoId = usePlayer((s) => s.nowPlaying?.videoId ?? '');
   const status = usePlayer((s) => s.status);
@@ -737,6 +802,27 @@ export function LyricsPanel({
   const displayVideoId = holdingPrevious ? committed.videoId : videoId;
   const displayResult = holdingPrevious ? committed.result : lyrics.data;
   const displayPicked = holdingPrevious ? committed.picked : picked;
+
+  // Translation into the app's language (lyrics/translate): the song's lines are translated once and kept, and
+  // the library is handed them with their translation; until then the original lines show.
+  const translateOn = useLyricsSettings((s) => s.translateLyrics);
+  const romanizeOn = useLyricsSettings((s) => s.romanizeLyrics);
+  const target = useMemo(() => translationTarget(), []);
+  const [translation, setTranslation] = useState<{ from: string; ttml: string | null } | null>(null);
+  const sourceTtml = displayResult?.ttml ?? null;
+  useEffect(() => {
+    if (!translateOn || !sourceTtml) return;
+    let cancelled = false;
+    void translatedTtml(sourceTtml, target).then((ttml) => {
+      if (!cancelled) setTranslation({ from: sourceTtml, ttml });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [translateOn, sourceTtml, target]);
+  const translatedNow = translateOn && sourceTtml && translation?.from === sourceTtml ? translation.ttml : null;
+  const translating = translateOn && !!sourceTtml && translation?.from !== sourceTtml;
+  const shownTtml = translatedNow ?? sourceTtml ?? '';
   const waitingForTrackOrLyrics =
     !holdingPrevious &&
     (status === 'loading' ||
@@ -772,12 +858,20 @@ export function LyricsPanel({
       data-light-lyrics={isLightPanel ? '' : undefined}
     >
       {canvas && variant === 'panel' && !darkSurface && <CanvasBackdrop url={canvas} />}
-      <ProviderPicker
+      <LyricsHeader
         current={displayResult?.source ?? null}
         full={full}
         videoId={displayVideoId}
         flushTop={darkSurface}
         singable={singable}
+        chosen={lyrics.chosen}
+        result={lyrics.data}
+        saved={lyrics.saved}
+        songKey={lyrics.songKey}
+        offset={offset}
+        translateOn={translateOn}
+        romanizeOn={romanizeOn}
+        translating={translating}
       />
       <KaraokeNote singable={singable} />
       {/* Only worth raising when nothing was found: then the hosts behind the extension might have it. */}
@@ -786,8 +880,8 @@ export function LyricsPanel({
       )}
       {!hasTrack ? (
         <div className={empty}>
-          <p className={emptyTitle}>No lyrics available</p>
-          <p>Play a song to see its lyrics here.</p>
+          <p className={emptyTitle}>{translateUi('lyrics_panel.no_lyrics_available')}</p>
+          <p>{translateUi('lyrics_panel.play_a_song_to_see')}</p>
         </div>
       ) : waitingForTrackOrLyrics ? (
         <div className={empty}>
@@ -796,26 +890,33 @@ export function LyricsPanel({
       ) : displayResult ? (
         mountReady ? (
           <LyricsView
-            ttml={displayResult.ttml}
+            ttml={shownTtml}
             full={full}
             trackId={displayVideoId}
             paused={paused || holdingPrevious}
             noBlur={noBlur}
             hasCanvas={Boolean(canvas)}
             darkSurface={darkSurface}
+            offsetMs={offset.effective}
+            translated={translatedNow !== null}
+            romanized={romanizeOn}
           />
         ) : (
           <div className="min-h-0 flex-1" />
         )
       ) : displayPicked ? (
         <div className={empty}>
-          <p className={emptyTitle}>Not on {sourceById(displayPicked)?.label ?? 'this provider'}</p>
-          <p>This provider hasn’t got this song. Pick another, or Best available, in the list above.</p>
+          <p className={emptyTitle}>
+            {translateUi('lyrics_panel.not_on_provider', {
+              provider: sourceById(displayPicked) ? sourceLabel(sourceById(displayPicked)) : translateUi('shell_lyricspanel_this_provider'),
+            })}
+          </p>
+          <p>{translateUi('lyrics_panel.this_provider_hasn_t_got')}</p>
         </div>
       ) : (
         <div className={empty}>
-          <p className={emptyTitle}>No lyrics available</p>
-          <p>None of the lyric providers has this song. Try another in the list above.</p>
+          <p className={emptyTitle}>{translateUi('lyrics_panel.no_lyrics_available')}</p>
+          <p>{translateUi('lyrics_panel.none_of_the_lyric_providers')}</p>
         </div>
       )}
     </div>

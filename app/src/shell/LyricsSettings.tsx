@@ -1,13 +1,15 @@
-import { ArrowDown, ArrowUp, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronRight, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { config } from '@/config';
 import { LiquidSwitch } from '@/components/LiquidSwitch';
 import { getBridge } from '@/extension/bridge';
 import { LYRIC_EXTENSION_ORIGINS as EXTENSION_ORIGINS } from '@/lyrics/http';
 import { useLyricsSettings } from '@/lyrics/settings';
-import { sourceById } from '@/lyrics/sources';
+import { sourceById, sourceDetail } from '@/lyrics/sources';
 import { useUi } from '@/state/ui';
+import { LyricsManage } from './LyricsManage';
 
 const section = 'mx-1 mt-5 mb-1.5 type-subhead-emphasized uppercase tracking-[0.06em] text-secondary';
 const note = 'mx-1 mb-2.5 type-callout text-secondary';
@@ -24,6 +26,10 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
   const { order, disabled, setEnabled, move, reset } = useLyricsSettings();
   const [granted, setGranted] = useState<string[] | null>(null);
   const [closing, setClosing] = useState(false);
+  // The management screen stacks over this one; while it is up, Escape is its own.
+  const [managing, setManaging] = useState(false);
+  const managingRef = useRef(false);
+  managingRef.current = managing;
   const closingRef = useRef(false);
   const backdropRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -94,7 +100,7 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
     check();
     window.addEventListener('focus', check);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !managingRef.current) {
         e.stopImmediatePropagation();
         requestClose();
       }
@@ -108,7 +114,7 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
 
   const missing = granted ? EXTENSION_ORIGINS.filter((o) => !granted.includes(o)) : [];
 
-  return createPortal(
+  const card = createPortal(
     <div
       ref={backdropRef}
       className={`fixed inset-0 z-(--z-modal) grid place-items-center bg-scrim pt-12${closing ? ' pointer-events-none' : ''}`}
@@ -119,13 +125,13 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
         className="flex max-h-[min(720px,calc(100vh-48px))] w-[min(540px,calc(100vw-32px))] flex-col rounded-[20px] border-[0.5px] border-vibrant-divider bg-page shadow-[0_24px_64px_var(--dialogShadowColor)]"
         role="dialog"
         aria-modal="true"
-        aria-label="Lyric settings"
+        aria-label={translateUi('lyrics_panel.lyric_settings')}
       >
         <header className="flex items-center justify-between border-b-[0.5px] border-divider px-5 py-4">
-          <h2 className="type-title-2-emphasized">Lyric Sources</h2>
+          <h2 className="type-title-2-emphasized">{translateUi('lyrics_settings.title')}</h2>
           <button
             className="grid size-[30px] place-items-center rounded-full bg-quaternary text-secondary transition-colors duration-100 hover:bg-tertiary/30 hover:text-primary"
-            aria-label="Close"
+            aria-label={translateUi('lyrics_manage.close')}
             onClick={requestClose}
           >
             <X size={16} />
@@ -133,8 +139,8 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
         </header>
 
         <div className="overflow-y-auto px-5 pt-4 pb-5">
-          <h3 className={`${section} mt-0`}>Providers</h3>
-          <p className={note}>Asked all at once; the first in this order with word-timed lyrics wins.</p>
+          <h3 className={`${section} mt-0`}>{translateUi('lyrics_panel.providers')}</h3>
+          <p className={note}>{translateUi('lyrics_settings.order_note')}</p>
           <ol className={group}>
             {order.map((id, index) => {
               const source = sourceById(id);
@@ -145,7 +151,7 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
                   <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="type-body-emphasized">{source.label}</span>
-                      <span className="truncate type-callout text-secondary">{source.detail}</span>
+                      <span className="truncate type-callout text-secondary">{sourceDetail(source)}</span>
                     </span>
                   </label>
                   <div className="flex flex-none items-center gap-3">
@@ -153,7 +159,7 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
                       <button
                         type="button"
                         className={moveButton}
-                        aria-label={`Move ${source.label} up`}
+                        aria-label={translateUi('lyrics_settings.move_up', { name: source.label })}
                         disabled={index === 0}
                         onClick={() => move(id, -1)}
                       >
@@ -162,7 +168,7 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
                       <button
                         type="button"
                         className={moveButton}
-                        aria-label={`Move ${source.label} down`}
+                        aria-label={translateUi('lyrics_settings.move_down', { name: source.label })}
                         disabled={index === order.length - 1}
                         onClick={() => move(id, 1)}
                       >
@@ -179,37 +185,54 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
           {/* The desktop app reaches every provider itself. */}
           {!config.desktop && (
             <>
-              <h3 className={section}>Extension access</h3>
+              <h3 className={section}>{translateUi('lyrics_settings.extension_access')}</h3>
               {granted === null ? (
-                <p className={note}>KuGou and Genius need the Auden extension.</p>
+                <p className={note}>{translateUi('lyrics_settings.needs_extension')}</p>
               ) : missing.length ? (
                 <div className={`${group} flex items-center justify-between gap-3 px-4 py-3`}>
                   <p className="min-w-0 type-callout text-secondary">
-                    KuGou and Genius don’t let web pages ask them directly. Allow the extension to, once.
+                    {translateUi('lyrics_settings.needs_permission')}
                   </p>
                   <button
                     className="flex-none rounded-pill bg-key px-3.5 py-1.5 type-callout-emphasized text-white"
                     onClick={() => void getBridge()?.call('lyrics.requestPermissions', { origins: missing })}
                   >
-                    Allow
+                    {translateUi('lyrics_panel.allow')}
                   </button>
                 </div>
               ) : (
-                <p className={note}>All providers are reachable.</p>
+                <p className={note}>{translateUi('lyrics_settings.all_reachable')}</p>
               )}
             </>
           )}
+          <h3 className={section}>{translateUi('lyrics_manage.saved_lyrics')}</h3>
+          <div className={group}>
+            <button type="button" className={`${row} w-full text-left`} onClick={() => setManaging(true)}>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="type-body-emphasized">{translateUi('lyrics_manage.title')}</span>
+                <span className="truncate type-callout text-secondary">{translateUi('lyrics_manage.manage_hint')}</span>
+              </span>
+              <ChevronRight size={16} className="flex-none text-secondary" />
+            </button>
+          </div>
           <div className="mt-4 flex justify-end">
             <button
               className="rounded-pill px-3 py-1.5 type-callout-emphasized text-key transition-colors hover:bg-quinary"
               onClick={reset}
             >
-              Restore Defaults
+              {translateUi('lyrics_settings.restore_defaults')}
             </button>
           </div>
         </div>
       </div>
     </div>,
     document.body,
+  );
+
+  return (
+    <>
+      {card}
+      {managing && <LyricsManage onClose={() => setManaging(false)} />}
+    </>
   );
 }

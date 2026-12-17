@@ -5,7 +5,8 @@ const english: Record<string, string> = englishCatalog;
 const catalogs = import.meta.glob<{ default: Record<string, string> }>('./messages/*.json', {
   eager: true,
 });
-const locale = (() => {
+/** The app's language: the message catalogue it reads, and what dates and numbers follow. */
+export const locale = (() => {
   const language = typeof navigator === 'undefined' ? 'en' : navigator.languages?.[0] ?? navigator.language;
   try {
     const canonical = Intl.getCanonicalLocales(language)[0] ?? 'en';

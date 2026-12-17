@@ -177,6 +177,34 @@ export function parseTtml(ttml: string): LyricLine[] {
   }
 }
 
+// ---- Duet voices (LrcLib.parseLrc) ------------------------------------------------------------
+
+/** A duet's singer named after the stamp: `v1:` / `v2:`, which is not part of the words. */
+const VOICE_TAG = /^\s*(v\d+):\s*/i;
+
+interface VoicedLine {
+  singer: string | null;
+  line: LyricLine;
+}
+
+const voiceOf = (text: string): string | null => VOICE_TAG.exec(text)?.[1]?.toLowerCase() ?? null;
+const stripVoice = (text: string): string => text.replace(VOICE_TAG, '');
+
+/**
+ * Sides from the singers, the same rule TTML duets use: a line tagged with a
+ * voice takes its side from the voice (overriding any `<R>` marker), untagged
+ * lines keep theirs. Sorted by time first, as the lines are shown.
+ */
+function placeVoices(voiced: VoicedLine[]): LyricLine[] {
+  const sorted = [...voiced].sort((a, b) => a.line.timeMs - b.line.timeMs);
+  if (!sorted.some((v) => v.singer)) return sorted.map((v) => v.line);
+  const sides = lineAlignments(
+    sorted.map((v) => v.singer),
+    {},
+  );
+  return sorted.map((v, index) => (v.singer ? { ...v.line, alignment: sides[index]! } : v.line));
+}
+
 // ---- Enhanced (A2) LRC (EnhancedLrc.kt) -----------------------------------------------------
 
 const A2_LINE = /^\[(\d{1,3}):(\d{2})[.:](\d{2,3})\](.*)$/;
@@ -197,11 +225,12 @@ export function parseEnhancedLrc(lrc: string): LyricLine[] {
     .map((m) => ({ timeMs: stamp(m[1]!, m[2]!, m[3]!), words: [...m[4]!.matchAll(A2_WORD)], plain: m[4]!.trim() }))
     .sort((a, b) => a.timeMs - b.timeMs);
   if (!rows.some((r) => r.words.length)) return [];
-  const lines: LyricLine[] = [];
+  const voiced: VoicedLine[] = [];
   rows.forEach((row, index) => {
+    const singer = voiceOf(row.plain);
     if (!row.words.length) {
-      const text = decodeEntities(row.plain);
-      if (text) lines.push(line(row.timeMs, text));
+      const text = decodeEntities(stripVoice(row.plain));
+      if (text) voiced.push({ singer, line: line(row.timeMs, text) });
       return;
     }
     const last = row.words.at(-1)!;
@@ -216,9 +245,9 @@ export function parseEnhancedLrc(lrc: string): LyricLine[] {
     });
     const words = wordsFromRuns(runs);
     if (!words.length) return;
-    lines.push(line(Math.min(row.timeMs, words[0]!.startMs), words.map((w) => w.text).join(' '), { words }));
+    voiced.push({ singer, line: line(Math.min(row.timeMs, words[0]!.startMs), words.map((w) => w.text).join(' '), { words }) });
   });
-  return withInstrumentalGaps(lines);
+  return withInstrumentalGaps(placeVoices(voiced));
 }
 
 // ---- Plain LRC (LrcLib.parseLrc) --------------------------------------------------------------
@@ -228,7 +257,7 @@ const WORD_STAMP = /<(\d{1,3}):(\d{2})[.:](\d{2,3})>/g;
 const ALIGNMENT_MARKER = '<R>';
 
 export function parseLrc(lrc: string): LyricLine[] {
-  const all: LyricLine[] = [];
+  const all: VoicedLine[] = [];
   for (const raw of lrc.split(/\r?\n/)) {
     const match = LRC_STAMP.exec(raw);
     if (!match) continue;
@@ -245,6 +274,8 @@ export function parseLrc(lrc: string): LyricLine[] {
       body = body.slice(ALIGNMENT_MARKER.length);
       alignment = 'end';
     }
+    const singer = voiceOf(body);
+    body = stripVoice(body);
     const marks = [...body.matchAll(WORD_STAMP)];
     const runs: TimedRun[] = marks.map((mark, i) => {
       const until = marks[i + 1]?.index ?? body.length;
@@ -257,18 +288,19 @@ export function parseLrc(lrc: string): LyricLine[] {
       };
     });
     for (const at of stamps) {
-      all.push(
-        line(stamp(at[1]!, at[2]!, at[3]!), body.replace(WORD_STAMP, '').trim(), {
+      all.push({
+        singer,
+        line: line(stamp(at[1]!, at[2]!, at[3]!), body.replace(WORD_STAMP, '').trim(), {
           words: marks.length ? wordsFromRuns(runs) : [],
           alignment,
         }),
-      );
+      });
     }
   }
-  all.sort((a, b) => a.timeMs - b.timeMs);
-  const kept = all.filter((l, index) => {
+  const sorted = placeVoices(all);
+  const kept = sorted.filter((l, index) => {
     if (l.text) return true;
-    const next = all[index + 1];
+    const next = sorted[index + 1];
     return !next || next.timeMs - l.timeMs >= MIN_GAP_MS;
   });
   const first = kept[0];

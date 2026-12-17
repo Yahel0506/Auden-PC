@@ -1,25 +1,36 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
+
 /**
  * The lyric providers, in default priority: LyricsSource.kt's declaration
  * order, minus its hidden entries (SimpMusic and Megalobiz). The user can
  * reorder and switch them off, as on the desktop (useLyricsSettings).
  */
 export const LYRICS_SOURCES = [
-  { id: 'lrc-red', label: 'lrc.red', detail: 'Apple timings by recording, syllable by syllable', wordSynced: true },
-  { id: 'bini', label: 'BiniLyrics', detail: 'The same Apple timings, matched on the recording itself', wordSynced: true },
-  { id: 'better-lyrics', label: 'BetterLyrics', detail: 'Apple Music timings, word by word', wordSynced: true },
-  { id: 'better-lyrics-portato', label: 'BetterLyrics Portato', detail: 'QQ Music karaoke timings through BetterLyrics', wordSynced: true },
-  { id: 'lyrics-plus', label: 'LyricsPlus', detail: 'Syllable by syllable, on community mirrors', wordSynced: true },
-  { id: 'unison', label: 'Unison', detail: 'Contributed by listeners, so it has what nobody licensed', wordSynced: true },
-  { id: 'youtube-captions', label: 'YouTube captions', detail: 'Timed captions matched to the exact playing video', wordSynced: false },
-  { id: 'youtube-music', label: 'YouTube Music', detail: 'Timed lyrics from the playing video’s Lyrics tab', wordSynced: false },
-  { id: 'kugou', label: 'KuGou', detail: 'Whole lines, strong outside the English catalogue', wordSynced: false },
-  { id: 'lrclib', label: 'LRCLIB', detail: 'Whole lines only, and always up', wordSynced: false },
-  { id: 'genius', label: 'Genius', detail: 'Plain text fallback, massive web catalogue', wordSynced: false },
+  { id: 'lrc-red', label: 'lrc.red', detailKey: 'lyrics_source_lrc_red', wordSynced: true },
+  { id: 'bini', label: 'BiniLyrics', detailKey: 'lyrics_source_bini', wordSynced: true },
+  { id: 'better-lyrics', label: 'BetterLyrics', detailKey: 'lyrics_source_better_lyrics', wordSynced: true },
+  { id: 'better-lyrics-portato', label: 'BetterLyrics Portato', detailKey: 'lyrics_source_better_lyrics_portato', wordSynced: true },
+  { id: 'lyrics-plus', label: 'LyricsPlus', detailKey: 'lyrics_source_lyrics_plus', wordSynced: true },
+  { id: 'unison', label: 'Unison', detailKey: 'lyrics_source_unison', wordSynced: true },
+  { id: 'youtube-captions', label: 'YouTube captions', labelKey: 'lyrics_source.youtube_captions_label', detailKey: 'lyrics_source_youtube_captions', wordSynced: false },
+  { id: 'youtube-music', label: 'YouTube Music', detailKey: 'lyrics_source_youtube_music', wordSynced: false },
+  { id: 'kugou', label: 'KuGou', detailKey: 'lyrics_source_kugou', wordSynced: false },
+  { id: 'lrclib', label: 'LRCLIB', detailKey: 'lyrics_source_lrclib', wordSynced: false },
+  { id: 'genius', label: 'Genius', detailKey: 'lyrics_source_genius', wordSynced: false },
 ] as const;
 
 export type LyricsSourceId = (typeof LYRICS_SOURCES)[number]['id'];
 
 export const sourceById = (id: string) => LYRICS_SOURCES.find((s) => s.id === id);
+
+export type LyricsSource = (typeof LYRICS_SOURCES)[number];
+
+/** The provider's name for the panel, translated where the name is a word (YouTube captions), or nothing when there is no provider. */
+export const sourceLabel = (source: LyricsSource | undefined): string =>
+  !source ? '' : 'labelKey' in source ? translateUi(source.labelKey) : source.label;
+
+/** What the provider is, in the app's language. */
+export const sourceDetail = (source: LyricsSource | undefined): string => (!source ? '' : translateUi(source.detailKey));
 
 /**
  * A saved order brought up to date with this build (LyricsSource.ordered):

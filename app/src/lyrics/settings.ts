@@ -4,11 +4,18 @@ import { LYRICS_SOURCES, orderedSources, type LyricsSourceId } from './sources';
 export const MIN_LYRICS_OFFSET_MS = -5_000;
 export const MAX_LYRICS_OFFSET_MS = 5_000;
 export const LYRICS_OFFSET_STEP_MS = 100;
+/** The same range under the names the saved-lyrics panel uses. */
+export const OFFSET_MIN_MS = MIN_LYRICS_OFFSET_MS;
+export const OFFSET_MAX_MS = MAX_LYRICS_OFFSET_MS;
+export const OFFSET_STEP_MS = LYRICS_OFFSET_STEP_MS;
 
 export function normalizeLyricsOffsetMs(value: number): number {
   if (!Number.isFinite(value)) return 0;
   return Math.max(MIN_LYRICS_OFFSET_MS, Math.min(MAX_LYRICS_OFFSET_MS, Math.round(value)));
 }
+
+/** The offset kept to a whole millisecond, within the five seconds either way. */
+export const clampOffset = (ms: number): number => normalizeLyricsOffsetMs(ms);
 
 /** Shifts playback time by user offset: positive values delay lyrics, negative bring them forward. */
 export function adjustedLyricsPositionMs(positionMs: number, offsetMs: number): number {
@@ -27,46 +34,70 @@ export function formatLyricsOffset(offsetMs: number): string {
 
 /**
  * Which lyric providers are asked, and in what order (the desktop's lyric
- * settings). Kept in localStorage and synced to desktop config/settings.json.
+ * settings), the global offset, and the extra providers kept beside a song's
+ * lyrics. Kept in localStorage; the order, the disabled list, preferSyllables
+ * and the offset also sync to desktop config/settings.json.
  */
 interface LyricsSettings {
   order: LyricsSourceId[];
   disabled: LyricsSourceId[];
   /** Keep looking past a line-timed answer for a word-timed one (LyricsRepository.prioritizeSyllableSync). */
   preferSyllables: boolean;
-  /** Positive values delay synced lyrics; negative values bring them forward. */
-  offsetMs: number;
+  /**
+   * Shifts every song's lyrics, in ms, unless a song has its own. Positive values delay synced lyrics;
+   * negative values bring them forward.
+   */
+  lyricsOffsetMs: number;
+  /** Providers whose version is also kept when a song's lyrics are saved ("Extra lyrics to keep"). */
+  extras: LyricsSourceId[];
+  /** The translate and pronounce toggles of the lyrics panel, kept across songs and visits. */
+  translateLyrics: boolean;
+  romanizeLyrics: boolean;
+  setTranslateLyrics: (on: boolean) => void;
+  setRomanizeLyrics: (on: boolean) => void;
   setEnabled: (id: LyricsSourceId, on: boolean) => void;
   move: (id: LyricsSourceId, by: -1 | 1) => void;
   setPreferSyllables: (on: boolean) => void;
-  setOffsetMs: (ms: number) => void;
-  hydrate: (saved: Partial<Pick<LyricsSettings, 'order' | 'disabled' | 'preferSyllables' | 'offsetMs'>>) => void;
+  setLyricsOffsetMs: (ms: number) => void;
+  setExtra: (id: LyricsSourceId, on: boolean) => void;
+  hydrate: (saved: Partial<Pick<LyricsSettings, 'order' | 'disabled' | 'preferSyllables' | 'lyricsOffsetMs' | 'translateLyrics' | 'romanizeLyrics'>>) => void;
   reset: () => void;
 }
 
 const KEY = 'bitchord:lyrics';
-type Saved = Pick<LyricsSettings, 'order' | 'disabled' | 'preferSyllables' | 'offsetMs'>;
+type Saved = Pick<
+  LyricsSettings,
+  'order' | 'disabled' | 'preferSyllables' | 'lyricsOffsetMs' | 'extras' | 'translateLyrics' | 'romanizeLyrics'
+>;
 const OFFERED = new Set<string>(LYRICS_SOURCES.map((s) => s.id));
 
 const DEFAULTS: Saved = {
   order: LYRICS_SOURCES.map((s) => s.id),
   disabled: [],
   preferSyllables: false,
-  offsetMs: 0,
+  lyricsOffsetMs: 0,
+  extras: [],
+  translateLyrics: false,
+  romanizeLyrics: false,
 };
 
-function sanitize(saved: Partial<Saved>): Saved {
+function sanitize(saved: Partial<Saved> & { offsetMs?: unknown }): Saved {
+  // A build before the rename kept the offset as `offsetMs`: read it once, as the same value.
+  const offset = typeof saved.lyricsOffsetMs === 'number' ? saved.lyricsOffsetMs : saved.offsetMs;
   return {
     order: orderedSources(saved.order ?? DEFAULTS.order),
     disabled: (saved.disabled ?? DEFAULTS.disabled).filter((id): id is LyricsSourceId => OFFERED.has(id)),
     preferSyllables: typeof saved.preferSyllables === 'boolean' ? saved.preferSyllables : DEFAULTS.preferSyllables,
-    offsetMs: typeof saved.offsetMs === 'number' ? normalizeLyricsOffsetMs(saved.offsetMs) : DEFAULTS.offsetMs,
+    lyricsOffsetMs: typeof offset === 'number' ? normalizeLyricsOffsetMs(offset) : DEFAULTS.lyricsOffsetMs,
+    extras: (saved.extras ?? DEFAULTS.extras).filter((id): id is LyricsSourceId => OFFERED.has(id)),
+    translateLyrics: typeof saved.translateLyrics === 'boolean' ? saved.translateLyrics : DEFAULTS.translateLyrics,
+    romanizeLyrics: typeof saved.romanizeLyrics === 'boolean' ? saved.romanizeLyrics : DEFAULTS.romanizeLyrics,
   };
 }
 
 function load(): Saved {
   try {
-    return sanitize(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Saved>);
+    return sanitize(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Saved> & { offsetMs?: unknown });
   } catch {
     return DEFAULTS;
   }
@@ -75,8 +106,11 @@ function load(): Saved {
 export const useLyricsSettings = create<LyricsSettings>()((set, get) => {
   const save = (change: Partial<Saved>) => {
     set(change);
-    const { order, disabled, preferSyllables, offsetMs } = get();
-    localStorage.setItem(KEY, JSON.stringify({ order, disabled, preferSyllables, offsetMs }));
+    const { order, disabled, preferSyllables, lyricsOffsetMs, extras, translateLyrics, romanizeLyrics } = get();
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ order, disabled, preferSyllables, lyricsOffsetMs, extras, translateLyrics, romanizeLyrics }),
+    );
   };
   return {
     ...load(),
@@ -90,15 +124,29 @@ export const useLyricsSettings = create<LyricsSettings>()((set, get) => {
       save({ order });
     },
     setPreferSyllables: (preferSyllables) => save({ preferSyllables }),
-    setOffsetMs: (value) => {
-      const normalized = normalizeLyricsOffsetMs(value);
-      if (normalized !== get().offsetMs) save({ offsetMs: normalized });
+    setLyricsOffsetMs: (value) => {
+      const normalized = clampOffset(value);
+      if (normalized !== get().lyricsOffsetMs) save({ lyricsOffsetMs: normalized });
     },
+    setTranslateLyrics: (translateLyrics) => save({ translateLyrics }),
+    setRomanizeLyrics: (romanizeLyrics) => save({ romanizeLyrics }),
+    setExtra: (id, on) => save({ extras: on ? [...new Set([...get().extras, id])] : get().extras.filter((e) => e !== id) }),
     hydrate: (saved) => {
       const current = get();
-      save(sanitize({ order: current.order, disabled: current.disabled, preferSyllables: current.preferSyllables, offsetMs: current.offsetMs, ...saved }));
+      save(
+        sanitize({
+          order: current.order,
+          disabled: current.disabled,
+          preferSyllables: current.preferSyllables,
+          lyricsOffsetMs: current.lyricsOffsetMs,
+          extras: current.extras,
+          translateLyrics: current.translateLyrics,
+          romanizeLyrics: current.romanizeLyrics,
+          ...saved,
+        }),
+      );
     },
-    reset: () => save({ order: DEFAULTS.order, disabled: DEFAULTS.disabled, preferSyllables: DEFAULTS.preferSyllables }),
+    reset: () => save({ order: DEFAULTS.order, disabled: DEFAULTS.disabled, preferSyllables: DEFAULTS.preferSyllables, extras: DEFAULTS.extras }),
   };
 });
 
