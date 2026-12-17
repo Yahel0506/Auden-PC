@@ -46,6 +46,9 @@ function push<K>(map: Map<K, LinkEntry[]>, key: K, entry: LinkEntry): void {
   else map.set(key, [entry]);
 }
 
+/** The listener unlinked [videoId] from this file: the pair is never related again, by id or by metadata. */
+const vetoed = (entry: LinkEntry, videoId: string): boolean => entry.row.rejectedVideoIds?.includes(videoId) ?? false;
+
 /** Rebuilds from the rows (every row with a file). */
 export function rebuildLinkIndex(rows: readonly TrackRow[]): void {
   const rowMap = new Map<number, LinkEntry>();
@@ -91,11 +94,13 @@ export function linksOf(track: Track): LinkEntry[] {
   const hit = cache.get(track.videoId);
   if (hit) return hit;
   const found = new Map<number, LinkEntry>();
-  for (const entry of byVideoId.get(track.videoId) ?? []) found.set(entry.rowId, entry);
+  for (const entry of byVideoId.get(track.videoId) ?? []) if (!vetoed(entry, track.videoId)) found.set(entry.rowId, entry);
   const bucket = byTitle.get(normalizeKey(track.title));
   if (bucket) {
     const song = songOfTrack(track);
-    for (const entry of bucket) if (!found.has(entry.rowId) && sameSong(song, entry.song)) found.set(entry.rowId, entry);
+    for (const entry of bucket) {
+      if (!found.has(entry.rowId) && !vetoed(entry, track.videoId) && sameSong(song, entry.song)) found.set(entry.rowId, entry);
+    }
   }
   const list = [...found.values()];
   cache.set(track.videoId, list);

@@ -355,6 +355,13 @@ describe('parseBackup refuses a row of the wrong shape', () => {
     expect(refusalOf(withTracks(track({ isVideo: 'yes' })))).toBe(damaged('a song has a field "isVideo" that is not true or false'));
   });
 
+  it('keeps a playlist’s note and cover design, and leaves them out when absent', () => {
+    const file = parseBackup(libraryWith({ playlists: [{ id: 'local:playlist:a', title: 'Mix', createdAt: 1, note: 'For the drive', coverDesign: '{"v":1}' }, { id: 'local:playlist:b', title: 'Two', createdAt: 2 }] }), NOW);
+    expect(file.library!.playlists[0]).toMatchObject({ note: 'For the drive', coverDesign: '{"v":1}' });
+    expect(file.library!.playlists[1]).not.toHaveProperty('note');
+    expect(file.library!.playlists[1]).not.toHaveProperty('coverDesign');
+  });
+
   it('refuses a playlist entry with trackId 0', () => {
     const text = libraryWith({
       tracks: [track()],

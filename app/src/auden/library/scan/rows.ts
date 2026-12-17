@@ -61,6 +61,7 @@ export function rowFromEntry(rootId: string, entry: ScanEntry, existing?: TrackR
     suggestedTitle: existing.suggestedTitle,
     suggestedArtist: existing.suggestedArtist,
     identifiedAt: existing.identifiedAt,
+    rejectedVideoIds: existing.rejectedVideoIds,
   };
 }
 

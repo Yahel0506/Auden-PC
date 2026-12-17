@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, ChevronLeft, ChevronRight, Minus, MoreHorizontal, Plus } from 'lucide-react';
+import { AlertCircle, ChevronLeft, ChevronRight, Minus, MoreHorizontal, Plus, Search, Unlink } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
@@ -91,6 +91,12 @@ import { openSongInfo } from '@/shell/SongInfoDialog';
 import { convertVersion, revertToOriginal, upgradeQuality, usePlayer } from '@/state/player';
 import { copyText, toast } from '@/state/toast';
 import { useUi } from '@/state/ui';
+import { t as translateUi } from '@/auden/backup/ui/i18n';
+import { audenKey } from '@/auden/db/queries';
+import { tracks } from '@/auden/db/dao';
+import { unlinkMatch } from '@/auden/library/unlink';
+import { useMatchDialog } from '@/data/spotify/matchDialog';
+import { localRowIdOf, sourceOf } from '@/playback/source';
 
 export type TrackMenuVariant = 'outside' | 'now-playing';
 
@@ -609,6 +615,43 @@ function DownloadMenuRow({ track, onClose }: { track: Track; onClose: () => void
   );
 }
 
+/**
+ * Unlinks a local song from the YouTube Music song it was matched to, with Undo on the toast (Android 2.1: "Unlink a
+ * wrong match"). Shown only for a file that is linked to a streamed version.
+ */
+function UnlinkMenuItem({ track, onClose }: { track: Track; onClose: () => void }) {
+  const rowId = Number(localRowIdOf(track.videoId) ?? Number.NaN);
+  const row = useQuery({
+    queryKey: audenKey('track', 'row', rowId),
+    queryFn: () => tracks.get(rowId),
+    enabled: sourceOf(track) === 'local' && Number.isFinite(rowId),
+  });
+  if (!row.data?.videoId) return null;
+  return (
+    <MenuItem icon={<Unlink size={17} />} onSelect={() => (onClose(), void unlinkWithUndo(rowId))}>
+      {translateUi('track_menu.unlink_wrong_match')}
+    </MenuItem>
+  );
+}
+
+async function unlinkWithUndo(rowId: number): Promise<void> {
+  let undo: (() => Promise<void>) | null;
+  try {
+    undo = await unlinkMatch(rowId);
+  } catch {
+    undo = null;
+  }
+  const restore = undo;
+  if (!restore) {
+    toast(translateUi('track_menu.unlink_failed'));
+    return;
+  }
+  toast(translateUi('track_menu.unlinked'), {
+    label: translateUi('track_menu.unlink_undo'),
+    run: () => void restore().catch(() => toast(translateUi('match_review.failed'))),
+  });
+}
+
 function TrackMenuItems({
   track,
   variant,
@@ -638,6 +681,14 @@ function TrackMenuItems({
   }
   if (view === 'lyrics-offset') {
     return <LyricsOffsetChoices onBack={() => setView('main')} />;
+  }
+  // A Spotify row with no YouTube Music song yet has nothing to queue, like or look lyrics up for: only its match can be fixed.
+  if (track.spotifyId && track.unavailable) {
+    return (
+      <MenuItem icon={<Search size={17} />} onSelect={() => (onClose(), useMatchDialog.getState().show(track))}>
+        {translateUi('track_menu.fix_spotify_match')}
+      </MenuItem>
+    );
   }
 
   const { playNext, addToQueue, startRadio } = usePlayer.getState();
@@ -736,6 +787,12 @@ function TrackMenuItems({
           Remove from history
         </MenuItem>
       )}
+      {track.spotifyId && (
+        <MenuItem icon={<Search size={17} />} onSelect={() => (onClose(), useMatchDialog.getState().show(track))}>
+          {translateUi('track_menu.fix_spotify_match')}
+        </MenuItem>
+      )}
+      <UnlinkMenuItem track={track} onClose={onClose} />
 
       <MenuSeparator />
       {showAlbum && (

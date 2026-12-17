@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Track } from '@/data/music/types';
 import { closeAudenDb } from '../db/schema';
 import { saveSpotifyPlaylist } from './cloudSaver';
-import { replaceSpotifyMatch } from './manualMatch';
+import { dropSpotifyEntries, replaceSpotifyMatch } from './manualMatch';
 import { addTracks, bySource, entriesOf } from './store';
 
 beforeEach(() => {
@@ -38,5 +38,16 @@ describe('replaceSpotifyMatch', () => {
     await saveSpotifyPlaylist(deps({ s1: song('a') }), 'P');
     expect(await replaceSpotifyMatch('s1', { ...song('q'), videoId: 'spotify:1' })).toBe(0);
     expect(await replaceSpotifyMatch('nope', song('y'))).toBe(0);
+  });
+});
+
+describe('dropSpotifyEntries', () => {
+  it('removes the entries the sync put for that Spotify song, in every copy, and keeps hand-added songs', async () => {
+    await saveSpotifyPlaylist(deps({ s1: song('a'), s2: song('b') }), 'P');
+    const copy = (await bySource('spotify:playlist:P'))!;
+    await addTracks(copy.id, [song('h')]);
+    expect(await dropSpotifyEntries('s1')).toBe(1);
+    expect((await entriesOf(copy.id)).map((i) => i.row?.title)).toEqual(['b', 'h']);
+    expect(await dropSpotifyEntries('nope')).toBe(0);
   });
 });

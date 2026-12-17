@@ -1,5 +1,7 @@
 import { useCallback } from 'react';
 import { useParams } from 'react-router';
+import { saveYouTubeToDevice } from '@/auden/playlists/actions';
+import { SaveToDeviceButton } from '@/auden/playlists/ui/SaveToDeviceButton';
 import { DetailHeader } from '@/components/music/DetailHeader';
 import { playList, shuffleList } from '@/components/music/play';
 import { LoadError, LoadMoreError, NeedsExtension } from '@/components/music/States';
@@ -37,6 +39,7 @@ export default function PlaylistPage() {
         canPlay={tracks.length > 0}
         onPlay={() => playList(tracks, 0, context)}
         onShuffle={() => shuffleList(tracks, context)}
+        extra={<SaveToDeviceButton onSave={() => saveYouTubeToDevice(id, header.title, header.thumbnail)} />}
       />
       <TrackList tracks={tracks} variant="playlist" onNearEnd={onNearEnd} source={context.source} />
       {isFetchingNextPage && <div className="flex justify-center py-5 type-callout text-secondary">Loading more songs…</div>}

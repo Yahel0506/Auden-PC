@@ -1,6 +1,6 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { Ellipsis, Play, Shuffle } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Artwork } from '@/components/music/Artwork';
 import { EmptyState } from '@/components/music/States';
@@ -8,10 +8,13 @@ import { playList, shuffleList } from '@/components/music/play';
 import { TrackList } from '@/components/music/TrackList';
 import { Menu, MenuItem, MenuSeparator } from '@/components/Menu';
 import type { Track } from '@/data/music/types';
-import { downloadPlaylist, duplicate, moveInPlaylist, removeFromPlaylist, removePlaylist, renameWithPrompt } from '@/auden/playlists/actions';
+import { downloadPlaylist, duplicate, moveInPlaylist, removeFromPlaylist, removePlaylist } from '@/auden/playlists/actions';
+import { canReviewMatches, useMatchReview } from '@/auden/playlists/matchReview';
 import { useLocalPlaylist, useLocalPlaylists, usePlaylistEntries } from '@/auden/playlists/store';
 import { useCoverOf } from '@/auden/playlists/ui/cover';
+import { EditPlaylistDialog } from '@/auden/playlists/ui/EditPlaylistDialog';
 import { dropBefore } from '@/auden/playlists/order';
+import { useSelection } from '@/state/selection';
 
 const actionPill = 'inline-flex h-9 w-36 items-center justify-center gap-1.5 rounded-pill px-5 type-body-emphasized transition-opacity disabled:opacity-40';
 const moreButton = 'grid size-9 place-items-center rounded-full border-[0.75px] border-quaternary bg-quinary text-primary hover:bg-quaternary';
@@ -42,6 +45,25 @@ export default function LocalPlaylistPage() {
   const summary = summaries.data?.find((s) => s.playlist.id === id);
   const cover = useCoverOf(summary);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
+  const [editing, setEditing] = useState(false);
+  const selecting = useSelection((s) => s.selecting);
+
+  // The bar's Remove from playlist: the picked songs' entries, by the songs they are (a song twice here goes twice).
+  useEffect(() => {
+    if (!id) return;
+    useSelection.getState().setContext({
+      removeFromPlaylist: (tracks) => {
+        const keys = new Set(tracks.map((track) => track.videoId));
+        const entryIds = items
+          .filter((item) => keys.has((item.track ?? missingRow(item.entryId, item.row?.title)).videoId))
+          .map((item) => item.entryId);
+        void (async () => {
+          for (const entryId of entryIds) await removeFromPlaylist(id, entryId);
+        })();
+      },
+    });
+    return () => useSelection.getState().setContext(null);
+  }, [id, items]);
 
   if (!id) return <EmptyState title={translateUi("local_playlist_page.playlist_not_found")} />;
   if (playlist.isPending || loading) return null;
@@ -76,7 +98,7 @@ export default function LocalPlaylistPage() {
             {meta}
             {playlist.data.sourceId ? translateUi("pages_localplaylistpage_saved_copy_new_songs_from") : ''}
           </p>
-          {/* A playlist row has no description field yet, so there is no description paragraph. */}
+          {playlist.data.note && <p className="mt-2 max-w-[60ch] whitespace-pre-line type-body text-secondary">{playlist.data.note}</p>}
           <div className="mt-5 flex items-center gap-2.5">
             <button className={`${actionPill} bg-key text-white enabled:hover:opacity-90`} disabled={!playable.length} onClick={() => playList(playable, 0, context)}>
               <Play size={15} fill="currentColor" strokeWidth={0} aria-hidden="true" />
@@ -97,16 +119,24 @@ export default function LocalPlaylistPage() {
             >
               <Ellipsis size={18} strokeWidth={2} aria-hidden="true" />
             </button>
+            {!selecting && items.length > 0 && (
+              <button className="ms-2 type-callout-emphasized text-key hover:underline" onClick={() => useSelection.getState().enter()}>
+                {translateUi('selection.select')}
+              </button>
+            )}
           </div>
         </div>
       </div>
       {menu && (
         <Menu anchor={menu} placement="below-end" onClose={closeMenu} label={title} panelClassName="w-[240px]">
-          <MenuItem onSelect={() => (closeMenu(), void renameWithPrompt(id, title))}>{translateUi("local_playlist_page.rename")}</MenuItem>
+          <MenuItem onSelect={() => (closeMenu(), setEditing(true))}>{translateUi('playlist_editor.title')}</MenuItem>
           <MenuItem onSelect={() => (closeMenu(), void duplicate(id).then((copy) => copy && navigate(`/local/playlist/${encodeURIComponent(copy)}`)))}>{translateUi("local_playlist_page.duplicate")}</MenuItem>
           <MenuItem onSelect={() => (closeMenu(), void downloadPlaylist(id, 'M3U8'))}>{translateUi("local_playlist_page.m3u8_songs_with_files")}</MenuItem>
           <MenuItem onSelect={() => (closeMenu(), void downloadPlaylist(id, 'XSPF'))}>{translateUi("local_playlist_page.xspf")}</MenuItem>
           <MenuItem onSelect={() => (closeMenu(), void downloadPlaylist(id, 'AUDEN'))}>{translateUi("local_playlist_page.auden_json_keeps_everything")}</MenuItem>
+          {canReviewMatches(playlist.data) && (
+            <MenuItem onSelect={() => (closeMenu(), useMatchReview.getState().open(id))}>{translateUi('match_review.title')}</MenuItem>
+          )}
           <MenuSeparator />
           <MenuItem
             destructive
@@ -118,6 +148,10 @@ export default function LocalPlaylistPage() {
             {translateUi("local_playlist_page.delete")}
           </MenuItem>
         </Menu>
+      )}
+
+      {editing && (
+        <EditPlaylistDialog playlist={playlist.data} cover={cover} songCount={items.length} onClose={() => setEditing(false)} />
       )}
 
       {items.length === 0 ? (

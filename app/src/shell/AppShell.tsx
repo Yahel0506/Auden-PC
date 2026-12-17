@@ -10,7 +10,8 @@ import { installLocalLibrary } from '@/auden/library/localResolver';
 import { startAutoSync } from '@/auden/playlists/autoSync';
 import { JobBanner } from '@/auden/jobs/JobBanner';
 import { startLivePresence } from '@/playback/livePresence';
-import { Outlet, useNavigate } from 'react-router';
+import { Outlet, useLocation, useNavigate } from 'react-router';
+import { useSelection } from '@/state/selection';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { config } from '@/config';
 import { useExtension } from '@/extension/useExtension';
@@ -22,12 +23,16 @@ import { useKeyboardShortcuts } from './useKeyboardShortcuts';
 import { Banner, bannerButtonClass } from './Banner';
 import { MobileTopBar } from './MobileTopBar';
 import { PlayerBar } from './PlayerBar';
+import { SelectionBar } from './SelectionBar';
 import { SidePanel } from './SidePanel';
 import { Sidebar } from './Sidebar';
 import { WindowControls } from './WindowControls';
 import { AudioPipelineDialog } from './AudioPipelineDialog';
 import { AutomixOverviewDialog } from './AutomixOverviewDialog';
 import { SongInfoDialog } from './SongInfoDialog';
+import { NewPlaylistDialog } from '@/auden/playlists/ui/NewPlaylistDialog';
+import { SpotifyMatchHost } from './SpotifyMatchDialog';
+import { MatchReviewHost } from '@/auden/playlists/ui/MatchReviewDialog';
 import { SoftwareUpdateHost } from './UpdateDialog';
 import { Toaster } from '@/components/Toaster';
 import { FullScreenPlayer } from './fullScreenLoader';
@@ -51,6 +56,9 @@ function FullScreenHost() {
 }
 export function AppShell() {
   const navigate = useNavigate();
+  // A selection belongs to the page it was made on: moving to another page or tab puts it away.
+  const location = useLocation();
+  useEffect(() => useSelection.getState().exit(), [location.pathname, location.search]);
   useKeyboardShortcuts();
   useDiscordPresence();
   useConnectSession();
@@ -183,6 +191,7 @@ export function AppShell() {
           <SidePanel />
         </div>
         <PlayerBar />
+        <SelectionBar />
       </div>
       <div>
         <JobBanner />
@@ -192,6 +201,9 @@ export function AppShell() {
       <AudioPipelineDialog />
       <AutomixOverviewDialog />
       <SongInfoDialog />
+      <NewPlaylistDialog />
+      <SpotifyMatchHost />
+      <MatchReviewHost />
       {config.desktop && <SoftwareUpdateHost />}
       <Toaster />
     </div>

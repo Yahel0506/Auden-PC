@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import { PageHeader } from '@/components/PageHeader';
+import { useSelection } from '@/state/selection';
 import { EmptyState, stateStyles } from '@/components/music/States';
 import { TrackList } from '@/components/music/TrackList';
 import { searchSongs } from '@/data/music/api';
@@ -85,6 +86,7 @@ export default function LocalLibraryPage() {
   const identify = useIdentify(useShallow((s) => ({ running: s.running, error: s.error, done: s.done, total: s.total })));
   const review = useReviewRows();
   const [reviewOpen, setReviewOpen] = useState(false);
+  const selecting = useSelection((s) => s.selecting);
   const [notice, setNotice] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const reconnectFor = useRef<string | undefined>(undefined);
@@ -155,7 +157,14 @@ export default function LocalLibraryPage() {
       <button className={stateStyles.button} onClick={() => void onAdd()}>{translateUi("local_library_page.add_folder")}</button>
     </div>
   ) : tab === 'songs' ? (
-    <TrackList tracks={items.map((i) => i.track)} variant="playlist" source={{ title: translateUi('local_library_page.on_this_device'), type: 'library', id: 'local' }} />
+    <>
+      {!selecting && items.length > 0 && (
+        <div className="mx-(--body-gutter) mb-2 flex justify-end">
+          <button className="type-callout-emphasized text-key hover:underline" onClick={() => useSelection.getState().enter()}>{translateUi('selection.select')}</button>
+        </div>
+      )}
+      <TrackList tracks={items.map((i) => i.track)} variant="playlist" source={{ title: translateUi('local_library_page.on_this_device'), type: 'library', id: 'local' }} />
+    </>
   ) : openGroup ? (
     <>
       <div className="mx-(--body-gutter) mb-2 flex items-center gap-3">

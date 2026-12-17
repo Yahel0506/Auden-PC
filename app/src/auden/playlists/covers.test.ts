@@ -3,6 +3,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { closeAudenDb, openAudenDb } from '../db/schema';
 import { mosaicHash, mosaicKey, mosaicSources, refreshMosaic } from './covers';
+import { getPlaylist, setPlaylistCover } from './store';
 
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
@@ -71,5 +72,21 @@ describe('refreshMosaic', () => {
   it('leaves the cover alone when no image could be read', async () => {
     await addPlaylist();
     expect(await refreshMosaic('local:playlist:p', ['a', 'b'], async () => null)).toBeNull();
+  });
+});
+
+describe('refreshMosaic and the listener’s own cover', () => {
+  it('leaves a custom cover in place and draws nothing', async () => {
+    await addPlaylist(null);
+    await setPlaylistCover('local:playlist:p', new Blob([new Uint8Array([1])], { type: 'image/png' }));
+    const own = (await getPlaylist('local:playlist:p'))!.coverUrl;
+    let drawn = 0;
+    const url = await refreshMosaic('local:playlist:p', ['a', 'b'], async () => {
+      drawn++;
+      return fakeDraw();
+    });
+    expect(url).toBe(own);
+    expect(drawn).toBe(0);
+    expect((await getPlaylist('local:playlist:p'))!.coverUrl).toBe(own);
   });
 });

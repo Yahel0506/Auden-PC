@@ -131,8 +131,10 @@ export function buildBackup(
   const playlists = snapshot.playlists.map((p) => {
     const id = phonePlaylistId(p.id);
     idMap.set(p.id, id);
+    // The design belongs to a cover drawn in this browser, which is not carried: so it is not either.
+    const { coverDesign: _design, ...kept } = p;
     return {
-      ...p,
+      ...kept,
       id,
       createdAt: int0(p.createdAt),
       updatedAt: int0(p.updatedAt),

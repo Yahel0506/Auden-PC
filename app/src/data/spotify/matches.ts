@@ -105,6 +105,34 @@ export async function resolveSpotifyTrack(spotify: SpotifyTrack, deps: MatchDeps
   }
 }
 
+/** Deletes the remembered row for [spotifyId] when it has [status]; true when one was deleted. */
+async function forgetWhen(spotifyId: string, status: string): Promise<boolean> {
+  const db = await openAudenDb();
+  const tx = db.transaction('spotify_match', 'readwrite');
+  const row = await tx.store.get(spotifyId);
+  if (row?.status !== status) {
+    await tx.done;
+    return false;
+  }
+  await tx.store.delete(spotifyId);
+  await tx.done;
+  notifyStores('spotify_match');
+  return true;
+}
+
+/**
+ * Undoes a hand-picked match (the "Undo" of the match review): the pick is forgotten, so the next lookup is the
+ * automatic one. An automatic match or a "not found" is left as it is. True when a pick was forgotten.
+ */
+export function clearManualMatch(spotifyId: string): Promise<boolean> {
+  return forgetWhen(spotifyId, MatchStatus.MANUAL);
+}
+
+/** "Retry not found": a "not found" is forgotten, so the next lookup searches again now, not after three days. */
+export function forgetMissingMatch(spotifyId: string): Promise<boolean> {
+  return forgetWhen(spotifyId, MatchStatus.MISSING);
+}
+
 /** The listener's own pick: written whatever is there, and never replaced by a search afterwards. */
 export async function setManualMatch(spotifyId: string, track: Track): Promise<void> {
   const db = await openAudenDb();

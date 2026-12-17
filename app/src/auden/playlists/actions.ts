@@ -13,10 +13,11 @@ import { askName } from './ui/askName';
 
 /** The UI's entry points: each does the store call, then refreshes the mosaic (once, off the critical path). */
 
-export async function newPlaylist(tracks: Array<Track | number> = []): Promise<string | null> {
-  const name = await askName(translateUi('playlists_actions.new_playlist'), '', translateUi('playlists_actions.create'));
-  if (!name) return null;
-  const { id } = await createPlaylist(name, tracks);
+/** A new playlist: named by the listener in a small prompt, unless the name is already decided ([name], e.g. the flow). */
+export async function newPlaylist(tracks: Array<Track | number> = [], name?: string): Promise<string | null> {
+  const title = name ?? (await askName(translateUi('playlists_actions.new_playlist'), '', translateUi('playlists_actions.create')));
+  if (!title) return null;
+  const { id } = await createPlaylist(title, tracks);
   void refreshCoverFor(id);
   return id;
 }

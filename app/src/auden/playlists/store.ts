@@ -167,6 +167,21 @@ async function dropOwnedArt(tx: WTx, coverUrl: string | null, playlistId: string
   return true;
 }
 
+/** The `local_art` key of a picture the playlist's cover creator uses: `playlist-cover-image:<playlistId>:<n>`. */
+const coverImagePrefix = (playlistId: string): string => `playlist-cover-image:${playlistId}:`;
+const coverImageRange = (playlistId: string): IDBKeyRange => {
+  const prefix = coverImagePrefix(playlistId);
+  return IDBKeyRange.bound(prefix, `${prefix}\uffff`);
+};
+
+/** Deletes every picture of the playlist's creator cover. Returns whether something was deleted. */
+async function dropCoverImages(tx: WTx, playlistId: string): Promise<boolean> {
+  const store = tx.objectStore('local_art');
+  const keys = await store.getAllKeys(coverImageRange(playlistId));
+  for (const key of keys) await store.delete(key);
+  return keys.length > 0;
+}
+
 // ---- Track identity -----------------------------------------------------------------------------------------
 
 const songOfRow = (row: TrackRow): IdentitySong => ({
@@ -361,6 +376,7 @@ export async function deletePlaylist(id: string): Promise<boolean> {
     }
     if (!playlist) return false;
     art = await dropOwnedArt(tx, playlist.coverUrl, id);
+    if (await dropCoverImages(tx, id)) art = true;
     await tx.objectStore('playlist').delete(id);
     return true;
   });
@@ -381,6 +397,7 @@ export async function duplicatePlaylist(id: string): Promise<string | null> {
     for (let n = 2; taken.has(title.toLowerCase()); n++) title = `${base} ${n}`;
     const now = Date.now();
     const row: PlaylistRow = { id: `${PLAYLIST_ID_PREFIX}${crypto.randomUUID()}`, title, createdAt: now, updatedAt: now, pinned: false, sourceId: null, coverUrl: src.coverUrl };
+    if (src.note) row.note = src.note;
     // A cover of the original's own is copied under the copy's key: deleting one must not take the other's.
     const key = artKeyFromUrl(src.coverUrl);
     if (key?.startsWith('playlist:')) {
@@ -393,6 +410,17 @@ export async function duplicatePlaylist(id: string): Promise<string | null> {
         art = true;
       } else {
         row.coverUrl = null;
+      }
+    }
+    if (src.coverDesign && isCustomCover(row.coverUrl)) {
+      row.coverDesign = src.coverDesign;
+      // The design names its pictures by index: the copy takes its own of them, under its own keys.
+      const images = tx.objectStore('local_art');
+      const from = coverImagePrefix(src.id);
+      for (const key of await images.getAllKeys(coverImageRange(src.id))) {
+        const bytes = await images.get(key);
+        if (bytes) await images.put({ ...bytes, key: `${coverImagePrefix(row.id)}${String(key).slice(from.length)}` });
+        art = true;
       }
     }
     await store.add(row);
@@ -488,23 +516,122 @@ export async function moveEntry(playlistId: string, entryId: number, beforeEntry
   return done;
 }
 
+/** The tag a cover the listener chose or made carries (`playlist:<id>:custom-<tag>`); a mosaic's tag is a hash. */
+const CUSTOM_TAG = 'custom-';
+
+/** Whether a cover is the listener's own picture (chosen or made), not the mosaic of the songs' artwork. */
+export function isCustomCover(coverUrl: string | null | undefined): boolean {
+  const key = artKeyFromUrl(coverUrl);
+  return !!key?.startsWith('playlist:') && key.slice(key.lastIndexOf(':') + 1).startsWith(CUSTOM_TAG);
+}
+
 /**
- * Sets the playlist's cover, and its bytes when it is one of ours (a mosaic in `local_art`). The previous cover of
- * its own is deleted in the same transaction, so covers never pile up.
+ * Puts [coverUrl] (or none) in place of the playlist's cover, and [design] with it. The previous cover of its own is
+ * deleted in the same transaction, so covers never pile up. The design only goes with a cover that has one.
  */
-export async function setPlaylistCover(playlistId: string, coverUrl: string | null, art?: LocalArtRow): Promise<boolean> {
+async function swapCover(tx: WTx, current: PlaylistRow, coverUrl: string | null, design: string | undefined): Promise<void> {
+  if (current.coverUrl === coverUrl) return;
+  const next: PlaylistRow = { ...current, coverUrl, updatedAt: Date.now() };
+  if (design) next.coverDesign = design;
+  else delete next.coverDesign;
+  await tx.objectStore('playlist').put(next);
+  await dropOwnedArt(tx, current.coverUrl, current.id);
+}
+
+/**
+ * Writes a mosaic (or other generated art) as the playlist's cover, with its bytes when it is one of ours. Never
+ * replaces a cover the listener chose: a mosaic drawn while the listener picked one is dropped.
+ */
+export async function writePlaylistArt(playlistId: string, coverUrl: string | null, art?: LocalArtRow): Promise<boolean> {
   const url = storableUrl(coverUrl);
   const done = await write(async (tx) => {
     const current = await tx.objectStore('playlist').get(playlistId);
     if (!current) return false;
+    if (art && isCustomCover(current.coverUrl)) return false;
     if (art) await tx.objectStore('local_art').put(art);
-    if (current.coverUrl !== url) {
-      await touch(tx, playlistId, { coverUrl: url });
-      await dropOwnedArt(tx, current.coverUrl, playlistId);
-    }
+    await swapCover(tx, current, url, undefined);
     return true;
   });
   if (done) notifyStores('playlist', 'local_art');
+  return done;
+}
+
+/**
+ * The listener's own cover: [blob] (a PNG from the photo crop or the cover creator) is stored under a key of its
+ * own, with [designJson] beside it when it came from the creator. `null` takes it off; the mosaic comes back on the
+ * next refresh (refreshCoverFor). Returns false when the playlist does not exist.
+ */
+export async function setPlaylistCover(playlistId: string, blob: Blob | null, designJson?: string): Promise<boolean> {
+  const bytes = blob ? await blob.arrayBuffer() : null;
+  const key = bytes ? playlistArtKey(playlistId, `${CUSTOM_TAG}${crypto.randomUUID().slice(0, 8)}`) : null;
+  const done = await write(async (tx) => {
+    const current = await tx.objectStore('playlist').get(playlistId);
+    if (!current) return false;
+    if (key && bytes) await tx.objectStore('local_art').put({ key, bytes, mime: blob?.type || 'image/png' });
+    await swapCover(tx, current, key ? artUrlOf(key) : null, key ? designJson : undefined);
+    // Pictures belong to a creator design: a photo, or no cover, takes them off.
+    if (!key || !designJson) await dropCoverImages(tx, playlistId);
+    return true;
+  });
+  if (done) notifyStores('playlist', 'local_art');
+  return done;
+}
+
+/** The cover creator's design of the playlist's cover, if it was made in the creator. */
+export async function getCoverDesign(playlistId: string): Promise<string | undefined> {
+  return (await getPlaylist(playlistId))?.coverDesign;
+}
+
+/**
+ * The pictures the cover creator's design refers to, in order: picture "n" of the design is `blobs[n]`. They are
+ * stored with the cover, not in its design (which names them by index). Replaces the playlist's earlier pictures;
+ * `[]` removes them. False when the playlist does not exist.
+ */
+export async function setCoverImages(playlistId: string, blobs: readonly Blob[]): Promise<boolean> {
+  const rows = await Promise.all(
+    blobs.map(async (blob, n) => ({ key: `${coverImagePrefix(playlistId)}${n}`, bytes: await blob.arrayBuffer(), mime: blob.type || 'image/png' })),
+  );
+  const done = await write(async (tx) => {
+    if (!(await tx.objectStore('playlist').get(playlistId))) return false;
+    await dropCoverImages(tx, playlistId);
+    for (const row of rows) await tx.objectStore('local_art').put(row);
+    return true;
+  });
+  if (done) notifyStores('local_art');
+  return done;
+}
+
+/** The pictures of the playlist's creator cover, in the order the design names them (see setCoverImages). */
+export async function getCoverImages(playlistId: string): Promise<Blob[]> {
+  const db = await openAudenDb();
+  const prefix = coverImagePrefix(playlistId);
+  const rows = await db.getAll('local_art', coverImageRange(playlistId));
+  return rows
+    .map((row) => ({ n: Number(row.key.slice(prefix.length)), row }))
+    .filter(({ n }) => Number.isInteger(n) && n >= 0)
+    .sort((a, b) => a.n - b.n)
+    .map(({ row }) => new Blob([row.bytes], { type: row.mime }));
+}
+
+/**
+ * The name and the note of a playlist. The name must not be blank (false, nothing written); a blank note clears
+ * the note.
+ */
+export async function setPlaylistDetails(playlistId: string, details: { title: string; note?: string }): Promise<boolean> {
+  const title = details.title.trim();
+  if (!title) return false;
+  const note = details.note?.trim();
+  const done = await write(async (tx) => {
+    const store = tx.objectStore('playlist');
+    const current = await store.get(playlistId);
+    if (!current) return false;
+    const next: PlaylistRow = { ...current, title, updatedAt: Date.now() };
+    if (note) next.note = note;
+    else delete next.note;
+    await store.put(next);
+    return true;
+  });
+  if (done) notifyStores('playlist');
   return done;
 }
 
@@ -625,7 +752,11 @@ export async function saveFromSource(input: SaveFromSourceInput): Promise<SaveRe
 
       const cover = storableUrl(input.coverUrl) ?? existing.coverUrl;
       const coverChanged = cover !== existing.coverUrl;
-      if (coverChanged) art = await dropOwnedArt(tx, existing.coverUrl, existing.id);
+      if (coverChanged) {
+        art = await dropOwnedArt(tx, existing.coverUrl, existing.id);
+        // A cover made in the creator takes its pictures with it; the new cover brings none.
+        if (await dropCoverImages(tx, existing.id)) art = true;
+      }
       if (plan.add.length || gone.size || plan.retag.length || coverChanged) await touch(tx, existing.id, { coverUrl: cover });
       return { playlistId: existing.id, created: false, added: plan.add.length, removed: gone.size, name: existing.title };
     }),

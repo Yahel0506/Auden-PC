@@ -26,7 +26,12 @@ export interface CloudDeps<S extends { id: string } = { id: string }> {
   };
 }
 
-export type SaveOutcome = (SaveResult & { unmatched: number }) | { failed: string };
+/** What a save made, or why it could not. A Spotify save also says how many songs matched and which did not (by name). */
+export type SaveOutcome = (SaveResult & { unmatched: number; matched?: number; missing?: string[] }) | { failed: string };
+
+/** A Spotify track as the saver names it on a list of songs that matched nothing. */
+type SpotifyLabelled = { id: string; title?: string; artist?: string };
+const labelOf = (item: SpotifyLabelled): string => [item.title, item.artist].filter((s): s is string => !!s && s.trim() !== '').join(' · ');
 
 /** Runs up to [limit] jobs at once, results in input order. */
 async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (item: T, i: number) => Promise<R>): Promise<R[]> {
@@ -66,7 +71,7 @@ export async function saveYouTubeList(deps: Pick<CloudDeps, 'youtube'>, browseId
  * Saves (or re-saves) a Spotify playlist: every track is matched to YouTube Music (4 at a time). The re-save removes
  * songs the playlist no longer lists, but only after a complete read with at least one match (see reconcile.ts).
  */
-export async function saveSpotifyPlaylist<S extends { id: string }>(deps: CloudDeps<S>, playlistId: string, hint?: { title?: string; cover?: string | null }): Promise<SaveOutcome> {
+export async function saveSpotifyPlaylist<S extends SpotifyLabelled>(deps: CloudDeps<S>, playlistId: string, hint?: { title?: string; cover?: string | null }): Promise<SaveOutcome> {
   try {
     const source = await deps.spotify.tracks(playlistId);
     const matches = await mapLimit(source.items, 4, async (item, i) => ({ id: item.id, track: await deps.spotify.match(item, i).catch(() => null) }));
@@ -80,7 +85,8 @@ export async function saveSpotifyPlaylist<S extends { id: string }>(deps: CloudD
       complete: source.complete,
       coverUrl: source.cover ?? hint?.cover ?? null,
     });
-    return { ...r, unmatched: matches.length - found.length };
+    const missing = source.items.filter((_, i) => matches[i]!.track === null);
+    return { ...r, unmatched: missing.length, matched: found.length, missing: missing.map(labelOf) };
   } catch (error) {
     console.error('Auden Spotify playlist save failed', error);
     return { failed: error instanceof EmptySourceError ? translateUi('playlists_cloud_saver.no_songs_matched') : translateUi('playlists_cloud_saver.save_failed') };

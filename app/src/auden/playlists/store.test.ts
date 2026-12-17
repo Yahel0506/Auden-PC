@@ -27,6 +27,13 @@ import {
   renamePlaylist,
   saveFromSource,
   setPlaylistCover,
+  writePlaylistArt,
+  getCoverDesign,
+  getCoverImages,
+  getPlaylist,
+  isCustomCover,
+  setCoverImages,
+  setPlaylistDetails,
 } from './store';
 
 vi.mock('../db/persist', () => ({ requestPersistence: vi.fn(async () => true) }));
@@ -132,7 +139,7 @@ describe('playlists', () => {
   it('renames, and duplicates under a unique name with its own copy of the cover', async () => {
     const { id } = await createPlaylist('Road', [yt('a'), yt('b')]);
     const key = `playlist:${id}:h1`;
-    await setPlaylistCover(id, playlistArtUrl(id, 'h1'), { key, bytes: new Uint8Array([1, 2]).buffer, mime: 'image/jpeg' });
+    await writePlaylistArt(id, playlistArtUrl(id, 'h1'), { key, bytes: new Uint8Array([1, 2]).buffer, mime: 'image/jpeg' });
     expect(await renamePlaylist(id, '  ')).toBe(false);
     expect(await renamePlaylist(id, 'Trip')).toBe(true);
     const copy = (await duplicatePlaylist(id))!;
@@ -153,7 +160,7 @@ describe('playlists', () => {
     const { id } = await createPlaylist('P', [yt('a'), yt('b')]);
     const other = await createPlaylist('Q', [yt('a')]);
     const db = await openAudenDb();
-    await setPlaylistCover(id, playlistArtUrl(id, 'x'), { key: `playlist:${id}:x`, bytes: new ArrayBuffer(4), mime: 'image/jpeg' });
+    await writePlaylistArt(id, playlistArtUrl(id, 'x'), { key: `playlist:${id}:x`, bytes: new ArrayBuffer(4), mime: 'image/jpeg' });
     await db.put('local_art', { key: 'album:a|b', bytes: new ArrayBuffer(1), mime: 'image/jpeg' });
     expect(await deletePlaylist(id)).toBe(true);
     expect(await entriesOf(id)).toEqual([]);
@@ -168,10 +175,10 @@ describe('playlists', () => {
     const { id } = await createPlaylist('P', [], { coverUrl: 'blob:http://x/1' });
     const db = await openAudenDb();
     expect((await db.get('playlist', id))?.coverUrl).toBeNull();
-    await setPlaylistCover(id, playlistArtUrl(id, 'one'), { key: `playlist:${id}:one`, bytes: new ArrayBuffer(1), mime: 'image/jpeg' });
-    await setPlaylistCover(id, playlistArtUrl(id, 'two'), { key: `playlist:${id}:two`, bytes: new ArrayBuffer(1), mime: 'image/jpeg' });
+    await writePlaylistArt(id, playlistArtUrl(id, 'one'), { key: `playlist:${id}:one`, bytes: new ArrayBuffer(1), mime: 'image/jpeg' });
+    await writePlaylistArt(id, playlistArtUrl(id, 'two'), { key: `playlist:${id}:two`, bytes: new ArrayBuffer(1), mime: 'image/jpeg' });
     expect((await db.getAllKeys('local_art')).sort()).toEqual([`playlist:${id}:two`]);
-    await setPlaylistCover(id, 'https://cdn/cover.jpg');
+    await writePlaylistArt(id, 'https://cdn/cover.jpg');
     expect(await db.getAllKeys('local_art')).toEqual([]);
   });
 
@@ -261,7 +268,7 @@ describe('saveFromSource', () => {
     const src = 'PLyoutube';
     const { playlistId: id } = await saveFromSource({ sourceId: src, title: 'YT', tracks: [yt('a'), yt('b')] });
     const db = await openAudenDb();
-    await setPlaylistCover(id, playlistArtUrl(id, 'm'), { key: `playlist:${id}:m`, bytes: new ArrayBuffer(1), mime: 'image/jpeg' });
+    await writePlaylistArt(id, playlistArtUrl(id, 'm'), { key: `playlist:${id}:m`, bytes: new ArrayBuffer(1), mime: 'image/jpeg' });
     expect(await saveFromSource({ sourceId: src, title: 'YT', tracks: [yt('c')], coverUrl: 'https://cdn/new.jpg', complete: true }))
       .toMatchObject({ added: 1, removed: 0 });
     expect(await ids(id)).toEqual(['a', 'b', 'c']);
@@ -279,3 +286,114 @@ describe('saveFromSource', () => {
     expect((await tracks.all()).length).toBe(2);
   });
 });
+
+describe('playlist details, own cover and design', () => {
+  const png = (bytes: number[]) => new Blob([new Uint8Array(bytes)], { type: 'image/png' });
+
+  it('sets the name and the note; a blank name is refused, a blank note clears it', async () => {
+    const { id } = await createPlaylist('Old', [yt('a')]);
+    expect(await setPlaylistDetails(id, { title: '   ', note: 'x' })).toBe(false);
+    expect((await getPlaylist(id))?.title).toBe('Old');
+    expect(await setPlaylistDetails(id, { title: '  New  ', note: '  For the drive.  ' })).toBe(true);
+    expect(await getPlaylist(id)).toMatchObject({ title: 'New', note: 'For the drive.' });
+    expect(await setPlaylistDetails(id, { title: 'New', note: '   ' })).toBe(true);
+    expect((await getPlaylist(id))).not.toHaveProperty('note');
+    expect(await setPlaylistDetails('local:playlist:missing', { title: 'X' })).toBe(false);
+  });
+
+  it('a custom cover is a PNG in local_art, with its design; it is the cover the list shows', async () => {
+    const { id } = await createPlaylist('P', [yt('a'), yt('b')]);
+    expect(await setPlaylistCover(id, png([1, 2, 3]), '{"layers":[]}')).toBe(true);
+    const row = await getPlaylist(id);
+    expect(isCustomCover(row?.coverUrl)).toBe(true);
+    const db = await openAudenDb();
+    const art = await db.get('local_art', artKeyOf(row!.coverUrl!));
+    expect(art).toMatchObject({ mime: 'image/png' });
+    expect(new Uint8Array(art!.bytes)).toEqual(new Uint8Array([1, 2, 3]));
+    expect(await getCoverDesign(id)).toBe('{"layers":[]}');
+  });
+
+  it('a new custom cover replaces the old one and its bytes; removing it leaves no art and no design', async () => {
+    const { id } = await createPlaylist('P', [yt('a')]);
+    await setPlaylistCover(id, png([1]), '{"v":1}');
+    const first = (await getPlaylist(id))!.coverUrl!;
+    await setPlaylistCover(id, png([2]), '{"v":2}');
+    const second = (await getPlaylist(id))!.coverUrl!;
+    expect(second).not.toBe(first);
+    const db = await openAudenDb();
+    expect(await db.get('local_art', artKeyOf(first))).toBeUndefined();
+    expect(await getCoverDesign(id)).toBe('{"v":2}');
+    expect(await setPlaylistCover(id, null)).toBe(true);
+    const row = await getPlaylist(id);
+    expect(row?.coverUrl).toBeNull();
+    expect(row).not.toHaveProperty('coverDesign');
+    expect(await db.getAllKeys('local_art')).toEqual([]);
+    expect(await setPlaylistCover('local:playlist:missing', png([3]))).toBe(false);
+  });
+
+  it('a mosaic does not replace the listener’s own cover', async () => {
+    const { id } = await createPlaylist('P', [yt('a')]);
+    await setPlaylistCover(id, png([9]));
+    const own = (await getPlaylist(id))!.coverUrl!;
+    expect(await writePlaylistArt(id, playlistArtUrl(id, 'hash'), { key: `playlist:${id}:hash`, bytes: new ArrayBuffer(1), mime: 'image/jpeg' })).toBe(false);
+    expect((await getPlaylist(id))!.coverUrl).toBe(own);
+  });
+
+  it('the creator pictures are stored with the cover in order, and replaced, removed or dropped with it', async () => {
+    const { id } = await createPlaylist('P', [yt('a')]);
+    const db = await openAudenDb();
+    expect(await setCoverImages(id, [png([1]), png([2, 2])])).toBe(true);
+    expect((await getCoverImages(id)).map((b) => b.size)).toEqual([1, 2]);
+    expect(await db.getAllKeys('local_art')).toEqual([`playlist-cover-image:${id}:0`, `playlist-cover-image:${id}:1`]);
+
+    // Replaced as a whole: the old pictures are gone, the new ones keep their order.
+    expect(await setCoverImages(id, [png([3, 3, 3])])).toBe(true);
+    expect((await getCoverImages(id)).map((b) => b.size)).toEqual([3]);
+
+    // A design saved with the cover keeps them; a photo (no design) takes them off.
+    await setPlaylistCover(id, png([9]), '{"d":1}');
+    expect(await getCoverImages(id)).toHaveLength(1);
+    await setPlaylistCover(id, png([8]));
+    expect(await getCoverImages(id)).toEqual([]);
+
+    await setCoverImages(id, [png([4])]);
+    expect(await setCoverImages(id, [])).toBe(true);
+    expect(await getCoverImages(id)).toEqual([]);
+
+    await setCoverImages(id, [png([5])]);
+    await setPlaylistCover(id, null);
+    expect(await db.getAllKeys('local_art')).toEqual([]);
+  });
+
+  it('deleting the playlist deletes its pictures; a copy takes its own copies of them', async () => {
+    const { id } = await createPlaylist('Trip', [yt('a')]);
+    await setPlaylistCover(id, png([7]), '{"d":1}');
+    await setCoverImages(id, [png([1]), png([2, 2])]);
+    const copy = (await duplicatePlaylist(id))!;
+    expect((await getCoverImages(copy)).map((b) => b.size)).toEqual([1, 2]);
+
+    expect(await deletePlaylist(id)).toBe(true);
+    expect(await getCoverImages(id)).toEqual([]);
+    expect((await getCoverImages(copy)).map((b) => b.size)).toEqual([1, 2]);
+  });
+
+  it('refuses pictures for a playlist that does not exist', async () => {
+    expect(await setCoverImages('local:playlist:missing', [png([1])])).toBe(false);
+    expect(await getCoverImages('local:playlist:missing')).toEqual([]);
+  });
+
+  it('duplicate keeps the note, and the custom cover with its design', async () => {
+    const { id } = await createPlaylist('Trip', [yt('a')]);
+    await setPlaylistDetails(id, { title: 'Trip', note: 'Summer' });
+    await setPlaylistCover(id, png([7]), '{"d":1}');
+    const copy = (await duplicatePlaylist(id))!;
+    const row = await getPlaylist(copy);
+    expect(row).toMatchObject({ note: 'Summer', coverDesign: '{"d":1}' });
+    expect(isCustomCover(row?.coverUrl)).toBe(true);
+    expect(row?.coverUrl).not.toBe((await getPlaylist(id))!.coverUrl);
+  });
+});
+
+function artKeyOf(url: string): string {
+  return decodeURIComponent(url.slice('auden-art://'.length));
+}

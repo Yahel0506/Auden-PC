@@ -39,7 +39,7 @@ if (args.length === 1 && args[0] === '--connect-only') {
   await captureConnectOnly();
   process.exit(0);
 }
-if (args.length === 1 && args[0] === '--library-only') {
+if (args.length === 1 && (args[0] === '--library-only' || args[0] === '--b3-only')) {
   await captureLibraryOnly();
   process.exit(0);
 }
@@ -383,6 +383,103 @@ async function captureLibraryOnly() {
         await open(`/local/playlist/${encodeURIComponent(playlistId)}`);
         await expectVisible(playlistFixture.playlists['Night Drive'], page.locator('body'));
         await shoot('playlist-detail');
+
+        // Helpers for the dialogs below: each one asserts what it needs before a screenshot is taken.
+        const nightDriveId = playlistFixture.playlistIds['Night Drive'];
+        const roadTripId = playlistFixture.playlistIds['Road Trip'];
+        if (!roadTripId) throw new Error('Fixture did not seed the "Road Trip" Spotify copy.');
+        const playlistRoute = (id) => `/local/playlist/${encodeURIComponent(id)}`;
+        // Waits for the text to show (async rows load after the dialog opens), then fails loudly if it never does.
+        const expectText = async (text, where = page.locator('body')) => {
+          await where.getByText(text, { exact: true }).first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
+          if (!(await where.getByText(text, { exact: true }).count())) {
+            throw new Error(`Screen is missing "${text}" before its screenshot.`);
+          }
+        };
+        const expectPressed = async (locator, label) => {
+          if ((await locator.getAttribute('aria-pressed')) !== 'true') throw new Error(`"${label}" is not selected before its screenshot.`);
+        };
+        const openMenuItem = async (name) => {
+          await page.getByRole('button', { name: 'More', exact: true }).click();
+          await page.getByRole('menuitem', { name, exact: true }).click();
+        };
+        // The playlist's editor, then the cover creator from it (a fresh creator each time).
+        const openCreator = async () => {
+          await open(playlistRoute(nightDriveId));
+          await openMenuItem('Edit playlist');
+          await page.getByRole('dialog', { name: 'Edit playlist', exact: true }).waitFor({ state: 'visible', timeout: 15000 });
+          await page.getByText('Create cover', { exact: true }).click();
+          const creator = page.getByRole('dialog', { name: 'Create cover', exact: true });
+          await creator.waitFor({ state: 'visible', timeout: 15000 });
+          return creator;
+        };
+
+        // Multi-selection on Night Drive: three songs picked, the floating selection bar above the player bar.
+        await open(playlistRoute(nightDriveId));
+        await expectVisible(playlistFixture.playlists['Night Drive'], page.locator('body'));
+        await page.getByRole('button', { name: 'Select', exact: true }).click();
+        for (const title of ['Midnight Drive', 'Glass Horizon', 'Slow Harbor']) {
+          await page.getByText(title, { exact: true }).first().click();
+        }
+        await expectText('3 selected');
+        await shoot('multiselect');
+
+        // The playlist editor with a description set.
+        await open(playlistRoute(nightDriveId));
+        await openMenuItem('Edit playlist');
+        const editor = page.getByRole('dialog', { name: 'Edit playlist', exact: true });
+        await editor.waitFor({ state: 'visible', timeout: 15000 });
+        if ((await editor.locator('textarea').inputValue()) !== playlistFixture.nightDriveNote) {
+          throw new Error('The editor does not show the Night Drive description.');
+        }
+        await shoot('playlist-editor');
+
+        // The cover creator on the Background tab, with a patterned background.
+        const background = await openCreator();
+        await background.getByRole('button', { name: 'Background', exact: true }).click();
+        await background.getByRole('button', { name: 'Style', exact: true }).click();
+        await background.getByRole('button', { name: 'Stripes', exact: true }).click();
+        await expectPressed(background.getByRole('button', { name: 'Stripes', exact: true }), 'Stripes');
+        await shoot('cover-creator-template');
+
+        // The Text tab: a text layer added and selected, with an effect.
+        const text = await openCreator();
+        await text.getByRole('button', { name: 'Text', exact: true }).click();
+        await text.getByRole('button', { name: 'Add text', exact: true }).click();
+        await text.getByRole('textbox', { name: 'Text', exact: true }).fill('Night Drive');
+        await text.getByRole('button', { name: 'Effects', exact: true }).click();
+        await text.getByRole('button', { name: 'Neon', exact: true }).click();
+        await expectPressed(text.getByRole('button', { name: 'Neon', exact: true }), 'Neon');
+        await shoot('cover-creator-text');
+
+        // The Stickers tab, with a label added first (Labels tab) and a sticker added from here.
+        const sticker = await openCreator();
+        await sticker.getByRole('button', { name: 'Labels', exact: true }).click();
+        await sticker.locator('[data-testid="label-GLASS"]').click();
+        await expectPressed(sticker.locator('[data-testid="label-GLASS"]'), 'Glass label');
+        await sticker.getByRole('button', { name: 'Stickers', exact: true }).click();
+        await sticker.locator('[data-testid="sticker-STAR"]').click();
+        await shoot('cover-creator-sticker');
+
+        // The New playlist dialog on its Import step.
+        await open('/local?tab=playlists');
+        await page.getByRole('main').getByRole('button', { name: 'New Playlist', exact: true }).click();
+        const flow = page.getByRole('dialog', { name: 'New playlist', exact: true });
+        await flow.waitFor({ state: 'visible', timeout: 15000 });
+        await flow.getByText('Import a playlist', { exact: true }).click();
+        const importStep = page.getByRole('dialog', { name: 'Import from', exact: true });
+        await importStep.waitFor({ state: 'visible', timeout: 15000 });
+        for (const text of ['Playlist file', 'Spotify', 'YouTube Music']) await expectText(text, importStep);
+        await shoot('import-flow');
+
+        // Review matches on the Road Trip Spotify copy, opened from its menu.
+        await open(playlistRoute(roadTripId));
+        await openMenuItem('Review matches');
+        const review = page.getByRole('dialog', { name: 'Review matches', exact: true });
+        await review.waitFor({ state: 'visible', timeout: 15000 });
+        for (const title of playlistFixture.roadTripList) await expectText(title, review);
+        for (const status of ['Matched', 'Fixed by you', 'Not found']) await expectText(status, review);
+        await shoot('match-review');
       } finally {
         await context.close();
       }

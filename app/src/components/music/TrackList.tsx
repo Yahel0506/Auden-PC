@@ -1,12 +1,15 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
-import { GripVertical } from 'lucide-react';
+import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
+import { Check, GripVertical } from 'lucide-react';
+import { t } from '@/auden/backup/ui/i18n';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { PauseIcon, PlayIcon } from '@/components/icons/Transport';
 import type { ArtistRef, Track } from '@/data/music/types';
 import { usePlayer } from '@/state/player';
+import { useSelection } from '@/state/selection';
 import { Artwork } from './Artwork';
 import { ExplicitBadge } from './ExplicitBadge';
+import { OnDeviceMark } from '@/auden/library/ui/OnDeviceMark';
 import { albumHref, artistHref, formatDuration } from './links';
 import { playList, playTrack, prepareTrack, type ListContext } from './play';
 import { isTrackRowCurrent } from './nowPlayingMatch';
@@ -39,6 +42,26 @@ interface TrackListProps {
   reorder?: { entryIds: number[]; onDrop: (draggedEntryId: number, targetEntryId: number) => void };
   /** Extra controls for row i, placed in its trailing cell (the caller positions and reveals them). */
   rowActions?: (index: number) => ReactNode;
+}
+
+/* Multi-selection (state/selection.ts): a checkbox in the first column, the row click toggles. */
+const rowPicked = 'data-picked:bg-[color-mix(in_srgb,var(--systemPrimary)_8%,transparent)]';
+
+/** A round checkbox; ticked it fills with the accent. */
+function SelectBox({ checked, label, className = '', onClick }: { checked: boolean; label: string; className?: string; onClick?: (e: MouseEvent) => void }) {
+  return (
+    <span
+      role="checkbox"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={onClick}
+      className={`grid size-[18px] shrink-0 place-items-center rounded-full border-[1.5px] transition-colors ${
+        checked ? 'border-key bg-key text-white' : 'border-current text-tertiary'
+      } ${onClick ? 'cursor-pointer' : ''} ${className}`}
+    >
+      {checked && <Check size={12} strokeWidth={3} aria-hidden="true" />}
+    </span>
+  );
 }
 
 /** The drag-to-reorder handlers of one row (see `reorder`). */
@@ -115,9 +138,11 @@ interface RowProps {
   onPlayRow: () => void;
   drag?: RowDrag;
   actions?: ReactNode;
+  /** A click on the row: toggles it while selecting (shift = range), else ctrl/cmd-click starts a selection. */
+  onPick: (e: MouseEvent) => void;
 }
 
-function Row({ track, variant, position, fallbackArtwork, fallbackArtists, source, onPlayRow, drag, actions }: RowProps) {
+function Row({ track, variant, position, fallbackArtwork, fallbackArtists, source, onPlayRow, drag, actions, onPick }: RowProps) {
   const current = usePlayer((s) =>
     isTrackRowCurrent(s.nowPlaying, s.nowPlaying ? (s.queue[s.index]?.source ?? null) : null, track, {
       source,
@@ -126,14 +151,18 @@ function Row({ track, variant, position, fallbackArtwork, fallbackArtists, sourc
   );
   const playing = usePlayer((s) => current && (s.status === 'playing' || s.status === 'buffering'));
   const togglePlay = usePlayer((s) => s.togglePlay);
+  const selecting = useSelection((s) => s.selecting);
+  const picked = useSelection((s) => s.picked.has(track.videoId));
   const unavailable = track.unavailable;
   const onPlay = () => (unavailable ? undefined : current ? togglePlay() : onPlayRow());
+  const label = `Select ${track.title}`;
 
   return (
     <div
-      className={`${row} ${rowVariant[variant]}`}
+      className={`${row} ${rowVariant[variant]} ${rowPicked}${selecting ? ' select-none [&_a]:pointer-events-none' : ''}`}
       data-variant={variant}
       data-current={current || undefined}
+      data-picked={picked || undefined}
       data-unavailable={unavailable}
       data-over={drag?.over || undefined}
       draggable={drag ? true : undefined}
@@ -142,7 +171,8 @@ function Row({ track, variant, position, fallbackArtwork, fallbackArtists, sourc
       onDrop={drag?.onDrop}
       onDragEnd={drag?.onDragEnd}
       title={unavailable === 'matching' ? 'Looking for this on YouTube Music…' : unavailable === 'missing' ? 'Not found on YouTube Music' : undefined}
-      onDoubleClick={onPlay}
+      onClick={onPick}
+      onDoubleClick={selecting ? undefined : onPlay}
     >
       <div className={`${cell} gap-3`}>
         {drag && (
@@ -154,36 +184,54 @@ function Row({ track, variant, position, fallbackArtwork, fallbackArtists, sourc
           />
         )}
         <div className={`relative grid w-10 shrink-0 place-items-center${variant === 'playlist' ? (drag ? ' ms-[24px]' : ' ms-[7px]') : ''}`}>
-          {variant === 'playlist' ? (
-            <>
-              <Artwork src={track.thumbnail ?? fallbackArtwork ?? null} displayWidth={40} radius="var(--radius-artwork-small)" />
-              {current && (
-                // Android's 3-bar now-playing badge centered over the artwork.
-                <PlayingIndicator
-                  playing={playing}
-                  className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 group-hover/row:invisible"
-                />
-              )}
-            </>
+          {selecting ? (
+            <SelectBox checked={picked} label={label} />
           ) : (
-            <span className="type-body text-secondary group-hover/row:invisible">
-              {current ? (
-                <PlayingIndicator playing={playing} plate={false} className="text-primary group-hover/row:invisible" />
+            <>
+              {variant === 'playlist' ? (
+                <>
+                  <Artwork src={track.thumbnail ?? fallbackArtwork ?? null} displayWidth={40} radius="var(--radius-artwork-small)" />
+                  {current && (
+                    // Android's 3-bar now-playing badge centered over the artwork.
+                    <PlayingIndicator
+                      playing={playing}
+                      className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 group-hover/row:invisible"
+                    />
+                  )}
+                </>
               ) : (
-                (track.index ?? position)
+                <span className="type-body text-secondary group-hover/row:invisible">
+                  {current ? (
+                    <PlayingIndicator playing={playing} plate={false} className="text-primary group-hover/row:invisible" />
+                  ) : (
+                    (track.index ?? position)
+                  )}
+                </span>
               )}
-            </span>
+              <button
+                className={`absolute inset-0 grid place-items-center rounded-artwork-sm opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 group-data-unavailable/row:hidden ${
+                  variant === 'playlist' ? 'bg-lockup-hover text-white' : 'text-primary'
+                }`}
+                aria-label={playing ? `Pause ${track.title}` : `Play ${track.title}`}
+                // A modified click is a selection pick (the row handles it), not a play.
+                onClick={(e) => (e.metaKey || e.ctrlKey || e.shiftKey ? undefined : onPlay())}
+                disabled={!!unavailable}
+              >
+                {playing ? <PauseIcon size={variant === 'playlist' ? 18 : 16} /> : <PlayIcon size={variant === 'playlist' ? 18 : 16} />}
+              </button>
+              {/* Outside selection, the checkbox fades in at the slot's left edge; ticking it starts a selection with this row. */}
+              <SelectBox
+                checked={false}
+                label={label}
+                onClick={(e) => {
+                  // Stops the row's own click, which would otherwise pick this row a second time.
+                  e.stopPropagation();
+                  useSelection.getState().enter(prepareTrack(track, { fallbackArtwork, fallbackArtists, source }));
+                }}
+                className="absolute start-0 top-1/2 z-10 -translate-y-1/2 text-tertiary opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100"
+              />
+            </>
           )}
-          <button
-            className={`absolute inset-0 grid place-items-center rounded-artwork-sm opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 group-data-unavailable/row:hidden ${
-              variant === 'playlist' ? 'bg-lockup-hover text-white' : 'text-primary'
-            }`}
-            aria-label={playing ? `Pause ${track.title}` : `Play ${track.title}`}
-            onClick={onPlay}
-            disabled={!!unavailable}
-          >
-            {playing ? <PauseIcon size={variant === 'playlist' ? 18 : 16} /> : <PlayIcon size={variant === 'playlist' ? 18 : 16} />}
-          </button>
         </div>
         <div
           className={`flex min-w-0 flex-col ${dimmed} group-data-[unavailable=matching]/row:animate-matching motion-reduce:group-data-[unavailable=matching]/row:animate-none`}
@@ -191,6 +239,7 @@ function Row({ track, variant, position, fallbackArtwork, fallbackArtists, sourc
           <div className="flex min-w-0 items-center">
             <span className="truncate type-body text-primary">{track.title}</span>
             {track.explicit && <ExplicitBadge />}
+            <OnDeviceMark track={track} />
           </div>
           {variant === 'album' && track.artists.length > 0 && (
             <div className="truncate type-callout">
@@ -223,11 +272,12 @@ function Row({ track, variant, position, fallbackArtwork, fallbackArtists, sourc
       <div className={`${cell} ${time[variant]} ${dimmed}`}>
         {/* The ⋯ button (TrackMenu) takes the time's place on hover, as Apple's rows do. */}
         {/* A row with its own actions hides the time on hover even when unavailable, so they never overlap it. */}
-        <span className={unavailable && !actions ? undefined : 'group-focus-within/row:invisible group-hover/row:invisible group-has-[[data-open]]/row:invisible'}>
+        {/* While selecting there is no ⋯ and no row actions, so the time stays. */}
+        <span className={selecting || (unavailable && !actions) ? undefined : 'group-focus-within/row:invisible group-hover/row:invisible group-has-[[data-open]]/row:invisible'}>
           {unavailable === 'missing' ? 'Not found' : formatDuration(track.durationSec)}
         </span>
-        {actions}
-        {!unavailable && (
+        {!selecting && actions}
+        {!unavailable && !selecting && (
           <TrackMenu
             track={prepareTrack(track, { fallbackArtwork, fallbackArtists, source })}
             source={source}
@@ -239,10 +289,18 @@ function Row({ track, variant, position, fallbackArtwork, fallbackArtists, sourc
   );
 }
 
-function Header({ reorder }: { reorder: boolean }) {
+function Header({ reorder, selecting, allPicked, onToggleAll }: { reorder: boolean; selecting: boolean; allPicked: boolean; onToggleAll: () => void }) {
   return (
-    <div className={`grid h-8 items-center ${playlistColumns} type-callout-emphasized text-secondary max-md:hidden`} aria-hidden="true">
-      <div className={`${cell} gap-3 ${reorder ? 'ps-[24px]' : 'ps-[7px]'}`}>Song</div>
+    <div className={`grid h-8 items-center ${playlistColumns} type-callout-emphasized text-secondary max-md:hidden`} aria-hidden={selecting ? undefined : true}>
+      <div className={`${cell} gap-3 ${reorder ? 'ps-[24px]' : 'ps-[7px]'}`}>
+        {selecting && (
+          // The select-all checkbox sits where the rows' checkboxes do.
+          <button type="button" aria-label={t('selection.select_all')} onClick={onToggleAll} className="grid w-10 shrink-0 cursor-pointer place-items-center">
+            <SelectBox checked={allPicked} label={t('selection.select_all')} />
+          </button>
+        )}
+        Song
+      </div>
       <div className={secondary}>Artist</div>
       <div className={tertiary}>Album</div>
       <div className={`${cell} ${time.playlist}`}>Time</div>
@@ -256,6 +314,35 @@ function Header({ reorder }: { reorder: boolean }) {
  * are virtualized against the page's scroll container (prompt §3).
  */
 export function TrackList({ tracks, variant, fallbackArtwork, fallbackArtists, onNearEnd, source, onPlayTrack, reorder, rowActions }: TrackListProps) {
+  const selecting = useSelection((s) => s.selecting);
+  const allPicked = useSelection((s) => tracks.length > 0 && tracks.every((t) => s.picked.has(t.videoId)));
+  useEffect(() => {
+    if (selecting) useSelection.getState().offer(tracks);
+  }, [selecting, tracks]);
+  const prepare = (track: Track) => prepareTrack(track, { fallbackArtwork, fallbackArtists, source });
+  /** A click on row i: outside selection ctrl/cmd-click starts one; inside, it toggles (shift extends from the last toggled). */
+  const pickRow = (i: number, e: MouseEvent) => {
+    const sel = useSelection.getState();
+    const track = prepare(tracks[i]!);
+    if (!sel.selecting) {
+      if (e.ctrlKey || e.metaKey) sel.enter(track);
+      return;
+    }
+    if (e.shiftKey && sel.anchor) {
+      const from = tracks.findIndex((t) => t.videoId === sel.anchor);
+      if (from >= 0) {
+        const [lo, hi] = from < i ? [from, i] : [i, from];
+        sel.selectAll(tracks.slice(lo, hi + 1).map(prepare));
+        return;
+      }
+    }
+    sel.toggle(track);
+  };
+  const toggleAll = () => {
+    const sel = useSelection.getState();
+    if (allPicked) sel.deselect(tracks);
+    else sel.selectAll(tracks.map(prepare));
+  };
   const playRow = (i: number) => {
     const track = tracks[i]!;
     if (onPlayTrack) return onPlayTrack(track, i);
@@ -314,7 +401,7 @@ export function TrackList({ tracks, variant, fallbackArtwork, fallbackArtists, o
 
   return (
     <div className="mx-(--body-gutter) type-callout text-secondary" data-variant={variant} role="table" aria-label="Songs">
-      {variant === 'playlist' && <Header reorder={!!reorder} />}
+      {variant === 'playlist' && <Header reorder={!!reorder} selecting={selecting} allPicked={allPicked} onToggleAll={toggleAll} />}
       <div ref={container}>
         {virtual ? (
           <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
@@ -339,6 +426,7 @@ export function TrackList({ tracks, variant, fallbackArtwork, fallbackArtists, o
                   onPlayRow={() => playRow(item.index)}
                   drag={dragFor(item.index)}
                   actions={rowActions?.(item.index)}
+                  onPick={(e) => pickRow(item.index, e)}
                 />
               </div>
             ))}
@@ -356,6 +444,7 @@ export function TrackList({ tracks, variant, fallbackArtwork, fallbackArtists, o
               onPlayRow={() => playRow(i)}
               drag={dragFor(i)}
               actions={rowActions?.(i)}
+              onPick={(e) => pickRow(i, e)}
             />
           ))
         )}

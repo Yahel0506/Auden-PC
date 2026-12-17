@@ -33,8 +33,10 @@ const artistKnown = (artist: string): boolean => artist.trim() !== '' && artist 
 /** The patch for one row. Pure apart from the injected search. Null leaves the row as it is (nothing to say yet). */
 export async function identifyRow(row: TrackRow, search: SongSearch, now = Date.now()): Promise<Partial<TrackRow>> {
   const fileName = (row.path ?? '').slice((row.path ?? '').lastIndexOf('/') + 1);
+  // A song the listener unlinked from this file is never linked to it again (Android: TrackIdentifier).
+  const vetoed = new Set(row.rejectedVideoIds ?? []);
   const fromName = extractYoutubeId(fileName);
-  if (fromName) return { videoId: fromName, identStatus: IdentStatus.MATCHED, identSource: IdentSource.FILE_NAME, identifiedAt: now };
+  if (fromName && !vetoed.has(fromName)) return { videoId: fromName, identStatus: IdentStatus.MATCHED, identSource: IdentSource.FILE_NAME, identifiedAt: now };
 
   const known = artistKnown(row.artist);
   const target = {
@@ -46,7 +48,7 @@ export async function identifyRow(row: TrackRow, search: SongSearch, now = Date.
   const queries = [...new Set([[row.title, known ? row.artist : ''].filter(Boolean).join(' '), row.title])].slice(0, 2);
   const seen = new Map<string, MatchCandidate & { track: Track }>();
   for (const [i, query] of queries.entries()) {
-    for (const t of await search(query)) if (!seen.has(t.videoId)) seen.set(t.videoId, candidateOf(t));
+    for (const t of await search(query)) if (!seen.has(t.videoId) && !vetoed.has(t.videoId)) seen.set(t.videoId, candidateOf(t));
     // Android stops after the first query once it has a certain answer.
     if (i === 0 && known && best([...seen.values()], target)) break;
   }

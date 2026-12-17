@@ -4,6 +4,7 @@ import type { SpotifyTrack } from '@bitchord/shared/bridge';
 import type { Track } from '@/data/music/types';
 import { useSpotifyAuth, useSpotifySignedIn } from '@/extension/useSpotifyAuth';
 import { fetchSpotifyPlaylistInfo, fetchSpotifyPlaylists, fetchSpotifyTracks, matchToYouTube, pendingTrack } from './api';
+import { onManualMatch } from './matches';
 
 export function useSpotifyPlaylists() {
   const signedIn = useSpotifySignedIn();
@@ -52,8 +53,15 @@ class PlaylistJob {
   private readonly listeners = new Set<() => void>();
   private fetching = false;
   private readonly inFlight = new Set<number>();
+  /** The listener's own pick (Fix Spotify match) replaces the row here at once, as it does in the saved copies. */
+  constructor(private readonly playlistId: string) {
+    onManualMatch((spotifyId, track) => this.applyManual(spotifyId, track));
+  }
 
-  constructor(private readonly playlistId: string) {}
+  private applyManual(spotifyId: string, track: Track) {
+    const rows = this.state.rows.map((row, i) => (this.source[i]?.id === spotifyId ? { ...track, spotifyId } : row));
+    this.emit({ rows });
+  }
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);

@@ -1,6 +1,5 @@
 import type { SpotifyPlaylist, SpotifyTrack } from '@bitchord/shared/bridge';
 import { best, type MatchCandidate } from '@/data/match/trackMatcher';
-import { searchSongs } from '@/data/music/api';
 import type { Track } from '@/data/music/types';
 import { getBridge } from '@/extension/bridge';
 
@@ -59,6 +58,7 @@ export function pendingTrack(track: SpotifyTrack, unavailable: 'matching' | 'mis
     thumbnail: track.imageUrl,
     index: null,
     plays: null,
+    spotifyId: track.id,
     unavailable,
   };
 }
@@ -73,28 +73,17 @@ export function candidateOf(track: Track): MatchCandidate {
   };
 }
 
-const matched = new Map<string, Track | null>();
-
 /**
- * The YouTube Music song that is [track], or null if there is none:
- * the best candidate by title, artist, length and album, and failing that
- * the search's first hit (SpotifyImporter.matchTrack).
+ * The YouTube Music song that is [track], or null if there is none: the remembered match, else a search
+ * (matches.ts). Kept for callers that want just the song (saving a Spotify playlist as a local copy);
+ * a failed search throws rather than reading as "not found", so a caller can try again later.
+ * Loaded on demand because matches.ts reads this file's `candidateOf`.
  */
 export async function matchToYouTube(track: SpotifyTrack): Promise<Track | null> {
-  if (matched.has(track.id)) return matched.get(track.id)!;
-  const query = [track.title, track.artist].filter((s) => s.trim()).join(' ');
-  const candidates = await searchSongs(query);
-  const target = {
-    title: track.title,
-    artist: track.artist,
-    durationSec: track.durationMs > 0 ? Math.round(track.durationMs / 1000) : null,
-    album: track.album,
-  };
-  const scored = best(candidates.map((c) => ({ ...candidateOf(c), track: c })), target);
-  const found = scored?.track ?? candidates[0] ?? null;
-  const result = found && { ...found, thumbnail: found.thumbnail ?? track.imageUrl };
-  matched.set(track.id, result);
-  return result;
+  const { resolveSpotifyTrack } = await import('./matches');
+  const result = await resolveSpotifyTrack(track);
+  if (result.status === 'error') throw result.error;
+  return result.status === 'found' ? { ...result.track, spotifyId: track.id } : null;
 }
 
 // ---- Canvas (SpotifyCanvas / DesktopSpotifyCanvas) ---------------------------------

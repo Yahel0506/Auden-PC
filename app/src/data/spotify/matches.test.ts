@@ -9,7 +9,7 @@ import type { Track } from '@/data/music/types';
 // The search and the matcher's scoring are not what is under test here.
 vi.mock('@/data/music/api', () => ({ searchSongs: vi.fn() }));
 
-const { MatchStatus, onManualMatch, resolveSpotifyTrack, RETRY_MISSING_MS, setManualMatch } = await import('./matches');
+const { clearManualMatch, forgetMissingMatch, MatchStatus, onManualMatch, resolveSpotifyTrack, RETRY_MISSING_MS, setManualMatch } = await import('./matches');
 const { storedJsonToTrack, trackToStoredJson } = await import('./songJson');
 
 const spotify: SpotifyTrack = { id: 'sp1', title: 'Hello', artist: 'Adele', album: '25', durationMs: 295_000, imageUrl: 'https://img/sp.jpg' };
@@ -132,5 +132,37 @@ describe('what is stored', () => {
     expect(json).toMatchObject({ videoId: 'vid1', title: 'Hello', artist: 'Adele', artistId: 'UCadele', albumName: '25', albumId: 'MPREb_25', durationText: '4:55', isVideo: false });
     expect(typeof json.isVideo).toBe('boolean');
     expect(storedJsonToTrack(JSON.stringify(json))?.videoId).toBe('vid1');
+  });
+});
+
+describe('undoing a pick and retrying a not found', () => {
+  it('clearManualMatch forgets a hand-picked match, so the next lookup is the automatic one', async () => {
+    await setManualMatch('sp1', yt('picked'));
+    expect(await clearManualMatch('sp1')).toBe(true);
+    expect(await (await openAudenDb()).get('spotify_match', 'sp1')).toBeUndefined();
+    hits = [yt('autoHit')];
+    expect(await resolveSpotifyTrack(spotify, deps())).toMatchObject({ status: 'found', manual: false, track: { videoId: 'autoHit' } });
+    expect(search).toHaveBeenCalledTimes(1);
+  });
+
+  it('clearManualMatch leaves an automatic match and a not found alone', async () => {
+    await resolveSpotifyTrack(spotify, deps());
+    expect(await clearManualMatch('sp1')).toBe(false);
+    expect((await (await openAudenDb()).get('spotify_match', 'sp1'))?.status).toBe(MatchStatus.AUTO);
+  });
+
+  it('forgetMissingMatch lets a not found be searched again at once', async () => {
+    hits = [];
+    await resolveSpotifyTrack(spotify, deps());
+    expect(await forgetMissingMatch('sp1')).toBe(true);
+    hits = [yt('nowThere')];
+    expect(await resolveSpotifyTrack(spotify, deps())).toMatchObject({ status: 'found', track: { videoId: 'nowThere' } });
+    expect(search).toHaveBeenCalledTimes(2);
+  });
+
+  it('forgetMissingMatch does not touch a found song or a pick', async () => {
+    await setManualMatch('sp1', yt('picked'));
+    expect(await forgetMissingMatch('sp1')).toBe(false);
+    expect((await (await openAudenDb()).get('spotify_match', 'sp1'))?.status).toBe(MatchStatus.MANUAL);
   });
 });

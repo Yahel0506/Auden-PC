@@ -1,16 +1,11 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
-import { Menu, MenuItem } from '@/components/Menu';
 import { PrefetchLink } from '@/components/PrefetchLink';
-import { createPlaylist as createYouTubePlaylist } from '@/data/music/api';
-import { useSignedIn } from '@/data/music/queries';
-import { useJobs } from '../../jobs/jobs';
-import { askName } from './askName';
 import { Artwork } from '@/components/music/Artwork';
-import { importFiles, newPlaylist } from '../actions';
+import { importFiles } from '../actions';
 import { useLocalPlaylists, type PlaylistSummary } from '../store';
 import { useCoverOf } from './cover';
+import { useNewPlaylistFlow } from './newPlaylistFlow';
 
 const button = 'type-callout-emphasized text-key hover:underline disabled:opacity-50';
 const ACCEPT = '.m3u,.m3u8,.xspf,.json,.auden.json';
@@ -42,23 +37,6 @@ export function PlaylistsTab() {
   const input = useRef<HTMLInputElement>(null);
   const [dropping, setDropping] = useState(false);
   const [online, setOnline] = useState(false);
-  const signedIn = useSignedIn();
-  const navigate = useNavigate();
-  const [chooser, setChooser] = useState<HTMLElement | null>(null);
-  const createOnYouTube = async () => {
-    const name = await askName(translateUi('playlists_tab.new_playlist_youtube'), '', translateUi('playlists_actions.create'));
-    if (!name) return;
-    const jobId = `create:${name}`;
-    useJobs.getState().start({ id: jobId, title: translateUi('playlists_tab.creating_playlist', { name }), total: 1 });
-    try {
-      const id = await createYouTubePlaylist(name, [], '');
-      useJobs.getState().finish(jobId, translateUi('playlists_tab.created_youtube_playlist', { name }));
-      navigate(`/playlist/${encodeURIComponent(`VL${id}`)}`);
-    } catch (error) {
-      console.error('Auden YouTube Music playlist creation failed', error);
-      useJobs.getState().finish(jobId, translateUi('playlists_tab.create_youtube_playlist_failed'));
-    }
-  };
   const run = (files: File[]) => {
     if (files.length) void importFiles(files, { online });
   };
@@ -82,17 +60,7 @@ export function PlaylistsTab() {
       }}
     >
       <div className="flex flex-wrap items-center gap-4 pb-3">
-        <button
-          className={button}
-          aria-haspopup={signedIn ? 'menu' : undefined}
-          onClick={(e) => (signedIn ? setChooser(e.currentTarget) : void newPlaylist())}
-        >{translateUi("playlists_tab.new_playlist")}</button>
-        {chooser && (
-          <Menu anchor={chooser} onClose={() => setChooser(null)} label={translateUi("playlists_tab.new_playlist_2")}>
-            <MenuItem onSelect={() => (setChooser(null), void newPlaylist().then((id) => id && navigate(`/local/playlist/${encodeURIComponent(id)}`)))}>{translateUi("playlists_tab.on_this_device")}</MenuItem>
-            <MenuItem onSelect={() => (setChooser(null), void createOnYouTube())}>{translateUi("playlists_tab.on_youtube_music")}</MenuItem>
-          </Menu>
-        )}
+        <button className={button} onClick={() => useNewPlaylistFlow.getState().open()}>{translateUi("playlists_tab.new_playlist")}</button>
         <button className={button} onClick={() => input.current?.click()}>{translateUi("playlists_tab.import")}</button>
         <label className="flex items-center gap-1.5 type-callout text-secondary">
           <input type="checkbox" checked={online} onChange={(e) => setOnline(e.target.checked)} />

@@ -1,7 +1,7 @@
 import { localArt } from '../db/libraryDao';
 import { openAudenDb } from '../db/schema';
 import { ART_SCHEME } from '../library/scan/diff';
-import { setPlaylistCover } from './store';
+import { isCustomCover, writePlaylistArt } from './store';
 
 /**
  * The 2x2 mosaic cover of a playlist (Android PlaylistCovers): the first four distinct thumbnails, only with at
@@ -83,7 +83,7 @@ async function fetchBitmap(url: string): Promise<ImageBitmap> {
 /**
  * Makes (or refreshes) a playlist's mosaic from [thumbnails]. A cloud copy's own cover (an http(s) coverUrl) is never
  * replaced. Called once per import or sync, not per song: every `local_art` write makes the UI re-read all covers.
- * The write goes through the store's `setPlaylistCover`, which re-reads the current cover inside its transaction: two
+ * The write goes through the store's `writePlaylistArt`, which re-reads the current cover inside its transaction: two
  * refreshes at once, or a playlist deleted while its cover is being drawn, leave no orphan image.
  */
 export async function refreshMosaic(
@@ -95,9 +95,10 @@ export async function refreshMosaic(
   const playlist = await db.get('playlist', playlistId);
   if (!playlist) return null;
   if (playlist.coverUrl && !playlist.coverUrl.startsWith(ART_SCHEME)) return playlist.coverUrl;
+  if (isCustomCover(playlist.coverUrl)) return playlist.coverUrl; // the listener's own picture wins over the mosaic
   const sources = mosaicSources(thumbnails);
   if (!sources.length) {
-    if (playlist.coverUrl) await setPlaylistCover(playlistId, null);
+    if (playlist.coverUrl) await writePlaylistArt(playlistId, null);
     return null;
   }
   const key = mosaicKey(playlistId, sources);
@@ -105,7 +106,7 @@ export async function refreshMosaic(
   if (playlist.coverUrl === url && (await localArt.get(key))) return url;
   const image = await draw(sources);
   if (!image) return playlist.coverUrl; // keep what it has
-  return (await setPlaylistCover(playlistId, url, { key, ...image })) ? url : null;
+  return (await writePlaylistArt(playlistId, url, { key, ...image })) ? url : null;
 }
 
 /** Refreshes a playlist's mosaic from what it holds now (the caller need not wait for it). */

@@ -25,8 +25,8 @@ import { desktop } from '@/desktop';
 import { LIBRARY_SECTIONS, type LibrarySection } from '@/data/music/library';
 import { useLibraryPlaylists, useSignedIn } from '@/data/music/queries';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { newPlaylist } from '@/auden/playlists/actions';
 import { useLocalPlaylists, type PlaylistSummary } from '@/auden/playlists/store';
+import { useNewPlaylistFlow } from '@/auden/playlists/ui/newPlaylistFlow';
 import { useCoverOf } from '@/auden/playlists/ui/cover';
 import { Artwork } from '@/components/music/Artwork';
 import { useSpotifyPlaylists } from '@/data/spotify/queries';
@@ -102,11 +102,6 @@ function LocalPlaylistCover({ summary }: { summary: PlaylistSummary }) {
  */
 function LocalPlaylistNav({ onNavigate }: { onNavigate: () => void }) {
   const lists = useLocalPlaylists();
-  const navigate = useNavigate();
-  const create = async () => {
-    const id = await newPlaylist();
-    if (id) navigate(`/local/playlist/${encodeURIComponent(id)}`);
-  };
   return (
     <>
       <div className="group flex items-center justify-between">
@@ -115,7 +110,7 @@ function LocalPlaylistNav({ onNavigate }: { onNavigate: () => void }) {
           type="button"
           aria-label={translateUi('playlists_tab.new_playlist')}
           title={translateUi('playlists_tab.new_playlist')}
-          onClick={() => void create()}
+          onClick={() => useNewPlaylistFlow.getState().open()}
           className="mr-1 grid size-6 place-items-center rounded-[6px] text-secondary opacity-0 transition-[opacity,color] duration-150 hover:text-primary focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100"
         >
           <Plus size={14} strokeWidth={2} />

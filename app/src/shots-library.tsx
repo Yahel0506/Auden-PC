@@ -8,7 +8,10 @@ import { queryClient } from '@/lib/queryClient';
 import { localArt, localUriOf, libraryRoots, newTrack, openAudenDb, tracks, type TrackRow } from '@/auden/db';
 import { artKeyOf, artUrlOf } from '@/auden/library/scan/diff';
 import { refreshCoverFor } from '@/auden/playlists/covers';
-import { createPlaylist, listPlaylists } from '@/auden/playlists/store';
+import { cloudDeps } from '@/auden/playlists/cloudDeps';
+import { createPlaylist, listPlaylists, setPlaylistDetails } from '@/auden/playlists/store';
+import { spotifyMatches } from '@/auden/db/dao';
+import type { SpotifyTrack } from '@bitchord/shared/bridge';
 import { routes } from '@/routes';
 import '@/styles/global.css';
 
@@ -73,6 +76,35 @@ async function coverFor(album: string): Promise<{ bytes: ArrayBuffer; mime: stri
   return { bytes: await blob.arrayBuffer(), mime: 'image/png' };
 }
 
+const NIGHT_DRIVE_NOTE = 'Windows down, low lights, nothing new after midnight.';
+const ROAD_TRIP_TITLE = 'Road Trip';
+const ROAD_TRIP_SOURCE = 'spotify:playlist:fixture';
+
+/**
+ * The Spotify list the "Road Trip" copy was saved from, six songs: three matched automatically, one the listener
+ * fixed by hand (its match is stored as MANUAL), and two not found (listed, but the copy has no song for them).
+ * Titles are made up; the list is read from this fixture, never from Spotify.
+ */
+const roadTripList: SpotifyTrack[] = [
+  { id: 'sp-night-signal', title: 'Night Signal', artist: 'Nova Lane', album: 'Neon Coast', durationMs: 222_000, imageUrl: null },
+  { id: 'sp-glass-echo', title: 'Glass Echo', artist: 'Nova Lane', album: 'Neon Coast', durationMs: 245_000, imageUrl: null },
+  { id: 'sp-bloom-field', title: 'Bloom Field', artist: 'Mira Vale', album: 'Static Bloom EP', durationMs: 198_000, imageUrl: null },
+  { id: 'sp-harbor-lamp', title: 'Harbor Lamp', artist: 'The Tidewater Club', album: 'Low Tide', durationMs: 271_000, imageUrl: null },
+  { id: 'sp-paper-sky', title: 'Paper Sky', artist: 'Lio Park, Ada Reyes', album: null, durationMs: 183_000, imageUrl: null },
+  { id: 'sp-lantern-road', title: 'Lantern Road', artist: 'Hollis Grant', album: 'Porch Sessions', durationMs: 215_000, imageUrl: null },
+];
+// Which library song each matched Spotify track plays (index into `songs`), and the one that was fixed by hand.
+const roadTripCopy: Array<{ spotifyId: string; song: number }> = [
+  { spotifyId: 'sp-night-signal', song: 0 },
+  { spotifyId: 'sp-glass-echo', song: 1 },
+  { spotifyId: 'sp-bloom-field', song: 2 },
+  { spotifyId: 'sp-harbor-lamp', song: 4 },
+];
+const FIXED_BY_HAND = 'sp-bloom-field';
+
+// The Spotify read is stubbed for the screenshots: no network, the same list every time.
+cloudDeps.spotify.tracks = async () => ({ items: roadTripList, complete: true, cover: null });
+
 export const expectedSongTitles = songs.map((song) => song.title);
 export const expectedPlaylists = Object.fromEntries(playlistSeeds.map((p) => [p.title, p.picks.map((i) => songs[i]!.title)]));
 
@@ -117,8 +149,19 @@ async function seed(): Promise<Record<string, string>> {
       const { id } = await createPlaylist(playlist.title, playlist.picks.map((i) => rowIds[i]!));
       const row = await db.get('playlist', id);
       if (row) await db.put('playlist', { ...row, createdAt: Date.UTC(2026, 11, 5) + index * 60_000, updatedAt: Date.UTC(2026, 11, 5) + index * 60_000 });
+      if (playlist.title === 'Night Drive') await setPlaylistDetails(id, { title: playlist.title, note: NIGHT_DRIVE_NOTE });
       await refreshCoverFor(id);
     }
+    // A saved Spotify copy, so its menu gets "Review matches". Its fixed song is a stored MANUAL match.
+    const roadTrip = await createPlaylist(
+      ROAD_TRIP_TITLE,
+      roadTripCopy.map((c) => rowIds[c.song]!),
+      { sourceId: ROAD_TRIP_SOURCE, fromSpotifyIds: roadTripCopy.map((c) => c.spotifyId) },
+    );
+    const roadRow = await db.get('playlist', roadTrip.id);
+    if (roadRow) await db.put('playlist', { ...roadRow, createdAt: Date.UTC(2026, 11, 5) + 3 * 60_000, updatedAt: Date.UTC(2026, 11, 5) + 3 * 60_000 });
+    await spotifyMatches.put({ spotifyId: FIXED_BY_HAND, status: 'MANUAL', songJson: null, matchedAt: Date.UTC(2026, 11, 6) });
+    await refreshCoverFor(roadTrip.id);
   }
   const ids: Record<string, string> = {};
   for (const summary of await listPlaylists()) ids[summary.playlist.title] = summary.playlist.id;
@@ -130,7 +173,14 @@ const requested = new URLSearchParams(window.location.search).get('route') ?? '/
 window.history.replaceState(null, '', requested);
 
 const ready = seed().then((playlistIds) => {
-  window.__libraryShotFixture = { ready: true, playlistIds, songTitles: expectedSongTitles, playlists: expectedPlaylists };
+  window.__libraryShotFixture = {
+    ready: true,
+    playlistIds,
+    songTitles: expectedSongTitles,
+    playlists: expectedPlaylists,
+    nightDriveNote: NIGHT_DRIVE_NOTE,
+    roadTripList: roadTripList.map((item) => item.title),
+  };
   const router = createBrowserRouter(routes);
   createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
@@ -151,6 +201,8 @@ declare global {
       playlistIds?: Record<string, string>;
       songTitles?: string[];
       playlists?: Record<string, string[]>;
+      nightDriveNote?: string;
+      roadTripList?: string[];
     };
   }
 }

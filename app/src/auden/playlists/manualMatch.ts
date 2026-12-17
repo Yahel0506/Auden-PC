@@ -33,6 +33,25 @@ export async function replaceSpotifyMatch(spotifyId: string, track: Track): Prom
   return changed;
 }
 
+/**
+ * A Spotify song with no YouTube Music song any more (its pick undone, or no match found): the saved copies drop the
+ * entries the sync put there for it. A song added by hand is not one of them. Returns how many entries went.
+ */
+export async function dropSpotifyEntries(spotifyId: string): Promise<number> {
+  const db = await openAudenDb();
+  const tx = db.transaction('playlist_entry', 'readwrite');
+  const store = tx.objectStore('playlist_entry');
+  let removed = 0;
+  for (const entry of await store.getAll()) {
+    if (entry.fromSpotifyId !== spotifyId) continue;
+    await store.delete(entry.entryId!);
+    removed++;
+  }
+  await tx.done;
+  if (removed) notifyStores('playlist_entry', 'playlist');
+  return removed;
+}
+
 /** Applies manual matches to saved copies as they happen. Returns the cleanup. */
 export function startManualMatchSync(): () => void {
   return onManualMatch((spotifyId, track) => void replaceSpotifyMatch(spotifyId, track).catch(() => undefined));

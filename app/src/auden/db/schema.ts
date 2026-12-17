@@ -47,6 +47,11 @@ export interface TrackRow {
   suggestedArtist: string | null;
   identifiedAt: number | null;
   /**
+   * The YouTube ids the listener unlinked from this file ("Unlink wrong match"): identification and the
+   * metadata matcher never relate the file to one of them again. Not indexed, so it needs no schema bump.
+   */
+  rejectedVideoIds?: string[];
+  /**
    * Web only. A song's file as the PHONE knows it (`content://` uri, absolute path, folder, size, mtime),
    * carried here by a backup restore so it can be written back unchanged when the web exports again.
    * Kept out of `localUri`: everything on the web that sees a `localUri` takes it for a file in a browser folder.
@@ -63,6 +68,13 @@ export interface PlaylistRow {
   pinned: boolean;
   sourceId: string | null;
   coverUrl: string | null;
+  /**
+   * What the listener wrote about the playlist (Android: PlaylistNotes, kept beside the playlist by its id). Not
+   * indexed, so it needs no schema version. Absent when the listener wrote nothing.
+   */
+  note?: string;
+  /** The cover creator's design of a custom cover (JSON), kept to re-edit it. Only ever set with a custom cover. */
+  coverDesign?: string;
 }
 
 export interface PlaylistEntryRow {

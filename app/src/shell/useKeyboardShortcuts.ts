@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { usePlayer } from '@/state/player';
+import { useSelection } from '@/state/selection';
 import { useUi } from '@/state/ui';
 import { nextVolumeFromWheel } from './wheelVolume';
 
@@ -73,6 +74,7 @@ export function useKeyboardShortcuts() {
         if (closestMatch(event.target, '[role="menu"], [role="dialog"]:not([data-full-screen])')) return;
         if (ui.fullScreen) ui.setFullScreen(false);
         else if (ui.sidePanel) ui.closeSidePanel();
+        else if (useSelection.getState().selecting) useSelection.getState().exit();
         return;
       }
 

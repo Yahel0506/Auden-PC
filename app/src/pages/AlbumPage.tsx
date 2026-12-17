@@ -5,6 +5,8 @@ import {
   sortAlbumTracks,
   type AlbumSortOrder,
 } from '@/components/music/AlbumActions';
+import { saveYouTubeToDevice } from '@/auden/playlists/actions';
+import { SaveToDeviceButton } from '@/auden/playlists/ui/SaveToDeviceButton';
 import { DetailHeader } from '@/components/music/DetailHeader';
 import { playList, shuffleList } from '@/components/music/play';
 import { Shelves } from '@/components/music/ShelfView';
@@ -73,6 +75,7 @@ export default function AlbumPage() {
         motion={motion}
         onPlay={() => playList(sortedTracks, 0, context)}
         onShuffle={() => shuffleList(sortedTracks, context)}
+        extra={<SaveToDeviceButton onSave={() => saveYouTubeToDevice(data.id, data.title, data.thumbnail)} />}
         rightActions={
           <AlbumActions
             albumId={data.id}
