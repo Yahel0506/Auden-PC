@@ -46,3 +46,6 @@ El bloque 0 gastó demasiado. Medido en las sesiones: tus esperas (`wait` repeti
 - **Capturas:** regenera solo las pantallas que el bloque tocó; no abras las imágenes tú salvo para comprobar que no salen vacías.
 - **Tú (Terra):** no releas archivos que ya revisaste; revisa los diffs de Luna con `git diff --stat` y solo abre los trozos dudosos.
 - **Razonamiento de Luna:** `medium` para tareas mecánicas (copiar o portar código casi tal cual desde Auden Web, renombrar, rebrand, textos e i18n, mover archivos, ajustar configuración); `high` para lógica nueva, adaptaciones con decisiones y toda la interfaz. Indícalo al lanzar cada Luna.
+
+## Decisión del dueño: AutoMix (corrige la decisión 5 de la auditoría del bloque 0)
+El motor de AutoMix parte del de BitChord PC, pero Auden móvil lo ha ido corrigiendo y mejorando, y Auden PC debe tener esas mejoras. En el bloque 7a: listar los cambios de Auden al AutoMix (`git log` en `/home/yahel0506/development/Auden` sobre los archivos de automix/crossfade/mezcla de `app/` y `shared/`, y los changelogs 2.2–2.4: límites, reglas, marcador de Automix replanificado solo cuando cambian sus entradas, etc.) y portarlos sobre el motor de `app/src/playback/automix/`, sin perder las mejoras propias de BitChord PC. La descarga opcional del motor (2.2.3) no aplica en PC.
