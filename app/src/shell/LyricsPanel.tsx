@@ -461,7 +461,7 @@ function LyricsView({
 
   // am-lyrics renders and scrolls itself; it only needs the space. Full screen fades it out at the top and bottom.
   return (
-    <div className="relative flex min-h-0 flex-1">
+    <div className={`relative flex min-h-0 flex-1${full ? '' : ' pb-(--bar-clearance)'}`}>
       <div
         ref={host}
         className={

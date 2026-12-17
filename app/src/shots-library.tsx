@@ -5,7 +5,9 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { queryClient } from '@/lib/queryClient';
-import { localUriOf, libraryRoots, newTrack, tracks, type TrackRow } from '@/auden/db';
+import { localArt, localUriOf, libraryRoots, newTrack, openAudenDb, tracks, type TrackRow } from '@/auden/db';
+import { artKeyOf, artUrlOf } from '@/auden/library/scan/diff';
+import { refreshCoverFor } from '@/auden/playlists/covers';
 import { createPlaylist, listPlaylists } from '@/auden/playlists/store';
 import { routes } from '@/routes';
 import '@/styles/global.css';
@@ -39,6 +41,38 @@ const playlistSeeds: Array<{ title: string; picks: number[] }> = [
   { title: 'Gym', picks: [10, 11, 2, 6, 13] },
 ];
 
+/** A stable hue (0-359) from a string, so each album keeps its colour across seeds. */
+function hueOf(text: string): number {
+  let hash = 0;
+  for (const ch of text) hash = (hash * 31 + ch.codePointAt(0)!) >>> 0;
+  return hash % 360;
+}
+
+/** A coloured square cover for an album: a hue gradient with its first letter large and translucent. */
+async function coverFor(album: string): Promise<{ bytes: ArrayBuffer; mime: string }> {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('2d canvas unavailable for the fixture covers');
+  const hue = hueOf(album);
+  const gradient = ctx.createLinearGradient(0, 0, size, size);
+  gradient.addColorStop(0, `hsl(${hue} 64% 60%)`);
+  gradient.addColorStop(1, `hsl(${(hue + 52) % 360} 70% 34%)`);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
+  ctx.font = `700 ${Math.round(size * 0.62)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(album.trim().charAt(0).toUpperCase() || '?', size / 2, size / 2 + size * 0.02);
+  const blob = await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((out) => (out ? resolve(out) : reject(new Error('fixture cover encode failed'))), 'image/png'),
+  );
+  return { bytes: await blob.arrayBuffer(), mime: 'image/png' };
+}
+
 export const expectedSongTitles = songs.map((song) => song.title);
 export const expectedPlaylists = Object.fromEntries(playlistSeeds.map((p) => [p.title, p.picks.map((i) => songs[i]!.title)]));
 
@@ -47,6 +81,14 @@ async function seed(): Promise<Record<string, string>> {
   if (!existing) {
     await libraryRoots.put({ id: ROOT_ID, name: ROOT_NAME, kind: 'files', addedAt: Date.UTC(2026, 11, 1), scannedAt: Date.UTC(2026, 11, 10) });
     const rowIds: number[] = [];
+    // One cover per album, stored the way the scanner stores local art (local_art, keyed by artKeyOf).
+    const albumArt = new Map<string, string>();
+    for (const song of songs) {
+      if (albumArt.has(song.album)) continue;
+      const key = artKeyOf({ album: song.album, albumArtist: song.artist, artist: song.artist }, `${song.artist}/${song.album}`);
+      await localArt.put({ key, ...(await coverFor(song.album)) });
+      albumArt.set(song.album, artUrlOf(key));
+    }
     for (const [index, song] of songs.entries()) {
       const relPath = `${song.artist}/${song.album}/${String(song.track).padStart(2, '0')} ${song.title}.m4a`;
       const row: TrackRow = newTrack({
@@ -65,11 +107,17 @@ async function seed(): Promise<Record<string, string>> {
         modifiedAt: Date.UTC(2026, 10, 1) + index,
         origin: 'LOCAL',
         addedAt: Date.UTC(2026, 11, 1) + index,
+        thumbnailUrl: albumArt.get(song.album) ?? null,
       });
       rowIds.push(await tracks.add(row));
     }
-    for (const playlist of playlistSeeds) {
-      await createPlaylist(playlist.title, playlist.picks.map((i) => rowIds[i]!));
+    // Distinct, ascending creation times so the three lists keep this order (Night Drive, Focus, Gym).
+    const db = await openAudenDb();
+    for (const [index, playlist] of playlistSeeds.entries()) {
+      const { id } = await createPlaylist(playlist.title, playlist.picks.map((i) => rowIds[i]!));
+      const row = await db.get('playlist', id);
+      if (row) await db.put('playlist', { ...row, createdAt: Date.UTC(2026, 11, 5) + index * 60_000, updatedAt: Date.UTC(2026, 11, 5) + index * 60_000 });
+      await refreshCoverFor(id);
     }
   }
   const ids: Record<string, string> = {};

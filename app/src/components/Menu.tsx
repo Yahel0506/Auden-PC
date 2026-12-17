@@ -14,6 +14,11 @@ interface MenuProps {
   matchWidth?: boolean;
   /** Width constraints for the popover panel. */
   panelClassName?: string;
+  /**
+   * An element the menu must stay clear of (the player pill): for the 'above-*' placements the menu's bottom
+   * edge sits 8px above its top edge instead of at the anchor's bottom, so the bar stays visible.
+   */
+  clearOf?: HTMLElement | null;
   children: ReactNode;
 }
 
@@ -32,6 +37,14 @@ function anchorRadiusPx(anchor: HTMLElement, rect: DOMRect): number {
   return Math.min(maxR, raw > 0 ? raw : 10);
 }
 
+/**
+ * When the menu sits clear of its anchor, the morph starts from the anchor's box: translate the panel so its
+ * bottom-right corner (the anchored corner) lands on the anchor's bottom-right corner, then slide back to rest.
+ */
+function morphOffset(panelRect: DOMRect, anchorRect: DOMRect): string {
+  return `translate(${anchorRect.right - panelRect.right}px, ${anchorRect.bottom - panelRect.bottom}px)`;
+}
+
 /** Contextual glass menu that morphs from its trigger button's bounds. */
 export function Menu({
   anchor,
@@ -40,6 +53,7 @@ export function Menu({
   label,
   matchWidth,
   panelClassName = 'max-w-[300px] min-w-[185px]',
+  clearOf,
   children,
 }: MenuProps) {
   const panel = useRef<HTMLDivElement>(null);
@@ -54,12 +68,14 @@ export function Menu({
     const rect = anchor.getBoundingClientRect();
     const pad = 8;
     const width = matchWidth ? { minWidth: rect.width } : {};
+    // Above the cleared element (its top edge minus the gap) when given, else above the anchor itself.
+    const aboveEdge = clearOf ? clearOf.getBoundingClientRect().top - pad : rect.bottom;
     if (placement === 'above-start') {
-      const bottom = Math.max(pad, window.innerHeight - rect.bottom);
+      const bottom = Math.max(pad, window.innerHeight - aboveEdge);
       return { left: Math.max(pad, rect.left), bottom, maxHeight: window.innerHeight - bottom - pad, ...width };
     }
     if (placement === 'above-end') {
-      const bottom = Math.max(pad, window.innerHeight - rect.bottom);
+      const bottom = Math.max(pad, window.innerHeight - aboveEdge);
       return { right: Math.max(pad, window.innerWidth - rect.right), bottom, maxHeight: window.innerHeight - bottom - pad, ...width };
     }
     const top = Math.max(pad, rect.top);
@@ -88,6 +104,7 @@ export function Menu({
       const menuRect = el.getBoundingClientRect();
       const anchorRect = anchor.getBoundingClientRect();
       const targetR = anchorRadiusPx(anchor, anchorRect);
+      const offset = clearOf ? morphOffset(menuRect, anchorRect) : '';
 
       // Lock inner width so items don't wrap while collapsing.
       if (inner) {
@@ -101,13 +118,14 @@ export function Menu({
       el.style.overflow = 'hidden';
       void el.offsetHeight;
 
-      el.style.willChange = 'width, height, border-radius, opacity';
+      el.style.willChange = 'width, height, border-radius, opacity, transform';
       el.style.transition =
-        'width 0.3s var(--spring-close), height 0.3s var(--spring-close), border-radius 0.26s ease-out, opacity 0.1s ease-out 0.2s';
+        'width 0.3s var(--spring-close), height 0.3s var(--spring-close), border-radius 0.26s ease-out, opacity 0.1s ease-out 0.2s, transform 0.3s var(--spring-close)';
       el.style.width = `${anchorRect.width}px`;
       el.style.height = `${anchorRect.height}px`;
       el.style.borderRadius = `${targetR}px`;
       el.style.opacity = '0';
+      if (offset) el.style.transform = offset;
 
       if (inner) {
         inner.style.transition = 'opacity 0.1s ease-in, transform 0.22s ease-in';
@@ -124,7 +142,7 @@ export function Menu({
         if (refocus) anchor.focus();
       }, 310);
     },
-    [anchor, onClose],
+    [anchor, onClose, clearOf],
   );
 
   useLayoutEffect(() => {
@@ -151,12 +169,14 @@ export function Menu({
     el.style.height = '';
     el.style.minWidth = '';
     el.style.overflow = '';
+    el.style.transform = '';
     if (inner) inner.style.width = '';
 
     const fullW = el.offsetWidth;
     const fullH = el.offsetHeight;
     const anchorRect = anchor.getBoundingClientRect();
     const startR = anchorRadiusPx(anchor, anchorRect);
+    const offset = clearOf ? morphOffset(el.getBoundingClientRect(), anchorRect) : '';
 
     if (inner) {
       inner.style.width = `${inner.offsetWidth}px`;
@@ -172,16 +192,18 @@ export function Menu({
     el.style.width = `${anchorRect.width}px`;
     el.style.height = `${anchorRect.height}px`;
     el.style.borderRadius = `${startR}px`;
+    if (offset) el.style.transform = offset;
 
     void el.offsetHeight;
 
     let settleTimer: ReturnType<typeof setTimeout> | null = null;
     const raf = requestAnimationFrame(() => {
       el.style.transition =
-        'width 0.5s var(--spring-hero), height 0.5s var(--spring-hero), border-radius 0.34s ease-out';
+        'width 0.5s var(--spring-hero), height 0.5s var(--spring-hero), border-radius 0.34s ease-out, transform 0.5s var(--spring-hero)';
       el.style.width = `${fullW}px`;
       el.style.height = `${fullH}px`;
       el.style.borderRadius = `${MENU_RADIUS}px`;
+      if (offset) el.style.transform = 'translate(0px, 0px)';
 
       if (inner) {
         inner.style.transition = 'opacity 0.22s ease-out 0.06s, transform 0.46s var(--spring-soft) 0.03s';
@@ -212,6 +234,7 @@ export function Menu({
       el.style.minWidth = '';
       el.style.overflow = '';
       el.style.borderRadius = '';
+      el.style.transform = '';
       el.style.willChange = '';
       if (inner) {
         inner.style.width = '';
@@ -221,7 +244,7 @@ export function Menu({
       anchor.style.opacity = '';
       anchor.style.transition = prevAnchorTransition;
     };
-  }, [anchor]);
+  }, [anchor, clearOf]);
 
   useEffect(() => {
     panel.current?.querySelector<HTMLElement>('[role^="menuitem"]')?.focus({ preventScroll: true });
@@ -287,6 +310,8 @@ interface MenuItemProps {
   /** Shows a checkmark (a radio-style choice); null leaves the space empty. */
   checked?: boolean | null;
   destructive?: boolean;
+  /** The current choice: its label takes the key colour (the check already does). */
+  active?: boolean;
   disabled?: boolean;
   /** Extra text at the trailing edge. */
   trailing?: ReactNode;
@@ -299,6 +324,7 @@ export function MenuItem({
   description,
   checked,
   destructive,
+  active,
   disabled,
   trailing,
   children,
@@ -315,7 +341,7 @@ export function MenuItem({
       {checked !== undefined && <span className="inline-grid w-3.5 flex-none place-items-center text-key">{checked && <Check size={14} strokeWidth={2.6} />}</span>}
       {icon && <span className="inline-grid w-5 flex-none place-items-center text-secondary">{icon}</span>}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate">{children}</span>
+        <span className={`truncate${active ? ' text-key' : ''}`}>{children}</span>
         {description && <span className="truncate text-[11px] leading-[14px] text-secondary">{description}</span>}
       </span>
       {trailing && <span className="flex-none text-secondary">{trailing}</span>}

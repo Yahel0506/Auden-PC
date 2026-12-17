@@ -252,7 +252,7 @@ export function PlayerBar() {
           }}
         >
           <FavoriteButton videoId={videoId} className={fadingFavorite} />
-          {track && <TrackMenu track={track} className={fading} placement="above-end" variant="now-playing" />}
+          {track && <TrackMenu track={track} className={fading} placement="above-end" variant="now-playing" clearBar />}
           {/* Always here: the panel itself says whether this track has lyrics, and from where. */}
           <button className={fading} aria-label="Lyrics" aria-pressed={sidePanel === 'lyrics'} onClick={() => toggleSidePanel('lyrics')}>
             {sidePanel === 'lyrics' ? <LyricsActiveIcon size={18} /> : <LyricsIcon size={18} />}
@@ -265,7 +265,7 @@ export function PlayerBar() {
           >
             <UpNextIcon size={18} />
           </button>
-          <DevicePicker className={fading} />
+          <DevicePicker className={fading} clearBar />
           <VolumeControl
             open={volumeOpen}
             onOpen={() => {

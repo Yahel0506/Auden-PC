@@ -805,6 +805,7 @@ export function TrackMenu({
   variant = 'outside',
   source,
   onOpenChange,
+  clearBar = false,
 }: {
   track: Track;
   className?: string;
@@ -816,6 +817,8 @@ export function TrackMenu({
   source?: QueueSource | null;
   /** Told when the menu opens and closes; most mounts don't need to know. */
   onOpenChange?: (open: boolean) => void;
+  /** The button lives in the floating PlayerBar: the menu opens above the whole pill. */
+  clearBar?: boolean;
 }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const close = useCallback(() => setAnchor(null), []);
@@ -846,6 +849,7 @@ export function TrackMenu({
           onClose={close}
           label={track.title}
           panelClassName="w-[252px]"
+          clearOf={clearBar ? document.querySelector<HTMLElement>('[data-player-pill]') : undefined}
         >
           <TrackMenuItems track={track} variant={variant} source={source} onClose={close} />
         </Menu>

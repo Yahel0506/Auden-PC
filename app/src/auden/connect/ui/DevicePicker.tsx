@@ -19,7 +19,16 @@ function platformSubtitle(platform: ConnectPlatform): string {
  * The Audio Output button: this computer and every other device of the account that has Auden open right now,
  * as Spotify's "Connect to a device". Picking one plays there (session.ts switchTo); the list is live.
  */
-export function DevicePicker({ className, placement = 'above-end' }: { className?: string; placement?: 'above-end' | 'above-start' }) {
+export function DevicePicker({
+  className,
+  placement = 'above-end',
+  clearBar = false,
+}: {
+  className?: string;
+  placement?: 'above-end' | 'above-start';
+  /** The button lives in the floating PlayerBar: the menu opens above the whole pill, not over it. */
+  clearBar?: boolean;
+}) {
   const enabled = useConnectSettings((s) => s.enabled);
   const status = useConnect((s) => s.status);
   const devices = useConnect((s) => s.devices);
@@ -45,6 +54,7 @@ export function DevicePicker({ className, placement = 'above-end' }: { className
       <MenuItem
         key={id}
         checked={active}
+        active={active}
         icon={connectPlatformIcon(platform, 16)}
         description={active ? translateUi('connect_ui_playing') : subtitle}
         onSelect={() => pick(id)}
@@ -67,7 +77,13 @@ export function DevicePicker({ className, placement = 'above-end' }: { className
         {elsewhere && remote ? connectPlatformIcon(remote.platform, 18) : <MonitorSpeaker size={18} />}
       </button>
       {anchor && (
-        <Menu anchor={anchor} onClose={close} label={translateUi('device_picker.audio_output')} placement={placement}>
+        <Menu
+          anchor={anchor}
+          onClose={close}
+          label={translateUi('device_picker.audio_output')}
+          placement={placement}
+          clearOf={clearBar ? document.querySelector<HTMLElement>('[data-player-pill]') : undefined}
+        >
           <MenuHeader>{translateUi('device_picker.connect_to_a_device')}</MenuHeader>
           {status !== 'online' && (
             <div className="px-2 py-1.5 text-secondary type-body">

@@ -1,5 +1,6 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { GripVertical } from 'lucide-react';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { PauseIcon, PlayIcon } from '@/components/icons/Transport';
 import type { ArtistRef, Track } from '@/data/music/types';
@@ -31,6 +32,22 @@ interface TrackListProps {
   source?: ListContext['source'];
   /** Optional override when playing a filtered subset while queueing from the full list. */
   onPlayTrack?: (track: Track, index: number) => void;
+  /**
+   * Drag to reorder (a playlist): `entryIds[i]` is row i's entry. Dropping a row on another calls
+   * `onDrop(dragged, target)`; each row shows a grip on hover or focus.
+   */
+  reorder?: { entryIds: number[]; onDrop: (draggedEntryId: number, targetEntryId: number) => void };
+  /** Extra controls for row i, placed in its trailing cell (the caller positions and reveals them). */
+  rowActions?: (index: number) => ReactNode;
+}
+
+/** The drag-to-reorder handlers of one row (see `reorder`). */
+interface RowDrag {
+  over: boolean;
+  onDragStart: (e: DragEvent) => void;
+  onDragOver: (e: DragEvent) => void;
+  onDrop: (e: DragEvent) => void;
+  onDragEnd: () => void;
 }
 
 /* Track lists (report §3 album rows, §14 playlist rows). */
@@ -50,7 +67,7 @@ const link = 'text-inherit hover:underline group-data-current/row:text-primary';
  * a fill on hover, a stronger one for the playing row.
  */
 const row = [
-  'group/row relative grid items-center bg-transparent [contain:layout_style] hover:bg-tracklist-hover data-unavailable:cursor-default',
+  'group/row relative grid items-center bg-transparent [contain:layout_style] hover:bg-tracklist-hover data-unavailable:cursor-default data-over:outline-2 data-over:outline-key',
   'data-current:bg-[color-mix(in_srgb,var(--systemPrimary)_12%,transparent)]',
   'before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:border-t-[0.5px] before:border-t-divider',
   'hover:before:border-t-transparent data-current:before:border-t-transparent [&:hover+&]:before:border-t-transparent [&[data-current]+&]:before:border-t-transparent',
@@ -96,9 +113,11 @@ interface RowProps {
   fallbackArtists?: ArtistRef[];
   source?: ListContext['source'];
   onPlayRow: () => void;
+  drag?: RowDrag;
+  actions?: ReactNode;
 }
 
-function Row({ track, variant, position, fallbackArtwork, fallbackArtists, source, onPlayRow }: RowProps) {
+function Row({ track, variant, position, fallbackArtwork, fallbackArtists, source, onPlayRow, drag, actions }: RowProps) {
   const current = usePlayer((s) =>
     isTrackRowCurrent(s.nowPlaying, s.nowPlaying ? (s.queue[s.index]?.source ?? null) : null, track, {
       source,
@@ -116,11 +135,25 @@ function Row({ track, variant, position, fallbackArtwork, fallbackArtists, sourc
       data-variant={variant}
       data-current={current || undefined}
       data-unavailable={unavailable}
+      data-over={drag?.over || undefined}
+      draggable={drag ? true : undefined}
+      onDragStart={drag?.onDragStart}
+      onDragOver={drag?.onDragOver}
+      onDrop={drag?.onDrop}
+      onDragEnd={drag?.onDragEnd}
       title={unavailable === 'matching' ? 'Looking for this on YouTube Music…' : unavailable === 'missing' ? 'Not found on YouTube Music' : undefined}
       onDoubleClick={onPlay}
     >
       <div className={`${cell} gap-3`}>
-        <div className={`relative grid w-10 shrink-0 place-items-center${variant === 'playlist' ? ' ms-[7px]' : ''}`}>
+        {drag && (
+          <GripVertical
+            size={16}
+            strokeWidth={2}
+            aria-hidden="true"
+            className="pointer-events-none absolute start-[3px] top-1/2 -translate-y-1/2 cursor-grab text-tertiary opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100"
+          />
+        )}
+        <div className={`relative grid w-10 shrink-0 place-items-center${variant === 'playlist' ? (drag ? ' ms-[24px]' : ' ms-[7px]') : ''}`}>
           {variant === 'playlist' ? (
             <>
               <Artwork src={track.thumbnail ?? fallbackArtwork ?? null} displayWidth={40} radius="var(--radius-artwork-small)" />
@@ -189,14 +222,16 @@ function Row({ track, variant, position, fallbackArtwork, fallbackArtists, sourc
       )}
       <div className={`${cell} ${time[variant]} ${dimmed}`}>
         {/* The ⋯ button (TrackMenu) takes the time's place on hover, as Apple's rows do. */}
-        <span className={unavailable ? undefined : 'group-focus-within/row:invisible group-hover/row:invisible group-has-[[data-open]]/row:invisible'}>
+        {/* A row with its own actions hides the time on hover even when unavailable, so they never overlap it. */}
+        <span className={unavailable && !actions ? undefined : 'group-focus-within/row:invisible group-hover/row:invisible group-has-[[data-open]]/row:invisible'}>
           {unavailable === 'missing' ? 'Not found' : formatDuration(track.durationSec)}
         </span>
+        {actions}
         {!unavailable && (
           <TrackMenu
             track={prepareTrack(track, { fallbackArtwork, fallbackArtists, source })}
             source={source}
-            className="absolute end-2.5 hidden size-7 place-items-center rounded-full text-key group-focus-within/row:grid group-hover/row:grid hover:bg-quinary data-open:grid"
+            className="absolute end-2.5 hidden size-7 place-items-center rounded-full text-secondary group-focus-within/row:grid group-hover/row:grid hover:bg-quinary hover:text-primary data-open:grid"
           />
         )}
       </div>
@@ -204,10 +239,10 @@ function Row({ track, variant, position, fallbackArtwork, fallbackArtists, sourc
   );
 }
 
-function Header() {
+function Header({ reorder }: { reorder: boolean }) {
   return (
     <div className={`grid h-8 items-center ${playlistColumns} type-callout-emphasized text-secondary max-md:hidden`} aria-hidden="true">
-      <div className={`${cell} gap-3 ps-[7px]`}>Song</div>
+      <div className={`${cell} gap-3 ${reorder ? 'ps-[24px]' : 'ps-[7px]'}`}>Song</div>
       <div className={secondary}>Artist</div>
       <div className={tertiary}>Album</div>
       <div className={`${cell} ${time.playlist}`}>Time</div>
@@ -220,7 +255,7 @@ function Header() {
  * hover fill, the number (or artwork) turning into a play button. Long lists
  * are virtualized against the page's scroll container (prompt §3).
  */
-export function TrackList({ tracks, variant, fallbackArtwork, fallbackArtists, onNearEnd, source, onPlayTrack }: TrackListProps) {
+export function TrackList({ tracks, variant, fallbackArtwork, fallbackArtists, onNearEnd, source, onPlayTrack, reorder, rowActions }: TrackListProps) {
   const playRow = (i: number) => {
     const track = tracks[i]!;
     if (onPlayTrack) return onPlayTrack(track, i);
@@ -235,6 +270,32 @@ export function TrackList({ tracks, variant, fallbackArtwork, fallbackArtists, o
   const [scrollElement, setScrollElement] = useState<HTMLElement | null>(null);
   useEffect(() => setScrollElement(document.getElementById('scrollable-page')), []);
   const virtual = tracks.length >= VIRTUALIZE_FROM;
+  const [dragging, setDragging] = useState<number | null>(null);
+  const [over, setOver] = useState<number | null>(null);
+  const dragFor = (i: number): RowDrag | undefined => {
+    const entryId = reorder?.entryIds[i];
+    if (!reorder || entryId === undefined) return undefined;
+    return {
+      over: over === entryId,
+      onDragStart: (e) => {
+        setDragging(entryId);
+        e.dataTransfer.effectAllowed = 'move';
+      },
+      onDragOver: (e) => {
+        if (dragging === null) return;
+        e.preventDefault();
+        setOver(entryId);
+      },
+      onDrop: (e) => {
+        e.preventDefault();
+        // By entry id, never by index: the list may have changed under a stale drag.
+        if (dragging !== null && dragging !== entryId) reorder.onDrop(dragging, entryId);
+        setDragging(null);
+        setOver(null);
+      },
+      onDragEnd: () => (setDragging(null), setOver(null)),
+    };
+  };
 
   const virtualizer = useVirtualizer({
     count: virtual ? tracks.length : 0,
@@ -253,7 +314,7 @@ export function TrackList({ tracks, variant, fallbackArtwork, fallbackArtists, o
 
   return (
     <div className="mx-(--body-gutter) type-callout text-secondary" data-variant={variant} role="table" aria-label="Songs">
-      {variant === 'playlist' && <Header />}
+      {variant === 'playlist' && <Header reorder={!!reorder} />}
       <div ref={container}>
         {virtual ? (
           <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
@@ -276,6 +337,8 @@ export function TrackList({ tracks, variant, fallbackArtwork, fallbackArtists, o
                   fallbackArtists={fallbackArtists}
                   source={source}
                   onPlayRow={() => playRow(item.index)}
+                  drag={dragFor(item.index)}
+                  actions={rowActions?.(item.index)}
                 />
               </div>
             ))}
@@ -291,6 +354,8 @@ export function TrackList({ tracks, variant, fallbackArtwork, fallbackArtists, o
               fallbackArtists={fallbackArtists}
               source={source}
               onPlayRow={() => playRow(i)}
+              drag={dragFor(i)}
+              actions={rowActions?.(i)}
             />
           ))
         )}

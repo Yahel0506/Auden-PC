@@ -39,6 +39,8 @@
   --body-gutter: 25px;
   --player-pill-height: 56px;
   --player-bottom-offset: 20px;
+  /* Bottom padding of any scroll area that can sit under the floating player pill. */
+  --bar-clearance: calc(var(--player-pill-height) + var(--player-bottom-offset) + 24px);
   --side-panel-width: 300px;
   --mobile-top-bar-height: 52px;
   --mini-player-height: 52px;

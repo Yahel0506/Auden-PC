@@ -1,4 +1,4 @@
-import { ArrowUpRight, CircleArrowDown, ListMusic, Settings } from 'lucide-react';
+import { ArrowUpRight, CircleArrowDown, ListMusic, Plus, Settings } from 'lucide-react';
 import type { CSSProperties, MouseEvent } from 'react';
 import { MdOutlineExtension } from 'react-icons/md';
 import { useLocation, useNavigate } from 'react-router';
@@ -25,7 +25,10 @@ import { desktop } from '@/desktop';
 import { LIBRARY_SECTIONS, type LibrarySection } from '@/data/music/library';
 import { useLibraryPlaylists, useSignedIn } from '@/data/music/queries';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { useLocalPlaylists } from '@/auden/playlists/store';
+import { newPlaylist } from '@/auden/playlists/actions';
+import { useLocalPlaylists, type PlaylistSummary } from '@/auden/playlists/store';
+import { useCoverOf } from '@/auden/playlists/ui/cover';
+import { Artwork } from '@/components/music/Artwork';
 import { useSpotifyPlaylists } from '@/data/spotify/queries';
 import { useExtensionUpdate } from '@/extension/useExtensionUpdate';
 import { useSpotifySignedIn } from '@/extension/useSpotifyAuth';
@@ -77,20 +80,66 @@ const LIBRARY: NavItem[] = [
 
 const DOWNLOADS_ONLY: NavItem[] = [{ to: '/downloads', label: 'Downloads', Icon: DownloadsNavIcon }];
 
-/** The playlists kept on this device, under "On This Device" for everyone. */
+/** A playlist's cover at sidebar size: its artwork, or a tinted square with the list glyph when it has none. */
+function LocalPlaylistCover({ summary }: { summary: PlaylistSummary }) {
+  const cover = useCoverOf(summary);
+  return (
+    <span className="block size-6 overflow-hidden rounded-[6px]">
+      {cover ? (
+        <Artwork src={cover} displayWidth={24} radius="6px" />
+      ) : (
+        <span className="grid size-full place-items-center bg-[linear-gradient(135deg,color-mix(in_srgb,var(--systemPrimary)_24%,transparent),color-mix(in_srgb,var(--systemPrimary)_8%,transparent))] text-secondary">
+          <ListMusic size={12} strokeWidth={1.8} />
+        </span>
+      )}
+    </span>
+  );
+}
+
+/**
+ * The playlists kept on this device, under a "Playlists" sub-header with a hover-only "+" for a new one.
+ * The header always shows (signed in or out); the rows only when there are any.
+ */
 function LocalPlaylistNav({ onNavigate }: { onNavigate: () => void }) {
   const lists = useLocalPlaylists();
-  if (!lists.data?.length) return null;
+  const navigate = useNavigate();
+  const create = async () => {
+    const id = await newPlaylist();
+    if (id) navigate(`/local/playlist/${encodeURIComponent(id)}`);
+  };
   return (
-    <ul className={list} aria-label={translateUi('sidebar.playlists_on_this_device')}>
-      {lists.data.map(({ playlist }) => (
-        <li key={playlist.id}>
-          <SectionNavLink to={`/local/playlist/${encodeURIComponent(playlist.id)}`} className={item} onNavigate={onNavigate}>
-            <span className={`${navLabel} ps-8`}>{playlist.title}</span>
-          </SectionNavLink>
-        </li>
-      ))}
-    </ul>
+    <>
+      <div className="group flex items-center justify-between">
+        <h2 className={sectionHeader}>{translateUi('sidebar.playlists')}</h2>
+        <button
+          type="button"
+          aria-label={translateUi('playlists_tab.new_playlist')}
+          title={translateUi('playlists_tab.new_playlist')}
+          onClick={() => void create()}
+          className="mr-1 grid size-6 place-items-center rounded-[6px] text-secondary opacity-0 transition-[opacity,color] duration-150 hover:text-primary focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100"
+        >
+          <Plus size={14} strokeWidth={2} />
+        </button>
+      </div>
+      {lists.data?.length ? (
+        <ul className={list} aria-label={translateUi('sidebar.playlists_on_this_device')}>
+          {lists.data.map((summary) => (
+            <li key={summary.playlist.id}>
+              <SectionNavLink
+                to={`/local/playlist/${encodeURIComponent(summary.playlist.id)}`}
+                className={item}
+                onNavigate={onNavigate}
+              >
+                <span className={icon}>
+                  <LocalPlaylistCover summary={summary} />
+                </span>
+                <span className={navLabel}>{summary.playlist.title}</span>
+              </SectionNavLink>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </>
   );
 }
 

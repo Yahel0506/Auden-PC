@@ -171,7 +171,7 @@ export function AppShell() {
             id="scrollable-page"
             className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain pl-(--web-navigation-width) will-change-[scroll-position] [contain:strict] [scrollbar-gutter:stable] data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in max-sm:pt-(--mobile-top-bar-height) max-sm:pl-0"
           >
-            <div ref={contentRef} className="min-h-full pb-[calc(var(--player-pill-height)+var(--player-bottom-offset)+40px)]">
+            <div ref={contentRef} className="min-h-full pb-[calc(var(--bar-clearance)+16px)]">
               <Outlet />
             </div>
           </main>

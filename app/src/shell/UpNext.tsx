@@ -293,7 +293,7 @@ function PillScrollArea({ children }: { children: ReactNode }) {
 function QueueScrollContainer({ sidePanel, children }: { sidePanel: boolean; children: ReactNode }) {
   if (sidePanel) {
     return (
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pb-[120px] [scrollbar-width:thin]">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pb-(--bar-clearance) [scrollbar-width:thin]">
         {children}
       </div>
     );
