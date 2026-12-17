@@ -36,3 +36,13 @@ Construir **Auden PC** en este repo:
 8. **Descargas/offline, empaquetado (rpm/deb/AppImage), documentación.**
 
 Lista de comprobación para cada bloque antes de parar: typecheck y build pasan; tests verdes; capturas generadas de todo lo que cambió; nada de BitChord visible en lo tocado; sin claves ni secretos; textos en todos los idiomas que ya tenga el recurso (como mínimo en y es); informe del bloque escrito; commit hecho.
+
+## Reglas de consumo (añadidas tras el bloque 0, obligatorias)
+El bloque 0 gastó demasiado. Medido en las sesiones: tus esperas (`wait` repetido ~50 veces, cada una reenvía todo tu contexto) sumaron ~4,6 M de tokens, y un solo Luna de larga vida llegó a 9,4 M porque hizo todo el inventario en un único hilo que no paraba de crecer.
+- **Esperas:** lanza los Luna y espera **una vez** con el tiempo máximo, no a intervalos cortos. Nada de sondear su estado.
+- **Luna cortos y acotados:** una tarea concreta por Luna (unos pocos archivos, un resultado), y se cierra. Si una tarea crece, ciérrala y abre otra nueva con un resumen, en vez de alargar el mismo hilo. Dale las rutas exactas para que no explore.
+- **Lectura barata:** `rg`, `git log --stat`/`--oneline`, `sed -n` por rangos; nunca volcar diffs ni archivos enteros grandes al contexto. Los informes de Luna, breves (lo cambiado y lo que falta, sin repetir el código).
+- **Solo Luna:** ningún otro rol ni modelo de subagente (nada de `senior_gate`, Astra, Sol ni revisores automáticos). La revisión final la hago yo.
+- **Capturas:** regenera solo las pantallas que el bloque tocó; no abras las imágenes tú salvo para comprobar que no salen vacías.
+- **Tú (Terra):** no releas archivos que ya revisaste; revisa los diffs de Luna con `git diff --stat` y solo abre los trozos dudosos.
+- **Razonamiento de Luna:** `medium` para tareas mecánicas (copiar o portar código casi tal cual desde Auden Web, renombrar, rebrand, textos e i18n, mover archivos, ajustar configuración); `high` para lógica nueva, adaptaciones con decisiones y toda la interfaz. Indícalo al lanzar cada Luna.
