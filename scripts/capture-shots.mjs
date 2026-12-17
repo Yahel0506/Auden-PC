@@ -130,8 +130,8 @@ try {
       await page.screenshot({ path, animations: 'disabled', caret: 'hide' });
       console.log(`shots/${screen.name}-${size.width}x${size.height}.png`);
     }
-    await page.goto(`${baseUrl}/settings`, { waitUntil: 'domcontentloaded', timeout: 15000 });
-    const backupHeading = page.getByRole('heading', { name: /^backup$/i });
+    await page.goto(`${baseUrl}/settings/backup`, { waitUntil: 'domcontentloaded', timeout: 15000 });
+    const backupHeading = page.getByRole('heading', { name: /backup & restore/i });
     await backupHeading.waitFor({ state: 'visible', timeout: 15000 });
     await backupHeading.scrollIntoViewIfNeeded();
     await delay(500);

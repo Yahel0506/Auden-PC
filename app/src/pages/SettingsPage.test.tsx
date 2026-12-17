@@ -66,18 +66,15 @@ describe('SettingsPage colophon', () => {
     expect(footer!.textContent).toContain('Auden Desktop');
     expect(footer!.textContent).not.toMatch(/Auden Desktop\s+v?\d/);
     expect(footer!.textContent).toContain('GitHub');
-    expect(footer!.textContent).toContain('Developer');
-    expect(footer!.textContent).toContain('Discord');
-    expect(footer!.textContent).toContain('Website');
-    expect(footer!.textContent).toContain('~YouTube Music & Listen Together Backend');
+    expect(footer!.textContent).not.toContain('Developer');
+    expect(footer!.textContent).not.toContain('Discord');
+    expect(footer!.textContent).not.toContain('Website');
+    expect(footer!.textContent).not.toContain('~YouTube Music & Listen Together Backend');
 
     const githubLink = Array.from(footer!.querySelectorAll('a')).find((a) => a.textContent === 'GitHub')!;
     act(() => githubLink.click());
-    expect(mockOpenExternal).toHaveBeenCalledWith('https://github.com/TeamBitChord/BitChord-PC');
-
-    const devLink = Array.from(footer!.querySelectorAll('a')).find((a) => a.textContent === 'Developer')!;
-    act(() => devLink.click());
-    expect(mockOpenExternal).toHaveBeenCalledWith('https://github.com/TeamBitChord/BitChord-PC/graphs/contributors');
+    expect(mockOpenExternal).toHaveBeenCalledWith('https://github.com/Yahel0506/Auden-PC');
+    expect(footer!.querySelectorAll('a')).toHaveLength(1);
 
     const input = host.querySelector('input[aria-label="Search settings"]') as HTMLInputElement;
     act(() => {

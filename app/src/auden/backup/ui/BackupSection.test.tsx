@@ -62,7 +62,7 @@ describe('Auden backup section', () => {
 
   it('previews a restore without changing data until confirmation', async () => {
     await choose(golden);
-    expect(host.querySelector('[role=alertdialog]')?.textContent).toContain('This replaces the library in this browser');
+    expect(host.querySelector('[role=alertdialog]')?.textContent).toContain('This replaces the library in this computer');
     const db = await openAudenDb();
     expect(await db.count('track')).toBe(0);
     await act(async () => button('Replace and Restore')?.click());

@@ -75,7 +75,7 @@ describe('SoftwareUpdateHost', () => {
   it('asks when an update is found, with the release notes', () => {
     push(snapshot());
     expect(dialog()?.textContent).toContain('Software Update');
-    expect(dialog()?.textContent).toContain('BitChord 1.12 is available to download. You have 1.11.0.');
+    expect(dialog()?.textContent).toContain('Auden 1.12 is available to download. You have 1.11.0.');
     expect(dialog()?.querySelector('strong')?.textContent).toBe('Bit-Perfect');
     click(button('Download Now'));
     expect(updates.download).toHaveBeenCalledOnce();
@@ -83,7 +83,7 @@ describe('SoftwareUpdateHost', () => {
 
   it('shows progress while downloading, and Cancel stops it', () => {
     push(snapshot({ state: 'downloading', fraction: 0.4 }));
-    expect(dialog()?.textContent).toContain('Downloading BitChord 1.12…');
+    expect(dialog()?.textContent).toContain('Downloading Auden 1.12…');
     expect(document.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow')).toBe('40');
     click(button('Cancel'));
     expect(updates.cancel).toHaveBeenCalledOnce();
@@ -91,7 +91,7 @@ describe('SoftwareUpdateHost', () => {
 
   it('offers Install Now once downloaded', () => {
     push(snapshot({ state: 'ready' }));
-    expect(dialog()?.textContent).toContain('BitChord will close, update and open again.');
+    expect(dialog()?.textContent).toContain('Auden will close, update and open again.');
     click(button('Install Now'));
     expect(updates.install).toHaveBeenCalledOnce();
   });
@@ -115,7 +115,7 @@ describe('SoftwareUpdateHost', () => {
     expect(dialog()).not.toBeNull();
     click(button('Remind Me Later'));
     push(snapshot({ state: 'idle' }, '1.13'));
-    expect(dialog()?.textContent).toContain('BitChord 1.13');
+    expect(dialog()?.textContent).toContain('Auden 1.13');
   });
 });
 

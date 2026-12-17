@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
-import { ChevronRight, Download, Laptop, Monitor, Palette, PlayCircle, Puzzle, Search, User, Users, Video, X } from 'lucide-react';
+import { ArchiveRestore, ChevronRight, Download, Laptop, Monitor, Palette, PlayCircle, Puzzle, Search, User, Users, Video, X } from 'lucide-react';
 import { ensureAddonsLoaded, useAddons } from '@/addons/store';
 import { config } from '@/config';
 import { desktop } from '@/desktop';
@@ -8,7 +8,6 @@ import { PrefetchLink } from '@/components/PrefetchLink';
 import { useParty } from '@/party/useParty';
 import { useConnect } from '@/connect/session';
 import { settingsUi } from './settingsStyles';
-import { BackupSection } from '@/auden/backup/ui/BackupSection';
 
 export function Glyph({ Icon, color, ink }: { Icon: ComponentType<{ size?: number }>; color: string; ink?: string }) {
   return (
@@ -59,14 +58,7 @@ function ConnectLinkRow() {
 }
 
 const DESKTOP_DETAIL = desktop?.platform === 'darwin' ? 'Menu bar' : 'System tray';
-const DEVELOPER_HREF = 'https://github.com/kushagrasinghx';
-const DESKTOP_DEVELOPER_HREF = 'https://github.com/TeamBitChord/BitChord-PC/graphs/contributors';
-const COLOPHON_LINKS = [
-  { label: 'GitHub', href: 'https://github.com/TeamBitChord/BitChord-PC' },
-  { label: 'Developer', href: desktop || config.desktop ? DESKTOP_DEVELOPER_HREF : DEVELOPER_HREF },
-  { label: 'Discord', href: 'https://discord.gg/pDdKfrdHY6' },
-  { label: 'Website', href: 'https://bitchord.kushagrasingh.in/' },
-] as const;
+const COLOPHON_LINKS = [{ label: 'GitHub', href: 'https://github.com/Yahel0506/Auden-PC' }] as const;
 
 /** Main settings page, mirroring the Android SettingsSheet layout. */
 export default function SettingsPage() {
@@ -86,8 +78,8 @@ export default function SettingsPage() {
     playbackMatch ||
     ['Downloads', 'Content Preference', 'Appearance'].some((title) => match(title));
   const connectMatch = config.desktop && match('Connect to Phone');
-  const backupMatch = match('Backup') || match('Restore');
-  const anyMatch = accountMatch || listenTogetherMatch || connectMatch || generalMatch || backupMatch;
+  const dataMatch = match('Backup') || match('Restore') || match('Your Data');
+  const anyMatch = accountMatch || listenTogetherMatch || connectMatch || generalMatch || dataMatch;
 
   return (
     <div className={settingsUi.centered}>
@@ -157,7 +149,11 @@ export default function SettingsPage() {
           </Card>
         )}
 
-        {backupMatch && <BackupSection />}
+        {dataMatch && (
+          <Card>
+            <LinkRow to="/settings/backup" icon={<ArchiveRestore size={20} />} title="Backup & restore" />
+          </Card>
+        )}
 
         {q && !anyMatch && (
           <p className="py-10 text-center type-body text-secondary">No settings match “{query.trim()}”</p>
@@ -185,7 +181,6 @@ export default function SettingsPage() {
                 </a>
               ))}
             </p>
-            <p>~YouTube Music &amp; Listen Together Backend</p>
           </footer>
         )}
       </div>

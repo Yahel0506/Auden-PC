@@ -6,7 +6,7 @@
   "backup_section.reload": "רענן",
   "backup_section.export_a_backup": "ייצוא גיבוי",
   "backup_section.songs_playlists_saved_lyrics_spotify": "שירים, פלייליסטים, מילות שירים שנשמרו, התאמות ל-Spotify והיסטוריית האזנה בקובץ שאפליקציית Android יכולה לקרוא.",
-  "backup_section.this_browser_has_no_settings": "הדפדפן הזה לא מכיל את הגדרות הטלפון שאפשר להחזיר אליו. שחזור הקובץ בטלפון יאפס את ההגדרות ויחליף את היסטוריית ההאזנה שלו בזו של הדפדפן. הבנתי.",
+  "backup_section.this_browser_has_no_settings": "המחשב הזה לא מכיל את הגדרות הטלפון שאפשר להחזיר אליו. שחזור הקובץ בטלפון יאפס את ההגדרות ויחליף את היסטוריית ההאזנה שלו בזו של המחשב. הבנתי.",
   "backup_section.restore_a_backup": "שחזור גיבוי",
   "backup_section.from_this_app_the_android": "מהאפליקציה הזו, מאפליקציית Android או מ-אפליקציה קודמת. נבקש אישור לפני כל שינוי.",
   "backup_section.confirm_restore": "אישור שחזור",

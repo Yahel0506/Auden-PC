@@ -340,7 +340,7 @@ export function resolveTrayRpc(raw: unknown): void {
 function callMainTrayRpc(payload: { type: 'getPlaylists' } | { type: 'addToPlaylist'; playlistId: string }): Promise<unknown> {
   const win = trayWindowGetter?.();
   if (!win || win.isDestroyed()) {
-    return Promise.resolve({ ok: false, playlists: [], error: 'BitChord window is not ready' });
+    return Promise.resolve({ ok: false, playlists: [], error: 'Auden window is not ready' });
   }
   const id = nextRpcId++;
   return new Promise((resolve) => {
@@ -507,8 +507,8 @@ function buildTray(getWindow: () => BrowserWindow | null, create: () => void): T
   refreshTrayMenu();
   ensureTrayPopup();
 
-  // Left click restores BitChord on Windows/Linux (or toggles the glass menu on macOS);
-  // right click always opens the custom BitChord glass tray menu.
+  // Left click restores Auden on Windows/Linux (or toggles the glass menu on macOS);
+  // right click always opens the custom Auden glass tray menu.
   icon.on('click', () => {
     if (process.platform === 'darwin') {
       toggleTrayPopup();

@@ -38,7 +38,7 @@ import { serveDisabledUpdates } from './updates';
 
 
 /**
- * BitChord's desktop app: the web player (app's build) in a window, with
+ * Auden's desktop app: the web player (app's build) in a window, with
  * the companion extension's work done here instead of in a browser
  * extension. The page finds it as it finds the Firefox extension, through
  * window messages (preload.ts relays them over IPC), so the site's code is
@@ -220,7 +220,7 @@ function fromPage(event: { sender: Electron.WebContents; senderFrame?: Electron.
 function serveBridge(): void {
   ipcMain.handle('bitchord-bridge:call', async (event, message: unknown) => {
     if (!isBridgeRequest(message)) return null;
-    if (!fromPage(event)) return errorResponse(message.id, 'forbidden', 'Only the BitChord page may use the bridge.');
+    if (!fromPage(event)) return errorResponse(message.id, 'forbidden', 'Only the Auden page may use the bridge.');
     return (isAddonRequest(message) ? handleAddonRequest(message) : dispatch(message)).catch((error: unknown) => errorResponse(message.id, 'internal', String(error)));
   });
 
@@ -333,7 +333,7 @@ function createMainWindow(): void {
   if (DEV) mainWindow.webContents.openDevTools({ mode: 'detach' });
 }
 
-/** Brings the window back: from the tray, the dock, or launching BitChord again. */
+/** Brings the window back: from the tray, the dock, or launching Auden again. */
 function showMainWindow(): void {
   if (!mainWindow) return createMainWindow();
   if (mainWindow.isMinimized()) mainWindow.restore();
