@@ -1,0 +1,391 @@
+import { ChevronLeft, ChevronRight, ChevronsUpDown, Play, Shuffle } from 'lucide-react';
+import { useState } from 'react';
+import { t as translateUi, locale as appLocale } from '@/auden/backup/ui/i18n';
+import { Artwork } from '@/components/music/Artwork';
+import { Menu, MenuItem } from '@/components/Menu';
+import { PageHeader } from '@/components/PageHeader';
+import { PrefetchLink } from '@/components/PrefetchLink';
+import { SquareLockup } from '@/components/music/Lockups';
+import { EmptyState } from '@/components/music/States';
+import { playList, shuffleList, type ListContext } from '@/components/music/play';
+import { TrackList } from '@/components/music/TrackList';
+import { ShelfScroller, ShelfTitle } from '@/components/music/ShelfView';
+import { shelfSection } from '@/components/shelf';
+import { artistHref } from '@/components/music/links';
+import type { MusicItem, Track } from '@/data/music/types';
+import { PlainSkeleton } from '@/skeletons/PageSkeletons';
+import { albumRows, artistRows, cardsOf, formatDay, formatListening, formatMinutes, genreRows, grouped, type ReplayHeroCard, type ReplayRow } from '../rows';
+import { ReplayPeriod, type IsoDay, type RankedEntry, type ReplaySong, type ReplaySummary } from '../summary';
+import { ReplayGlow } from './ReplayGlow';
+import { hourText, labelText, listeningText, playsText, stretchName, whenText } from './text';
+
+/** Songs in the period's queue: the Play and Shuffle of the page. Stored songs that are YouTube videos only. */
+const PLAYABLE = /^[A-Za-z0-9_-]{11}$/;
+const QUEUE_LIMIT = 50;
+const SONG_ROWS = 20;
+
+export function songTrack(song: ReplaySong): Track {
+  return {
+    videoId: song.videoId,
+    title: song.title,
+    artists: song.artist.trim() ? [{ name: song.artist, id: song.artistId }] : [],
+    album: song.albumName ? { name: song.albumName, id: song.albumId } : null,
+    durationSec: null,
+    explicit: false,
+    thumbnail: song.thumbnailUrl,
+    index: null,
+    plays: null,
+  };
+}
+
+const kindLabel = (kind: ReplayHeroCard['kind']): string =>
+  translateUi(
+    kind === 'MINUTES' ? 'replay.minutes_listened' : kind === 'TOP_SONG' ? 'replay.top_song' : kind === 'TOP_ARTIST' ? 'replay.top_artist' : 'replay.top_album',
+  );
+
+/** A hero card's detail line: the parts joined with a dot, as the phone's card. */
+function detailText(card: ReplayHeroCard, summary: ReplaySummary): string {
+  return card.details
+    .map((d) => {
+      switch (d.kind) {
+        case 'TEXT':
+          return d.text;
+        case 'PLAYS':
+          return playsText(d.count);
+        case 'LISTENING':
+          return listeningText(d.amount);
+        case 'LABEL':
+          return labelText(summary, appLocale);
+      }
+    })
+    .filter((s) => s.trim() !== '')
+    .join(' · ');
+}
+
+/** The hero cards: minutes, top song, top artist and top album, in a responsive grid. */
+function HeroCards({ summary }: { summary: ReplaySummary }) {
+  return (
+    <ul className="mx-(--body-gutter) mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 min-[1260px]:grid-cols-4">
+      {cardsOf(summary).map((card) => (
+        <li key={card.kind} className="flex min-w-0 items-center gap-4 rounded-[20px] bg-quaternary p-4">
+          {/* The wrapper sets the width: Artwork's own frame is full width, and would win over a class put on it here. */}
+          <div className="w-[88px] flex-none">
+            <Artwork src={card.artworkUrl} displayWidth={112} radius={14} />
+          </div>
+          <div className="min-w-0">
+            <p className="type-callout-emphasized text-secondary">{kindLabel(card.kind)}</p>
+            <p className={`truncate ${card.kind === 'MINUTES' ? 'type-header-emphasized' : 'type-title-2-emphasized'}`}>{card.value}</p>
+            <p className="truncate type-body text-secondary">{detailText(card, summary)}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A section's heading, the shelf heading's size. */
+function Heading({ children }: { children: string }) {
+  return <h2 className="mx-(--body-gutter) mb-3.5 type-title-2-emphasized">{children}</h2>;
+}
+
+/** An artist as a round card: artwork, the rank over it, the name and the listening under it. */
+function ArtistCircle({ row, entry }: { row: ReplayRow; entry: RankedEntry }) {
+  const href = artistHref(entry.browseId);
+  const body = (
+    <>
+      <span className="relative block w-full">
+        <Artwork src={row.artworkUrl} displayWidth={280} radius="50%" />
+        <span className="absolute -start-1 -top-1 grid size-7 place-items-center rounded-full bg-thin-material type-callout-emphasized">{row.rank}</span>
+      </span>
+      <span className="max-w-full truncate text-center type-body group-hover/circle:underline">{row.title}</span>
+      <span className="max-w-full truncate text-center type-footnote text-secondary">{listeningText(formatListening(row.ms))}</span>
+    </>
+  );
+  return (
+    <div className="group/circle flex min-w-0 flex-col items-center gap-2 [contain:layout_style]">
+      {href ? <PrefetchLink to={href} className="flex w-full flex-col items-center gap-2.5">{body}</PrefetchLink> : body}
+    </div>
+  );
+}
+
+function ArtistShelf({ summary }: { summary: ReplaySummary }) {
+  const rows = artistRows(summary, 20);
+  return (
+    <section className={shelfSection} aria-label={translateUi('replay.your_top_artists')}>
+      <ShelfTitle title={translateUi('replay.your_top_artists')} />
+      <ShelfScroller key={rows.length} kind="circle">
+        {rows.map((row, i) => (
+          <li key={`${row.key}-${i}`}>
+            <ArtistCircle row={row} entry={summary.artists[i]!} />
+          </li>
+        ))}
+      </ShelfScroller>
+    </section>
+  );
+}
+
+function AlbumShelf({ summary }: { summary: ReplaySummary }) {
+  const rows = albumRows(summary, 20);
+  return (
+    <section className={shelfSection} aria-label={translateUi('replay.your_top_albums')}>
+      <ShelfTitle title={translateUi('replay.your_top_albums')} />
+      <ShelfScroller key={rows.length} kind="square">
+        {rows.map((row, i) => {
+          const entry = summary.albums[i]!;
+          const item: MusicItem = {
+            kind: 'album',
+            id: entry.browseId ?? '',
+            title: entry.title,
+            subtitle: entry.subtitle ?? '',
+            artists: [],
+            album: null,
+            thumbnail: entry.artworkUrl,
+            wide: false,
+            durationSec: null,
+            explicit: false,
+          };
+          return (
+            <li key={`${row.key}-${i}`}>
+              <SquareLockup item={item} />
+            </li>
+          );
+        })}
+      </ShelfScroller>
+    </section>
+  );
+}
+
+/** The listening hour by hour, as bars on the accent colour, the tallest at the full height. */
+function HourChart({ summary }: { summary: ReplaySummary }) {
+  const top = Math.max(...summary.hourOfDay, 0);
+  if (top <= 0) return null;
+  return (
+    <div className="mt-6">
+      <div role="img" aria-label={summary.peakHour === null ? undefined : translateUi('replay.listen_most_around', { hour: hourText(summary.peakHour) })} className="flex h-28 items-end gap-1">
+        {summary.hourOfDay.map((ms, hour) => (
+          <div
+            key={hour}
+            className="flex-1 rounded-t-[3px] [background:var(--keyColor)] transition-[height] duration-500 [transition-timing-function:var(--spring-soft)]"
+            style={{ height: `${Math.max(2, (ms / top) * 100)}%`, opacity: ms > 0 ? 0.85 : 0.15 }}
+            title={hourText(hour)}
+          />
+        ))}
+      </div>
+      <div className="mt-1.5 flex justify-between type-footnote text-secondary">
+        <span>{hourText(0)}</span>
+        <span>{hourText(12)}</span>
+      </div>
+      {summary.peakHour !== null && <p className="mt-3 type-body text-secondary">{translateUi('replay.listen_most_around', { hour: hourText(summary.peakHour) })}</p>}
+    </div>
+  );
+}
+
+/** The stretches back from now, as the period menu's list: this one first, then each one before it. */
+function PeriodMenu({
+  anchor,
+  period,
+  offset,
+  back,
+  today,
+  onOffset,
+  onClose,
+}: {
+  anchor: HTMLElement;
+  period: ReplayPeriod;
+  offset: number;
+  back: number;
+  today: IsoDay;
+  onOffset: (offset: number) => void;
+  onClose: () => void;
+}) {
+  const offsets = Array.from({ length: back + 1 }, (_, i) => -i);
+  return (
+    <Menu anchor={anchor} onClose={onClose} label={translateUi('replay.title')} placement="below-start" panelClassName="max-h-[60vh] min-w-[220px] overflow-y-auto">
+      {offsets.map((o) => (
+        <MenuItem
+          key={o}
+          checked={o === offset}
+          onSelect={() => {
+            onClose();
+            if (o !== offset) onOffset(o);
+          }}
+        >
+          {stretchName(period, o, today)}
+        </MenuItem>
+      ))}
+    </Menu>
+  );
+}
+
+export interface ReplayViewProps {
+  summary: ReplaySummary | null;
+  loading: boolean;
+  period: ReplayPeriod;
+  offset: number;
+  /** How many stretches back the period row reaches. */
+  back: number;
+  onPeriod: (period: ReplayPeriod) => void;
+  onOffset: (offset: number) => void;
+  /** The day the stretches are counted from. */
+  today: IsoDay;
+}
+
+/** The Replay page: header and kind, the period row, the sentence, hero cards and the charts. */
+export function ReplayView({ summary, loading, period, offset, back, onPeriod, onOffset, today }: ReplayViewProps) {
+  const [menu, setMenu] = useState<HTMLElement | null>(null);
+  const queue = summary ? summary.songs.filter((s) => PLAYABLE.test(s.song.videoId)).slice(0, QUEUE_LIMIT).map((s) => songTrack(s.song)) : [];
+  const context: ListContext = { source: { title: translateUi('replay.title'), type: 'other' } };
+  const artwork = summary?.artists[0]?.artworkUrl ?? summary?.songs[0]?.song.thumbnailUrl ?? null;
+  const showEmpty = !loading && (!summary || summary.isEmpty);
+
+  return (
+    <div className="relative min-h-full overflow-hidden pb-12">
+      <ReplayGlow artwork={artwork} seed={summary?.artists[0]?.title ?? 'replay'} />
+      <div className="relative">
+        <PageHeader
+          title={translateUi('replay.title')}
+          trailing={
+            <div role="group" aria-label={translateUi('replay.title')} className="inline-flex rounded-pill bg-quaternary p-1">
+              {([ReplayPeriod.WEEK, ReplayPeriod.MONTH] as const).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  aria-pressed={period === p}
+                  onClick={() => {
+                    if (period !== p) {
+                      onPeriod(p);
+                      onOffset(0);
+                    }
+                  }}
+                  className={`rounded-pill px-3.5 py-1 type-callout-emphasized transition-[background-color,color] duration-150 ${period === p ? 'bg-thin-material text-primary' : 'text-secondary hover:text-primary'}`}
+                >
+                  {translateUi(p === ReplayPeriod.WEEK ? 'replay.kind_week' : 'replay.kind_month')}
+                </button>
+              ))}
+            </div>
+          }
+        />
+
+        <div className="mx-(--body-gutter) mt-5 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-label="Previous"
+            disabled={offset <= -back}
+            onClick={() => onOffset(offset - 1)}
+            className="grid size-9 place-items-center rounded-pill bg-quaternary text-secondary transition-colors hover:text-primary disabled:pointer-events-none disabled:opacity-40"
+          >
+            <ChevronLeft size={18} strokeWidth={2.4} />
+          </button>
+          <button
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={menu !== null}
+            onClick={(e) => setMenu(menu ? null : e.currentTarget)}
+            className="inline-flex h-9 min-w-[160px] items-center justify-center gap-1.5 rounded-pill bg-quaternary px-4 type-title-3-emphasized transition-[background-color] hover:bg-quinary"
+          >
+            {summary ? labelText(summary) : ''}
+            <ChevronsUpDown size={14} strokeWidth={2.4} className="text-secondary" />
+          </button>
+          <button
+            type="button"
+            aria-label="Next"
+            disabled={offset >= 0}
+            onClick={() => onOffset(offset + 1)}
+            className="grid size-9 place-items-center rounded-pill bg-quaternary text-secondary transition-colors hover:text-primary disabled:pointer-events-none disabled:opacity-40"
+          >
+            <ChevronRight size={18} strokeWidth={2.4} />
+          </button>
+          {menu && (
+            <PeriodMenu anchor={menu} period={period} offset={offset} back={back} today={today} onOffset={onOffset} onClose={() => setMenu(null)} />
+          )}
+          <div className="ms-auto flex gap-2">
+            <button
+              type="button"
+              disabled={queue.length === 0}
+              onClick={() => playList(queue, 0, context)}
+              className="inline-flex h-9 items-center gap-2 rounded-pill bg-key-bg px-4 type-body-emphasized text-white disabled:opacity-40"
+            >
+              <Play size={15} fill="currentColor" strokeWidth={0} />
+              {translateUi('local_playlist_page.play')}
+            </button>
+            <button
+              type="button"
+              disabled={queue.length === 0}
+              onClick={() => shuffleList(queue, context)}
+              className="inline-flex h-9 items-center gap-2 rounded-pill bg-quaternary px-4 type-body-emphasized text-primary disabled:opacity-40"
+            >
+              <Shuffle size={15} strokeWidth={2.2} />
+              {translateUi('local_playlist_page.shuffle')}
+            </button>
+          </div>
+        </div>
+
+        {loading && <PlainSkeleton />}
+        {showEmpty && (
+          <EmptyState
+            title={translateUi('replay.not_enough_listening')}
+            detail={translateUi(period === ReplayPeriod.WEEK ? 'replay.not_enough_this_week' : 'replay.not_enough_this_month')}
+          />
+        )}
+
+        {summary && !summary.isEmpty && (
+          <>
+            <p className="mx-(--body-gutter) mt-6 type-title-1-emphasized">
+              <span className="text-secondary">{translateUi('replay.you_listened')} </span>
+              <span>{translateUi('replay.minutes_word', { value: formatMinutes(summary.totalMs) })}</span>
+              <span className="text-secondary"> {whenText(summary)}</span>
+            </p>
+            <HeroCards summary={summary} />
+            <section className={shelfSection} aria-label={translateUi('replay.your_top_songs')}>
+              <ShelfTitle title={translateUi('replay.your_top_songs')} />
+              <div className="mx-(--body-gutter)">
+                <TrackList tracks={queue.slice(0, SONG_ROWS)} variant="playlist" source={context.source} />
+              </div>
+            </section>
+            {summary.artists.length > 0 && <ArtistShelf summary={summary} />}
+            {summary.albums.length > 0 && <AlbumShelf summary={summary} />}
+            {summary.genres.length > 0 && (
+              <section className={shelfSection} aria-label={translateUi('replay.top_genres')}>
+                <Heading>{translateUi('replay.top_genres')}</Heading>
+                <ul className="mx-(--body-gutter) flex flex-wrap gap-2">
+                  {genreRows(summary, 24).map((row) => (
+                    <li key={row.key} className="rounded-pill bg-quaternary px-3.5 py-1.5 type-body">
+                      {row.title} <span className="text-secondary">{listeningText(formatListening(row.ms))}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            <section className={shelfSection} aria-label={translateUi('replay.listening_shape')}>
+              <Heading>{translateUi('replay.listening_shape')}</Heading>
+              <dl className="mx-(--body-gutter) grid grid-cols-3 gap-3">
+                {(
+                  [
+                    [translateUi('replay.songs'), summary.distinctSongs],
+                    [translateUi('replay.artists'), summary.distinctArtists],
+                    [translateUi('replay.albums'), summary.distinctAlbums],
+                  ] as const
+                ).map(([label, value]) => (
+                  <div key={label} className="rounded-[18px] bg-quaternary p-4">
+                    <dt className="type-callout text-secondary">{label}</dt>
+                    <dd className="m-0 type-title-1-emphasized">{grouped(value)}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="mx-(--body-gutter)">
+                <p className="mt-6 type-title-3-emphasized">{translateUi('replay.when_you_listen_the_most')}</p>
+                <HourChart summary={summary} />
+                {summary.busiestDay && (
+                  <p className="mt-5 type-body text-secondary">
+                    {translateUi('replay.your_biggest_day', { value: formatDay(summary.busiestDay, appLocale) })}{' '}
+                    <span className="text-primary">{listeningText(formatListening(summary.busiestDayMs))}</span>
+                  </p>
+                )}
+              </div>
+            </section>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

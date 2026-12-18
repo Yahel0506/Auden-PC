@@ -1,0 +1,204 @@
+/*
+ * The Replay Year story's motion. Every card's timings are variables set on its elements (--ry-at, --ry-dur), and
+ * the only thing that starts an animation is the card coming to rest: `data-active` on the card. A card that is not
+ * at rest has its entrances hidden and runs nothing. A hidden document pauses everything; reduced motion shows the
+ * final state at once.
+ */
+
+@property --ry-r {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+@keyframes ry-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--ry-y, 16px), 0) scale(var(--ry-s, 1));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ry-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ry-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -24px, 0) scale(1.06);
+  }
+}
+
+@keyframes ry-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes ry-marquee-x {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(var(--ry-travel, -50%), 0, 0);
+  }
+}
+
+@keyframes ry-marquee-y {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, var(--ry-travel, -50%), 0);
+  }
+}
+
+@keyframes ry-spot {
+  from {
+    --ry-r: 0%;
+  }
+  to {
+    --ry-r: 150%;
+  }
+}
+
+@keyframes ry-cover-in {
+  from {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ry-record-out {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(var(--ry-slide, 40%), 0, 0) rotate(var(--ry-spin, 540deg));
+  }
+}
+
+/* Entrances: hidden until the card is at rest, then the card's own timings. */
+.ry-card .ry-a {
+  opacity: 0;
+}
+
+.ry-card[data-active='true'] .ry-a {
+  animation: ry-rise var(--ry-dur, 750ms) var(--spring-soft) var(--ry-at, 0ms) both;
+}
+
+.ry-card[data-active='true'] .ry-fade {
+  animation: ry-fade var(--ry-dur, 600ms) var(--spring-soft) var(--ry-at, 0ms) both;
+}
+
+.ry-card .ry-fade {
+  opacity: 0;
+}
+
+.ry-card[data-active='true'] .ry-out {
+  animation: ry-out 500ms var(--spring-soft) var(--ry-at, 0ms) both;
+}
+
+.ry-card[data-active='true'] .ry-grow {
+  animation: ry-grow var(--ry-dur, 700ms) var(--spring-soft) var(--ry-at, 0ms) both;
+  transform-origin: bottom;
+}
+
+.ry-card[data-active='true'] .ry-marquee-x {
+  animation: ry-marquee-x var(--ry-loop, 40s) linear infinite;
+}
+
+.ry-card[data-active='true'] .ry-marquee-y {
+  animation: ry-marquee-y var(--ry-loop, 30s) linear infinite;
+}
+
+.ry-card[data-active='true'] .ry-spot {
+  animation: ry-spot var(--ry-dur, 1400ms) var(--spring-soft) var(--ry-at, 0ms) both;
+}
+
+.ry-card[data-active='true'] .ry-cover-in {
+  animation: ry-cover-in var(--ry-dur, 900ms) var(--spring-soft) var(--ry-at, 0ms) both;
+}
+
+.ry-card[data-active='true'] .ry-record-out {
+  animation: ry-record-out var(--ry-dur, 1000ms) var(--spring-soft) var(--ry-at, 0ms) both;
+}
+
+/* The clock's bars: they grow in from the bottom, one after another. */
+.ry-card .ry-bar {
+  transform: scaleY(1);
+  transform-origin: bottom;
+}
+
+.ry-card[data-active='true'] .ry-bar {
+  animation: ry-grow var(--ry-dur, 520ms) var(--spring-soft) var(--ry-at, 0ms) both;
+}
+
+/* Paused in a hidden document, frozen where they are. */
+.ry-story[data-hidden='true'] * {
+  animation-play-state: paused !important;
+}
+
+/* Reduced motion: no entrances, no count-ups' easing, no loops. The final state, at once. */
+.ry-story[data-reduce='true'] .ry-a,
+.ry-story[data-reduce='true'] .ry-fade {
+  opacity: 1 !important;
+  animation: none !important;
+}
+
+.ry-story[data-reduce='true'] .ry-out {
+  opacity: 0 !important;
+  animation: none !important;
+}
+
+.ry-story[data-reduce='true'] .ry-marquee-x,
+.ry-story[data-reduce='true'] .ry-marquee-y,
+.ry-story[data-reduce='true'] .ry-grow,
+.ry-story[data-reduce='true'] .ry-spot,
+.ry-story[data-reduce='true'] .ry-cover-in,
+.ry-story[data-reduce='true'] .ry-record-out,
+.ry-story[data-reduce='true'] .ry-bar {
+  animation: none !important;
+}
+
+.ry-story[data-reduce='true'] .ry-spot {
+  --ry-r: 150%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ry-card .ry-a,
+  .ry-card .ry-fade {
+    opacity: 1;
+  }
+  .ry-card[data-active='true'] .ry-a,
+  .ry-card[data-active='true'] .ry-fade,
+  .ry-card[data-active='true'] .ry-grow,
+  .ry-card[data-active='true'] .ry-marquee-x,
+  .ry-card[data-active='true'] .ry-marquee-y,
+  .ry-card[data-active='true'] .ry-spot,
+  .ry-card[data-active='true'] .ry-cover-in,
+  .ry-card[data-active='true'] .ry-record-out,
+  .ry-card[data-active='true'] .ry-bar,
+  .ry-card[data-active='true'] .ry-out {
+    animation: none;
+  }
+}

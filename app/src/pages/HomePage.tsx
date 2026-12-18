@@ -1,5 +1,6 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useEffect, useMemo, useRef } from 'react';
+import { useLocation } from 'react-router';
 import { PageHeader } from '@/components/PageHeader';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { ShelfView, TrackShelf } from '@/components/music/ShelfView';
@@ -17,6 +18,7 @@ import { useTopPicks } from '@/auden/home/useTopPicks';
 import { LocalShelfView } from '@/auden/home/ui/LocalShelfView';
 import { TopPickShelf } from '@/auden/home/ui/TopPickShelf';
 import { GENERATED_KINDS, type TopPick } from '@/auden/home/topPicks';
+import { ReplayChip, ReplayYearBanner, replaySeasonOn, replaySeasonYear } from '@/auden/replay/ui/HomeReplay';
 import { useOnline } from '@/lib/useOnline';
 
 const RECENT_LIMIT = 20;
@@ -61,6 +63,11 @@ export default function HomePage() {
   const hideVideos = useHomeSettings((s) => s.hideVideos);
   const sentinel = useRef<HTMLDivElement>(null);
   const remoteActive = !missing && online;
+  // Replay's year story is on offer in December: its banner leads the page, and the Replay chip sits in the header otherwise.
+  const location = useLocation();
+  const now = new Date();
+  const replaySeason = replaySeasonOn(now, location.search);
+  const replayChip = replaySeason ? null : <ReplayChip />;
 
   // Loads the next shelves before the bottom comes into view; after a failed
   // page it waits for Try Again rather than retrying on every scroll.
@@ -109,7 +116,7 @@ export default function HomePage() {
   if (entries.length === 0 && picks.length === 0) {
     return (
       <>
-        <PageHeader title={title} />
+        <PageHeader title={title} trailing={replayChip} />
         {missing ? (
           <NeedsExtension />
         ) : home.isError ? (
@@ -128,7 +135,8 @@ export default function HomePage() {
 
   return (
     <>
-      <PageHeader title={title} />
+      <PageHeader title={title} trailing={replayChip} />
+      {replaySeason && <ReplayYearBanner year={replaySeasonYear(now)} />}
       {picks.length > 0 && <TopPickShelf picks={picks} />}
       {entries.map((entry, i) =>
         entry.side === 'local' ? (

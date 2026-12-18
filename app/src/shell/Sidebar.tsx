@@ -1,4 +1,4 @@
-import { ArrowUpRight, CircleArrowDown, ListMusic, Plus, Settings } from 'lucide-react';
+import { ArrowUpRight, CircleArrowDown, ListMusic, Plus, Settings, Sparkles } from 'lucide-react';
 import type { CSSProperties, MouseEvent } from 'react';
 import { MdOutlineExtension } from 'react-icons/md';
 import { useLocation, useNavigate } from 'react-router';
@@ -65,6 +65,11 @@ const LIBRARY_ICONS: Record<Exclude<LibrarySection, 'playlists'>, NavItem['Icon'
   'made-for-you': MadeForYouIcon,
 };
 
+// Replay's sparkle, drawn at the nav icons' size (lucide, not one of the Apple glyphs).
+function ReplayNavIcon({ size = 28, className }: NavIconProps) {
+  return <Sparkles size={size} strokeWidth={1.8} className={className} aria-hidden="true" />;
+}
+
 // Songs from the user's own folders: no account needed, so it is also shown signed out.
 const ON_DEVICE: NavItem = { to: '/local', label: 'sidebar.on_this_device', translate: true, Icon: SongsIcon };
 
@@ -76,6 +81,7 @@ const LIBRARY: NavItem[] = [
   })),
   ON_DEVICE,
   { to: '/downloads', label: 'Downloads', Icon: DownloadsNavIcon },
+  { to: '/replay', label: 'Replay', Icon: ReplayNavIcon },
 ];
 
 const DOWNLOADS_ONLY: NavItem[] = [{ to: '/downloads', label: 'Downloads', Icon: DownloadsNavIcon }];
