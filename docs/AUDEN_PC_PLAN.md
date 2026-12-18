@@ -128,3 +128,13 @@ Android Auto, Cast, Wear, haptics y códecs/DAC quedan fuera de alcance por deci
 - Auden, solo lectura: `git log v1.13.1..main -- app shared sharedUi`; `changelog/1.14.0`–`2.4.0`; `web/app/src/auden/**`; `web/shared/src/connect/**`; `web/app/src/auden/connect/**`; `web/connect`; `web/dj`; `web/functions`; `docs/AUDEN_WEB_PLAN.md` y `docs/AUDEN_CONNECT.md`.
 - La rama móvil observada estaba en `fix/2.3.1` con `HEAD` en el tag `2.4.0`; había dos archivos locales sin seguimiento. No se utilizaron ni modificaron esos archivos locales.
 - No se hizo aún un diff símbolo por símbolo de cada fichero compartido modificado en Web contra el árbol PC ni de todos los commits móviles. La matriz compara capacidades y archivos principales; los changelogs agrupan cambios funcionales y algunas áreas dependientes de plataforma requieren lectura de sus implementaciones móviles antes de definir compatibilidad. Antes de cada port se contrastarán los diffs/historiales completos de esa área y se actualizará su documentación de bloque. Esta limitación no significa que el inventario funcional de las áreas principales o su asignación a bloques quede aplazado.
+
+## Auditoría del bloque 5 (Opus, 2026-12-17): pendiente para el siguiente bloque
+
+Bloque 5 aprobado. Arreglar al retomar, antes del bloque 6:
+1. Replay → "Your top songs": la tabla tiene sangría de unos 47 px respecto al título y a las tarjetas. Debe alinearse con el borde de 300 px.
+2. Ocultar la columna Time mientras las canciones de Replay no tengan duración.
+3. "in june": el inglés capitaliza los meses ("in June"). Usar `Intl` o mayúscula por locale y actualizar el test.
+4. A 1100x720 la barra tapa los pies de las repisas del Home en reposo: aplicar `--bar-clearance` al final del contenido del Home.
+5. `sleepDuration()` todavía devuelve duraciones en inglés: traducirlas.
+6. Decisión del dueño pendiente: el `ReplayYearModelTest` del móvil contradice al planificador publicado en 3 casos (se portó el planificador).
