@@ -1,7 +1,7 @@
 // Registers <am-lyrics>.
 import '@uimaxbai/am-lyrics/am-lyrics.js';
 import { ChevronDown, Languages, Loader2, Settings2, Speech, Timer } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { PillLoader } from '@/components/PillLoader';
 import { useCanvas } from '@/data/spotify/canvas';
 import { desktop } from '@/desktop';
@@ -70,7 +70,7 @@ function getLyricSheet(): CSSStyleSheet {
   if (!sharedLyricSheet) {
     sharedLyricSheet = new CSSStyleSheet();
     sharedLyricSheet.replaceSync(
-      HIDE_FOOTER + HIDE_HEADER + UNSUNG + IDLE_FAR_LINES + SPRING + INACTIVE_SCALE + TRANSLATION_ALPHA + LIGHT_THEME + FULL_SIZE + NO_BLUR,
+      HIDE_FOOTER + HIDE_HEADER + UNSUNG + IDLE_FAR_LINES + SPRING + INACTIVE_SCALE + TRANSLATION_ALPHA + LIGHT_THEME + FULL_SIZE + STRIP_CLEAR + NO_BLUR,
     );
   }
   return sharedLyricSheet;
@@ -124,6 +124,13 @@ const IDLE_FAR_LINES =
  */
 const SPRING =
   ':host .lyrics-line, :host .lyrics-line-container { transition-timing-function: var(--spring-soft) !important; }';
+
+/**
+ * The side panel's header strip is solid and sits over the top of the scroller (lines scroll under it and its
+ * fade). The first line rests below the strip: its top padding is the strip's height plus a gap.
+ */
+const STRIP_CLEAR =
+  ':host(:not([data-full])) .lyrics-container { padding-top: calc(var(--lyrics-strip-height, 52px) + 20px) !important; }';
 
 /** The phone's INACTIVE_SCALE (0.98): the lines not being sung sit a touch smaller, anchored to their start. */
 const INACTIVE_SCALE =
@@ -517,8 +524,10 @@ function useUngranted(): string[] {
     .filter(Boolean);
 }
 
-/** The desktop window controls take the top 44px on Windows and Linux; keep the picker clear of them. */
-const PANEL_TOP = desktop?.windowControls && desktop.platform !== 'darwin' ? 'top-11' : 'top-0';
+/** The desktop window controls take the top 44px on Windows and Linux; the strip starts below them. */
+const TOP_INSET = desktop?.windowControls && desktop.platform !== 'darwin' ? 44 : 0;
+/** The side panel's header strip: its height, below the window controls' inset. */
+const STRIP_HEIGHT = 52;
 
 /** A round control in the panel's header (translate, pronounce, timing), lit while it is on. */
 function HeaderDisc({
@@ -599,60 +608,50 @@ function LyricsHeader({
     return { videoId, title, artist, durationMs: Math.round(durationSec * 1000), album: entry?.track.album?.name ?? null };
   };
 
-  return (
-    // In full screen the header sits quietly above the lines, shown on hover.
-    <div
-      className={
-        full
-          ? 'flex items-center justify-between pb-1 opacity-0 transition-opacity duration-200 group-hover/panel:opacity-100 focus-within:opacity-100'
-          : `pointer-events-none absolute inset-x-0 ${flushTop ? 'top-2' : PANEL_TOP} z-10 flex justify-center px-4 pt-1.5`
-      }
-    >
-      <div
-        className={
-          full
-            ? 'flex items-center gap-1'
-            : 'liquid-glass relative flex items-center gap-1 rounded-pill p-1 opacity-0 scale-[0.98] transition-[opacity,scale] duration-200 ease-out group-hover/panel:pointer-events-auto group-hover/panel:opacity-100 group-hover/panel:scale-100 focus-within:pointer-events-auto focus-within:opacity-100 focus-within:scale-100'
-        }
+  const inset = flushTop ? 0 : TOP_INSET;
+  const controls = (
+    <div className={full ? 'flex items-center gap-1' : 'liquid-glass pointer-events-auto relative flex items-center gap-1 rounded-pill p-1'}>
+      <button
+        type="button"
+        className="inline-flex h-7 items-center gap-1 rounded-pill px-2.5 type-callout-emphasized text-secondary transition-colors hover:bg-quinary hover:text-primary"
+        aria-haspopup="dialog"
+        onClick={() => setProviders(true)}
       >
-        <button
-          type="button"
-          className="inline-flex h-7 items-center gap-1 rounded-pill px-2.5 type-callout-emphasized text-secondary transition-colors hover:bg-quinary hover:text-primary"
-          aria-haspopup="dialog"
-          onClick={() => setProviders(true)}
-        >
-          <span>{label}</span>
-          <ChevronDown size={14} />
-        </button>
-        <HeaderDisc
-          label={translateUi(translateOn ? 'lyrics_panel.show_original' : 'lyrics_panel.translate')}
-          on={translateOn}
-          busy={translating}
-          onClick={() => useLyricsSettings.getState().setTranslateLyrics(!translateOn)}
-        >
-          <Languages size={16} />
-        </HeaderDisc>
-        <HeaderDisc
-          label={translateUi(romanizeOn ? 'lyrics_panel.show_original' : 'lyrics_panel.romanize')}
-          on={romanizeOn}
-          onClick={() => useLyricsSettings.getState().setRomanizeLyrics(!romanizeOn)}
-        >
-          <Speech size={16} />
-        </HeaderDisc>
-        <HeaderDisc label={translateUi('lyrics_panel.timing')} on={offset.effective !== 0} onClick={() => setTiming(true)}>
-          <Timer size={16} />
-        </HeaderDisc>
-        <KaraokeControl singable={singable} />
-        <button
-          type="button"
-          className="grid size-7 place-items-center rounded-pill text-secondary transition-colors hover:bg-quinary hover:text-primary"
-          aria-label={translateUi('lyrics_panel.lyric_settings')}
-          title={translateUi('lyrics_panel.lyric_settings')}
-          onClick={() => setSettings(true)}
-        >
-          <Settings2 size={16} />
-        </button>
-      </div>
+        <span>{label}</span>
+        <ChevronDown size={14} />
+      </button>
+      <HeaderDisc
+        label={translateUi(translateOn ? 'lyrics_panel.show_original' : 'lyrics_panel.translate')}
+        on={translateOn}
+        busy={translating}
+        onClick={() => useLyricsSettings.getState().setTranslateLyrics(!translateOn)}
+      >
+        <Languages size={16} />
+      </HeaderDisc>
+      <HeaderDisc
+        label={translateUi(romanizeOn ? 'lyrics_panel.show_original' : 'lyrics_panel.romanize')}
+        on={romanizeOn}
+        onClick={() => useLyricsSettings.getState().setRomanizeLyrics(!romanizeOn)}
+      >
+        <Speech size={16} />
+      </HeaderDisc>
+      <HeaderDisc label={translateUi('lyrics_panel.timing')} on={offset.effective !== 0} onClick={() => setTiming(true)}>
+        <Timer size={16} />
+      </HeaderDisc>
+      <KaraokeControl singable={singable} />
+      <button
+        type="button"
+        className="grid size-7 place-items-center rounded-pill text-secondary transition-colors hover:bg-quinary hover:text-primary"
+        aria-label={translateUi('lyrics_panel.lyric_settings')}
+        title={translateUi('lyrics_panel.lyric_settings')}
+        onClick={() => setSettings(true)}
+      >
+        <Settings2 size={16} />
+      </button>
+    </div>
+  );
+  const dialogs = (
+    <>
       {providers && (
         <LyricsProviderDialog
           videoId={videoId}
@@ -666,7 +665,31 @@ function LyricsHeader({
       )}
       {timing && <LyricsOffsetDialog songKey={songKey} onClose={() => setTiming(false)} />}
       {settings && <LyricsSettings onClose={() => setSettings(false)} />}
-    </div>
+    </>
+  );
+
+  if (full) {
+    return (
+      <div className="flex items-center justify-between pb-1 opacity-0 transition-opacity duration-200 group-hover/panel:opacity-100 focus-within:opacity-100">
+        {controls}
+        {dialogs}
+      </div>
+    );
+  }
+  // The side panel's strip is always there: solid, over the top of the lines, with a short fade under it.
+  return (
+    <>
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col">
+        <div
+          className="flex items-center justify-center bg-(--lyrics-strip-bg) px-4"
+          style={{ paddingTop: inset, height: inset + STRIP_HEIGHT }}
+        >
+          {controls}
+        </div>
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-(--lyrics-strip-height) h-5 bg-[linear-gradient(var(--lyrics-strip-bg),transparent)]" />
+      </div>
+      {dialogs}
+    </>
   );
 }
 
@@ -846,6 +869,12 @@ export function LyricsPanel({
       : isDarkTheme
         ? ''
         : '[--systemPrimary:#222225] [--systemSecondary:#6e6e73] [--labelDivider:#0000001a] [--lyrics-inactive:color-mix(in_srgb,#222225_36%,transparent)]';
+  // The header strip's solid colour: the glass panel's own, as it reads on the page (light, or dark for a dark
+  // theme, a canvas or the full-screen player's dark surface).
+  const stripClass = full ? '' : isLightPanel ? '[--lyrics-strip-bg:#f8f8fa]' : '[--lyrics-strip-bg:#242426]';
+  const stripStyle = full
+    ? { contain: 'layout style' }
+    : ({ '--lyrics-strip-height': `${(darkSurface ? 0 : TOP_INSET) + STRIP_HEIGHT}px` } as CSSProperties);
   const empty = full
     ? 'flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center type-title-3 text-secondary'
     : 'flex flex-1 flex-col items-center justify-center gap-2 px-6 pb-20 text-center type-[400_12px/16px] text-secondary';
@@ -853,8 +882,8 @@ export function LyricsPanel({
 
   return (
     <div
-      className={full ? `${panel} ${fullSizes}` : `${panel} ${panelThemeClass}`}
-      style={full ? { contain: 'layout style' } : undefined}
+      className={full ? `${panel} ${fullSizes}` : `${panel} ${panelThemeClass} ${stripClass}`}
+      style={stripStyle}
       data-light-lyrics={isLightPanel ? '' : undefined}
     >
       {canvas && variant === 'panel' && !darkSurface && <CanvasBackdrop url={canvas} />}

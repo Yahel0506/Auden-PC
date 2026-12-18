@@ -116,7 +116,7 @@ Se conserva la secuencia de ocho bloques de producto indicada por el dueño, des
 | 4 — Letras | Proveedores, traducción, variantes y ajustes por canción, lotes, guardado/exportación y UI móvil adaptada a PC. |
 | 5 — Home, estadísticas y Replay | Home híbrido, historial local, estadísticas/Replay y reglas posteriores de recomendaciones y AutoPlay que dependan de escucha local. |
 | 6 — Auden DJ | Planificación y sesión web/móvil, pruebas, anillo y voz a través del proxy de servidor existente; no exponer claves al binario. |
-| 7a — Reproductor y cola | Reproductor, cola, transición Cola↔Letras, editor del reproductor y swipe de portada. Mantener como base el motor AutoMix de BitChord PC y portar encima las mejoras de Auden móvil, sin perder las mejoras de escritorio. |
+| 7a — Reproductor y cola | Reproductor, cola, transición Cola↔Letras, editor del reproductor y swipe de portada. Mantener como base el motor AutoMix de BitChord PC y portar encima las mejoras de Auden móvil, sin perder las mejoras de escritorio. Opcional: tarjeta PNG para compartir letras (Canvas2D, reutilizando el creador de portadas; el vídeo de compartir queda fuera). |
 | 7b — Navegación, cuenta y ajustes | Navegación, títulos fijados, cuenta, accent picker y ajustes. Preservar funciones existentes de PC. |
 | 8 — Offline y entrega | Descargas y offline de escritorio, decisión/implementación de persistencia de archivos y compatibilidad; empaquetado rpm/deb/AppImage y documentación final. Google Drive programado y scrobbling Last.fm/ListenBrainz son opcionales que decidirá el dueño en este bloque. |
 

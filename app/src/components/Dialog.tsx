@@ -1,7 +1,6 @@
 import { useEffect, useId, type ButtonHTMLAttributes, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft } from 'lucide-react';
-import { useModalOpen } from '@/state/modalOpen';
 
 /**
  * The app's popup: a scrim, a 14px card that fades in with a slight zoom, a
@@ -41,8 +40,6 @@ export function Dialog({
   backLabel = 'Back',
 }: DialogProps) {
   const id = useId();
-  const pushModal = useModalOpen((s) => s.push);
-  const popModal = useModalOpen((s) => s.pop);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -50,20 +47,17 @@ export function Dialog({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  // Counted while open, so the extension banner and other page chrome step out from under it.
-  useEffect(() => {
-    pushModal();
-    return popModal;
-  }, [pushModal, popModal]);
-
-  const card = 'flex w-[min(420px,calc(100vw-32px))] animate-zoom flex-col gap-3 rounded-[14px] bg-page p-5 shadow-glass';
+  // The card never outgrows the viewport (48px clear above and below): the title and the buttons stay
+  // put, and the description and the content scroll between them.
+  const card =
+    'flex max-h-[calc(100vh-96px)] w-[min(420px,calc(100vw-32px))] animate-zoom flex-col gap-3 rounded-[14px] bg-page p-5 shadow-glass';
   const heading = (
     <h2 id={`${id}-title`} className="type-title-2-emphasized">
       {title}
     </h2>
   );
-  const body = (
-    <>
+  const header = (
+    <div className="shrink-0">
       {onBack ? (
         <div className="flex items-center gap-2">
           <button
@@ -79,13 +73,24 @@ export function Dialog({
       ) : (
         heading
       )}
+    </div>
+  );
+  const scrolling = description || children;
+  const scrollBody = scrolling && (
+    <div className="-mx-1 flex min-h-0 flex-col gap-3 overflow-y-auto px-1 py-0.5">
       {description && (
         <div id={`${id}-body`} className="flex flex-col gap-2 type-body text-secondary">
           {description}
         </div>
       )}
       {children}
-      <div className="mt-1 flex justify-end gap-2">{actions}</div>
+    </div>
+  );
+  const body = (
+    <>
+      {header}
+      {scrollBody}
+      <div className="flex shrink-0 justify-end gap-2">{actions}</div>
     </>
   );
   const labelling = {

@@ -9,6 +9,7 @@ import { LYRIC_EXTENSION_ORIGINS as EXTENSION_ORIGINS } from '@/lyrics/http';
 import { useLyricsSettings } from '@/lyrics/settings';
 import { sourceById, sourceDetail } from '@/lyrics/sources';
 import { useUi } from '@/state/ui';
+import { LyricsDialogHeader } from './LyricsModal';
 import { LyricsManage } from './LyricsManage';
 
 const section = 'mx-1 mt-5 mb-1.5 type-subhead-emphasized uppercase tracking-[0.06em] text-secondary';
@@ -26,7 +27,7 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
   const { order, disabled, setEnabled, move, reset } = useLyricsSettings();
   const [granted, setGranted] = useState<string[] | null>(null);
   const [closing, setClosing] = useState(false);
-  // The management screen stacks over this one; while it is up, Escape is its own.
+  // Manage lyrics is a second page of this same dialog: it slides in over the main one, and back.
   const [managing, setManaging] = useState(false);
   const managingRef = useRef(false);
   managingRef.current = managing;
@@ -100,10 +101,11 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
     check();
     window.addEventListener('focus', check);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !managingRef.current) {
-        e.stopImmediatePropagation();
-        requestClose();
-      }
+      if (e.key !== 'Escape') return;
+      e.stopImmediatePropagation();
+      // Escape on the subpage goes back to the main page first.
+      if (managingRef.current) setManaging(false);
+      else requestClose();
     };
     window.addEventListener('keydown', onKey, true);
     return () => {
@@ -122,23 +124,26 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
     >
       <div
         ref={cardRef}
-        className="flex max-h-[min(720px,calc(100vh-48px))] w-[min(540px,calc(100vw-32px))] flex-col rounded-[20px] border-[0.5px] border-vibrant-divider bg-page shadow-[0_24px_64px_var(--dialogShadowColor)]"
+        className="flex max-h-[min(720px,calc(100vh-48px))] w-[min(540px,calc(100vw-32px))] flex-col overflow-hidden rounded-[20px] border-[0.5px] border-vibrant-divider bg-page shadow-[0_24px_64px_var(--dialogShadowColor)]"
         role="dialog"
         aria-modal="true"
-        aria-label={translateUi('lyrics_panel.lyric_settings')}
+        aria-label={translateUi(managing ? 'lyrics_manage.title' : 'lyrics_panel.lyric_settings')}
       >
-        <header className="flex items-center justify-between border-b-[0.5px] border-divider px-5 py-4">
-          <h2 className="type-title-2-emphasized">{translateUi('lyrics_settings.title')}</h2>
-          <button
-            className="grid size-[30px] place-items-center rounded-full bg-quaternary text-secondary transition-colors duration-100 hover:bg-tertiary/30 hover:text-primary"
-            aria-label={translateUi('lyrics_manage.close')}
-            onClick={requestClose}
-          >
-            <X size={16} />
-          </button>
-        </header>
+        <LyricsDialogHeader
+          title={translateUi(managing ? 'lyrics_manage.title' : 'lyrics_settings.title')}
+          onBack={managing ? () => setManaging(false) : undefined}
+          onClose={requestClose}
+        />
 
-        <div className="overflow-y-auto px-5 pt-4 pb-5">
+        {/* The two pages side by side in a window: the main one slides out to the left, Manage in from the right. */}
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div
+            className={`min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-5 transition-transform duration-500 ease-(--spring-soft) motion-reduce:transition-none ${
+              managing ? '-translate-x-full' : 'translate-x-0'
+            }`}
+            aria-hidden={managing || undefined}
+            inert={managing}
+          >
           <h3 className={`${section} mt-0`}>{translateUi('lyrics_panel.providers')}</h3>
           <p className={note}>{translateUi('lyrics_settings.order_note')}</p>
           <ol className={group}>
@@ -223,16 +228,22 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
               {translateUi('lyrics_settings.restore_defaults')}
             </button>
           </div>
+          </div>
+
+          <div
+            className={`absolute inset-0 overflow-y-auto bg-page px-5 pt-4 pb-5 transition-transform duration-500 ease-(--spring-soft) motion-reduce:transition-none ${
+              managing ? 'translate-x-0' : 'translate-x-full'
+            }`}
+            aria-hidden={!managing || undefined}
+            inert={!managing}
+          >
+            <LyricsManage />
+          </div>
         </div>
       </div>
     </div>,
     document.body,
   );
 
-  return (
-    <>
-      {card}
-      {managing && <LyricsManage onClose={() => setManaging(false)} />}
-    </>
-  );
+  return card;
 }

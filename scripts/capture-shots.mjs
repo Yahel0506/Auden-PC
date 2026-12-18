@@ -475,9 +475,18 @@ async function captureLibraryOnly() {
 
         // The New playlist dialog on its Import step.
         await open('/local?tab=playlists');
+        await extensionBanner.waitFor({ state: 'visible', timeout: 10000 });
+        const pillBefore = await playerPill(page).boundingBox();
+        const bannerBefore = await extensionBanner.boundingBox();
         await page.getByRole('main').getByRole('button', { name: 'New Playlist', exact: true }).click();
         const flow = page.getByRole('dialog', { name: 'New playlist', exact: true });
         await flow.waitFor({ state: 'visible', timeout: 15000 });
+        // The modal covers the page chrome (the player bar and the banner) and nothing under it moves.
+        await expectNoRelayout(playerPill(page), pillBefore, 'The player bar');
+        await expectNoRelayout(extensionBanner, bannerBefore, 'The extension banner');
+        await expectUnderScrim(playerPill(page), 'The player bar');
+        await expectUnderScrim(extensionBanner, 'The extension banner');
+        await shoot('modal');
         await flow.getByText('Import a playlist', { exact: true }).click();
         const importStep = page.getByRole('dialog', { name: 'Import from', exact: true });
         await importStep.waitFor({ state: 'visible', timeout: 15000 });
@@ -613,13 +622,22 @@ async function captureLyricsOnly() {
         await delay(settle);
         await page.getByRole('complementary', { name: 'Lyrics', exact: true }).hover();
         await delay(350);
+        const pillBefore = await playerPill(page).boundingBox();
         await page.getByRole('button', { name: 'LRCLIB', exact: true }).click();
         const providers = page.getByRole('dialog', { name: 'Choose lyrics provider', exact: true });
         await expectVisible(providers, 'The provider dialog');
         await expectVisible(providers.getByText('Saved lyrics', { exact: true }), 'The "Saved lyrics" section');
         await expectVisible(providers.getByText('Use for this song', { exact: true }).first(), 'The "Use for this song" button');
+        await expectNoRelayout(playerPill(page), pillBefore, 'The player bar');
         await delay(700);
+        await expectUnderScrim(playerPill(page), 'The player bar');
+        await expectUnderScrim(providers.locator('header'), 'The provider dialog header');
+        await expectScrollableFooter(providers, /^(Save these lyrics|Saved for this song)$/, size.height, 'The provider dialog');
         await save('lyrics-provider');
+        // The same dialog scrolled to its bottom: the footer button is reachable and the header has stayed.
+        await providers.locator('div.overflow-y-auto').first().evaluate((el) => { el.scrollTop = el.scrollHeight; });
+        await delay(300);
+        await save('lyrics-provider-bottom');
 
         // 3. Offset dialog: the song's own offset is +0.3 s, so the timing button is lit.
         await open({ positionSec: sixSec + 1.2, songOffsetMs: 300 });
@@ -645,12 +663,18 @@ async function captureLyricsOnly() {
         const settings = page.getByRole('dialog', { name: 'Lyric settings', exact: true });
         await expectVisible(settings, 'The lyric settings dialog');
         await settings.getByRole('button', { name: /Manage lyrics/ }).click();
+        // Manage is a subpage of the same settings dialog: the dialog is renamed, its header gets a back arrow.
         const manage = page.getByRole('dialog', { name: 'Manage lyrics', exact: true });
-        await expectVisible(manage, 'The manage lyrics dialog');
+        await expectVisible(manage, 'The manage lyrics subpage');
+        await expectVisible(manage.getByRole('button', { name: 'Back', exact: true }), 'The back arrow of the manage subpage');
         await expectVisible(manage.getByRole('button', { name: 'Get lyrics for the library', exact: true }), 'The "Get lyrics for the library" button');
         await expectVisible(manage.getByText('Midnight City', { exact: false }).first(), 'The saved "Midnight City" entry');
         await delay(700);
         await save('lyrics-manage');
+        // Escape on the subpage goes back to the main page of the same dialog first.
+        await page.keyboard.press('Escape');
+        await expectVisible(page.getByRole('dialog', { name: 'Lyric settings', exact: true }), 'The main page of the lyric settings dialog');
+        await delay(600);
 
         // 5. Translation: the translate toggle on, translated lines under the originals (endpoint answered in place).
         await open({ positionSec: sixSec + 1.2 });
@@ -677,6 +701,48 @@ async function captureLyricsOnly() {
       ]);
     }
   }
+}
+
+/** The player bar's pill (the page's bottom chrome) and the extension banner's region, as the modal checks see them. */
+function playerPill(page) {
+  return page.locator('[data-player-pill]');
+}
+
+/** Fails unless the middle of [locator] is under an open modal's scrim (the scrim covers it). */
+async function expectUnderScrim(locator, what) {
+  const covered = await locator.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return Boolean(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('.bg-scrim'));
+  });
+  if (!covered) throw new Error(`${what} is not under the modal scrim.`);
+}
+
+/** Fails if [locator] moved or changed height since [before] (a box from boundingBox() taken before the modal opened). */
+async function expectNoRelayout(locator, before, what) {
+  const after = await locator.boundingBox();
+  if (!before || !after || Math.abs(after.y - before.y) > 0.5 || Math.abs(after.height - before.height) > 0.5) {
+    throw new Error(`${what} moved when the modal opened (y ${before?.y} -> ${after?.y}).`);
+  }
+}
+
+/**
+ * A dialog that scrolls: the header stays where it is, the body can be scrolled to its bottom, and the
+ * last control (the footer button) then sits inside the viewport, as does the whole card.
+ */
+async function expectScrollableFooter(dialog, footerName, viewportHeight, what) {
+  const header = dialog.locator('header').first();
+  const body = dialog.locator('div.overflow-y-auto').first();
+  const footer = dialog.getByRole('button', { name: footerName });
+  const headerBefore = await header.boundingBox();
+  if (!(await body.evaluate((el) => el.scrollHeight > el.clientHeight))) throw new Error(`${what}: the body does not scroll.`);
+  await body.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  await delay(200);
+  const headerAfter = await header.boundingBox();
+  if (Math.abs(headerAfter.y - headerBefore.y) > 0.5) throw new Error(`${what}: the header scrolled away.`);
+  const box = await footer.boundingBox();
+  if (!box || box.y < 0 || box.y + box.height > viewportHeight) throw new Error(`${what}: the footer button is outside the viewport (${JSON.stringify(box)}).`);
+  const card = await dialog.boundingBox();
+  if (card.y < 0 || card.y + card.height > viewportHeight) throw new Error(`${what}: the card is taller than the viewport.`);
 }
 
 /** The start (seconds) of lyric line [index], as the fixture seeds it. */

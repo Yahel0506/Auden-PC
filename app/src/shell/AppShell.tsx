@@ -37,7 +37,6 @@ import { SoftwareUpdateHost } from './UpdateDialog';
 import { Toaster } from '@/components/Toaster';
 import { FullScreenPlayer } from './fullScreenLoader';
 import { useRouteMemoryAndScroll } from './navigationMemory';
-import { useModalOpen } from '@/state/modalOpen';
 
 const mobile = isMobileBrowser();
 
@@ -124,11 +123,6 @@ export function AppShell() {
     });
   }, []);
 
-  // Under any open modal the banner steps away: it is page chrome and must never sit on top of a dialog.
-  // Both are read every render (no short-circuit), so the hook order never changes.
-  const portalModalCount = useModalOpen((s) => s.count);
-  const uiModalDepth = useUi((s) => s.modalDepth);
-  const modalOpen = portalModalCount > 0 || uiModalDepth > 0;
   let banner = null;
   if (mobile) {
     banner = (
@@ -158,7 +152,6 @@ export function AppShell() {
       />
     );
   }
-  if (modalOpen) banner = null;
 
   return (
     <div className="grid h-full grid-rows-[minmax(0,1fr)_auto]">

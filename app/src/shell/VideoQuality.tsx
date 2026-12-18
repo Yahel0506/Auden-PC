@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Menu, MenuHeader, MenuItem, MenuSeparator } from '@/components/Menu';
 import { qualityLabel, setVideoQuality, useVideo } from '@/state/video';
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 
 /**
  * The playing music video's quality, in the full-screen player beside the
@@ -26,14 +27,14 @@ export function VideoQuality({ className = '' }: { className?: string }) {
   // height (4K held, then a song shot in 1080p) plays the best it has, and the
   // box says so. The pick itself is kept for the next video that can meet it.
   const selected = quality === 'auto' || !heights.includes(quality) ? activeHeight : quality;
-  const label = selected ? qualityLabel(selected) : 'Auto';
+  const label = selected ? qualityLabel(selected) : translateUi('video_quality.auto');
 
   return (
     <>
       <button
         className={`grid h-7 min-w-11 place-items-center overflow-hidden rounded-[8px] bg-white/10 px-2 [backdrop-filter:saturate(1.8)_blur(18px)] [interpolate-size:allow-keywords] [transition:width_0.3s_ease,background-color_0.1s_ease-in,opacity_0.3s_ease] hover:bg-white/20 ${className}`}
         aria-haspopup="menu"
-        aria-label={`Video quality: ${quality === 'auto' ? `Auto (${label})` : label}`}
+        aria-label={translateUi('video_quality.aria', { value: quality === 'auto' ? translateUi('video_quality.auto_label', { label }) : label })}
         onClick={(event) => setAnchor(event.currentTarget)}
       >
         {/* Keyed on the reading, so each new one melts in over the last. */}
@@ -45,16 +46,16 @@ export function VideoQuality({ className = '' }: { className?: string }) {
         </span>
       </button>
       {anchor && (
-        <Menu anchor={anchor} placement="below-end" onClose={close} label="Video quality">
+        <Menu anchor={anchor} placement="below-end" onClose={close} label={translateUi('video_quality.title')}>
           <MenuItem
             checked={quality === 'auto'}
             trailing={quality === 'auto' && selected ? qualityLabel(selected) : undefined}
             onSelect={() => (close(), setVideoQuality('auto'))}
           >
-            Auto
+            {translateUi('video_quality.auto')}
           </MenuItem>
           <MenuSeparator />
-          <MenuHeader>Quality</MenuHeader>
+          <MenuHeader>{translateUi('video_quality.quality')}</MenuHeader>
           {heights.map((height) => (
             <MenuItem
               key={height}

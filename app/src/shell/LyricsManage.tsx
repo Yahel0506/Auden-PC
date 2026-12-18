@@ -10,13 +10,13 @@ import { exportSavedLrc, libraryBatchSongs, savedLyricsLibrary, type SavedLyrics
 import { removeAllVariants } from '@/auden/lyrics/store';
 import { syncKind } from '@/auden/lyrics/variant';
 import { useLyricsSettings } from '@/lyrics/settings';
-import { LyricsModal } from './LyricsModal';
 
 /**
  * The saved lyrics of the whole library, as the phone's lyrics management has them: how much is kept, a
  * batch lookup over the library (its progress in the job banner under the player), each saved variant
  * with Use / Export as LRC / Delete, and "Delete all" behind a confirm. The per-song list stays in the
- * provider dialog of the lyrics panel.
+ * provider dialog of the lyrics panel. It is the Manage page of the lyric settings dialog (no frame of
+ * its own, and no offset: the timing is the panel's).
  */
 
 const section = 'mx-1 mt-4 mb-1.5 type-subhead-emphasized uppercase tracking-[0.06em] text-secondary first:mt-0';
@@ -39,7 +39,7 @@ function detailOf(item: SavedLyricsItem): string {
   return [kind, translateUi('lyrics_manage.lines', { count: item.result.lines.length }), when].join(' · ');
 }
 
-export function LyricsManage({ onClose }: { onClose: () => void }) {
+export function LyricsManage() {
   const queryClient = useQueryClient();
   const library = useQuery({ queryKey: KEY, queryFn: savedLyricsLibrary });
   const globalOffset = useLyricsSettings((s) => s.lyricsOffsetMs);
@@ -81,7 +81,7 @@ export function LyricsManage({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <LyricsModal title={translateUi('lyrics_manage.title')} label={translateUi('lyrics_manage.title')} onClose={onClose} wide>
+    <>
       <h3 className={section}>{translateUi('lyrics_manage.storage')}</h3>
       <ul className={group}>
         <li className="flex items-center justify-between gap-3 px-3 py-2.5">
@@ -190,6 +190,6 @@ export function LyricsManage({ onClose }: { onClose: () => void }) {
           )}
         </div>
       )}
-    </LyricsModal>
+    </>
   );
 }

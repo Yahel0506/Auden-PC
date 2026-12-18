@@ -86,12 +86,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function renderScreen(onClose = () => {}) {
+async function renderScreen() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () => {
     root.render(
       <QueryClientProvider client={client}>
-        <LyricsManage onClose={onClose} />
+        <LyricsManage />
       </QueryClientProvider>,
     );
   });
@@ -112,7 +112,6 @@ describe('LyricsManage', () => {
     await renderScreen();
 
     const text = document.body.textContent ?? '';
-    expect(text).toContain('Manage lyrics');
     // Two variants saved, with their size in KB.
     expect(text).toContain('2 saved lyrics');
     expect(text).toContain('KB');

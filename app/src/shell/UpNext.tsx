@@ -8,6 +8,7 @@ import { formatDuration } from '@/components/music/links';
 import { autoplaySectionStart, upcomingUserQueueIndices, type QueueEntry } from '@/playback/queue/timeline';
 import { useTurnOnAutomix } from '@/shell/AutomixWarning';
 import { CROSSFADE_CHOICES, usePlayer } from '@/state/player';
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 
 // Circular buttons matching FullScreenPlayer's ╬ô├┐├Ñ and ╬ô├»┬╗ circles (key colour when AutoPlay is on).
 const circleButton =
@@ -85,7 +86,7 @@ function Row({
       </div>
       {anchor && (
         <Menu anchor={anchor} onClose={close} label={track.title}>
-          <MenuItem onSelect={() => (close(), jumpTo(at))}>Play Now</MenuItem>
+          <MenuItem onSelect={() => (close(), jumpTo(at))}>{translateUi('up_next.play_now')}</MenuItem>
           <MenuItem
             onSelect={() => {
               close();
@@ -93,11 +94,11 @@ function Row({
               playNext([track], entry.source);
             }}
           >
-            Play Next
+            {translateUi('up_next.play_next')}
           </MenuItem>
           <MenuSeparator />
           <MenuItem destructive onSelect={() => (close(), removeAt(at))}>
-            Remove from Up Next
+            {translateUi('up_next.remove')}
           </MenuItem>
         </Menu>
       )}
@@ -365,12 +366,12 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
         >
           <InfinityIcon size={18} strokeWidth={2.2} />
         </button>
-        <button className={circleButton} aria-label="Playback options" aria-haspopup="menu" onClick={(e) => setAnchor(e.currentTarget)}>
+        <button className={circleButton} aria-label={translateUi('up_next.playback_options')} aria-haspopup="menu" onClick={(e) => setAnchor(e.currentTarget)}>
           <MoreHorizontal size={18} />
         </button>
         {anchor && (
-          <Menu anchor={anchor} onClose={close} label="Playback options">
-            <MenuHeader>{mixerBypassed ? 'Crossfade · Unavailable on Bit-Perfect' : 'Crossfade'}</MenuHeader>
+          <Menu anchor={anchor} onClose={close} label={translateUi('up_next.playback_options')}>
+            <MenuHeader>{mixerBypassed ? translateUi('up_next.crossfade_unavailable') : translateUi('up_next.crossfade')}</MenuHeader>
             {CROSSFADE_CHOICES.map((seconds) => (
               <MenuItem
                 key={seconds}
@@ -378,11 +379,11 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
                 checked={!automix && crossfadeSec === seconds}
                 onSelect={() => (close(), setCrossfade(seconds))}
               >
-                {seconds === 0 ? 'Off' : `${seconds} seconds`}
+                {seconds === 0 ? translateUi('up_next.crossfade_off') : translateUi('up_next.crossfade_seconds', { count: seconds })}
               </MenuItem>
             ))}
             <MenuItem disabled={mixerBypassed} checked={automix} onSelect={() => (close(), automixWarning.turnOn())}>
-              Automix
+              {translateUi('up_next.automix')}
             </MenuItem>
           </Menu>
         )}

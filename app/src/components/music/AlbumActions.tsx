@@ -26,14 +26,15 @@ import {
 } from '@/playback/download';
 import { usePlayer } from '@/state/player';
 import { copyText, toast } from '@/state/toast';
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 
 export type AlbumSortOrder = 'default' | 'title-asc' | 'title-desc' | 'reverse';
 
-const SORT_OPTIONS: { value: AlbumSortOrder; label: string }[] = [
-  { value: 'default', label: 'Default order' },
-  { value: 'title-asc', label: 'Alphabetical (A to Z)' },
-  { value: 'title-desc', label: 'Alphabetical (Z to A)' },
-  { value: 'reverse', label: 'Reverse order' },
+const SORT_OPTIONS: { value: AlbumSortOrder; labelKey: string }[] = [
+  { value: 'default', labelKey: 'album_menu.sort_default' },
+  { value: 'title-asc', labelKey: 'album_menu.sort_title_asc' },
+  { value: 'title-desc', labelKey: 'album_menu.sort_title_desc' },
+  { value: 'reverse', labelKey: 'album_menu.sort_reverse' },
 ];
 
 export function sortAlbumTracks(tracks: Track[], sort: AlbumSortOrder): Track[] {
@@ -110,15 +111,15 @@ function AlbumDownloadMenuRow({
             <DownloadProgressRing fraction={fraction} size={17} stopSquare />
           </span>
         }
-        description={`${batch.completed} of ${batch.total} song${batch.total === 1 ? '' : 's'}`}
+        description={translateUi('album_menu.songs_of_total', { done: batch.completed, total: batch.total })}
         trailing={
           <span className="type-caption-1 font-semibold text-primary tabular-nums">
-            {pct > 0 ? `${pct}% · Cancel` : 'Cancel'}
+            {pct > 0 ? translateUi('album_menu.percent_cancel', { percent: pct }) : translateUi('playlists_actions.cancel')}
           </span>
         }
         onSelect={() => cancelAlbumDownload(albumId)}
       >
-        Downloading
+        {translateUi('track_menu.downloading')}
       </MenuItem>
     );
   }
@@ -131,13 +132,13 @@ function AlbumDownloadMenuRow({
             <DownloadedIcon size={17} />
           </span>
         }
-        trailing={<span className="type-caption-1 font-medium text-primary">Remove</span>}
+        trailing={<span className="type-caption-1 font-medium text-primary">{translateUi('track_menu.remove')}</span>}
         onSelect={() => {
           onClose();
           void removeAlbumDownloads(albumTitle, uniqueTracks);
         }}
       >
-        Downloaded
+        {translateUi('track_menu.downloaded')}
       </MenuItem>
     );
   }
@@ -145,11 +146,11 @@ function AlbumDownloadMenuRow({
   return (
     <MenuItem
       icon={<DownloadIcon size={17} />}
-      description={downloadedCount > 0 ? `${remainingCount} of ${uniqueTracks.length} remaining` : null}
+      description={downloadedCount > 0 ? translateUi('album_menu.remaining', { remaining: remainingCount, total: uniqueTracks.length }) : null}
       disabled={uniqueTracks.length === 0}
       onSelect={() => void downloadAlbum(albumId, albumTitle, uniqueTracks)}
     >
-      Download all
+      {translateUi('album_menu.download_all')}
     </MenuItem>
   );
 }
@@ -190,7 +191,7 @@ function AlbumMenuItems({
             trailing={<ChevronRight size={14} />}
             onSelect={() => setView('playlists')}
           >
-            Add to playlist
+            {translateUi('selection.add_to_playlist')}
           </MenuItem>
           <MenuSeparator />
         </>
@@ -201,10 +202,10 @@ function AlbumMenuItems({
         onSelect={() => {
           onClose();
           playNext(playableTracks, context.source);
-          toast('Playing next');
+          toast(translateUi('selection.toast_playing_next'));
         }}
       >
-        Play next
+        {translateUi('selection.play_next')}
       </MenuItem>
       <MenuItem
         icon={<PlayLastIcon size={17} />}
@@ -212,10 +213,10 @@ function AlbumMenuItems({
         onSelect={() => {
           onClose();
           addToQueue(playableTracks, context.source);
-          toast('Added to queue');
+          toast(translateUi('selection.toast_added_to_queue'));
         }}
       >
-        Add to queue
+        {translateUi('selection.add_to_queue')}
       </MenuItem>
       <MenuSeparator />
       <AlbumDownloadMenuRow
@@ -229,10 +230,10 @@ function AlbumMenuItems({
         icon={<ShareIcon size={17} />}
         onSelect={() => {
           onClose();
-          void copyText(albumShareUrl(albumId), 'Link copied');
+          void copyText(albumShareUrl(albumId), translateUi('track_menu.link_copied'));
         }}
       >
-        Share
+        {translateUi('track_menu.share')}
       </MenuItem>
     </>
   );
@@ -420,10 +421,10 @@ export function AlbumActions({
           anchor={sortAnchor}
           placement="below-end"
           onClose={closeSort}
-          label={`Order ${albumTitle}`}
+          label={translateUi('album_menu.order_of', { title: albumTitle })}
           panelClassName="w-[228px]"
         >
-          <MenuHeader>Order</MenuHeader>
+          <MenuHeader>{translateUi('album_menu.order')}</MenuHeader>
           {SORT_OPTIONS.map((option) => (
             <MenuItem
               key={option.value}
@@ -433,7 +434,7 @@ export function AlbumActions({
                 closeSort();
               }}
             >
-              {option.label}
+              {translateUi(option.labelKey)}
             </MenuItem>
           ))}
         </Menu>

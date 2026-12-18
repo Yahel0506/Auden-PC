@@ -8,7 +8,6 @@ import { CoverCanvas } from './CoverCanvas';
 import { CreatorPanel } from './CoverPanels';
 import { type CoverTab, editorReducer, initialEditorState } from './editorState';
 import { makeLayerEnv } from './canvasEnv';
-import { useModalOpen } from '@/state/modalOpen';
 
 export interface CoverCreatorProps {
   open: boolean;
@@ -46,12 +45,6 @@ function isTyping(target: EventTarget | null): boolean {
 
 function CreatorSession({ playlistTitle, songCount, initialDesign, images: initialImages, onSave, onCancel }: Omit<CoverCreatorProps, 'open'>) {
   const titleId = useId();
-  const pushModal = useModalOpen((s) => s.push);
-  const popModal = useModalOpen((s) => s.pop);
-  useEffect(() => {
-    pushModal();
-    return popModal;
-  }, [pushModal, popModal]);
   const [state, dispatch] = useReducer(editorReducer, undefined, () => initialEditorState(playlistTitle, initialDesign));
   const images = useRef(new Map<string, ImageBitmap>());
   // The pictures as they were given or picked, kept for saving (the bitmaps are only for drawing).
@@ -166,7 +159,7 @@ function CreatorSession({ playlistTitle, songCount, initialDesign, images: initi
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex max-h-[min(640px,calc(100vh-32px))] w-[min(880px,calc(100vw-32px))] animate-zoom flex-col overflow-hidden rounded-[14px] bg-page shadow-glass"
+        className="flex max-h-[min(640px,calc(100vh-96px))] w-[min(880px,calc(100vw-32px))] animate-zoom flex-col overflow-hidden rounded-[14px] bg-page shadow-glass"
       >
         <header className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 py-3">
           <div className="justify-self-start">
