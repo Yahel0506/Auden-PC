@@ -33,6 +33,7 @@ export const pages: PageRoute[] = [
   { path: '/browse/:id', load: () => import('@/pages/BrowsePage'), skeleton: <PlainSkeleton /> },
   { path: '/library/:section', load: () => import('@/pages/LibraryPage'), skeleton: <PlainSkeleton /> },
   { path: '/local/playlist/:id', load: () => import('@/pages/LocalPlaylistPage'), skeleton: <PlaylistSkeleton /> },
+  { path: '/toppick/:kind', load: () => import('@/pages/TopPickPage'), skeleton: <PlaylistSkeleton /> },
   { path: '/local', load: () => import('@/pages/LocalLibraryPage'), skeleton: <PlainSkeleton /> },
   { path: '/downloads', load: () => import('@/pages/DownloadsPage'), skeleton: <AlbumSkeleton /> },
   { path: '/spotify', load: () => import('@/pages/SpotifyPage'), skeleton: <PlainSkeleton /> },
