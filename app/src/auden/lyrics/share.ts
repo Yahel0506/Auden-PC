@@ -57,6 +57,13 @@ function ellipsised(c: CanvasRenderingContext2D, text: string, max: number): str
   return `${text.slice(0, end).trimEnd()}…`;
 }
 
+/** The dark veil over the blurred sleeve: strong enough that white type reads even over a white sleeve (about 5:1 at worst). */
+export const VEIL = 0.58;
+export function drawVeil(c: CanvasRenderingContext2D, width: number, height: number): void {
+  c.fillStyle = `rgba(0,0,0,${VEIL})`;
+  c.fillRect(0, 0, width, height);
+}
+
 export interface ShareCard {
   lines: (string | null)[];
   title: string;
@@ -100,8 +107,7 @@ export function drawCard(canvas: HTMLCanvasElement, card: ShareCard): void {
     c.filter = 'blur(90px) saturate(1.6)';
     c.drawImage(card.art, (CARD_W - side) / 2, (height - side) / 2, side, side);
     c.filter = 'none';
-    c.fillStyle = 'rgba(0,0,0,0.42)';
-    c.fillRect(0, 0, CARD_W, height);
+    drawVeil(c, CARD_W, height);
   }
 
   c.textBaseline = 'alphabetic';
@@ -118,8 +124,16 @@ export function drawCard(canvas: HTMLCanvasElement, card: ShareCard): void {
       y += size * 0.35;
       continue;
     }
-    c.fillStyle = row === null ? 'rgba(255,255,255,0.5)' : card.lit === undefined || owners[at] === card.lit ? '#fff' : 'rgba(255,255,255,0.35)';
-    c.fillText(row ?? '•  •  •', MARGIN, y + size);
+    if (row === null) {
+      // The skipped lines, as the phone marks them: a small, dim "(...)", not a lyric.
+      c.font = `400 ${size * 0.65}px ${FONT}`;
+      c.fillStyle = 'rgba(255,255,255,0.4)';
+      c.fillText('(...)', MARGIN, y + size);
+      c.font = `700 ${size}px ${FONT}`;
+    } else {
+      c.fillStyle = card.lit === undefined || owners[at] === card.lit ? '#fff' : 'rgba(255,255,255,0.35)';
+      c.fillText(row, MARGIN, y + size);
+    }
     y += lead;
   }
 
@@ -139,7 +153,7 @@ export function drawCard(canvas: HTMLCanvasElement, card: ShareCard): void {
   c.fillStyle = '#fff';
   c.font = `700 50px ${FONT}`;
   c.fillText(ellipsised(c, card.title, room), x, top + 74);
-  c.fillStyle = 'rgba(255,255,255,0.6)';
+  c.fillStyle = 'rgba(255,255,255,0.78)';
   c.font = `400 42px ${FONT}`;
   c.fillText(ellipsised(c, card.artist, room), x, top + 132);
 }

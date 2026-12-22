@@ -91,7 +91,7 @@ export function LyricsShareDialog({ lines, starts = [], ends = [], offsetMs = 0,
   return (
     <LyricsModal title={translateUi('lyrics_share.title')} label={translateUi('lyrics_share.title')} onClose={onClose} wide>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,240px)] gap-4">
-        <ul className="max-h-[46vh] overflow-y-auto pr-1">
+        <ul className="flex max-h-[46vh] flex-col gap-1 overflow-y-auto pr-1">
           {lines.map((text, i) =>
             text.trim() ? (
               <li key={i}>

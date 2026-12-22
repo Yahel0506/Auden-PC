@@ -1,7 +1,7 @@
 // The lyrics card as a video for a story (LyricsShareVideo.kt of the phone): the card over the blurred sleeve, each line lit
 // as it is sung, over the song's own stretches; silent, as the phone's is, when the audio cannot be had. Recorded as it plays.
 
-import { drawCard, type ShareCard } from './share';
+import { drawCard, drawVeil, type ShareCard } from './share';
 
 export const STORY_W = 1080;
 export const STORY_H = 1920;
@@ -66,7 +66,7 @@ async function soundtrack(bytes: ArrayBuffer, windows: Window[]) {
   }
 }
 
-function drawFrame(frame: CanvasRenderingContext2D, card: HTMLCanvasElement, art: CanvasImageSource | null, drift: number): void {
+export function drawFrame(frame: CanvasRenderingContext2D, card: HTMLCanvasElement, art: CanvasImageSource | null, drift: number): void {
   frame.fillStyle = '#17171a';
   frame.fillRect(0, 0, STORY_W, STORY_H);
   if (art) {
@@ -75,8 +75,7 @@ function drawFrame(frame: CanvasRenderingContext2D, card: HTMLCanvasElement, art
     frame.filter = 'blur(90px) saturate(1.6)';
     frame.drawImage(art, (STORY_W - side) / 2, (STORY_H - side) / 2, side, side);
     frame.filter = 'none';
-    frame.fillStyle = 'rgba(0,0,0,0.35)';
-    frame.fillRect(0, 0, STORY_W, STORY_H);
+    drawVeil(frame, STORY_W, STORY_H);
   }
   const scale = Math.min((STORY_W - 80) / card.width, (STORY_H - 160) / card.height);
   const w = card.width * scale;
