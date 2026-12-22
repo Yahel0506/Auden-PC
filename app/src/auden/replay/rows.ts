@@ -39,7 +39,9 @@ export function formatListening(ms: number, l?: Loc): ListeningAmount {
  * "midnight" and "midday" are not kept as keys.
  */
 export function formatHour(hour: number, l?: Loc): string {
-  return new Intl.DateTimeFormat(loc(l), { hour: 'numeric' }).format(new Date(2000, 0, 1, hour));
+  const text = new Intl.DateTimeFormat(loc(l), { hour: 'numeric' }).format(new Date(2000, 0, 1, hour));
+  // Spanish and others give the bare number, which does not read as a time on its own.
+  return /^\d+$/.test(text) ? `${text}:00` : text;
 }
 
 /** `2026-08-14` as "14 August", or "14 Aug" when [short]. Read in UTC so no time zone can move the day. */

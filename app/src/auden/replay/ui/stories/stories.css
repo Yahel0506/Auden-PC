@@ -1,0 +1,32 @@
+/*
+ * The week and month stories. Entrances reuse the year story's (replayYear.css: .ry-card, .ry-a); this adds the
+ * progress segment's fill, which is the card's clock: it is a CSS animation, so pausing it is a play state and a
+ * hidden window or a held press stops it with nothing left running.
+ */
+@keyframes rs-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.rs-fill {
+  transform-origin: left;
+  animation: rs-fill var(--rs-duration, 14000ms) linear both;
+}
+
+/* A card's colour layer: one per card, faded between by opacity alone. */
+.rs-mesh {
+  opacity: 0;
+  transition: opacity 600ms var(--spring-soft);
+}
+
+.rs-mesh[data-on='true'] {
+  opacity: 1;
+}
+
+.ry-story[data-reduce='true'] .rs-mesh {
+  transition: none;
+}

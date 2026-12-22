@@ -80,6 +80,7 @@ describe('number and time formatting', () => {
     expect(formatHour(12, 'en-US')).toBe('12 PM');
     expect(formatHour(15, 'en-US')).toBe('3 PM');
     expect(formatHour(15, 'de-DE')).toMatch(/15/);
+    expect(formatHour(15, 'es')).toBe('15:00');
   });
 
   it('writes a day in words, reading the date in UTC so no time zone moves it', () => {
