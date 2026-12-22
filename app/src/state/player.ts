@@ -6,6 +6,7 @@ import { artworkAtPixels } from '@/lib/artwork';
 import { queryClient } from '@/lib/queryClient';
 import { extendStation } from '@/playback/queue/builder';
 import { songsFor, useMoods } from '@/auden/autoplay/moodStore';
+import { remoteBlocked } from '@/auden/offline/state';
 import { removedEntries, restoredQueue, type RemovedEntry } from '@/auden/queue/restore';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import {
@@ -1817,7 +1818,7 @@ function refillAutoplay(force = false, anySeed = false): Promise<void> {
   const { autoplay, repeat, queue, index } = usePlayer.getState();
   if (!autoplay || repeat !== 'off' || index < 0) return Promise.resolve();
   // A party's AutoPlay goes through the server (party/partySync.ts), never straight onto this queue.
-  if (partyHooks?.inParty()) return Promise.resolve();
+  if (partyHooks?.inParty() || remoteBlocked()) return Promise.resolve();
   const needed = MAX_QUEUED_AUTOPLAY - queue.slice(index + 1).filter((e) => e.tier === 'autoplay').length;
   if (needed <= 0) return Promise.resolve();
   // Seeded from the playing track (loadAutoplayForCurrentTrack), not the queue's tail.

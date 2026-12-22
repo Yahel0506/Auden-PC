@@ -655,7 +655,7 @@ describe('TrackMenu download UI lifecycle', () => {
     expect(host.textContent).toContain('Download animated song art');
 
     const switches = Array.from(host.querySelectorAll('input[type="checkbox"]')) as HTMLInputElement[];
-    expect(switches).toHaveLength(2);
+    expect(switches).toHaveLength(3);
     expect(switches[0]!.checked).toBe(true);
     expect(switches[1]!.checked).toBe(false);
 

@@ -1,9 +1,11 @@
-import { ArrowRightLeft, BarChart3, ChevronRight, Info, PartyPopper, Settings, UserRound, X } from 'lucide-react';
+import { ArrowRightLeft, BarChart3, ChevronRight, CloudOff, Info, PartyPopper, Settings, UserRound, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useNewPlaylistFlow } from '@/auden/playlists/ui/newPlaylistFlow';
+import { useNet } from '@/auden/offline/state';
+import { LiquidSwitch } from '@/components/LiquidSwitch';
 import { useParty } from '@/party/listenTogether';
 import { MAX_NAME, photoDataUrl, useProfile } from './store';
 
@@ -89,6 +91,7 @@ function Panel({ anchor, onClose }: { anchor: HTMLElement; onClose: () => void }
   const navigate = useNavigate();
   const name = useProfile((s) => s.name);
   const code = useParty((s) => s.code);
+  const manual = useNet((s) => s.manual);
   const [editing, setEditing] = useState(false);
   const [about, setAbout] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -148,6 +151,13 @@ function Panel({ anchor, onClose }: { anchor: HTMLElement; onClose: () => void }
         <Row icon={<BarChart3 size={19} />} label={translateUi('profile.statistics')} onClick={() => go('/replay')} />
         <Rule />
         <Row icon={<PartyPopper size={19} />} label={translateUi('profile.listen_together')} value={code} onClick={() => go('/settings/listen-together')} />
+      </div>
+      <div className={card}>
+        <div className="flex items-center gap-3.5 px-3.5 py-2.5">
+          <span className="grid w-[22px] place-items-center" aria-hidden="true"><CloudOff size={19} /></span>
+          <span className="min-w-0 flex-1 truncate type-body">{translateUi('offline.mode')}</span>
+          <LiquidSwitch checked={manual} onChange={(on) => useNet.getState().setManual(on)} />
+        </div>
       </div>
       <div className={card}>
         <Row icon={<Info size={19} />} label={translateUi('profile.about')} expanded={about} onClick={() => setAbout((v) => !v)} />

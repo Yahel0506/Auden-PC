@@ -1127,5 +1127,14 @@
   "dj_shelves.moment_3": "Va bien con estas horas",
   "dj_shelves.decade": "Los {decade}",
   "dj_shelves.top_decade_reason": "La década que más escuchas",
-  "dj_shelves.yours": "{count, plural, one {# canción tuya} other {# canciones tuyas}}"
+  "dj_shelves.yours": "{count, plural, one {# canción tuya} other {# canciones tuyas}}",
+  "offline.title": "Sin conexión",
+  "offline.manual": "El modo sin conexión está activo: solo suenan tus descargas y archivos.",
+  "offline.no_network": "No hay red: tus descargas y archivos siguen sonando.",
+  "offline.unreachable": "Internet no responde: tus descargas y archivos siguen sonando.",
+  "offline.reconnect": "Conectarse",
+  "offline.retry": "Reintentar",
+  "offline.mode": "Modo sin conexión",
+  "offline.stream_label": "Streaming en modo sin conexión",
+  "offline.stream_detail": "Con el modo sin conexión puesto por ti, las canciones no descargadas pueden seguir reproduciéndose."
 }

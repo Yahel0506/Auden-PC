@@ -1127,5 +1127,14 @@
   "dj_shelves.moment_3": "Goes well with these hours",
   "dj_shelves.decade": "The {decade}s",
   "dj_shelves.top_decade_reason": "The decade you play the most",
-  "dj_shelves.yours": "{count, plural, one {# song of yours} other {# songs of yours}}"
+  "dj_shelves.yours": "{count, plural, one {# song of yours} other {# songs of yours}}",
+  "offline.title": "You are offline",
+  "offline.manual": "Offline mode is on: only your downloads and files play.",
+  "offline.no_network": "No network: your downloads and files still play.",
+  "offline.unreachable": "The internet is not answering: your downloads and files still play.",
+  "offline.reconnect": "Go online",
+  "offline.retry": "Try again",
+  "offline.mode": "Offline mode",
+  "offline.stream_label": "Stream in offline mode",
+  "offline.stream_detail": "With offline mode on by choice, songs that are not downloaded may still stream."
 }

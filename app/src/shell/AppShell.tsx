@@ -1,5 +1,6 @@
 ﻿import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { reasonOf, recheck, useNet, watchNetwork } from '@/auden/offline/state';
 import { resumeSession } from '@/party/listenTogether';
 import { startPartySync } from '@/party/partySync';
 import { useConnectSession } from '@/auden/connect/useConnectSession';
@@ -124,8 +125,23 @@ export function AppShell() {
     });
   }, []);
 
+  const offline = useNet(reasonOf);
+  useEffect(() => watchNetwork(), []);
   let banner = null;
-  if (mobile) {
+  if (offline !== 'ONLINE') {
+    banner = (
+      <Banner
+        variant="card"
+        title={translateUi('offline.title')}
+        detail={translateUi(offline === 'MANUAL' ? 'offline.manual' : offline === 'NO_NETWORK' ? 'offline.no_network' : 'offline.unreachable')}
+        action={
+          <button type="button" className={bannerCardButtonClass} onClick={() => (offline === 'MANUAL' ? useNet.getState().setManual(false) : recheck())}>
+            {translateUi(offline === 'MANUAL' ? 'offline.reconnect' : 'offline.retry')}
+          </button>
+        }
+      />
+    );
+  } else if (mobile) {
     banner = (
       <Banner
         variant="card"

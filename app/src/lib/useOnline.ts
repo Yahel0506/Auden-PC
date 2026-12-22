@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { remoteBlockedOf, useNet } from '@/auden/offline/state';
 
 const subscribe = (onChange: () => void) => {
   window.addEventListener('online', onChange);
@@ -11,5 +12,6 @@ const subscribe = (onChange: () => void) => {
 
 /** Whether the browser thinks it has a network (it can say yes while the network is down, never the reverse). */
 export function useOnline(): boolean {
-  return useSyncExternalStore(subscribe, () => navigator.onLine, () => true);
+  const blocked = useNet(remoteBlockedOf);
+  return useSyncExternalStore(subscribe, () => navigator.onLine, () => true) && !blocked;
 }

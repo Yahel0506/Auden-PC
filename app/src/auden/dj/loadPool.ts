@@ -6,6 +6,7 @@ import { listPlaylists, entriesOf } from '../playlists/store';
 import { listeningMonths } from '../stats/listening';
 import { type Pool, buildPool } from './pool';
 import { youtubeStreamable } from './ready';
+import { remoteBlocked } from '../offline/state';
 
 /** The DJ's pool from this device: the library, the listening history and the playlists, only what can play right now. */
 export async function loadDjPool(): Promise<Pool> {
@@ -20,6 +21,6 @@ export async function loadDjPool(): Promise<Pool> {
       art,
       hasFile: (track) => hasLink(track) || hasOfflineCopy(track.videoId),
     },
-    { now: Date.now(), online: navigator.onLine && youtubeStreamable() },
+    { now: Date.now(), online: navigator.onLine && !remoteBlocked() && youtubeStreamable() },
   );
 }
