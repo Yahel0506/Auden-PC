@@ -1,14 +1,15 @@
-import { Copy, Download } from 'lucide-react';
+import { Copy, Download, Video } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { drawCard, fitsOnCard, loadArt, passage } from '@/auden/lyrics/share';
+import { recordStory, shareTimeline } from '@/auden/lyrics/storyVideo';
 import { artworkAtPixels } from '@/lib/artwork';
 import { toast } from '@/state/toast';
 import { usePlayer } from '@/state/player';
 import { LyricsModal } from './LyricsModal';
 
 /** The phone's "share lyrics": pick lines on the left, the card as it will be saved on the right. */
-export function LyricsShareDialog({ lines, onClose }: { lines: string[]; onClose: () => void }) {
+export function LyricsShareDialog({ lines, starts = [], ends = [], onClose }: { lines: string[]; starts?: number[]; ends?: (number | null)[]; onClose: () => void }) {
   const title = usePlayer((s) => s.nowPlaying?.title ?? '');
   const artist = usePlayer((s) => s.nowPlaying?.artist ?? '');
   const artworkUrl = usePlayer((s) => s.nowPlaying?.artworkUrl ?? null);
@@ -39,15 +40,32 @@ export function LyricsShareDialog({ lines, onClose }: { lines: string[]; onClose
   };
 
   const png = () => new Promise<Blob | null>((done) => (canvas.current ? canvas.current.toBlob(done, 'image/png') : done(null)));
-  const save = async () => {
-    const blob = await png();
-    if (!blob) return;
+  const [progress, setProgress] = useState<number | null>(null);
+  const recording = useRef<AbortController | null>(null);
+  useEffect(() => () => recording.current?.abort(), []);
+  const download = (blob: Blob, extension: string) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${`${title} - ${artist}`.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Auden'}.png`;
+    a.download = `${`${title} - ${artist}`.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Auden'}.${extension}`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  };
+  const save = async () => {
+    const blob = await png();
+    if (blob) download(blob, 'png');
+  };
+  const video = async () => {
+    const entries = passage(lines, picked);
+    const order = [...picked].sort((a, b) => a - b);
+    // Where each picked line sits in the passage, past the gap markers.
+    const places = entries.flatMap((e, i) => (e === null ? [] : [i]));
+    recording.current = new AbortController();
+    setProgress(0);
+    const made = await recordStory({ lines: entries, title, artist, art }, shareTimeline(starts, picked, ends), (line) => places[order.indexOf(line)]!, setProgress, recording.current.signal).catch(() => null);
+    setProgress(null);
+    if (made) download(made.blob, made.extension);
+    else if (!recording.current.signal.aborted) toast(translateUi('lyrics_share.video_failed'));
   };
   const copy = async () => {
     try {
@@ -91,6 +109,9 @@ export function LyricsShareDialog({ lines, onClose }: { lines: string[]; onClose
           <p className="type-callout text-secondary tabular-nums" aria-live="polite">
             {full ? translateUi('lyrics_share.limit') : `${taken}/250`}
           </p>
+          <button type="button" className={`${pill} bg-quinary text-primary`} disabled={!picked.size || progress !== null} onClick={() => void video()}>
+            <Video size={15} /> {progress === null ? translateUi('lyrics_share.video') : translateUi('lyrics_share.recording', { percent: Math.round(progress * 100) })}
+          </button>
           <div className="flex gap-2">
             <button type="button" className={`${pill} bg-key text-white`} disabled={!picked.size} onClick={() => void save()}>
               <Download size={15} /> {translateUi('lyrics_share.save')}

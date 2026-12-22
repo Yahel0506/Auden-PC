@@ -672,7 +672,7 @@ function LyricsHeader({
       )}
       {timing && <LyricsOffsetDialog songKey={songKey} onClose={() => setTiming(false)} />}
       {settings && <LyricsSettings onClose={() => setSettings(false)} />}
-      {sharing && result && <LyricsShareDialog lines={result.lines.map((l) => l.text)} onClose={() => setSharing(false)} />}
+      {sharing && result && <LyricsShareDialog lines={result.lines.map((l) => l.text)} starts={result.lines.map((l) => l.timeMs)} ends={result.lines.map((l) => l.sungUntilMs)} onClose={() => setSharing(false)} />}
     </>
   );
 

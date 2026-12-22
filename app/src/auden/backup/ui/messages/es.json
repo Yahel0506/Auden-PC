@@ -1468,5 +1468,8 @@
   "dj.offline_remove": "Quitar",
   "dj.offline_progress": "{done} de {total}",
   "dj.offline_ready": "Descargada",
-  "dj.offline_failed": "No se pudo descargar la voz"
+  "dj.offline_failed": "No se pudo descargar la voz",
+  "lyrics_share.video": "Video para historia",
+  "lyrics_share.recording": "Grabando… {percent} %",
+  "lyrics_share.video_failed": "No se pudo crear el video"
 }

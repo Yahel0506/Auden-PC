@@ -63,6 +63,8 @@ export interface ShareCard {
   artist: string;
   /** The sleeve, already loaded without tainting the canvas; null draws a plain square. */
   art: CanvasImageSource | null;
+  /** In the story video, the passage entry being sung: the others are dimmed. */
+  lit?: number;
 }
 
 export function drawCard(canvas: HTMLCanvasElement, card: ShareCard): void {
@@ -70,12 +72,19 @@ export function drawCard(canvas: HTMLCanvasElement, card: ShareCard): void {
   if (!c) return;
   let size = LADDER[0]!;
   let rows: (string | null)[] = [];
+  let owners: number[] = [];
   let lead = 0;
   let body = 0;
   for (size of LADDER) {
     c.font = `700 ${size}px ${FONT}`;
     lead = size * 1.22;
-    rows = card.lines.flatMap((l, i) => [...(i ? [''] : []), ...(l === null ? [null] : wrap(l, (s) => c.measureText(s).width, BODY_W))]);
+    rows = [];
+    owners = [];
+    card.lines.forEach((l, i) => {
+      const own = [...(i ? [''] : []), ...(l === null ? [null] : wrap(l, (s) => c.measureText(s).width, BODY_W))];
+      rows.push(...own);
+      owners.push(...own.map(() => i));
+    });
     body = rows.reduce((h, r) => h + (r === '' ? size * 0.35 : lead), 0);
     if (HEADER + body + 40 + THUMB + FOOTER_PAD <= MAX_H) break;
   }
@@ -104,12 +113,12 @@ export function drawCard(canvas: HTMLCanvasElement, card: ShareCard): void {
 
   c.font = `700 ${size}px ${FONT}`;
   let y = HEADER;
-  for (const row of rows) {
+  for (const [at, row] of rows.entries()) {
     if (row === '') {
       y += size * 0.35;
       continue;
     }
-    c.fillStyle = row === null ? 'rgba(255,255,255,0.5)' : '#fff';
+    c.fillStyle = row === null ? 'rgba(255,255,255,0.5)' : card.lit === undefined || owners[at] === card.lit ? '#fff' : 'rgba(255,255,255,0.35)';
     c.fillText(row ?? '•  •  •', MARGIN, y + size);
     y += lead;
   }
