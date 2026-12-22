@@ -795,15 +795,6 @@ function TrackMenuItems({
       <UnlinkMenuItem track={track} onClose={onClose} />
 
       <MenuSeparator />
-      {showAlbum && (
-        <MenuItem
-          icon={<AlbumIcon size={17} />}
-          description={track.album?.name ?? null}
-          onSelect={() => go(() => albumPageFor(track.videoId, track.album, fallbackQuery))}
-        >
-          {translateUi('track_menu.open_album')}
-        </MenuItem>
-      )}
       {showArtist && (
         <MenuItem
           icon={<ArtistIcon size={17} />}
@@ -811,6 +802,15 @@ function TrackMenuItems({
           onSelect={() => go(() => artistPageFor(track.videoId, track.artists[0]!))}
         >
           {translateUi('track_menu.open_artist')}
+        </MenuItem>
+      )}
+      {showAlbum && (
+        <MenuItem
+          icon={<AlbumIcon size={17} />}
+          description={track.album?.name ?? null}
+          onSelect={() => go(() => albumPageFor(track.videoId, track.album, fallbackQuery))}
+        >
+          {translateUi('track_menu.open_album')}
         </MenuItem>
       )}
       <MenuItem icon={<InfoIcon size={17} />} onSelect={() => (onClose(), openSongInfo(track))}>

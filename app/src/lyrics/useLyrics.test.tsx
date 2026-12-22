@@ -106,4 +106,16 @@ describe('useLyrics with saved lyrics', () => {
     expect(lookup).toHaveBeenCalledTimes(1);
     expect(latest.data).toBeNull();
   });
+
+  it('reports a failed lookup as an error, and a retry that works clears it', async () => {
+    lookup.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(lyrics('lrclib', 'Back again'));
+    useLyricsUi.setState({ picked: {}, states: {} });
+    await settle();
+    expect(latest.isError).toBe(true);
+    expect(latest.data).toBeUndefined();
+    await act(async () => { await queryClient.invalidateQueries({ queryKey: ['lyrics', 'abcdefghijk'] }); });
+    await settle();
+    expect(latest.isError).toBe(false);
+    expect(latest.data?.lines[0]?.text).toBe('Back again');
+  });
 });

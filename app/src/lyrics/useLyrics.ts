@@ -48,6 +48,8 @@ export interface LyricsState {
   data: LyricsResult | null | undefined;
   isPending: boolean;
   isFetching: boolean;
+  /** The lookup itself failed (not "no provider has it"): the panel offers to try again. */
+  isError: boolean;
   fetchStatus: 'idle' | 'fetching' | 'paused';
   /** The key the song's saved lyrics and offset live under; null until known. */
   songKey: string | null;
@@ -124,12 +126,13 @@ export function useLyrics(): LyricsState {
     },
   });
 
-  if (stored) return { data: stored, isPending: false, isFetching: false, fetchStatus: 'idle', songKey, saved: true, chosen };
-  if (wantsLyrics && !dbSettled) return { data: undefined, isPending: true, isFetching: true, fetchStatus: 'fetching', songKey, saved: false, chosen };
+  if (stored) return { data: stored, isPending: false, isFetching: false, isError: false, fetchStatus: 'idle', songKey, saved: true, chosen };
+  if (wantsLyrics && !dbSettled) return { data: undefined, isPending: true, isFetching: true, isError: false, fetchStatus: 'fetching', songKey, saved: false, chosen };
   return {
     data: network.data,
     isPending: network.isPending,
     isFetching: network.isFetching,
+    isError: network.isError,
     fetchStatus: network.fetchStatus,
     songKey,
     saved: false,

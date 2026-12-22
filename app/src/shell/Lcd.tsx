@@ -3,6 +3,7 @@ import { Maximize2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { LogoMark } from '@/components/icons/LogoMark';
+import { CoverPlaceholder } from '@/components/music/CoverPlaceholder';
 import { ExplicitBadge } from '@/components/music/ExplicitBadge';
 import { VideoSurface } from '@/components/music/VideoSurface';
 import { albumHref, artistHref } from '@/components/music/links';
@@ -133,6 +134,7 @@ export function Lcd() {
         aria-label={translateUi('ui.open_full_screen_player')}
         onClick={() => openFullScreen(true)}
       >
+        {!nowPlaying.artworkUrl && <CoverPlaceholder />}
         {nowPlaying.artworkUrl && (
           <img
             key={nowPlaying.artworkUrl}

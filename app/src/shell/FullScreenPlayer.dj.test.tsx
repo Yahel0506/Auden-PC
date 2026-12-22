@@ -31,4 +31,53 @@ describe('the full player with nothing queued', () => {
     act(() => root.unmount());
     host.remove();
   });
+
+  describe('Escape', () => {
+    const mount = () => {
+      usePlayer.setState({ nowPlaying: null, queue: [] });
+      useDj.setState({ phase: 'starting', pending: true });
+      useUi.setState({ fullScreen: true, fullScreenPhase: 'open', fullScreenPanel: 'queue' });
+      const host = document.createElement('div');
+      document.body.append(host);
+      const root = createRoot(host);
+      act(() => root.render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><FullScreenPlayer /></MemoryRouter></QueryClientProvider>));
+      return () => {
+        act(() => root.unmount());
+        host.remove();
+      };
+    };
+    const press = (target: EventTarget = document.body) =>
+      act(() => {
+        target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      });
+
+    it('closes the open panel first and leaves the player up', () => {
+      const unmount = mount();
+      press();
+      expect(useUi.getState().fullScreenPanel).toBeNull();
+      expect(useUi.getState().fullScreen).toBe(true);
+      unmount();
+    });
+
+    it('leaves the panel alone while a menu is open, even with focus behind it', () => {
+      const unmount = mount();
+      const menu = document.createElement('div');
+      menu.setAttribute('role', 'menu');
+      document.body.append(menu);
+      press();
+      expect(useUi.getState().fullScreenPanel).toBe('queue');
+      menu.remove();
+      unmount();
+    });
+
+    it('leaves the panel alone while typing in a field', () => {
+      const unmount = mount();
+      const input = document.createElement('input');
+      document.body.append(input);
+      press(input);
+      expect(useUi.getState().fullScreenPanel).toBe('queue');
+      input.remove();
+      unmount();
+    });
+  });
 });

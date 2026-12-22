@@ -1,4 +1,5 @@
-﻿import { t as translateUi } from '@/auden/backup/ui/i18n';
+﻿import { CoverPlaceholder } from '@/components/music/CoverPlaceholder';
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { ChevronDown, Maximize, Minimize } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
@@ -403,6 +404,23 @@ export function FullScreenPlayer() {
     fullScreenPhase === 'open',
   );
   const close = useRef<HTMLButtonElement>(null);
+  // Escape closes the open panel (queue or lyrics) first and the player on the next press. Capture phase and
+  // preventDefault, so the global shortcut, which closes the whole player, leaves it be. A menu or dialog over the
+  // player, or a field being typed in, takes its own Escape.
+  useEffect(() => {
+    if (!panel) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName ?? '')) return;
+      // Anything open over the player (focus may still sit on the button behind it) takes the key.
+      if (document.querySelector('[role="menu"], [role="dialog"]:not([data-full-screen]), [role="alertdialog"]')) return;
+      event.preventDefault();
+      setPanel(null);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [panel, setPanel]);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const playerColRef = useRef<HTMLElement>(null);
@@ -963,6 +981,7 @@ export function FullScreenPlayer() {
                   video ? ' aspect-video overflow-hidden bg-black' : ' aspect-square'
                 }${playing ? '' : ' scale-94 saturate-80'}`}
               >
+                {!nowPlaying.artworkUrl && !video && <CoverPlaceholder className="rounded-[inherit]" />}
                 {nowPlaying.artworkUrl && (
                   <>
                     {blurReady && !isClosing && !video && (

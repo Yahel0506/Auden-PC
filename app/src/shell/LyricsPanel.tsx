@@ -2,7 +2,6 @@
 import '@uimaxbai/am-lyrics/am-lyrics.js';
 import { ChevronDown, Languages, Loader2, Settings2, Speech, Timer , Share } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
-import { PillLoader } from '@/components/PillLoader';
 import { useCanvas } from '@/data/spotify/canvas';
 import { desktop } from '@/desktop';
 import { getBridge } from '@/extension/bridge';
@@ -15,6 +14,7 @@ import { adjustedLyricsPositionMs, adjustedLyricsSeekTargetSec, useLyricsSetting
 import { sourceById, sourceLabel, type LyricsSourceId } from '@/lyrics/sources';
 import { useLyrics, useLyricsUi } from '@/lyrics/useLyrics';
 import { translatedTtml, translationTarget } from '@/lyrics/translate';
+import { queryClient } from '@/lib/queryClient';
 import { useIsDarkTheme } from '@/lib/usePageTint';
 import { isWordSynced } from '@/lyrics/model';
 import { parseTtml } from '@/lyrics/parse';
@@ -579,7 +579,11 @@ function LyricsHeader({
   translateOn,
   romanizeOn,
   translating,
+  providers,
+  setProviders,
 }: {
+  providers: boolean;
+  setProviders: (open: boolean) => void;
   current: LyricsResultSource | null;
   full: boolean;
   videoId: string;
@@ -596,13 +600,12 @@ function LyricsHeader({
   romanizeOn: boolean;
   translating: boolean;
 }) {
-  const [providers, setProviders] = useState(false);
   const [timing, setTiming] = useState(false);
   const [settings, setSettings] = useState(false);
   const [sharing, setSharing] = useState(false);
   const title = usePlayer((s) => s.nowPlaying?.title ?? '');
   const artist = usePlayer((s) => s.nowPlaying?.artist ?? '');
-  const label = current === 'local' ? 'Local Storage' : (current && sourceLabel(sourceById(current))) || 'Lyrics';
+  const label = current === 'local' ? translateUi('lyrics_panel.local_storage') : (current && sourceLabel(sourceById(current))) || translateUi('lyrics_panel.header_fallback');
   const track = (): LyricsTrack => {
     const player = usePlayer.getState();
     const entry = player.queue[player.index];
@@ -678,7 +681,7 @@ function LyricsHeader({
 
   if (full) {
     return (
-      <div className="flex items-center justify-between pb-1 opacity-0 transition-opacity duration-200 group-hover/panel:opacity-100 focus-within:opacity-100">
+      <div className={`flex items-center justify-between pb-1 transition-opacity duration-200 focus-within:opacity-100 ${result ? 'opacity-0 group-hover/panel:opacity-100' : 'opacity-100'}`}>
         {controls}
         {dialogs}
       </div>
@@ -771,6 +774,26 @@ type CommittedLyrics = {
   picked: LyricsSourceId | undefined;
 };
 
+/** Stands in for the lines while the lookup is out (mobile's LyricsSkeleton): blocks of bars, pulsing in opacity only. */
+const SKELETON_BLOCKS: number[][] = [[0.86, 0.62], [0.74, 0.9, 0.5], [0.8, 0.58], [0.68, 0.84, 0.44]];
+function LyricsSkeleton({ full }: { full: boolean }) {
+  return (
+    <div role="status" aria-label={translateUi('lyrics_panel.provider_fetching')} className={`flex min-h-0 flex-1 flex-col gap-7 overflow-hidden px-6 ${full ? 'pt-24' : 'pt-16'}`}>
+      {SKELETON_BLOCKS.map((rows, b) => (
+        <div key={b} className="flex flex-col gap-2.5">
+          {rows.map((w, r) => (
+            <div
+              key={r}
+              className="h-5 animate-pulse rounded-[4px] bg-[currentColor] text-primary opacity-15 motion-reduce:animate-none"
+              style={{ width: `${w * 100}%`, animationDelay: `${(b * 3 + r) * 90}ms` }}
+            />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /**
  * The lyrics, with their provider picker and empty states: the side panel
  * (report §7), and the right-hand column of the full-screen player, where the
@@ -801,6 +824,7 @@ export function LyricsPanel({
   const ungranted = useUngranted();
   const canvas = useCanvas();
   const fontReady = useLyricFont();
+  const [providersOpen, setProvidersOpen] = useState(false);
   const [mountReady, setMountReady] = useState(deferMs === 0);
   useEffect(() => {
     if (mountReady) return;
@@ -886,7 +910,7 @@ export function LyricsPanel({
   const empty = full
     ? 'flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center type-title-3 text-secondary'
     : 'flex flex-1 flex-col items-center justify-center gap-2 px-6 pb-20 text-center type-[400_12px/16px] text-secondary';
-  const emptyTitle = full ? 'type-title-1-emphasized text-primary' : 'type-[600_12px/16px]';
+  const emptyTitle = full ? 'type-title-3 text-secondary' : 'type-[600_12px/16px]';
 
   return (
     <div
@@ -909,6 +933,8 @@ export function LyricsPanel({
         translateOn={translateOn}
         romanizeOn={romanizeOn}
         translating={translating}
+        providers={providersOpen}
+        setProviders={setProvidersOpen}
       />
       <KaraokeNote singable={singable} />
       {/* Only worth raising when nothing was found: then the hosts behind the extension might have it. */}
@@ -921,9 +947,7 @@ export function LyricsPanel({
           <p>{translateUi('lyrics_panel.play_a_song_to_see')}</p>
         </div>
       ) : waitingForTrackOrLyrics ? (
-        <div className={empty}>
-          <PillLoader size={24} />
-        </div>
+        <LyricsSkeleton full={full} />
       ) : displayResult ? (
         mountReady ? (
           <LyricsView
@@ -941,6 +965,25 @@ export function LyricsPanel({
         ) : (
           <div className="min-h-0 flex-1" />
         )
+      ) : lyrics.isError && !displayResult ? (
+        <div className={empty}>
+          <p className={emptyTitle}>{translateUi('lyrics_panel.load_failed')}</p>
+          <p>{translateUi('lyrics_panel.load_failed_hint')}</p>
+          <button
+            type="button"
+            className="mt-2 rounded-pill bg-key px-4 py-1.5 type-[600_12px/16px] text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-key"
+            onClick={() => void queryClient.invalidateQueries({ queryKey: ['lyrics', videoId] })}
+          >
+            {translateUi('lyrics_panel.retry')}
+          </button>
+          <button
+            type="button"
+            className="mt-1 rounded-pill bg-quinary px-4 py-1.5 type-[600_12px/16px] text-primary hover:bg-quaternary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-key"
+            onClick={() => setProvidersOpen(true)}
+          >
+            {translateUi('lyrics_panel.choose_provider')}
+          </button>
+        </div>
       ) : displayPicked ? (
         <div className={empty}>
           <p className={emptyTitle}>
@@ -949,11 +992,25 @@ export function LyricsPanel({
             })}
           </p>
           <p>{translateUi('lyrics_panel.this_provider_hasn_t_got')}</p>
+          <button
+            type="button"
+            className="mt-2 rounded-pill bg-quinary px-4 py-1.5 type-[600_12px/16px] text-primary hover:bg-quaternary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-key"
+            onClick={() => setProvidersOpen(true)}
+          >
+            {translateUi('lyrics_panel.choose_provider')}
+          </button>
         </div>
       ) : (
         <div className={empty}>
           <p className={emptyTitle}>{translateUi('lyrics_panel.no_lyrics_available')}</p>
           <p>{translateUi('lyrics_panel.none_of_the_lyric_providers')}</p>
+          <button
+            type="button"
+            className="mt-2 rounded-pill bg-quinary px-4 py-1.5 type-[600_12px/16px] text-primary hover:bg-quaternary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-key"
+            onClick={() => setProvidersOpen(true)}
+          >
+            {translateUi('lyrics_panel.choose_provider')}
+          </button>
         </div>
       )}
     </div>
