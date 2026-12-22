@@ -292,7 +292,7 @@ function Row({ track, variant, position, fallbackArtwork, fallbackArtists, sourc
   );
 }
 
-function Header({ reorder, selecting, allPicked, onToggleAll }: { reorder: boolean; selecting: boolean; allPicked: boolean; onToggleAll: () => void }) {
+function Header({ reorder, selecting, allPicked, onToggleAll, showTime }: { reorder: boolean; selecting: boolean; allPicked: boolean; onToggleAll: () => void; showTime: boolean }) {
   return (
     <div className={`grid h-8 items-center ${playlistColumns} type-callout-emphasized text-secondary max-md:hidden`} aria-hidden={selecting ? undefined : true}>
       <div className={`${cell} gap-3 ${reorder ? 'ps-[24px]' : 'ps-[7px]'}`}>
@@ -306,7 +306,7 @@ function Header({ reorder, selecting, allPicked, onToggleAll }: { reorder: boole
       </div>
       <div className={secondary}>Artist</div>
       <div className={tertiary}>Album</div>
-      <div className={`${cell} ${time.playlist}`}>Time</div>
+      <div className={`${cell} ${time.playlist}`}>{showTime ? 'Time' : null}</div>
     </div>
   );
 }
@@ -404,7 +404,7 @@ export function TrackList({ tracks, variant, fallbackArtwork, fallbackArtists, o
 
   return (
     <div className="mx-(--body-gutter) type-callout text-secondary" data-variant={variant} role="table" aria-label="Songs">
-      {variant === 'playlist' && <Header reorder={!!reorder} selecting={selecting} allPicked={allPicked} onToggleAll={toggleAll} />}
+      {variant === 'playlist' && <Header reorder={!!reorder} selecting={selecting} allPicked={allPicked} onToggleAll={toggleAll} showTime={tracks.length === 0 || tracks.some((t) => t.durationSec)} />}
       <div ref={container}>
         {virtual ? (
           <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>

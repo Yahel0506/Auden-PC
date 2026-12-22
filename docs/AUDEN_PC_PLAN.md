@@ -132,9 +132,10 @@ Android Auto, Cast, Wear, haptics y códecs/DAC quedan fuera de alcance por deci
 ## Auditoría del bloque 5 (Opus, 2026-12-17): pendiente para el siguiente bloque
 
 Bloque 5 aprobado. Arreglar al retomar, antes del bloque 6:
-1. Replay → "Your top songs": la tabla tiene sangría de unos 47 px respecto al título y a las tarjetas. Debe alinearse con el borde de 300 px.
-2. Ocultar la columna Time mientras las canciones de Replay no tengan duración.
-3. "in june": el inglés capitaliza los meses ("in June"). Usar `Intl` o mayúscula por locale y actualizar el test.
-4. A 1100x720 la barra tapa los pies de las repisas del Home en reposo: aplicar `--bar-clearance` al final del contenido del Home.
-5. `sleepDuration()` todavía devuelve duraciones en inglés: traducirlas.
+Estado (2026-12-22): 1, 2, 3 y 5 arreglados. El 4 no hacía falta (ver abajo). El 6 sigue pendiente de decisión.
+1. Replay → "Your top songs": hecho. `TrackList` ya lleva el margen de la página; el contenedor extra de `ReplayView` lo duplicaba. Medido a 1100x720: título y tabla en x=300.
+2. Columna Time: hecha. `TrackList` oculta la etiqueta si ninguna pista tiene duración.
+3. "in June": hecho (`monthWord` conserva mayúscula en en/de) con test en `auden/replay/ui/text.test.ts`.
+4. Sin cambio: `AppShell` ya aplica `--bar-clearance + 16px` al final de cada página, Home incluida. Medido con el fixture a 1100x720 y scroll al final: la última repisa acaba 116 px por encima de la barra. En reposo la barra solo cubre lo que sigue siendo scroll.
+5. `sleepDuration()`: hecho con `Intl.NumberFormat` unit en el idioma de la app, con test.
 6. Decisión del dueño pendiente: el `ReplayYearModelTest` del móvil contradice al planificador publicado en 3 casos (se portó el planificador).

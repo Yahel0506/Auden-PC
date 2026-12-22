@@ -1,3 +1,4 @@
+import { locale as appLocale } from '@/auden/backup/ui/i18n';
 import { create } from 'zustand';
 import { getPlayhead, pauseForSleep, setSleepGain, setStopAfterTrack, usePlayer } from '@/state/player';
 import { trackLog } from '@/playback/trackLog';
@@ -137,12 +138,14 @@ export function setCustomMinutes(minutes: number): void {
   savePrefs();
 }
 
-/** "1 h 30 min", "45 min". */
-export function sleepDuration(minutes: number): string {
+/** "1 hr 30 min", "45 min", "1 hr": the units are written by Intl in the app's language. */
+export function sleepDuration(minutes: number, l: string = appLocale): string {
+  const unit = (value: number, name: 'hour' | 'minute') =>
+    new Intl.NumberFormat(l, { style: 'unit', unit: name, unitDisplay: 'short' }).format(value);
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  if (!h) return `${m} min`;
-  return m ? `${h} h ${m} min` : h === 1 ? '1 hour' : `${h} hours`;
+  if (!h) return unit(m, 'minute');
+  return m ? `${unit(h, 'hour')} ${unit(m, 'minute')}` : unit(h, 'hour');
 }
 
 /** "12:04" left, for the menu's row while a timer runs. */

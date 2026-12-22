@@ -338,9 +338,8 @@ export function ReplayView({ summary, loading, period, offset, back, onPeriod, o
             <HeroCards summary={summary} />
             <section className={shelfSection} aria-label={translateUi('replay.your_top_songs')}>
               <ShelfTitle title={translateUi('replay.your_top_songs')} />
-              <div className="mx-(--body-gutter)">
-                <TrackList tracks={queue.slice(0, SONG_ROWS)} variant="playlist" source={context.source} />
-              </div>
+              {/* TrackList carries the page gutter itself; a second one here indented it past the title. */}
+              <TrackList tracks={queue.slice(0, SONG_ROWS)} variant="playlist" source={context.source} />
             </section>
             {summary.artists.length > 0 && <ArtistShelf summary={summary} />}
             {summary.albums.length > 0 && <AlbumShelf summary={summary} />}

@@ -13,9 +13,13 @@ function monthTitle(year: number, month: number, l = appLocale): string {
   return text.charAt(0).toLocaleUpperCase(l) + text.slice(1);
 }
 
-/** A month's name alone, lower-cased, for "in november". */
+/** English and German write a month with a capital ("in June"); the other languages the catalogue covers do not. */
+const CAPITALISED_MONTHS = new Set(['en', 'de']);
+
+/** A month's name alone, for "in June" / "en junio". */
 function monthWord(year: number, month: number, l = appLocale): string {
-  return new Intl.DateTimeFormat(l, { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(year, month - 1, 1))).toLocaleLowerCase(l);
+  const text = new Intl.DateTimeFormat(l, { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(year, month - 1, 1)));
+  return CAPITALISED_MONTHS.has(l.split('-')[0]!.toLowerCase()) ? text : text.toLocaleLowerCase(l);
 }
 
 /** The period's own name: "This week", "Nov 3 – Nov 9" (short), "November 2026" or "2026". */
@@ -53,7 +57,7 @@ function monthOfOffset(today: IsoDay, offset: number): [number, number] {
   return [year, idx - year * 12 + 1];
 }
 
-/** The tail of "You listened 1,284 minutes ...": "this week", "last week", "the week of ...", "in november". */
+/** The tail of "You listened 1,284 minutes ...": "this week", "last week", "the week of ...", "in November". */
 export function whenText(summary: ReplaySummary, l = appLocale): string {
   const { label } = summary;
   if (label.kind === 'THIS_WEEK') return translateUi('replay.when_this_week');

@@ -142,7 +142,7 @@ describe('ReplayPage', () => {
 
     expect(month!.getAttribute('aria-pressed')).toBe('true');
     expect(text()).toContain('30 minutes');
-    expect(text()).toContain('in december');
+    expect(text()).toContain('in December');
   });
 
   it('says so when the period holds no listening', async () => {
