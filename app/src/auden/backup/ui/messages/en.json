@@ -1147,5 +1147,6 @@
   "lyrics_share.copy": "Copy",
   "lyrics_share.copied": "Image copied",
   "lyrics_share.copy_failed": "The image could not be copied",
-  "lyrics_share.preview": "Card preview"
+  "lyrics_share.preview": "Card preview",
+  "up_next.save_as_playlist": "Save queue as playlist"
 }

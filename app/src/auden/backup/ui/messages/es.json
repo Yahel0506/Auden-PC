@@ -1147,5 +1147,6 @@
   "lyrics_share.copy": "Copiar",
   "lyrics_share.copied": "Imagen copiada",
   "lyrics_share.copy_failed": "No se pudo copiar la imagen",
-  "lyrics_share.preview": "Vista previa de la tarjeta"
+  "lyrics_share.preview": "Vista previa de la tarjeta",
+  "up_next.save_as_playlist": "Guardar la cola como playlist"
 }

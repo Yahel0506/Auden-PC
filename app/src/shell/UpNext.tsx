@@ -2,6 +2,7 @@
 import { AudioLines, ChevronRight, GripVertical, Infinity as InfinityIcon, ListStart, MoreHorizontal, Repeat, Repeat1, Shuffle, X } from 'lucide-react';
 import type { MoodId } from '@/auden/autoplay/mood';
 import { useMoods } from '@/auden/autoplay/moodStore';
+import { newPlaylist } from '@/auden/playlists/actions';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Menu, MenuHeader, MenuItem, MenuSeparator } from '@/components/Menu';
 import { desktop, useBitPerfectBypass } from '@/desktop';
@@ -568,6 +569,16 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
         </button>
         {anchor && (
           <Menu anchor={anchor} onClose={close} label={translateUi('up_next.playback_options')}>
+            <MenuItem
+              onSelect={() => {
+                close();
+                // The queue as it stands (a DJ set's voice clips left out), kept on this computer.
+                void newPlaylist(usePlayer.getState().queue.map((e) => e.track).filter((t) => t.source !== 'clip'));
+              }}
+            >
+              {translateUi('up_next.save_as_playlist')}
+            </MenuItem>
+            <MenuSeparator />
             <MenuHeader>{mixerBypassed ? translateUi('up_next.crossfade_unavailable') : translateUi('up_next.crossfade')}</MenuHeader>
             {CROSSFADE_CHOICES.map((seconds) => (
               <MenuItem
