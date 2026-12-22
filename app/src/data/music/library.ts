@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 /**
  * The library sections, signed in (prompt §5.3), in Apple's sidebar order
  * (report §1: Recently Added · Artists · Albums · Songs · Made for You). Each
@@ -6,12 +7,12 @@
  * there anyway.
  */
 export const LIBRARY_SECTIONS = {
-  recent: { title: 'Recently Played', browseId: 'FEmusic_history' },
-  artists: { title: 'Artists', browseId: 'FEmusic_library_corpus_track_artists' },
-  albums: { title: 'Albums', browseId: 'FEmusic_liked_albums' },
-  songs: { title: 'Songs', browseId: 'FEmusic_liked_videos' },
-  'made-for-you': { title: 'Made for You', browseId: 'FEmusic_mixed_for_you' },
-  playlists: { title: 'All Playlists', browseId: 'FEmusic_liked_playlists' },
+  recent: { title: translateUi('pc.recently_played'), browseId: 'FEmusic_history' },
+  artists: { title: translateUi('pc.artists'), browseId: 'FEmusic_library_corpus_track_artists' },
+  albums: { title: translateUi('pc.albums'), browseId: 'FEmusic_liked_albums' },
+  songs: { title: translateUi('pc.songs'), browseId: 'FEmusic_liked_videos' },
+  'made-for-you': { title: translateUi('pc.made_for_you'), browseId: 'FEmusic_mixed_for_you' },
+  playlists: { title: translateUi('pc.all_playlists'), browseId: 'FEmusic_liked_playlists' },
 } as const;
 
 export type LibrarySection = keyof typeof LIBRARY_SECTIONS;

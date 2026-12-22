@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { Download, Quote, Sparkles } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
 import { Select } from '@/components/Select';
@@ -6,10 +7,10 @@ import { Toggle } from './IntegrationSettings';
 import { settingsUi } from './settingsStyles';
 
 const QUALITIES: { value: DownloadQuality; label: string }[] = [
-  { value: 'auto', label: 'Auto' },
-  { value: 'lossless', label: 'Lossless (addons)' },
-  { value: 'high', label: 'High (YouTube)' },
-  { value: 'standard', label: 'Standard (~128 kbps)' },
+  { value: 'auto', label: translateUi('pc.auto') },
+  { value: 'lossless', label: translateUi('pc.lossless_addons') },
+  { value: 'high', label: translateUi('pc.high_youtube') },
+  { value: 'standard', label: translateUi('pc.standard_128_kbps') },
 ];
 
 const QUALITY_DETAILS: Record<DownloadQuality, string> = {
@@ -27,7 +28,7 @@ export default function DownloadsSettingsPage() {
 
   return (
     <div className={settingsUi.centered}>
-      <PageHeader title="Downloads" back fallback="/settings" />
+      <PageHeader title={translateUi('pc.downloads')} back fallback="/settings" />
       <div className={settingsUi.body}>
         <section className={settingsUi.group}>
           <label className={settingsUi.controlRow}>
@@ -35,26 +36,26 @@ export default function DownloadsSettingsPage() {
               <Download size={18} />
             </span>
             <span className={settingsUi.rowText}>
-              <span>Download Quality</span>
+              <span>{translateUi('pc.download_quality')}</span>
               <span className={settingsUi.rowDetail}>{QUALITY_DETAILS[quality]}</span>
             </span>
             <Select
-              label="Download Quality"
+              label={translateUi('pc.download_quality')}
               value={quality}
               options={QUALITIES}
               onChange={(value) => setDownloadSettings({ quality: value as DownloadQuality })}
             />
           </label>
           <Toggle
-            label="Download Lyrics with Songs"
-            detail="Save synced lyrics alongside downloaded songs in your music folder’s lyrics folder and embed lyrics tags."
+            label={translateUi('pc.download_lyrics_with_songs')}
+            detail={translateUi('pc.save_synced_lyrics_alongside_downloaded_songs')}
             icon={<Quote size={18} />}
             checked={downloadLyrics}
             onChange={(on) => setDownloadSettings({ downloadLyrics: on })}
           />
           <Toggle
-            label="Download animated song art"
-            detail="Save Apple Music or Spotify motion artwork alongside downloaded songs in your music folder’s thumbnails folder."
+            label={translateUi('pc.download_animated_song_art')}
+            detail={translateUi('pc.save_apple_music_or_spotify_motion')}
             icon={<Sparkles size={18} />}
             checked={downloadAnimatedArt}
             onChange={(on) => setDownloadSettings({ downloadAnimatedArt: on })}

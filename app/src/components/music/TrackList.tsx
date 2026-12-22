@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
 import { Check, GripVertical } from 'lucide-react';
@@ -173,7 +174,7 @@ function Row({ track, variant, position, fallbackArtwork, fallbackArtists, sourc
       onDragOver={drag?.onDragOver}
       onDrop={drag?.onDrop}
       onDragEnd={drag?.onDragEnd}
-      title={unavailable === 'matching' ? 'Looking for this on YouTube Music…' : unavailable === 'missing' ? 'Not found on YouTube Music' : undefined}
+      title={unavailable === 'matching' ? translateUi('pc.looking_for_this_on_youtube_music') : unavailable === 'missing' ? translateUi('pc.not_found_on_youtube_music') : undefined}
       onClick={onPick}
       onDoubleClick={selecting ? undefined : onPlay}
     >
@@ -215,7 +216,7 @@ function Row({ track, variant, position, fallbackArtwork, fallbackArtists, sourc
                 className={`absolute inset-0 grid place-items-center rounded-artwork-sm opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 group-data-unavailable/row:hidden ${
                   variant === 'playlist' ? 'bg-lockup-hover text-white' : 'text-primary'
                 }`}
-                aria-label={playing ? `Pause ${track.title}` : `Play ${track.title}`}
+                aria-label={playing ? translateUi('pc.pause_title', { title: track.title }) : translateUi('pc.play_title', { title: track.title })}
                 // A modified click is a selection pick (the row handles it), not a play.
                 onClick={(e) => (e.metaKey || e.ctrlKey || e.shiftKey ? undefined : onPlay())}
                 disabled={!!unavailable}
@@ -277,7 +278,7 @@ function Row({ track, variant, position, fallbackArtwork, fallbackArtists, sourc
         {/* A row with its own actions hides the time on hover even when unavailable, so they never overlap it. */}
         {/* While selecting there is no ⋯ and no row actions, so the time stays. */}
         <span className={selecting || (unavailable && !actions) ? undefined : 'group-focus-within/row:invisible group-hover/row:invisible group-has-[[data-open]]/row:invisible'}>
-          {unavailable === 'missing' ? 'Not found' : formatDuration(track.durationSec)}
+          {unavailable === 'missing' ? translateUi('pc.not_found') : formatDuration(track.durationSec)}
         </span>
         {!selecting && actions}
         {!unavailable && !selecting && (
@@ -302,11 +303,11 @@ function Header({ reorder, selecting, allPicked, onToggleAll, showTime }: { reor
             <SelectBox checked={allPicked} label={t('selection.select_all')} />
           </button>
         )}
-        Song
+        {translateUi('pc.song')}
       </div>
-      <div className={secondary}>Artist</div>
-      <div className={tertiary}>Album</div>
-      <div className={`${cell} ${time.playlist}`}>{showTime ? 'Time' : null}</div>
+      <div className={secondary}>{translateUi('pc.artist')}</div>
+      <div className={tertiary}>{translateUi('pc.album')}</div>
+      <div className={`${cell} ${time.playlist}`}>{showTime ? translateUi('pc.time') : null}</div>
     </div>
   );
 }
@@ -403,7 +404,7 @@ export function TrackList({ tracks, variant, fallbackArtwork, fallbackArtists, o
   }, [last?.index, tracks.length, virtual, onNearEnd]);
 
   return (
-    <div className="mx-(--body-gutter) type-callout text-secondary" data-variant={variant} role="table" aria-label="Songs">
+    <div className="mx-(--body-gutter) type-callout text-secondary" data-variant={variant} role="table" aria-label={translateUi('pc.songs')}>
       {variant === 'playlist' && <Header reorder={!!reorder} selecting={selecting} allPicked={allPicked} onToggleAll={toggleAll} showTime={tracks.length === 0 || tracks.some((t) => t.durationSec)} />}
       <div ref={container}>
         {virtual ? (

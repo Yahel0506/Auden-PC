@@ -52,9 +52,9 @@ interface NavItem {
 }
 
 const PRIMARY: NavItem[] = [
-  { to: '/search', label: 'Search', Icon: SearchIcon },
-  { to: '/home', label: 'Home', Icon: HomeIcon },
-  { to: '/new', label: 'New', Icon: NewIcon },
+  { to: '/search', label: translateUi('pc.search'), Icon: SearchIcon },
+  { to: '/home', label: translateUi('pc.home'), Icon: HomeIcon },
+  { to: '/new', label: translateUi('pc.new'), Icon: NewIcon },
 ];
 
 const LIBRARY_ICONS: Record<Exclude<LibrarySection, 'playlists'>, NavItem['Icon']> = {
@@ -80,11 +80,11 @@ const LIBRARY: NavItem[] = [
     Icon: LIBRARY_ICONS[section],
   })),
   ON_DEVICE,
-  { to: '/downloads', label: 'Downloads', Icon: DownloadsNavIcon },
-  { to: '/replay', label: 'Replay', Icon: ReplayNavIcon },
+  { to: '/downloads', label: translateUi('pc.downloads'), Icon: DownloadsNavIcon },
+  { to: '/replay', label: translateUi('pc.replay'), Icon: ReplayNavIcon },
 ];
 
-const DOWNLOADS_ONLY: NavItem[] = [{ to: '/downloads', label: 'Downloads', Icon: DownloadsNavIcon }];
+const DOWNLOADS_ONLY: NavItem[] = [{ to: '/downloads', label: translateUi('pc.downloads'), Icon: DownloadsNavIcon }];
 
 /** A playlist's cover at sidebar size: its artwork, or a tinted square with the list glyph when it has none. */
 function LocalPlaylistCover({ summary }: { summary: PlaylistSummary }) {
@@ -217,10 +217,10 @@ function LibraryNav({ onNavigate }: { onNavigate: () => void }) {
   const playing = usePlayer((s) => s.status === 'playing' || s.status === 'buffering');
   return (
     <>
-      <h2 className={sectionHeader}>Library</h2>
+      <h2 className={sectionHeader}>{translateUi('pc.library')}</h2>
       <NavList items={LIBRARY} onNavigate={onNavigate} />
       <LocalPlaylistNav onNavigate={onNavigate} />
-      <h2 className={sectionHeader}>Playlists</h2>
+      <h2 className={sectionHeader}>{translateUi('pc.playlists')}</h2>
       <ul className={list}>
         <li>
           <SectionNavLink to="/library/playlists" className={item} onNavigate={onNavigate}>
@@ -265,7 +265,7 @@ function SpotifyNav({ onNavigate }: { onNavigate: () => void }) {
         <li>
           <SectionNavLink to="/spotify" end className={item} onNavigate={onNavigate}>
             <AllPlaylistsIcon size={24} className={icon} />
-            <span className={navLabel}>All Spotify Playlists</span>
+            <span className={navLabel}>{translateUi('pc.all_spotify_playlists')}</span>
           </SectionNavLink>
         </li>
         {playlists.data?.map((playlist) => {
@@ -319,7 +319,7 @@ export function Sidebar() {
       <nav
         className="glass-pill absolute inset-y-0 left-0 z-(--z-web-chrome) flex w-(--web-navigation-width) flex-col overflow-hidden rounded-none shadow-none! [contain:layout_style] after:shadow-[inset_-1px_0_0_var(--glassMaterialInnerStroke)]! max-sm:w-[min(280px,100vw)] max-sm:-translate-x-full max-sm:transition-transform max-sm:duration-(--duration-panel) max-sm:ease-panel max-sm:will-change-transform max-sm:data-[open=true]:translate-none"
         data-open={drawerOpen}
-        aria-label="Main"
+        aria-label={translateUi('pc.main')}
       >
         {MAC_TRAFFIC_LIGHTS && (
           <div className="relative z-1 h-10 flex-none" style={{ WebkitAppRegion: 'drag' } as CSSProperties} aria-hidden="true" />
@@ -329,7 +329,7 @@ export function Sidebar() {
             to="/home"
             state={{ restoreScroll: true }}
             className="inline-flex items-center gap-2 rounded-[6px]"
-            aria-label="Auden, Home"
+            aria-label={translateUi('pc.auden_home')}
             onClick={(e) => {
               if (location.pathname === '/home') {
                 e.preventDefault();
@@ -349,7 +349,7 @@ export function Sidebar() {
             <LibraryNav onNavigate={close} />
           ) : (
             <>
-              <h2 className={sectionHeader}>Library</h2>
+              <h2 className={sectionHeader}>{translateUi('pc.library')}</h2>
               <NavList items={[ON_DEVICE, ...DOWNLOADS_ONLY]} onNavigate={close} />
               <LocalPlaylistNav onNavigate={close} />
             </>
@@ -365,8 +365,8 @@ export function Sidebar() {
               </span>
               <span className={navLabel}>Auden Extension</span>
               {update.state === 'available' && (
-                <span className="ml-auto rounded-[10px] bg-key px-[7px] py-0.5 type-subhead-emphasized text-white" title={`Version ${update.latest.version} is available`}>
-                  Update
+                <span className="ml-auto rounded-[10px] bg-key px-[7px] py-0.5 type-subhead-emphasized text-white" title={translateUi('pc.version_version_is_available', { version: update.latest.version })}>
+                  {translateUi('pc.update')}
                 </span>
               )}
             </SectionNavLink>
@@ -378,12 +378,12 @@ export function Sidebar() {
               </span>
               <span className={navLabel}>
                 {softwareUpdate.download.state === 'ready'
-                  ? 'Install Update'
+                  ? translateUi('pc.install_update')
                   : softwareUpdate.download.state === 'downloading'
-                    ? 'Downloading Update…'
-                    : 'Software Update'}
+                    ? translateUi('pc.downloading_update')
+                    : translateUi('pc.software_update')}
               </span>
-              <span className="ml-auto rounded-[10px] bg-key px-[7px] py-0.5 type-subhead-emphasized text-white" title={`Auden ${softwareUpdate.available.version} is available`}>
+              <span className="ml-auto rounded-[10px] bg-key px-[7px] py-0.5 type-subhead-emphasized text-white" title={translateUi('pc.auden_version_is_available', { version: softwareUpdate.available.version })}>
                 {softwareUpdate.available.version}
               </span>
             </button>
@@ -396,15 +396,15 @@ export function Sidebar() {
               </div>
             ) : (
               <a className="inline-flex items-center gap-1 ps-1 type-callout text-primary hover:underline" href={config.androidAppUrl} target="_blank" rel="noreferrer">
-                <span>Get the Android app</span>
+                <span>{translateUi('pc.get_the_android_app')}</span>
                 <ArrowUpRight size={14} strokeWidth={2} className="transition-colors duration-200 [color:var(--artist-icon,currentColor)]" />
               </a>
             )}
             <PrefetchNavLink
               to="/settings"
               className="grid size-7 flex-none place-items-center rounded-nav text-secondary hover:bg-quinary hover:text-primary aria-[current=page]:bg-quinary aria-[current=page]:text-primary"
-              aria-label={inSettings ? 'Close Settings' : 'Settings'}
-              title={inSettings ? 'Back to previous page' : 'Settings'}
+              aria-label={inSettings ? translateUi('pc.close_settings') : translateUi('pc.settings')}
+              title={inSettings ? translateUi('pc.back_to_previous_page') : translateUi('pc.settings')}
               onClick={(e) => {
                 if (inSettings) {
                   e.preventDefault();

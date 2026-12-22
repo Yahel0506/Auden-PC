@@ -22,20 +22,20 @@ import { useUi, type FullScreenTheme, type ThemePreference } from '@/state/ui';
 const LyricsSettings = lazy(() => import('@/shell/LyricsSettings').then((m) => ({ default: m.LyricsSettings })));
 
 const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
-  { value: 'dark', label: 'Dark' },
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Light' },
+  { value: 'dark', label: translateUi('pc.dark') },
+  { value: 'system', label: translateUi('pc.system') },
+  { value: 'light', label: translateUi('pc.light') },
 ];
 
 const FULLSCREEN_THEME_OPTIONS: { value: FullScreenTheme; label: string }[] = [
-  { value: 'simple', label: 'Simple' },
-  { value: 'glassy', label: 'Glassy' },
+  { value: 'simple', label: translateUi('pc.simple') },
+  { value: 'glassy', label: translateUi('pc.glassy') },
 ];
 
 const MOTION_QUALITY_OPTIONS: { value: MotionQuality; label: string }[] = [
-  { value: 'auto', label: 'Auto' },
-  { value: 'high', label: 'High' },
-  { value: 'low', label: 'Low' },
+  { value: 'auto', label: translateUi('pc.auto') },
+  { value: 'high', label: translateUi('pc.high') },
+  { value: 'low', label: translateUi('pc.low') },
 ];
 
 /** The accent picker (mobile: Settings › Accent color). */
@@ -79,7 +79,7 @@ function ArtistSignatureSettings() {
   const verify = async (saveOnSuccess: boolean) => {
     const normalized = normalizeSignatureApiUrl(draft);
     if (!isValidSignatureApiUrl(normalized)) {
-      setStatus({ text: 'Enter a valid http:// or https:// URL.', ok: false });
+      setStatus({ text: translateUi('pc.enter_a_valid_http_or_https'), ok: false });
       return;
     }
     setBusy(true);
@@ -106,8 +106,8 @@ function ArtistSignatureSettings() {
   return (
     <>
       <Toggle
-        label="Artist Signatures"
-        detail="Shows a handwritten signature when Apple Music has no title logo."
+        label={translateUi('pc.artist_signatures')}
+        detail={translateUi('pc.shows_a_handwritten_signature_when_apple')}
         icon={<PenTool size={18} />}
         checked={enabled}
         onChange={setEnabled}
@@ -127,7 +127,7 @@ function ArtistSignatureSettings() {
                 if (e.key === 'Enter' && !busy && draft.trim()) void verify(true);
               }}
               placeholder="https://signatures.example.com"
-              aria-label="Signature API URL"
+              aria-label={translateUi('pc.signature_api_url')}
               className={settingsUi.inputWide}
             />
             <div className="flex flex-none items-center gap-2">
@@ -137,7 +137,7 @@ function ArtistSignatureSettings() {
                 onClick={() => void verify(false)}
                 className={settingsUi.secondaryButton}
               >
-                {busy ? 'Testing…' : 'Test'}
+                {busy ? translateUi('pc.testing') : translateUi('pc.test')}
               </button>
               <button
                 type="button"
@@ -145,7 +145,7 @@ function ArtistSignatureSettings() {
                 onClick={() => void verify(true)}
                 className={settingsUi.primaryButton}
               >
-                Save
+                {translateUi('pc.save')}
               </button>
               {apiUrl && (
                 <button
@@ -154,7 +154,7 @@ function ArtistSignatureSettings() {
                   onClick={removeUrl}
                   className={`${settingsUi.secondaryButton} text-destructive!`}
                 >
-                  Remove
+                  {translateUi('pc.remove')}
                 </button>
               )}
             </div>
@@ -186,13 +186,13 @@ export default function AppearanceSettingsPage() {
 
   return (
     <div className={settingsUi.centered}>
-      <PageHeader title="Appearance" back fallback="/settings" />
+      <PageHeader title={translateUi('pc.appearance')} back fallback="/settings" />
       <div className={settingsUi.body}>
         <section className={settingsUi.group}>
           <div className={`${settingsUi.row} gap-4`}>
             <span className={settingsUi.rowIcon} aria-hidden="true"><Palette size={18} /></span>
-            <span className={settingsUi.rowLabel}>Theme</span>
-            <SegmentedPills label="Theme" value={theme} options={THEME_OPTIONS} onChange={setTheme} />
+            <span className={settingsUi.rowLabel}>{translateUi('pc.theme')}</span>
+            <SegmentedPills label={translateUi('pc.theme')} value={theme} options={THEME_OPTIONS} onChange={setTheme} />
           </div>
           <AccentRow />
         </section>
@@ -203,11 +203,11 @@ export default function AppearanceSettingsPage() {
             <div className={`${settingsUi.row} gap-4`}>
               <span className={settingsUi.rowIcon} aria-hidden="true"><Gauge size={18} /></span>
               <span className={settingsUi.rowText}>
-                <span>Animated Artwork Quality</span>
-                <span className={settingsUi.rowDetail}>Auto adjusts to your connection speed; High uses max quality with fallback.</span>
+                <span>{translateUi('pc.animated_artwork_quality')}</span>
+                <span className={settingsUi.rowDetail}>{translateUi('pc.auto_adjusts_to_your_connection_speed')}</span>
               </span>
               <SegmentedPills
-                label="Animated Artwork Quality"
+                label={translateUi('pc.animated_artwork_quality')}
                 value={motionQuality}
                 options={MOTION_QUALITY_OPTIONS}
                 onChange={setMotionQuality}
@@ -216,9 +216,9 @@ export default function AppearanceSettingsPage() {
           )}
           <div className={`${settingsUi.row} gap-4`}>
             <span className={settingsUi.rowIcon} aria-hidden="true"><Layers size={18} /></span>
-            <span className={settingsUi.rowLabel}>Full Screen Theme</span>
+            <span className={settingsUi.rowLabel}>{translateUi('pc.full_screen_theme')}</span>
             <SegmentedPills
-              label="Full Screen Theme"
+              label={translateUi('pc.full_screen_theme')}
               value={fullScreenTheme}
               options={FULLSCREEN_THEME_OPTIONS}
               onChange={setFullScreenTheme}
@@ -230,8 +230,8 @@ export default function AppearanceSettingsPage() {
           <section className={`${settingsUi.group} mt-3`}>
             <div className={settingsUi.integration}>
               <span className={settingsUi.rowIcon} aria-hidden="true"><ShieldCheck size={18} /></span>
-              <span className={settingsUi.integrationName}>Lyric Sources Access</span>
-              {present ? <LyricSourcesAccess /> : <span className={settingsUi.value}>Needs the extension</span>}
+              <span className={settingsUi.integrationName}>{translateUi('pc.lyric_sources_access')}</span>
+              {present ? <LyricSourcesAccess /> : <span className={settingsUi.value}>{translateUi('pc.needs_the_extension')}</span>}
             </div>
           </section>
         )}
@@ -245,8 +245,8 @@ export default function AppearanceSettingsPage() {
           >
             <span className={settingsUi.rowIcon} aria-hidden="true"><Quote size={18} /></span>
             <span className={settingsUi.rowText}>
-              <span>Lyric Sources</span>
-              <span className={settingsUi.rowDetail}>Order and enabled providers</span>
+              <span>{translateUi('pc.lyric_sources')}</span>
+              <span className={settingsUi.rowDetail}>{translateUi('pc.order_and_enabled_providers')}</span>
             </span>
             <ChevronRight size={16} className={settingsUi.chevron} />
           </button>
@@ -254,8 +254,8 @@ export default function AppearanceSettingsPage() {
 
         <section className={`${settingsUi.group} mt-3`}>
           <Toggle
-            label="Prefer syllable timing"
-            detail="Keep looking past a line-timed answer for a word-timed one."
+            label={translateUi('pc.prefer_syllable_timing')}
+            detail={translateUi('pc.keep_looking_past_a_line_timed')}
             icon={<AudioLines size={18} />}
             checked={preferSyllables}
             onChange={setPreferSyllables}

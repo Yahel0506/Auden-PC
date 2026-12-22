@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { Monitor } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
 import { desktop, useDesktopSettings, useSetDesktopSettings } from '@/desktop';
@@ -12,15 +13,15 @@ export default function DesktopSettingsPage() {
 
   return (
     <div className={settingsUi.centered}>
-      <PageHeader title="Desktop" back fallback="/settings" />
+      <PageHeader title={translateUi('pc.desktop')} back fallback="/settings" />
       <div className={settingsUi.body}>
         <section className={settingsUi.group}>
           <Toggle
-            label={mac ? 'Keep in Menu Bar When Closed' : 'Keep in System Tray When Closed'}
+            label={mac ? translateUi('pc.keep_in_menu_bar_when_closed') : translateUi('pc.keep_in_system_tray_when_closed')}
             detail={
               mac
-                ? 'Closing the window keeps the music playing. Quit from the menu bar icon or with ⌘Q.'
-                : 'Closing the window keeps the music playing. Quit from the tray icon.'
+                ? translateUi('pc.closing_the_window_keeps_the_music_2')
+                : translateUi('pc.closing_the_window_keeps_the_music')
             }
             icon={<Monitor size={18} />}
             checked={settings.data?.closeToTray ?? true}

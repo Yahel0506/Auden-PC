@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { AudioLines, AudioWaveform, Gauge, ListMusic, MonitorSmartphone, RefreshCw, Speaker } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { PageHeader } from '@/components/PageHeader';
@@ -65,7 +66,7 @@ export default function PlaybackSettingsPage() {
   const deviceOptions = useMemo(() => {
     const list = devices.data ?? [];
     const options: { value: string; label: string }[] = [
-      { value: AUTO_EXTERNAL_VALUE, label: 'Auto (External DAC / Speaker)' },
+      { value: AUTO_EXTERNAL_VALUE, label: translateUi('pc.auto_external_dac_speaker') },
     ];
     const selectable = list.filter(isBitPerfectEligibleDevice);
     for (const d of selectable) {
@@ -76,7 +77,7 @@ export default function PlaybackSettingsPage() {
       options.push({ value: d.id, label: `${d.name}${suffix}` });
     }
     if (deviceId && !selectable.some((d) => d.id === deviceId)) {
-      options.push({ value: deviceId, label: 'Disconnected / unsupported device' });
+      options.push({ value: deviceId, label: translateUi('pc.disconnected_unsupported_device') });
     }
     return options;
   }, [deviceId, devices.data]);
@@ -118,12 +119,12 @@ export default function PlaybackSettingsPage() {
 
   return (
     <div className={settingsUi.centered}>
-      <PageHeader title="Playback" back fallback="/settings" />
+      <PageHeader title={translateUi('pc.playback')} back fallback="/settings" />
       <div className={settingsUi.body}>
         <section className={settingsUi.group}>
           <Toggle
-            label="AutoPlay"
-            detail="When the queue ends, keep playing similar music."
+            label={translateUi('pc.autoplay')}
+            detail={translateUi('pc.when_the_queue_ends_keep_playing')}
             icon={<ListMusic size={18} />}
             checked={autoplay}
             onChange={setAutoplay}
@@ -135,15 +136,15 @@ export default function PlaybackSettingsPage() {
               <AudioLines size={18} />
             </span>
             <span className={settingsUi.rowText}>
-              <span>Crossfade</span>
+              <span>{translateUi('pc.crossfade')}</span>
               {mixerBypassed ? (
-                <span className={settingsUi.rowDetail}>Unavailable while Bit-Perfect DAC output is active</span>
+                <span className={settingsUi.rowDetail}>{translateUi('pc.unavailable_while_bit_perfect_dac_output')}</span>
               ) : (
-                inParty && <span className={settingsUi.rowDetail}>Off during a Listen Together party, so everyone changes track together</span>
+                inParty && <span className={settingsUi.rowDetail}>{translateUi('pc.off_during_a_listen_together_party')}</span>
               )}
             </span>
             <Select<number | 'automix'>
-              label="Crossfade"
+              label={translateUi('pc.crossfade')}
               value={automix ? 'automix' : crossfadeSec}
               disabled={mixingHeld}
               options={[
@@ -162,32 +163,32 @@ export default function PlaybackSettingsPage() {
                 <AudioWaveform size={18} />
               </span>
               <span className={settingsUi.rowText}>
-                <span>Blend Length</span>
+                <span>{translateUi('pc.blend_length')}</span>
                 {mixerBypassed ? (
-                  <span className={settingsUi.rowDetail}>Resumes automatically when switching back to OS mixer</span>
+                  <span className={settingsUi.rowDetail}>{translateUi('pc.resumes_automatically_when_switching_back_to')}</span>
                 ) : (
-                  inParty && <span className={settingsUi.rowDetail}>Resumes when you leave the party</span>
+                  inParty && <span className={settingsUi.rowDetail}>{translateUi('pc.resumes_when_you_leave_the_party')}</span>
                 )}
               </span>
               <Select
-                label="Blend Length"
+                label={translateUi('pc.blend_length')}
                 value={automixBars}
                 disabled={mixingHeld}
-                options={AUTOMIX_BARS.map((bars) => ({ value: bars, label: `Up to ${bars} bars` }))}
+                options={AUTOMIX_BARS.map((bars) => ({ value: bars, label: translateUi('pc.up_to_bars_bars', { bars }) }))}
                 onChange={setAutomixBars}
               />
             </label>
           )}
           <Toggle
-            label="Show Stats for Nerds"
-            detail="Codec, bitrate and sample rate under the artist in the full-screen player, and what Automix is doing."
+            label={translateUi('pc.show_stats_for_nerds')}
+            detail={translateUi('pc.codec_bitrate_and_sample_rate_under')}
             icon={<Gauge size={18} />}
             checked={showNerdStats}
             onChange={setShowNerdStats}
           />
           <Toggle
-            label="Sync Song"
-            detail="Sync your song across Desktop and Mobile Application logged in with same Account"
+            label={translateUi('pc.sync_song')}
+            detail={translateUi('pc.sync_your_song_across_desktop_and')}
             icon={<MonitorSmartphone size={18} />}
             checked={syncSong}
             onChange={setSyncSong}
@@ -195,22 +196,20 @@ export default function PlaybackSettingsPage() {
         </section>
         {automix && (
           <p className={`${settingsUi.footer} ${mixingHeld ? 'opacity-50' : ''}`}>
-            Automix finds each song’s tempo, key and phrases, then blends on the beat: the next song is time-stretched to match, and
-            the bass swaps over halfway. Where it can, it loops a few instrumental bars of each song and ramps the tempo between
-            them. Songs it can’t read in time play to the end and crossfade. Based on AutoMix by David Finnegan (AGPL-3.0).
+            {translateUi('pc.automix_finds_each_song_s_tempo')}
           </p>
         )}
 
         {supportsPlatformAudio && (
           <div className="mt-5">
             <h2 className={settingsUi.sectionHeader}>
-              Experimental · Bit-Perfect Audio ({caps?.osName ?? 'Desktop'})
+              {translateUi('pc.experimental_bit_perfect_audio')}{caps?.osName ?? translateUi('pc.desktop')})
             </h2>
             <section className={settingsUi.group}>
               <Toggle
-                label={`${caps?.backendLabel ?? 'Exclusive'} Pass-Through`}
+                label={translateUi('pc.backend_pass_through', { backend: caps?.backendLabel ?? 'Exclusive' })}
                 detail={
-                  'Bypass the Windows audio mixer and send native PCM directly to external speakers or USB DACs at the track’s original sample rate.'
+                  translateUi('pc.bypass_the_windows_audio_mixer_and')
                 }
                 icon={<BitPerfectMark className="h-3 w-[18px]" />}
                 checked={exclusiveOn}
@@ -227,9 +226,9 @@ export default function PlaybackSettingsPage() {
                       <span className={settingsUi.rowIcon} aria-hidden="true">
                         <Speaker size={18} />
                       </span>
-                      <span className={settingsUi.rowLabel}>Output DAC / Speaker</span>
+                      <span className={settingsUi.rowLabel}>{translateUi('pc.output_dac_speaker')}</span>
                       <Select<string>
-                        label="Output DAC / Speaker"
+                        label={translateUi('pc.output_dac_speaker')}
                         value={deviceId ?? AUTO_EXTERNAL_VALUE}
                         options={deviceOptions}
                         onChange={(next) => {
@@ -245,7 +244,7 @@ export default function PlaybackSettingsPage() {
                       <RefreshCw size={18} />
                     </span>
                     <span className={settingsUi.rowLabel}>
-                      <span className="block">Status</span>
+                      <span className="block">{translateUi('pc.status')}</span>
                       <span className="mt-0.5 block type-caption-1 font-normal text-secondary">{activeSummary}</span>
                     </span>
                     {exclusiveSupported.data && (
@@ -254,7 +253,7 @@ export default function PlaybackSettingsPage() {
                         className="cursor-pointer rounded-[6px] bg-quaternary px-2.5 py-1 type-caption-1 text-primary hover:brightness-125"
                         onClick={() => void devices.refetch()}
                       >
-                        Refresh
+                        {translateUi('pc.refresh')}
                       </button>
                     )}
                   </div>
@@ -262,9 +261,7 @@ export default function PlaybackSettingsPage() {
               )}
             </section>
             <p className={settingsUi.footer}>
-              Experimental Windows feature. While WASAPI Exclusive is active, Auden locks the chosen DAC at the track’s sample rate and
-              bypasses app digital volume, Crossfade, and Automix DSP. Other Windows apps cannot play to that exclusive endpoint until
-              playback pauses or switches back.
+              {translateUi('pc.experimental_windows_feature_while_wasapi_exclusive')}
             </p>
           </div>
         )}

@@ -14,6 +14,9 @@ import { spotifyMatches } from '@/auden/db/dao';
 import type { SpotifyTrack } from '@bitchord/shared/bridge';
 import { routes } from '@/routes';
 import '@/styles/global.css';
+import { applyAccent, useAccent } from '@/auden/accent/accent';
+
+applyAccent(useAccent.getState().accent);
 
 const ROOT_ID = 'shots-library-root';
 const ROOT_NAME = 'Music';

@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { SiDiscord, SiSpotify, SiYoutubemusic } from 'react-icons/si';
 import { MdOutlineExtension } from 'react-icons/md';
 import { History, Sparkles } from 'lucide-react';
@@ -45,7 +46,7 @@ export default function AccountSettingsPage() {
 
   return (
     <div className={settingsUi.centered}>
-      <PageHeader title="Account & Integrations" back fallback="/settings" />
+      <PageHeader title={translateUi('pc.account_integrations')} back fallback="/settings" />
       <div className={settingsUi.body}>
         <section className={settingsUi.group}>
           <div className={settingsUi.integration}>
@@ -56,7 +57,7 @@ export default function AccountSettingsPage() {
           <div className={settingsUi.integration}>
             <Glyph Icon={SiSpotify} color="#1ed760" />
             <span className={settingsUi.integrationName}>Spotify</span>
-            {present ? <SpotifyIntegration /> : <span className={settingsUi.value}>Needs the extension</span>}
+            {present ? <SpotifyIntegration /> : <span className={settingsUi.value}>{translateUi('pc.needs_the_extension')}</span>}
           </div>
           {present && discord.state === 'ready' && discord.discord.available && (
             <LinkRow to="/settings/discord" icon={<Glyph Icon={SiDiscord} color="#5865f2" />} title="Discord" value={discordText} />
@@ -66,17 +67,17 @@ export default function AccountSettingsPage() {
               to="/extension"
               icon={<Glyph Icon={MdOutlineExtension} color="#636366" />}
               title="Auden Extension"
-              value={present ? `v${extension.extension.info.version}` : 'Not installed'}
+              value={present ? `v${extension.extension.info.version}` : translateUi('pc.not_installed')}
             />
           )}
         </section>
         <section className={`${settingsUi.group} mt-3 empty:hidden`}>
           <Toggle
-            label="Share Listening Activity to YouTube"
+            label={translateUi('pc.share_listening_activity_to_youtube')}
             detail={
               present && !extension.extension.info.capabilities.includes('yt.stats')
-                ? 'Update the Auden extension to share: this version can’t send plays to YouTube.'
-                : 'Songs you play here go to your YouTube Music history and shape its recommendations.'
+                ? translateUi('pc.update_the_auden_extension_to_share')
+                : translateUi('pc.songs_you_play_here_go_to')
             }
             icon={<History size={18} />}
             checked={shareHistory}
@@ -85,8 +86,8 @@ export default function AccountSettingsPage() {
           {/* With the account because it's a claim about the account: only a signed-in Premium session is offered the higher Opus rung. */}
           {signedIn && (
             <Toggle
-              label="YouTube Premium Audio"
-              detail="I have Premium: stream the higher-quality ~256 kbps Opus instead of the standard 160 kbps. Applies from the next song."
+              label={translateUi('pc.youtube_premium_audio')}
+              detail={translateUi('pc.i_have_premium_stream_the_higher')}
               icon={<Sparkles size={18} />}
               checked={premiumAudio}
               onChange={setPremiumAudio}

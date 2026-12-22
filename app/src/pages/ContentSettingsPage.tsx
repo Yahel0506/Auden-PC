@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { Music } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
 import { usePlayer } from '@/state/player';
@@ -11,12 +12,12 @@ export default function ContentSettingsPage() {
 
   return (
     <div className={settingsUi.centered}>
-      <PageHeader title="Content Preference" back fallback="/settings" />
+      <PageHeader title={translateUi('pc.content_preference')} back fallback="/settings" />
       <div className={settingsUi.body}>
         <section className={settingsUi.group}>
           <Toggle
-            label="Prefer Music Only"
-            detail="Music videos play their catalogue song, without the picture. Off in Listen Together, where everyone hears the same cut."
+            label={translateUi('pc.prefer_music_only')}
+            detail={translateUi('pc.music_videos_play_their_catalogue_song')}
             icon={<Music size={18} />}
             checked={preferMusicOnly}
             onChange={setPreferMusicOnly}

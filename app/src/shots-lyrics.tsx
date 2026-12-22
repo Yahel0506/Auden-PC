@@ -18,6 +18,9 @@ import { line, type LyricLine } from '@/lyrics/model';
 import { sharedResult } from '@/lyrics/repository';
 import type { LyricsSourceId } from '@/lyrics/sources';
 import '@/styles/global.css';
+import { applyAccent, useAccent } from '@/auden/accent/accent';
+
+applyAccent(useAccent.getState().accent);
 
 const videoId = 'auden-lyrics-fixture-track';
 

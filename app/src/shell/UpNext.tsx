@@ -62,13 +62,13 @@ function Row({
         {/* The Γ£ò over the artwork's top-left, on hover. */}
         <button
           className="absolute -top-1.5 -left-1.5 hidden size-[22px] place-items-center rounded-full bg-thick-material text-primary shadow-[0_1px_3px_#0004] [backdrop-filter:blur(10px)] group-hover/row:grid"
-          aria-label={`Remove ${track.title}`}
+          aria-label={translateUi('pc.remove_title', { title: track.title })}
           onClick={() => removeAt(at)}
         >
           <X size={12} strokeWidth={3} />
         </button>
       </div>
-      <button className="flex min-w-0 flex-col text-start" onClick={() => jumpTo(at)} aria-label={`Play ${track.title}`}>
+      <button className="flex min-w-0 flex-col text-start" onClick={() => jumpTo(at)} aria-label={translateUi('pc.play_title', { title: track.title })}>
         <span className="truncate type-body text-primary">{track.title}</span>
         <span className="truncate type-body text-secondary">{track.artists.map((a) => a.name).join(', ')}</span>
       </button>
@@ -76,7 +76,7 @@ function Row({
         <span className="type-body tabular-nums text-secondary group-hover/row:invisible group-has-[[data-open]]/row:invisible">{formatDuration(track.durationSec)}</span>
         <button
           className="absolute inset-y-0 right-0 my-auto hidden size-7 place-items-center rounded-full text-key group-hover/row:grid data-open:grid"
-          aria-label={`More options for ${track.title}`}
+          aria-label={translateUi('pc.more_options_for', { title: track.title })}
           aria-haspopup="menu"
           data-open={anchor !== null || undefined}
           onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
@@ -349,18 +349,18 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
     <>
       <div className={`flex items-center gap-2 px-5 pb-3 ${sidePanel && hasWindowControls ? 'pt-[52px]' : 'pt-[23px]'}`}>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h3 className="type-title-2-emphasized">Up Next</h3>
-          {playingFrom && <p className="truncate type-callout text-secondary">Playing from {playingFrom}</p>}
+          <h3 className="type-title-2-emphasized">{translateUi('pc.up_next')}</h3>
+          {playingFrom && <p className="truncate type-callout text-secondary">{translateUi('pc.playing_from')} {playingFrom}</p>}
         </div>
         {canClear && (
           <button className="mr-1 type-title-3 text-key" onClick={clearUpNext}>
-            Clear
+            {translateUi('pc.clear')}
           </button>
         )}
         <button
           className={circleButton}
-          aria-label="AutoPlay"
-          title="AutoPlay: keep playing similar music when the queue ends"
+          aria-label={translateUi('pc.autoplay')}
+          title={translateUi('pc.autoplay_hint')}
           aria-pressed={autoplay}
           onClick={() => (inParty ? party.setAutoplay(!autoplay) : setAutoplay(!autoplay))}
         >
@@ -392,11 +392,11 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
 
       {upcoming.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 pb-20 text-center type-callout text-secondary">
-          <p className="type-callout-emphasized">Nothing in Up Next</p>
+          <p className="type-callout-emphasized">{translateUi('pc.nothing_in_up_next')}</p>
           <p>
             {autoplay && repeat === 'off' && index >= 0
-              ? 'AutoPlay is finding similar music.'
-              : 'Songs you play next appear here.'}
+              ? translateUi('pc.autoplay_finding')
+              : translateUi('pc.songs_you_play_next')}
           </p>
         </div>
       ) : (
@@ -405,9 +405,9 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
           {afterAutoplay.length > 0 && (
             <>
               <h4 className="mx-2.5 mt-[18px] mb-0.5 flex items-center gap-1.5 type-callout-emphasized">
-                <InfinityIcon size={14} strokeWidth={2.4} /> AutoPlay
+                <InfinityIcon size={14} strokeWidth={2.4} /> {translateUi('pc.autoplay')}
               </h4>
-              <p className="mx-2.5 mb-2 type-callout text-secondary">Similar music, from YouTube MusicΓÇÖs radio.</p>
+              <p className="mx-2.5 mb-2 type-callout text-secondary">{translateUi('pc.radio_note')}</p>
               <ol className={list}>{rows(afterAutoplay)}</ol>
             </>
           )}

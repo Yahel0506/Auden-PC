@@ -9,6 +9,9 @@ import { AppShell } from '@/shell/AppShell';
 import { mirrorPlayer, usePlayer } from '@/state/player';
 import { useConnect, useConnectSettings } from '@/auden/connect/store';
 import '@/styles/global.css';
+import { applyAccent, useAccent } from '@/auden/accent/accent';
+
+applyAccent(useAccent.getState().accent);
 
 const devices: DeviceEntry[] = [
   { deviceId: 'auden-pc-fixture', name: 'This computer', platform: 'pc', online: true },

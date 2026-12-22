@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import type { DiscordPresenceOptions } from '@bitchord/shared/bridge';
 import { Clapperboard, Image, Sparkles } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -33,7 +34,7 @@ function HostAccessValue({ access, request }: ReturnType<typeof useHostAccess>) 
       <span>{text}</span>
       {access === 'needed' && (
         <button className={settingsUi.inlineButton} onClick={request}>
-          Allow
+          {translateUi('pc.allow')}
         </button>
       )}
     </span>
@@ -51,15 +52,15 @@ export function AppleMusicToggles() {
   return (
     <>
       <Toggle
-        label="Artist Art"
-        detail="Artist pages take Apple Music’s photo, logo and colour."
+        label={translateUi('pc.artist_art')}
+        detail={translateUi('pc.artist_pages_take_apple_music_s')}
         icon={<Image size={18} />}
         checked={artistArt}
         onChange={setArtistArt}
       />
       <Toggle
-        label="Animated Artwork"
-        detail="Apple Music’s moving covers in the full-screen player and on album pages. Not on metered connections or with reduced motion."
+        label={translateUi('pc.animated_artwork')}
+        detail={translateUi('pc.apple_music_s_moving_covers_in')}
         icon={<Sparkles size={18} />}
         checked={motion}
         onChange={setMotion}
@@ -86,12 +87,12 @@ export function SpotifyIntegration() {
   if (auth.state !== 'ready') return <span className={settingsUi.value}>{spotifyText(auth)}</span>;
   const { browserSignedIn, connected, signedIn } = auth.auth;
   const action = !browserSignedIn
-    ? { label: 'Sign In', run: openSpotifySignIn }
+    ? { label: translateUi('pc.sign_in'), run: openSpotifySignIn }
     : !connected
-      ? { label: 'Connect', run: () => connect.mutate(true) }
+      ? { label: translateUi('pc.connect'), run: () => connect.mutate(true) }
       : !signedIn
-        ? { label: 'Retry', run: () => retry.mutate() }
-        : { label: 'Disconnect', run: () => connect.mutate(false) };
+        ? { label: translateUi('pc.retry'), run: () => retry.mutate() }
+        : { label: translateUi('pc.disconnect'), run: () => connect.mutate(false) };
   return (
     <span className={settingsUi.value}>
       <span title={auth.auth.problem ?? undefined}>{spotifyText(auth)}</span>
@@ -126,7 +127,7 @@ export function DiscordIntegration() {
         onClick={() => (connected ? disconnect.mutate() : connect.mutate())}
         disabled={connect.isPending || disconnect.isPending}
       >
-        {connected ? 'Disconnect' : 'Connect'}
+        {connected ? translateUi('pc.disconnect') : translateUi('pc.connect')}
       </button>
     </span>
   );
@@ -184,8 +185,8 @@ export function CanvasToggle() {
   if (auth.state !== 'ready' || !auth.auth.signedIn) return null;
   return (
     <Toggle
-      label="Spotify Canvas"
-      detail="Spotify’s looping clip behind the lyrics. Not on metered connections or with reduced motion."
+      label={translateUi('pc.spotify_canvas')}
+      detail={translateUi('pc.spotify_s_looping_clip_behind_the')}
       icon={<Clapperboard size={18} />}
       checked={canvas}
       onChange={setCanvas}
@@ -194,17 +195,17 @@ export function CanvasToggle() {
 }
 
 const ACTIVITY_TYPES: { value: DiscordPresenceOptions['activityType']; label: string }[] = [
-  { value: 'listening', label: 'Listening to' },
-  { value: 'playing', label: 'Playing' },
-  { value: 'watching', label: 'Watching' },
-  { value: 'competing', label: 'Competing in' },
+  { value: 'listening', label: translateUi('pc.listening_to') },
+  { value: 'playing', label: translateUi('pc.playing') },
+  { value: 'watching', label: translateUi('pc.watching') },
+  { value: 'competing', label: translateUi('pc.competing_in') },
 ];
 
 const STATUSES: { value: DiscordPresenceOptions['status']; label: string }[] = [
-  { value: 'online', label: 'Online' },
-  { value: 'idle', label: 'Idle' },
-  { value: 'dnd', label: 'Do Not Disturb' },
-  { value: 'invisible', label: 'Invisible' },
+  { value: 'online', label: translateUi('pc.online') },
+  { value: 'idle', label: translateUi('pc.idle') },
+  { value: 'dnd', label: translateUi('pc.do_not_disturb') },
+  { value: 'invisible', label: translateUi('pc.invisible') },
 ];
 
 /** Discord presence (prompt §7.3): opt-in, with the one-line warning, then how the card reads. */
@@ -218,20 +219,20 @@ export function DiscordSettings() {
   return (
     <>
       <section className={settingsUi.group}>
-        <Toggle label="Show what you’re playing" checked={on} onChange={(v) => setEnabled.mutate(v)} />
+        <Toggle label={translateUi('pc.show_what_you_re_playing')} checked={on} onChange={(v) => setEnabled.mutate(v)} />
         {on && (
           <>
             <label className={settingsUi.controlRow}>
-              <span>Activity</span>
+              <span>{translateUi('pc.activity')}</span>
               <Select
-                label="Activity"
+                label={translateUi('pc.activity')}
                 value={options.activityType}
                 options={ACTIVITY_TYPES}
                 onChange={(activityType) => set({ activityType })}
               />
             </label>
             <label className={settingsUi.controlRow}>
-              <span>Name</span>
+              <span>{translateUi('pc.name')}</span>
               <input
                 className={settingsUi.input}
                 placeholder="Auden"
@@ -240,19 +241,19 @@ export function DiscordSettings() {
               />
             </label>
             <label className={settingsUi.controlRow}>
-              <span>Status</span>
-              <Select label="Status" value={options.status} options={STATUSES} onChange={(status) => set({ status })} />
+              <span>{translateUi('pc.status')}</span>
+              <Select label={translateUi('pc.status')} value={options.status} options={STATUSES} onChange={(status) => set({ status })} />
             </label>
             <Toggle
-              label="Lead with the song"
-              detail="Member lists show the song title instead of the artist."
+              label={translateUi('pc.lead_with_the_song')}
+              detail={translateUi('pc.member_lists_show_the_song_title')}
               checked={options.useDetails}
               onChange={(v) => set({ useDetails: v })}
             />
-            <Toggle label="Listen button" checked={options.button1Visible} onChange={(v) => set({ button1Visible: v })} />
+            <Toggle label={translateUi('pc.listen_button')} checked={options.button1Visible} onChange={(v) => set({ button1Visible: v })} />
             {options.button1Visible && (
               <label className={settingsUi.controlRow}>
-                <span>Listen button text</span>
+                <span>{translateUi('pc.listen_button_text')}</span>
                 <input
                   className={settingsUi.input}
                   placeholder="Listen on YouTube Music"
@@ -261,10 +262,10 @@ export function DiscordSettings() {
                 />
               </label>
             )}
-            <Toggle label="Auden button" checked={options.button2Visible} onChange={(v) => set({ button2Visible: v })} />
+            <Toggle label={translateUi('pc.auden_button')} checked={options.button2Visible} onChange={(v) => set({ button2Visible: v })} />
             {options.button2Visible && (
               <label className={settingsUi.controlRow}>
-                <span>Auden button text</span>
+                <span>{translateUi('pc.auden_button_text')}</span>
                 <input
                   className={settingsUi.input}
                   placeholder="Visit Auden"
@@ -277,8 +278,8 @@ export function DiscordSettings() {
         )}
       </section>
       <p className={settingsUi.footer}>
-        This uses your Discord account’s own token, which Discord’s terms don’t allow. Button text can use {'{song_name}'},{' '}
-        {'{artist_name}'} and {'{album_name}'}.
+        {translateUi('pc.this_uses_your_discord_account_s')} {'{song_name}'},{' '}
+        {'{artist_name}'} {translateUi('pc.and')} {'{album_name}'}.
       </p>
     </>
   );

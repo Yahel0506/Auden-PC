@@ -44,7 +44,7 @@ function AddonsLinkRow() {
   useEffect(() => void ensureAddonsLoaded(), []);
   const on = sources.filter((s) => s.enabled).length;
   const value = !loaded ? null : sources.length === 0 ? 'None' : on === 1 ? '1 on' : `${on} on`;
-  return <LinkRow to="/settings/addons" icon={<Puzzle size={20} />} title="Addons" value={value} />;
+  return <LinkRow to="/settings/addons" icon={<Puzzle size={20} />} title={translateUi('pc.addons')} value={value} />;
 }
 
 const DESKTOP_DETAIL = desktop?.platform === 'darwin' ? 'Menu bar' : 'System tray';
@@ -56,26 +56,26 @@ export default function SettingsPage() {
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
   const match = (title: string) => !q || title.toLowerCase().includes(q);
-  const accountMatch = match('Accounts') || match('Account & Integrations');
-  const listenTogetherMatch = match('Listen Together');
-  const addonsMatch = config.desktop && (match('Addons') || match('Sources'));
-  const desktopMatch = config.desktop && (match('Desktop') || match('Tray') || match('Menu Bar'));
+  const accountMatch = match(translateUi('pc.accounts')) || match(translateUi('pc.account_integrations'));
+  const listenTogetherMatch = match(translateUi('pc.listen_together'));
+  const addonsMatch = config.desktop && (match(translateUi('pc.addons')) || match(translateUi('pc.sources')));
+  const desktopMatch = config.desktop && (match(translateUi('pc.desktop')) || match(translateUi('pc.tray')) || match(translateUi('pc.menu_bar')));
   const playbackMatch =
-    match('Playback') || (config.desktop && (match('Bit-Perfect') || match('Bit Perfect') || match('DAC') || match('WASAPI')));
+    match(translateUi('pc.playback')) || (config.desktop && (match('Bit-Perfect') || match('Bit Perfect') || match('DAC') || match('WASAPI')));
   const generalMatch =
     addonsMatch ||
     desktopMatch ||
     playbackMatch ||
-    ['Downloads', 'Content Preference', 'Appearance', 'Auden DJ', 'DJ'].some((title) => match(title));
-  const connectMatch = config.desktop && match('Play on my other devices');
+    [translateUi('pc.downloads'), translateUi('pc.content_preference'), translateUi('pc.appearance'), 'Auden DJ', 'DJ'].some((title) => match(title));
+  const connectMatch = config.desktop && match(translateUi('pc.play_on_my_other_devices'));
   const connectEnabled = useConnectSettings((s) => s.enabled);
   const setConnectEnabled = useConnectSettings((s) => s.setEnabled);
-  const dataMatch = match('Backup') || match('Restore') || match('Your Data');
+  const dataMatch = match(translateUi('pc.backup')) || match(translateUi('pc.restore')) || match(translateUi('pc.your_data'));
   const anyMatch = accountMatch || listenTogetherMatch || connectMatch || generalMatch || dataMatch;
 
   return (
     <div className={settingsUi.centered}>
-      <PageHeader title="Settings" />
+      <PageHeader title={translateUi('pc.settings')} />
       <div className={settingsUi.body}>
         <div className="relative mb-3">
           <form className="relative flex items-center" role="search" onSubmit={(e) => e.preventDefault()}>
@@ -84,8 +84,8 @@ export default function SettingsPage() {
               className="h-[38px] w-full rounded-pill border border-search-border bg-page pt-1.5 pr-[30px] pb-[5px] pl-7 type-body text-primary placeholder:text-tertiary [&::-webkit-search-cancel-button]:hidden"
               type="search"
               value={query}
-              placeholder="Search settings"
-              aria-label="Search settings"
+              placeholder={translateUi('pc.search_settings')}
+              aria-label={translateUi('pc.search_settings')}
               autoComplete="off"
               spellCheck={false}
               onChange={(e) => setQuery(e.currentTarget.value)}
@@ -94,7 +94,7 @@ export default function SettingsPage() {
               <button
                 type="button"
                 className="absolute right-[9px] grid size-4 place-items-center rounded-full bg-tertiary text-page"
-                aria-label="Clear"
+                aria-label={translateUi('pc.clear')}
                 onClick={() => setQuery('')}
               >
                 <X size={12} strokeWidth={3} />
@@ -106,13 +106,13 @@ export default function SettingsPage() {
         {/* Accounts */}
         {(accountMatch || listenTogetherMatch || connectMatch) && (
           <>
-            <h2 className={settingsUi.sectionHeaderFirst}>Accounts</h2>
+            <h2 className={settingsUi.sectionHeaderFirst}>{translateUi('pc.accounts')}</h2>
             <Card>
               {accountMatch && (
-                <LinkRow to="/settings/account" icon={<User size={20} />} title="Account & Integrations" value="YouTube Music, Spotify, Discord and more" />
+                <LinkRow to="/settings/account" icon={<User size={20} />} title={translateUi('pc.account_integrations')} value={translateUi('pc.youtube_music_spotify_discord_and_more')} />
               )}
               {listenTogetherMatch && (
-                <LinkRow to="/settings/listen-together" icon={<Users size={20} />} title="Listen Together" value={party.code ? `In party ${party.code}` : 'Listen in sync with friends'} />
+                <LinkRow to="/settings/listen-together" icon={<Users size={20} />} title={translateUi('pc.listen_together')} value={party.code ? translateUi('pc.in_party_code', { code: party.code }) : translateUi('pc.listen_in_sync_with_friends')} />
               )}
             {connectMatch && config.connectUrl && (
               <Toggle
@@ -130,41 +130,41 @@ export default function SettingsPage() {
         {generalMatch && (
           <Card>
             {addonsMatch && <AddonsLinkRow />}
-            {match('Downloads') && (
-              <LinkRow to="/settings/downloads" icon={<Download size={20} />} title="Downloads" value="Offline playback" />
+            {match(translateUi('pc.downloads')) && (
+              <LinkRow to="/settings/downloads" icon={<Download size={20} />} title={translateUi('pc.downloads')} value={translateUi('pc.offline_playback')} />
             )}
             {playbackMatch && (
-              <LinkRow to="/settings/playback" icon={<PlayCircle size={20} />} title="Playback" value="Autoplay, crossfade, Automix" />
+              <LinkRow to="/settings/playback" icon={<PlayCircle size={20} />} title={translateUi('pc.playback')} value={translateUi('pc.autoplay_crossfade_automix')} />
             )}
             {(match('Auden DJ') || match('DJ')) && (
               <LinkRow to="/settings/dj" icon={<Disc3 size={20} />} title={translateUi('settings_page.auden_dj')} value={translateUi('settings_page.auden_dj_subtitle')} />
             )}
-            {match('Content Preference') && (
-              <LinkRow to="/settings/content" icon={<Video size={20} />} title="Content Preference" value="Music-only playback" />
+            {match(translateUi('pc.content_preference')) && (
+              <LinkRow to="/settings/content" icon={<Video size={20} />} title={translateUi('pc.content_preference')} value={translateUi('pc.music_only_playback')} />
             )}
-            {match('Appearance') && (
-              <LinkRow to="/settings/appearance" icon={<Palette size={20} />} title="Appearance" value="Theme and artwork" />
+            {match(translateUi('pc.appearance')) && (
+              <LinkRow to="/settings/appearance" icon={<Palette size={20} />} title={translateUi('pc.appearance')} value={translateUi('pc.theme_and_artwork')} />
             )}
             {desktopMatch && (
-              <LinkRow to="/settings/desktop" icon={<Monitor size={20} />} title="Desktop" value={DESKTOP_DETAIL} />
+              <LinkRow to="/settings/desktop" icon={<Monitor size={20} />} title={translateUi('pc.desktop')} value={DESKTOP_DETAIL} />
             )}
           </Card>
         )}
 
         {dataMatch && (
           <Card>
-            <LinkRow to="/settings/backup" icon={<ArchiveRestore size={20} />} title="Backup & restore" />
+            <LinkRow to="/settings/backup" icon={<ArchiveRestore size={20} />} title={translateUi('pc.backup_restore')} />
           </Card>
         )}
 
         {q && !anyMatch && (
-          <p className="py-10 text-center type-body text-secondary">No settings match “{query.trim()}”</p>
+          <p className="py-10 text-center type-body text-secondary">{translateUi('pc.no_settings_match')}{query.trim()}”</p>
         )}
 
         {!q && (
           <footer className="mt-6 mb-2 text-center type-caption-1 leading-[18px] text-secondary">
             <p className="flex flex-wrap items-center justify-center gap-x-2">
-              <span>Auden Desktop</span>
+              <span>{translateUi('pc.auden_desktop')}</span>
               {COLOPHON_LINKS.map((link) => (
                 <a
                   key={link.label}

@@ -9,6 +9,9 @@ import { mapHome } from '@/data/music/mappers';
 import { queryClient } from '@/lib/queryClient';
 import { AppShell } from '@/shell/AppShell';
 import '@/styles/global.css';
+import { applyAccent, useAccent } from '@/auden/accent/accent';
+
+applyAccent(useAccent.getState().accent);
 import browseHome from '../../fixtures/innertube/browse-home.json';
 
 const palette = ['#5b3a68', '#315c68', '#79544c', '#4b5f3f', '#675f38'];

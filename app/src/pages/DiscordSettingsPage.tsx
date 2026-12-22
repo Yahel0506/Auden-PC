@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { config } from '@/config';
 import { PageHeader } from '@/components/PageHeader';
 import { useDiscord } from '@/extension/useDiscord';
@@ -13,21 +14,21 @@ export default function DiscordSettingsPage() {
       <div className={settingsUi.body}>
         <section className={settingsUi.group}>
           <div className={settingsUi.integrationPlain}>
-            <span className={settingsUi.integrationName}>Account</span>
+            <span className={settingsUi.integrationName}>{translateUi('pc.account')}</span>
             <DiscordIntegration />
           </div>
         </section>
         {status.state === 'ready' && !status.discord.connected && (
           <p className={settingsUi.footer}>
             {config.desktop
-              ? 'Connect opens discord.com in an Auden window and reads your session there, once you’re signed in.'
-              : 'Connect opens a page from the extension that reads your Discord session from a discord.com tab. The web player never sees it.'}{' '}
-            This uses your account’s own token, which Discord’s terms don’t allow.
+              ? translateUi('pc.connect_opens_discord_com_in_an')
+              : translateUi('pc.connect_opens_a_page_from_the')}{' '}
+            {translateUi('pc.this_uses_your_account_s_own')}
           </p>
         )}
         {status.state === 'ready' && status.discord.connected && (
           <>
-            <h2 className={settingsUi.sectionHeader}>Presence</h2>
+            <h2 className={settingsUi.sectionHeader}>{translateUi('pc.presence')}</h2>
             <DiscordSettings />
           </>
         )}

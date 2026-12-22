@@ -1,4 +1,5 @@
-﻿import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+﻿import { t as translateUi } from '@/auden/backup/ui/i18n';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { resumeSession } from '@/party/listenTogether';
 import { startPartySync } from '@/party/partySync';
 import { useConnectSession } from '@/auden/connect/useConnectSession';
@@ -128,11 +129,11 @@ export function AppShell() {
     banner = (
       <Banner
         variant="card"
-        title="Auden is better in the app."
-        detail="Phone browsers can’t run the Auden extension. The Android app has everything."
+        title={translateUi('pc.auden_is_better_in_the_app')}
+        detail={translateUi('pc.phone_browsers_can_t_run_the')}
         action={
           <a className={bannerCardButtonClass} href={config.androidAppUrl} target="_blank" rel="noreferrer">
-            Get the App
+            {translateUi('pc.get_the_app')}
           </a>
         }
       />
@@ -141,11 +142,11 @@ export function AppShell() {
     banner = (
       <Banner
         variant="card"
-        title="Play YouTube Music with the Auden extension."
-        detail="Playback, YouTube Music sign-in, Spotify and Discord need the extension. Addons and lyrics work without it."
+        title={translateUi('pc.play_youtube_music_with_the_auden')}
+        detail={translateUi('pc.playback_youtube_music_sign_in_spotify')}
         action={
           <PrefetchLink className={bannerCardButtonClass} to="/extension">
-            Get the Extension
+            {translateUi('pc.get_the_extension_2')}
           </PrefetchLink>
         }
         onDismiss={dismissBanner}
