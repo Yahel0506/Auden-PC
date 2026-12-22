@@ -112,7 +112,15 @@ export interface DjRequest {
   fresh?: boolean;
   rediscover?: boolean;
   localOnly?: boolean;
+  /** What a set of the DJ's page asks for by name (the phone's DjRequest). */
+  album?: string | null;
+  playlist?: string | null;
+  discover?: boolean;
+  /** The artist the discoveries follow. */
+  discoverSeed?: string | null;
+  /** Discoveries from the songs hardly played. */
+  discoverFar?: boolean;
 }
 
 /** True when the text said something the DJ could act on. */
-export const understood = (r: DjRequest): boolean => !!(r.artist || r.decade != null || r.genre || r.mood || r.favorites || r.fresh || r.rediscover || r.localOnly);
+export const understood = (r: DjRequest): boolean => !!(r.artist || r.decade != null || r.genre || r.mood || r.favorites || r.fresh || r.rediscover || r.localOnly || r.album || r.playlist || r.discover);

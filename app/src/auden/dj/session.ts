@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { searchSongs } from '@/data/music/api';
+import { fetchRadio, searchSongs } from '@/data/music/api';
 import type { Track } from '@/data/music/types';
 import { registerClip, releaseClip } from '@/playback/clips';
 import { clipTrackId } from '@/playback/source';
@@ -56,13 +56,15 @@ export interface DjDeps {
   loadPool: () => Promise<Pool>;
   speak: typeof speak;
   search: (query: string) => Promise<Track[]>;
+  /** A song's radio, catalogue cuts only: where a set of discoveries comes from. */
+  radio?: (videoId: string) => Promise<Track[]>;
   now: () => number;
   rand: () => number;
   /** How long the opening may wait for its voice before the DJ goes words-only (Android WAITED_RENDER_MS). */
   openingBudgetMs: number;
 }
 
-const defaultDeps = (loadPool: DjDeps['loadPool']): DjDeps => ({ loadPool, speak, search: searchSongs, now: Date.now, rand: Math.random, openingBudgetMs: 12_000 });
+const defaultDeps = (loadPool: DjDeps['loadPool']): DjDeps => ({ loadPool, speak, search: searchSongs, radio: async (id) => (await fetchRadio(id)).candidates.filter((c) => !c.isVideo).map((c) => c.track), now: Date.now, rand: Math.random, openingBudgetMs: 12_000 });
 
 interface Run {
   token: number;
@@ -234,10 +236,53 @@ function finish(r: Run, opts: { tidy: boolean }): void {
 export type DjStartResult = { ok: true } | { ok: false; reason: 'party' | 'not_enough_music' | 'failed' | 'busy' };
 
 /** Starts the DJ: a surprise, or what [text] asks for. If it is already on, a new ask steers it (and an empty one is a new surprise). */
-export async function startDj(loadPool: DjDeps['loadPool'], text = '', deps: DjDeps = defaultDeps(loadPool)): Promise<DjStartResult> {
+/** Seeds of a set of discoveries, the pool they are drawn from, and what "hardly played" means (DjSession.kt). */
+const DISCOVERY_SEEDS = 4;
+const DISCOVERY_POOL = 25;
+const FAR_MAX_PLAYS = 6;
+const DISCOVER_WAIT_MS = 9_000;
+
+/**
+ * Songs the listener has not heard, from the radio of ones they have, added to the pool before the set is chosen.
+ * False when there are none (offline, nothing streamed): the ask is then let go and the DJ surprises.
+ */
+async function addDiscoveries(pool: Pool, ask: DjRequest, deps: DjDeps): Promise<boolean> {
+  const radio = deps.radio;
+  if (!radio) return false;
+  const streamed = pool.tracks.filter((t) => t.plays > 0 && !t.localUri);
+  const byPlays = [...streamed].sort((a, b) => b.plays - a.plays);
+  const named = ask.discoverSeed ? byPlays.filter((t) => leadArtist(t).toLowerCase() === ask.discoverSeed!.toLowerCase()) : [];
+  const shuffled = <T>(list: T[]) => list.map((v) => [deps.rand(), v] as const).sort((a, b) => a[0] - b[0]).map((p) => p[1]);
+  const seeds = (named.length ? named : ask.discoverFar ? shuffled(streamed.filter((t) => t.plays <= FAR_MAX_PLAYS)) : shuffled(byPlays.slice(0, DISCOVERY_POOL))).slice(0, DISCOVERY_SEEDS);
+  const have = new Set(pool.tracks.map((t) => t.id));
+  const lists = await Promise.race([
+    Promise.all(seeds.map(async (seed) => ({ seed, songs: await radio(seed.id).catch(() => [] as Track[]) }))),
+    new Promise<never[]>((resolve) => setTimeout(() => resolve([]), DISCOVER_WAIT_MS)),
+  ]);
+  let added = false;
+  for (const { seed, songs } of lists) {
+    for (const song of songs) {
+      if (!song.videoId || have.has(song.videoId)) continue;
+      have.add(song.videoId);
+      pool.tracks.push(djTrack({ id: song.videoId, title: song.title, artist: song.artists.map((a) => a.name).join(', '), album: song.album?.name ?? null, art: song.thumbnail, discovery: true, because: leadArtist(seed) }));
+      pool.playable.set(song.videoId, song);
+      added = true;
+    }
+  }
+  return added;
+}
+
+/** The ask without its discoveries, when none could be found; null when nothing else was asked. */
+function withoutDiscovery(ask: DjRequest): DjRequest | null {
+  const rest = { ...ask, discover: false, discoverSeed: null, discoverFar: false };
+  return understood(rest) ? rest : null;
+}
+
+/** [ask]: a set of the DJ's page, already understood; [text] is what it is called while the DJ chooses. */
+export async function startDj(loadPool: DjDeps['loadPool'], text = '', deps: DjDeps = defaultDeps(loadPool), ask?: DjRequest): Promise<DjStartResult> {
   // One start at a time: an ask made while the DJ is still starting is not queued up behind it.
   if (useDj.getState().phase === 'starting') return { ok: false, reason: 'busy' };
-  if (run) return steerDj(text);
+  if (run) return steerDj(text, ask);
   if (useParty.getState().code) {
     useDj.setState({ notice: 'The DJ can’t play in a Listen Together party: everyone hears the same YouTube stream.' });
     return { ok: false, reason: 'party' };
@@ -257,7 +302,8 @@ export async function startDj(loadPool: DjDeps['loadPool'], text = '', deps: DjD
       return { ok: false, reason: 'not_enough_music' };
     }
     const settings = useDjSettings.getState();
-    const request = text.trim() ? parseRequest(text, pool.tracks) : null;
+    let request = ask ?? (text.trim() ? parseRequest(text, pool.tracks) : null);
+    if (request?.discover && !(await addDiscoveries(pool, request, deps))) request = withoutDiscovery(request);
     const seed = deps.now();
     const month = (artist: string) => pool.tracks.filter((t) => leadArtist(t).toLowerCase() === artist.toLowerCase());
     const r: Run = {
@@ -335,10 +381,20 @@ export async function startDj(loadPool: DjDeps['loadPool'], text = '', deps: DjD
 }
 
 /** A new ask while the DJ is on: parse it against the pool, and cut to a set that follows it (or a fresh surprise). */
-export async function steerDj(text: string): Promise<DjStartResult> {
+export async function steerDj(text: string, ask?: DjRequest): Promise<DjStartResult> {
   const r = run;
   if (!r) return { ok: false, reason: 'failed' };
-  const request = text.trim() ? parseRequest(text, r.pool.tracks) : null;
+  let request = ask ?? (text.trim() ? parseRequest(text, r.pool.tracks) : null);
+  if (request?.discover) {
+    useDj.setState({ pending: true, request: text.trim() || null });
+    const before = r.pool.tracks.length;
+    if (await addDiscoveries(r.pool, request, r.deps)) {
+      const found = r.pool.tracks.slice(before);
+      found.forEach((d) => r.byId.set(d.id, d));
+      r.planner.addDiscoveries(found);
+    } else request = withoutDiscovery(request);
+    if (!alive(r)) return { ok: false, reason: 'failed' };
+  }
   r.planner.setRequest(request);
   // The DJ's screen is up while it chooses (and renders its voice), until the cut to the new set or the failure.
   useDj.setState({ pending: true, request: text.trim() || null });

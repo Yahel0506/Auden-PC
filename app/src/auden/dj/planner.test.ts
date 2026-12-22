@@ -288,3 +288,18 @@ describe('surprises', () => {
     expect(new Set(openers).size).toBeGreaterThan(15);
   });
 });
+
+describe('asks from the DJ page', () => {
+  const pool = [
+    ...[1, 2, 3, 4].map((i) => djTrack({ id: `a${i}`, title: `a${i}`, artist: 'X', album: 'Blue', playlists: ['Road'] })),
+    ...[1, 2, 3, 4].map((i) => djTrack({ id: `b${i}`, title: `b${i}`, artist: 'Y', album: 'Red' })),
+    ...[1, 2, 3, 4].map((i) => djTrack({ id: `n${i}`, title: `n${i}`, artist: `N${i}`, discovery: true })),
+  ];
+  const first = (request: Parameters<DjPlanner['setRequest']>[0]) => new DjPlanner({ pool, now: 0, seed: 1, request }).next()!.tracks.map((t) => t.id);
+
+  it('keeps to the album, the playlist or the discoveries asked for', () => {
+    expect(first({ text: 'Red', album: 'Red', artist: 'Y' }).every((id) => id.startsWith('b'))).toBe(true);
+    expect(first({ text: 'Road', playlist: 'Road' }).every((id) => id.startsWith('a'))).toBe(true);
+    expect(first({ text: 'discover', discover: true }).every((id) => id.startsWith('n'))).toBe(true);
+  });
+});

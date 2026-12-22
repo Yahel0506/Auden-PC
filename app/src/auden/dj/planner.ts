@@ -290,6 +290,10 @@ export class DjPlanner {
         }
       }
       out.push({ type: 'favorites' }, { type: 'rediscover' }, { type: 'fresh' });
+      // What the listener named that is not a field of every song: a playlist, discoveries.
+      const named = this._request?.playlist;
+      if (named && this.scope.filter((t) => (t.playlists ?? []).some((p) => equalsIgnoreCase(p, named))).length >= MIN_BLOCK) out.push({ type: 'playlist', name: named });
+      if (this._request?.discover && this.scope.some((t) => t.discovery)) out.push({ type: 'discover' });
     }
     // Not twice running, and not the same family back to back, unless there is no other choice.
     const recent = new Set(this.recentThemes.map(themeKey));
@@ -446,8 +450,11 @@ export class DjPlanner {
       case 'mood':
         return hit(r.mood === theme.mood);
       case 'album':
+        return hit(equalsIgnoreCase(r.album, theme.album));
       case 'discover':
+        return hit(!!r.discover);
       case 'playlist':
+        return hit(equalsIgnoreCase(r.playlist, theme.name));
       case 'request':
         return 0.0;
     }
@@ -602,6 +609,9 @@ export class DjPlanner {
       (r.decade == null || decadeOf(t) === r.decade) &&
       (r.genre == null || genreKeyOf(t) === r.genre) &&
       (r.mood == null || this.moodOf(t, r.mood)) &&
+      (r.album == null || equalsIgnoreCase(t.album, r.album)) &&
+      (r.playlist == null || (t.playlists ?? []).some((p) => equalsIgnoreCase(p, r.playlist))) &&
+      (!r.discover || !!t.discovery) &&
       (!r.localOnly || t.localUri != null)
     );
   }
