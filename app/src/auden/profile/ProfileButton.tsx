@@ -1,0 +1,186 @@
+import { ArrowRightLeft, BarChart3, ChevronRight, Info, PartyPopper, Settings, UserRound, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router';
+import { t as translateUi } from '@/auden/backup/ui/i18n';
+import { useNewPlaylistFlow } from '@/auden/playlists/ui/newPlaylistFlow';
+import { useParty } from '@/party/listenTogether';
+import { MAX_NAME, photoDataUrl, useProfile } from './store';
+
+const row = 'flex w-full items-center gap-3.5 px-3.5 py-3 text-start type-body text-primary hover:bg-quaternary focus-visible:bg-quaternary focus-visible:outline-none';
+const card = 'overflow-hidden rounded-[14px] bg-quinary';
+
+function Picture({ size }: { size: number }) {
+  const photo = useProfile((s) => s.photo);
+  const name = useProfile((s) => s.name);
+  return (
+    <span className="inline-grid flex-none place-items-center overflow-hidden rounded-full bg-quaternary text-secondary" style={{ width: size, height: size }} aria-hidden="true">
+      {photo ? (
+        <img className="size-full object-cover" src={photo} alt="" referrerPolicy="no-referrer" />
+      ) : name ? (
+        <span style={{ fontSize: size * 0.45, fontWeight: 600 }}>{name.slice(0, 1).toUpperCase()}</span>
+      ) : (
+        <UserRound size={size * 0.56} />
+      )}
+    </span>
+  );
+}
+
+const Rule = () => <div className="mr-3.5 ml-[52px] h-px bg-quaternary" />;
+
+function Row({ icon, label, value, onClick, expanded }: { icon: ReactNode; label: string; value?: string | null; onClick: () => void; expanded?: boolean }) {
+  return (
+    <button type="button" className={row} onClick={onClick} aria-expanded={expanded}>
+      <span className="grid w-[22px] place-items-center" aria-hidden="true">{icon}</span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {value && <span className="type-callout text-secondary">{value}</span>}
+      <ChevronRight size={14} className={`text-tertiary transition-transform duration-200 ${expanded ? 'rotate-90' : ''}`} aria-hidden="true" />
+    </button>
+  );
+}
+
+/** The account card opened up: the name and the picture, both this computer's own. */
+function Edit() {
+  const { name, photo, setName, setPhoto } = useProfile();
+  const [draft, setDraft] = useState(name);
+  const file = useRef<HTMLInputElement>(null);
+  return (
+    <div className="flex flex-col gap-2.5 px-3.5 pt-1 pb-3.5">
+      <label className="flex flex-col gap-1 type-callout text-secondary">
+        {translateUi('profile.name')}
+        <input
+          className="rounded-[8px] bg-page px-2.5 py-2 type-body text-primary focus-visible:outline-2 focus-visible:outline-key"
+          value={draft}
+          maxLength={MAX_NAME}
+          placeholder={translateUi('profile.default_name')}
+          onChange={(e) => setDraft(e.currentTarget.value)}
+          onBlur={() => setName(draft)}
+          onKeyDown={(e) => e.key === 'Enter' && setName(draft)}
+        />
+      </label>
+      <div className="flex gap-3">
+        <button type="button" className="type-callout-emphasized text-key" onClick={() => file.current?.click()}>
+          {translateUi('profile.change_photo')}
+        </button>
+        {photo && (
+          <button type="button" className="type-callout text-secondary hover:text-primary" onClick={() => setPhoto(null)}>
+            {translateUi('profile.remove_photo')}
+          </button>
+        )}
+      </div>
+      <input
+        ref={file}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        tabIndex={-1}
+        onChange={(e) => {
+          const picked = e.currentTarget.files?.[0];
+          e.currentTarget.value = '';
+          if (picked) void photoDataUrl(picked).then(setPhoto, () => undefined);
+        }}
+      />
+    </div>
+  );
+}
+
+/** The account panel (AccountSheet.kt), anchored to its button in place of the phone's sheet. */
+function Panel({ anchor, onClose }: { anchor: HTMLElement; onClose: () => void }) {
+  const navigate = useNavigate();
+  const name = useProfile((s) => s.name);
+  const code = useParty((s) => s.code);
+  const [editing, setEditing] = useState(false);
+  const [about, setAbout] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const [at] = useState(() => {
+    const rect = anchor.getBoundingClientRect();
+    return { left: Math.max(8, rect.left), bottom: window.innerHeight - rect.top + 8 };
+  });
+
+  useLayoutEffect(() => ref.current?.focus(), []);
+  useEffect(() => {
+    const down = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node) && !anchor.contains(e.target as Node)) onClose();
+    };
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && (e.stopPropagation(), onClose(), anchor.focus());
+    window.addEventListener('pointerdown', down);
+    window.addEventListener('keydown', key, true);
+    return () => {
+      window.removeEventListener('pointerdown', down);
+      window.removeEventListener('keydown', key, true);
+    };
+  }, [anchor, onClose]);
+
+  const go = (to: string) => {
+    onClose();
+    void navigate(to);
+  };
+
+  return createPortal(
+    <div
+      ref={ref}
+      tabIndex={-1}
+      role="dialog"
+      aria-label={translateUi('profile.account')}
+      className="fixed z-(--z-contextual-menus) flex max-h-[calc(100dvh-90px)] w-[320px] origin-bottom-left animate-profile-in flex-col gap-2.5 overflow-y-auto rounded-[22px] border border-quaternary bg-page p-2.5 text-primary shadow-glass outline-none motion-reduce:animate-none"
+      style={at}
+    >
+      <div className="flex items-center gap-2 px-1.5 pt-0.5">
+        <h2 className="min-w-0 flex-1 type-body-emphasized">{translateUi('profile.account')}</h2>
+        <button type="button" className="grid size-7 place-items-center rounded-full bg-quinary text-secondary hover:text-primary" aria-label={translateUi('profile.close')} onClick={onClose}>
+          <X size={14} />
+        </button>
+      </div>
+      <div className={card}>
+        <button type="button" className={row} aria-expanded={editing} onClick={() => setEditing((v) => !v)}>
+          <Picture size={48} />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate type-body-emphasized">{name || translateUi('profile.default_name')}</span>
+            <span className="type-callout text-secondary">{translateUi('profile.account_sub')}</span>
+          </span>
+          <ChevronRight size={14} className={`text-tertiary transition-transform duration-200 ${editing ? 'rotate-90' : ''}`} aria-hidden="true" />
+        </button>
+        {editing && <Edit />}
+      </div>
+      <div className={card}>
+        <Row icon={<ArrowRightLeft size={19} />} label={translateUi('profile.transfer')} onClick={() => (onClose(), useNewPlaylistFlow.getState().open('import'))} />
+        <Rule />
+        <Row icon={<BarChart3 size={19} />} label={translateUi('profile.statistics')} onClick={() => go('/replay')} />
+        <Rule />
+        <Row icon={<PartyPopper size={19} />} label={translateUi('profile.listen_together')} value={code} onClick={() => go('/settings/listen-together')} />
+      </div>
+      <div className={card}>
+        <Row icon={<Info size={19} />} label={translateUi('profile.about')} expanded={about} onClick={() => setAbout((v) => !v)} />
+        {about && <p className="px-3.5 pb-3 pl-[52px] type-callout text-secondary">{translateUi('profile.version', { version: __APP_VERSION__ })}</p>}
+      </div>
+      <div className={card}>
+        <button type="button" className={`${row} text-key`} onClick={() => go('/settings')}>
+          <Settings size={19} aria-hidden="true" className="mx-[1.5px]" />
+          <span className="text-key">{translateUi('profile.auden_settings')}</span>
+        </button>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** The sidebar's Auden account: its picture and name, opening the panel. */
+export function ProfileButton() {
+  const name = useProfile((s) => s.name);
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        className="flex w-full min-w-0 items-center gap-2 rounded-nav px-1 py-1.5 text-start type-body-reduced text-primary hover:bg-quinary aria-expanded:bg-quinary"
+        aria-haspopup="dialog"
+        aria-expanded={anchor !== null}
+        onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
+      >
+        <Picture size={24} />
+        <span className="min-w-0 flex-1 truncate">{name || translateUi('profile.default_name')}</span>
+      </button>
+      {anchor && <Panel anchor={anchor} onClose={() => setAnchor(null)} />}
+    </>
+  );
+}

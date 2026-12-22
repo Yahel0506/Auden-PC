@@ -1064,5 +1064,18 @@
   "moods.genre_blues": "Blues",
   "moods.genre_romantic": "Romántica",
   "moods.genre_latin": "Pop latino",
-  "moods.genre_pop": "Pop"
+  "moods.genre_pop": "Pop",
+  "profile.account": "Cuenta de Auden",
+  "profile.account_sub": "Tu nombre y tu foto",
+  "profile.default_name": "Yo",
+  "profile.name": "Nombre",
+  "profile.change_photo": "Cambiar foto",
+  "profile.remove_photo": "Quitar foto",
+  "profile.transfer": "Transferir música",
+  "profile.statistics": "Estadísticas de reproducción",
+  "profile.listen_together": "Escuchar juntos",
+  "profile.about": "Acerca de esta versión",
+  "profile.version": "Auden para escritorio {version}",
+  "profile.auden_settings": "Ajustes de Auden",
+  "profile.close": "Cerrar"
 }

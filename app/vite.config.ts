@@ -30,6 +30,7 @@ export default defineConfig(({ command, mode }) => {
     plugins: [react(), tailwindcss()],
     define: {
       DEV_EXTENSION_ID: JSON.stringify(devExtensionId()),
+      __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync(new URL('../desktop/package.json', import.meta.url), 'utf8')).version),
     },
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },

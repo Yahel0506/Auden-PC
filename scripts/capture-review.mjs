@@ -74,6 +74,12 @@ try {
       await open(route);
       await shot(name);
     }
+    if (wanted('profile')) {
+      await open('/home');
+      await page.locator('button[aria-haspopup="dialog"]').last().click();
+      await delay(700);
+      await shot('profile');
+    }
     if (wanted('player') || wanted('queue')) {
       await open('/home');
       await page.evaluate(dressPlayer);

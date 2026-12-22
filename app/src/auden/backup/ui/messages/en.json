@@ -1064,5 +1064,18 @@
   "moods.genre_blues": "Blues",
   "moods.genre_romantic": "Romantic",
   "moods.genre_latin": "Latin",
-  "moods.genre_pop": "Pop"
+  "moods.genre_pop": "Pop",
+  "profile.account": "Auden account",
+  "profile.account_sub": "Your name and picture",
+  "profile.default_name": "Me",
+  "profile.name": "Name",
+  "profile.change_photo": "Change photo",
+  "profile.remove_photo": "Remove photo",
+  "profile.transfer": "Transfer music",
+  "profile.statistics": "Playback statistics",
+  "profile.listen_together": "Listen Together",
+  "profile.about": "About this version",
+  "profile.version": "Auden for desktop {version}",
+  "profile.auden_settings": "Auden settings",
+  "profile.close": "Close"
 }

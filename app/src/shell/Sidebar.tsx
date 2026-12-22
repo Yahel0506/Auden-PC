@@ -35,6 +35,7 @@ import { useSpotifySignedIn } from '@/extension/useSpotifyAuth';
 import { usePlayer } from '@/state/player';
 import { useUi } from '@/state/ui';
 import { AccountButton } from './AccountButton';
+import { ProfileButton } from '@/auden/profile/ProfileButton';
 import { openUpdateDialog, useSoftwareUpdate } from './softwareUpdate';
 import {
   getLastNonSettingsHref,
@@ -388,6 +389,7 @@ export function Sidebar() {
               </span>
             </button>
           )}
+          <ProfileButton />
           {!config.desktop && <AccountButton />}
           <div className="flex items-center justify-between gap-2">
             {config.desktop ? (
