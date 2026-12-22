@@ -1136,5 +1136,8 @@
   "offline.retry": "Try again",
   "offline.mode": "Offline mode",
   "offline.stream_label": "Stream in offline mode",
-  "offline.stream_detail": "With offline mode on by choice, songs that are not downloaded may still stream."
+  "offline.stream_detail": "With offline mode on by choice, songs that are not downloaded may still stream.",
+  "states.browse_with_extension": "Browse {what} with the Auden extension",
+  "states.extension_detail": "The extension lets this page reach YouTube Music from your own browser. Addons and lyrics work without it.",
+  "states.load_failed": "Couldn’t load this page"
 }

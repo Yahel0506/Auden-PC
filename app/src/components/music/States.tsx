@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { PrefetchLink } from '@/components/PrefetchLink';
 
 /** A page-sized message, centred: also the Spotify page's sign-in invitation. */
@@ -12,12 +13,12 @@ export const stateStyles = {
 export function NeedsExtension({ what = 'YouTube Music' }: { what?: string }) {
   return (
     <div className={stateStyles.state}>
-      <p className={stateStyles.title}>Browse {what} with the Auden extension</p>
+      <p className={stateStyles.title}>{translateUi('states.browse_with_extension', { what })}</p>
       <p className={stateStyles.detail}>
-        The extension lets this page reach YouTube Music from your own browser. Addons and lyrics work without it.
+        {translateUi('states.extension_detail')}
       </p>
       <PrefetchLink to="/extension" className={stateStyles.button}>
-        Get the Extension
+        {translateUi('pc.get_the_extension_2')}
       </PrefetchLink>
     </div>
   );
@@ -26,7 +27,7 @@ export function NeedsExtension({ what = 'YouTube Music' }: { what?: string }) {
 export function LoadError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return (
     <div className={stateStyles.state}>
-      <p className={stateStyles.title}>Couldn’t load this page</p>
+      <p className={stateStyles.title}>{translateUi('states.load_failed')}</p>
       <p className={stateStyles.detail}>{error instanceof Error ? error.message : String(error)}</p>
       <button className={stateStyles.button} onClick={onRetry}>
         Try Again

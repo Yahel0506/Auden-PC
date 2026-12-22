@@ -59,6 +59,8 @@ try {
     await context.route('**/*', (r) => (new URL(r.request().url()).origin === base || r.request().url().startsWith('data:') ? r.continue() : r.abort('blockedbyclient')));
     const page = await context.newPage();
     page.on('pageerror', (e) => console.log('pageerror', e.message));
+    // The capture machine may have no internet: the offline probe is answered here.
+    await page.route('https://www.gstatic.com/generate_204', (r) => r.fulfill({ status: 204 }));
     const open = async (route) => {
       await page.goto(`${base}/shots-replay.html?route=${encodeURIComponent(route)}`);
       await page.waitForFunction(() => window.__replayShotFixture?.ready, null, { timeout: 30000 });

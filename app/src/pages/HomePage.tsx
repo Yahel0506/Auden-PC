@@ -118,7 +118,9 @@ export default function HomePage() {
     return (
       <>
         <PageHeader title={title} trailing={replayChip} />
-        {missing ? (
+        {!online ? (
+          <EmptyState title={translateUi('offline.title')} detail={translateUi('offline.no_network')} />
+        ) : missing ? (
           <NeedsExtension />
         ) : home.isError ? (
           <LoadError error={home.error} onRetry={() => void home.refetch()} />

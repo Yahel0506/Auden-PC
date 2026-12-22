@@ -1136,5 +1136,8 @@
   "offline.retry": "Reintentar",
   "offline.mode": "Modo sin conexión",
   "offline.stream_label": "Streaming en modo sin conexión",
-  "offline.stream_detail": "Con el modo sin conexión puesto por ti, las canciones no descargadas pueden seguir reproduciéndose."
+  "offline.stream_detail": "Con el modo sin conexión puesto por ti, las canciones no descargadas pueden seguir reproduciéndose.",
+  "states.browse_with_extension": "Explora {what} con la extensión de Auden",
+  "states.extension_detail": "La extensión permite que esta página llegue a YouTube Music desde tu propio navegador. Los addons y las letras funcionan sin ella.",
+  "states.load_failed": "No se pudo cargar esta página"
 }
