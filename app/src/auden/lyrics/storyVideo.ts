@@ -1,5 +1,5 @@
 // The lyrics card as a video for a story (LyricsShareVideo.kt of the phone): the card over the blurred sleeve, each line lit
-// as it is sung. Silent, as the phone's is when the song's audio cannot be had; recorded as it plays, so it takes its length.
+// as it is sung, over the song's own stretches; silent, as the phone's is, when the audio cannot be had. Recorded as it plays.
 
 import { drawCard, type ShareCard } from './share';
 
@@ -16,10 +16,12 @@ export interface Window {
   line: number;
   fromMs: number;
   toMs: number;
+  /** Where this stretch starts in the song's audio. */
+  atMs: number;
 }
 
 /** When each picked line is lit, the sung stretches laid end to end. Null when the lyrics carry no timing. */
-export function shareTimeline(starts: number[], picked: ReadonlySet<number>, ends: (number | null)[] = []): { windows: Window[]; durationMs: number } | null {
+export function shareTimeline(starts: number[], picked: ReadonlySet<number>, ends: (number | null)[] = [], offsetMs = 0): { windows: Window[]; durationMs: number } | null {
   if (!starts.some((t) => t > 0)) return null;
   const windows: Window[] = [];
   let cursor = 0;
@@ -28,14 +30,41 @@ export function shareTimeline(starts: number[], picked: ReadonlySet<number>, end
     const end = ends[line] ?? starts[line + 1] ?? start + LAST_LINE_MS;
     const length = Math.min(end - start, MAX_MS - cursor);
     if (length < MIN_LINE_MS) continue;
-    windows.push({ line, fromMs: cursor, toMs: cursor + length });
+    // The listener's lyrics timing: a line at t is heard at t + offset.
+    windows.push({ line, fromMs: cursor, toMs: cursor + length, atMs: Math.max(0, start + offsetMs) });
     cursor += length;
   }
   return windows.length ? { windows, durationMs: cursor } : null;
 }
 
-export const videoType = (supported: (type: string) => boolean): string | null =>
-  ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(supported) ?? null;
+export const videoType = (supported: (type: string) => boolean, sound = false): string | null =>
+  (sound ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1,opus', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'] : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm']).find(supported) ?? null;
+
+/** The picked stretches of [bytes] as a track to record. It goes only into the recording, never to the speakers. */
+async function soundtrack(bytes: ArrayBuffer, windows: Window[]) {
+  const context = new AudioContext();
+  try {
+    const buffer = await context.decodeAudioData(bytes);
+    const out = context.createMediaStreamDestination();
+    await context.resume();
+    return {
+      tracks: out.stream.getAudioTracks(),
+      play: () => {
+        const from = context.currentTime;
+        for (const w of windows) {
+          const source = context.createBufferSource();
+          source.buffer = buffer;
+          source.connect(out);
+          source.start(from + w.fromMs / 1000, w.atMs / 1000, (w.toMs - w.fromMs) / 1000);
+        }
+      },
+      close: () => void context.close(),
+    };
+  } catch {
+    void context.close();
+    return null;
+  }
+}
 
 function drawFrame(frame: CanvasRenderingContext2D, card: HTMLCanvasElement, art: CanvasImageSource | null, drift: number): void {
   frame.fillStyle = '#17171a';
@@ -67,13 +96,18 @@ export async function recordStory(
   lineAt: (line: number) => number,
   onProgress: (fraction: number) => void,
   signal: AbortSignal,
-): Promise<{ blob: Blob; extension: 'mp4' | 'webm' } | null> {
-  const type = typeof MediaRecorder === 'undefined' ? null : videoType((t) => MediaRecorder.isTypeSupported(t));
+  audio: ArrayBuffer | null = null,
+): Promise<{ blob: Blob; extension: 'mp4' | 'webm'; sound: boolean } | null> {
+  const sound = audio && timeline ? await soundtrack(audio, timeline.windows) : null;
+  const type = typeof MediaRecorder === 'undefined' ? null : videoType((t) => MediaRecorder.isTypeSupported(t), !!sound);
   const stage = document.createElement('canvas');
   stage.width = STORY_W;
   stage.height = STORY_H;
   const frame = stage.getContext('2d');
-  if (!type || !frame) return null;
+  if (!type || !frame) {
+    sound?.close();
+    return null;
+  }
   const inner = document.createElement('canvas');
   const length = timeline?.durationMs ?? MIN_LENGTH_MS;
   let lit: number | undefined;
@@ -89,10 +123,12 @@ export async function recordStory(
   paint(0);
   const chunks: Blob[] = [];
   const stream = stage.captureStream(30);
+  sound?.tracks.forEach((t) => stream.addTrack(t));
   const recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 6_000_000 });
   recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const stopped = new Promise<void>((done) => (recorder.onstop = () => done()));
   recorder.start(1000);
+  sound?.play();
   const from = performance.now();
   // A timer, not animation frames: those stop when the window is hidden and the video would freeze with them.
   await new Promise<void>((done) => {
@@ -110,6 +146,7 @@ export async function recordStory(
   recorder.stop();
   await stopped;
   stream.getTracks().forEach((t) => t.stop());
+  sound?.close();
   if (signal.aborted || !chunks.length) return null;
-  return { blob: new Blob(chunks, { type }), extension: type.startsWith('video/mp4') ? 'mp4' : 'webm' };
+  return { blob: new Blob(chunks, { type }), extension: type.startsWith('video/mp4') ? 'mp4' : 'webm', sound: !!sound };
 }

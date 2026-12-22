@@ -22,10 +22,11 @@
 | Letras con variantes, ajuste de tiempo, búsqueda por lotes | Bloque 4 |
 | Auden Connect | Bloque 2 |
 | Color de acento, swipe de portada | Bloques 7a/7b |
-| Vídeo para historias al compartir letra | 1080×1920, cada verso se ilumina al cantarse; MP4 (o WebM). Sin audio |
+| Vídeo para historias al compartir letra | 1080×1920, cada verso se ilumina al cantarse; MP4 (o WebM) con el fragmento de la canción, leído aparte sin tocar lo que suena. Sin audio solo si no se puede leer. El audio puede salir en Opus: si alguna red no lo acepta, faltaría AAC |
 | DJ sin conexión | Se descargan unas frases (Ajustes › Auden DJ) y suenan cuando la voz no responde; nombres en otros alfabetos se leen en latino (MusicBrainz) |
 | Los 16 ánimos del DJ | Palabras, nombres y hora como en el móvil |
 | Ajustes con ilustraciones; cristal o sólido y opacidad | Apariencia y Reproducción |
+| Ajustes en las páginas del móvil | Reproducción, Calidad de audio, Auden DJ, Apariencia, Descargas, Modo sin conexión, Tus datos y General. Sin página Inicio: el PC no tiene ajustes de Inicio |
 | Carrusel de portadas y portada en reposo al pausar | Como el móvil |
 | Textos en español | Lo que quedaba en inglés está en los catálogos |
 
@@ -41,7 +42,6 @@
 
 | Función | Motivo |
 |---|---|
-| Audio en el vídeo para historias | El móvil corta el Opus de la canción; en PC habría que extraerlo sin interrumpir lo que suena |
 | Intérprete de peticiones con modelo | El cliente está hecho (`VITE_DJ_INTERPRETER_URL`), pero el servicio actual exige un secreto que no puede ir en el binario: falta un proxy que firme en el servidor (repo de Auden) |
 | Plan del intérprete completo (varios artistas, canciones por nombre, exclusiones) | El planificador compartido con la web no tiene esos campos |
 | Google Drive, Last.fm/ListenBrainz | Opcionales; decisión del dueño |

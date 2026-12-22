@@ -2,6 +2,7 @@ import { Copy, Download, Video } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { drawCard, fitsOnCard, loadArt, passage } from '@/auden/lyrics/share';
+import { loadSongAudio } from '@/auden/lyrics/storyAudio';
 import { recordStory, shareTimeline } from '@/auden/lyrics/storyVideo';
 import { artworkAtPixels } from '@/lib/artwork';
 import { toast } from '@/state/toast';
@@ -9,7 +10,7 @@ import { usePlayer } from '@/state/player';
 import { LyricsModal } from './LyricsModal';
 
 /** The phone's "share lyrics": pick lines on the left, the card as it will be saved on the right. */
-export function LyricsShareDialog({ lines, starts = [], ends = [], onClose }: { lines: string[]; starts?: number[]; ends?: (number | null)[]; onClose: () => void }) {
+export function LyricsShareDialog({ lines, starts = [], ends = [], offsetMs = 0, onClose }: { lines: string[]; starts?: number[]; ends?: (number | null)[]; offsetMs?: number; onClose: () => void }) {
   const title = usePlayer((s) => s.nowPlaying?.title ?? '');
   const artist = usePlayer((s) => s.nowPlaying?.artist ?? '');
   const artworkUrl = usePlayer((s) => s.nowPlaying?.artworkUrl ?? null);
@@ -62,9 +63,17 @@ export function LyricsShareDialog({ lines, starts = [], ends = [], onClose }: { 
     const places = entries.flatMap((e, i) => (e === null ? [] : [i]));
     recording.current = new AbortController();
     setProgress(0);
-    const made = await recordStory({ lines: entries, title, artist, art }, shareTimeline(starts, picked, ends), (line) => places[order.indexOf(line)]!, setProgress, recording.current.signal).catch(() => null);
+    const signal = recording.current.signal;
+    const timeline = shareTimeline(starts, picked, ends, offsetMs);
+    const playing = usePlayer.getState();
+    const track = playing.queue[playing.index]?.track;
+    const audio = timeline && track ? await loadSongAudio(track, signal) : null;
+    const made = await recordStory({ lines: entries, title, artist, art }, timeline, (line) => places[order.indexOf(line)]!, setProgress, signal, audio).catch(() => null);
     setProgress(null);
-    if (made) download(made.blob, made.extension);
+    if (made) {
+      download(made.blob, made.extension);
+      if (!made.sound) toast(translateUi('lyrics_share.video_silent'));
+    }
     else if (!recording.current.signal.aborted) toast(translateUi('lyrics_share.video_failed'));
   };
   const copy = async () => {

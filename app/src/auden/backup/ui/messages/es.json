@@ -1481,5 +1481,6 @@
   "settings_group.devices": "Dispositivos",
   "settings_group.offline_detail": "Solo lo descargado o guardado en este equipo",
   "settings_group.queue": "Cola",
-  "settings_group.offline_value": "Solo descargas, voz del DJ"
+  "settings_group.offline_value": "Solo descargas, voz del DJ",
+  "lyrics_share.video_silent": "El video quedó sin sonido: no se pudo leer el audio de la canción"
 }

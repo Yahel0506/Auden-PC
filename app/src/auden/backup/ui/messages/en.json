@@ -1481,5 +1481,6 @@
   "settings_group.devices": "Devices",
   "settings_group.offline_detail": "Only what is downloaded or on this computer",
   "settings_group.queue": "Queue",
-  "settings_group.offline_value": "Downloads only, DJ voice"
+  "settings_group.offline_value": "Downloads only, DJ voice",
+  "lyrics_share.video_silent": "The video has no sound: the song’s audio couldn’t be read"
 }
