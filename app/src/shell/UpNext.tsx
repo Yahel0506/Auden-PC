@@ -1,5 +1,7 @@
 ﻿import { party, useParty } from '@/party/listenTogether';
 import { AudioLines, ChevronRight, GripVertical, Infinity as InfinityIcon, ListStart, MoreHorizontal, Repeat, Repeat1, Shuffle, X } from 'lucide-react';
+import type { MoodId } from '@/auden/autoplay/mood';
+import { useMoods } from '@/auden/autoplay/moodStore';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Menu, MenuHeader, MenuItem, MenuSeparator } from '@/components/Menu';
 import { desktop, useBitPerfectBypass } from '@/desktop';
@@ -209,6 +211,69 @@ function Mode({ label, on, disabled, panel, delay, onClick, children }: { label:
 }
 
 const sectionTitle = 'mx-2.5 mt-[18px] mb-0.5 flex items-center gap-1.5 type-callout-emphasized';
+
+const chipName = (id: MoodId) => translateUi(id.startsWith('genre:') ? `moods.genre_${id.slice(6).replace(/[^a-z]+/g, '_')}` : `moods.${id}`);
+
+/** The mood and genre chips over AutoPlay's songs: one line, scrolled sideways; the chosen one again takes it off. */
+function Chips({ panel }: { panel: boolean }) {
+  const chips = useMoods((s) => s.chips);
+  const selected = useMoods((s) => s.selected);
+  const line = useRef<HTMLDivElement>(null);
+  useEffect(() => void useMoods.getState().refresh(), []);
+  // A plain wheel scrolls the line too; a trackpad's sideways scroll is the browser's own.
+  useEffect(() => {
+    const el = line.current;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || el.scrollWidth <= el.clientWidth) return;
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    };
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => el.removeEventListener('wheel', wheel);
+  }, [chips.length]);
+  if (!chips.length) return null;
+  return (
+    <div ref={line} className="flex gap-2 overflow-x-auto px-2.5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {chips.map((id) => {
+        const on = selected === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={on}
+            className={`flex-none rounded-pill px-3.5 py-[9px] type-callout-emphasized whitespace-nowrap transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-key ${
+              on ? (panel ? 'bg-key text-white' : 'bg-white/88 text-black/85') : panel ? 'bg-quinary text-primary hover:bg-quaternary' : 'bg-white/12 text-white/90 hover:bg-white/20'
+            }`}
+            onClick={() => {
+              useMoods.getState().setSelected(on ? null : id);
+              usePlayer.getState().refillAutoplayAnew();
+            }}
+          >
+            {chipName(id)}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Rows' stand-ins while a chip's songs load, so nothing jumps. */
+function Skeleton() {
+  return (
+    <div aria-hidden="true">
+      {[0, 1, 2, 3].map((n) => (
+        <div key={n} className="flex h-[55px] items-center gap-3 px-2.5">
+          <span className="size-11 flex-none rounded-[6px] bg-quinary" />
+          <span className="flex flex-1 flex-col gap-2">
+            <span className="h-2.5 w-2/5 rounded-pill bg-quinary" />
+            <span className="h-2.5 w-1/4 rounded-pill bg-quinary" />
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /** While a drag is held near the list's edge, the list scrolls under it. */
 function useEdgeScroll() {
@@ -457,6 +522,7 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
   const [showHistory, setShowHistory] = useState(false);
   const close = useCallback(() => setAnchor(null), []);
   const edge = useEdgeScroll();
+  const moodLoading = useMoods((s) => s.loading);
 
   const tiers = queue.map((e) => e.tier);
   const autoplayAt = autoplaySectionStart(tiers, index);
@@ -568,13 +634,14 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
               </section>
             );
           })}
-          {afterAutoplay.length > 0 && (
+          {(afterAutoplay.length > 0 || (autoplay && !inParty && index >= 0 && repeat === 'off')) && (
             <>
               <h4 className={sectionTitle}>
                 <InfinityIcon size={14} strokeWidth={2.4} /> {translateUi('pc.autoplay')}
               </h4>
               <p className="mx-2.5 mb-2 type-callout text-secondary">{translateUi('queue_sections.autoplay_note')}</p>
-              <ol className={list}>{rows(afterAutoplay)}</ol>
+              {!inParty && <Chips panel={sidePanel} />}
+              {moodLoading && afterAutoplay.length === 0 ? <Skeleton /> : <ol className={list}>{rows(afterAutoplay)}</ol>}
             </>
           )}
         </div>

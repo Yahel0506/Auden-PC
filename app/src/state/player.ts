@@ -5,6 +5,7 @@ import { extensionQueryKey } from '@/extension/useExtension';
 import { artworkAtPixels } from '@/lib/artwork';
 import { queryClient } from '@/lib/queryClient';
 import { extendStation } from '@/playback/queue/builder';
+import { songsFor, useMoods } from '@/auden/autoplay/moodStore';
 import { removedEntries, restoredQueue, type RemovedEntry } from '@/auden/queue/restore';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import {
@@ -143,6 +144,8 @@ interface PlayerState extends Settings {
   jumpTo: (index: number) => void;
   /** Says so with an Undo, unless [silent] (a move, or a command from another device). */
   removeAt: (index: number, silent?: boolean) => void;
+  /** AutoPlay's waiting songs out and new ones in: its chip changed. */
+  refillAutoplayAnew: () => void;
   /** Undo of a removal or a clear. */
   restoreEntries: (removed: RemovedEntry[]) => void;
   /** Moves an upcoming row; both indices are into [queue] and after the playing one. */
@@ -1155,6 +1158,18 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     intent();
   },
 
+  refillAutoplayAnew() {
+    const { queue, index } = get();
+    if (mirrored() || index < 0) return;
+    set({ queue: queue.filter((e, i) => i <= index || e.tier !== 'autoplay') });
+    autoplaySeed = null;
+    useMoods.getState().setLoading(true);
+    void (refilling ?? Promise.resolve())
+      .then(() => refillAutoplay(true, true))
+      .finally(() => useMoods.getState().setLoading(false));
+    intent();
+  },
+
   restoreEntries(removed) {
     const { queue, index } = get();
     if (index < 0 || mirrored()) return;
@@ -1816,13 +1831,17 @@ function refillAutoplay(force = false, anySeed = false): Promise<void> {
       .reverse()
       .find((e) => seedable(e.track.videoId))?.track;
   }
-  if (!playing || !seed || exhaustedSeeds.has(seed.videoId)) return Promise.resolve();
+  const chip = useMoods.getState().selected;
+  if (!playing || !seed || (!chip && exhaustedSeeds.has(seed.videoId))) return Promise.resolve();
   if (!force && autoplaySeed === seed.videoId) return Promise.resolve();
   autoplaySeed = seed.videoId;
   refilling ??= (async () => {
     try {
-      const { fetchRadio } = await import('@/data/music/api');
-      const { candidates, seedIsVideo } = await fetchRadio(seed.videoId);
+      const { candidates, seedIsVideo } = chip
+        ? { candidates: (await songsFor(chip, seed, new Set(queue.map((e) => e.track.videoId)), needed)).map((track) => ({ track, isVideo: false })), seedIsVideo: false }
+        : await (await import('@/data/music/api')).fetchRadio(seed.videoId);
+      // The chip changed while this loaded: the newer call fills the queue.
+      if (useMoods.getState().selected !== chip) return;
       const current = usePlayer.getState();
       const extra = extendStation(
         current.queue.map((e) => e.track),
@@ -1832,7 +1851,7 @@ function refillAutoplay(force = false, anySeed = false): Promise<void> {
         seedIsVideo && !musicOnlyActive(),
       );
       if (!extra.length) {
-        exhaustedSeeds.add(seed.videoId);
+        if (!chip) exhaustedSeeds.add(seed.videoId);
         return;
       }
       const source: QueueSource = { title: `${seed.title} Radio`, type: 'radio', id: `RDAMVM${seed.videoId}` };
