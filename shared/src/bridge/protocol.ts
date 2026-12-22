@@ -168,6 +168,8 @@ export interface DiscordPresenceOptions {
   button1Visible: boolean;
   button2Text: string;
   button2Visible: boolean;
+  /** Put the measured premium format (Lossless, Hi-Res, Dolby Atmos…) over the sleeve. */
+  showAudioQuality: boolean;
 }
 
 /** The track being played, as the page reports it. */
@@ -180,6 +182,8 @@ export interface DiscordNowPlaying {
   positionMs: number;
   durationMs: number;
   playbackRate: number;
+  /** The premium-format line for the sleeve's hover text, when the card asks for it. */
+  audioQuality?: string | null;
 }
 
 /** An addon request (desktop only). `auth` sends BitChord's token and proof (addon auth). */

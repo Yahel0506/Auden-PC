@@ -6,6 +6,7 @@ import { sizedArtwork } from '@/lib/artwork';
 import { getAudio, isMirrored, usePlayer } from '@/state/player';
 import { getActiveExclusivePlayheadSec } from '@/playback/exclusiveTransport';
 import { isShareable } from '@/playback/source';
+import { discordAudioQualityLine } from './discordAudioQuality';
 
 /**
  * Tells the extension what's playing, for the Discord card (prompt §7.2).
@@ -36,6 +37,7 @@ function nowPlaying(): DiscordNowPlaying | null {
     positionMs: Math.round(sec * 1000),
     durationMs: Math.round(durationSec * 1000),
     playbackRate: audio?.playbackRate || 1,
+    audioQuality: useDiscordOptions.getState().options.showAudioQuality ? discordAudioQualityLine(np.stream) : null,
   };
 }
 
@@ -63,7 +65,7 @@ export function startPublisher(): () => void {
     if (status !== 'playing') return; // loading or buffering: wait for the music
     const track = nowPlaying();
     if (!track) return;
-    const key = `${track.videoId}|${JSON.stringify(options)}`;
+    const key = `${track.videoId}|${JSON.stringify(options)}|${track.audioQuality ?? ''}`;
     if (!forced && sent === key) return;
     forced = false;
     sent = key;
@@ -92,6 +94,12 @@ export function startPublisher(): () => void {
     if (state.nowPlaying?.videoId !== before.nowPlaying?.videoId || state.status !== before.status) {
       // Resuming after a pause is a fresh push: the old timestamps are stale.
       soon(before.status === 'paused' && state.status === 'playing');
+    } else if (
+      useDiscordOptions.getState().options.showAudioQuality &&
+      discordAudioQualityLine(state.nowPlaying?.stream) !== discordAudioQualityLine(before.nowPlaying?.stream)
+    ) {
+      // The measured format arrives just after the track starts: send it once it does.
+      soon();
     }
   });
   const offOptions = useDiscordOptions.subscribe(() => soon());

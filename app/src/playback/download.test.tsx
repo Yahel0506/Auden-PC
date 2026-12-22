@@ -125,6 +125,7 @@ import {
   removeAlbumDownloads,
   setDownloadSettings,
   useDownloadSettings,
+  clampConcurrency,
   useDownloads,
 } from './download';
 import { TrackMenu } from '@/components/music/TrackMenu';
@@ -494,6 +495,33 @@ describe('downloadTrack', () => {
     await removeAlbumDownloads('Whenever You Need Somebody', albumTracks);
     expect(mockDesktopRemove).toHaveBeenCalledWith('C:\\Music\\BitChord\\songs\\Track One.m4a');
     expect(useDownloads.getState().downloaded['alb1']).toBeUndefined();
+  });
+
+  it('starts as many album songs at once as the simultaneous downloads setting says', async () => {
+    const albumTracks: Track[] = ['c1', 'c2', 'c3', 'c4'].map((videoId, i) => ({ ...track, videoId, title: `Song ${i}`, index: i + 1 }));
+    mockAddonStreamFor.mockResolvedValue(null);
+    mockLookupLyrics.mockResolvedValue(null);
+    for (const [count, album] of [[1, 'A1'], [3, 'A3']] as const) {
+      setDownloadSettings({ concurrency: count });
+      useDownloads.setState({ downloaded: {}, collections: {} });
+      const signals: AbortSignal[] = [];
+      mockFetchTrackAudio.mockImplementation((_id: string, signal: AbortSignal) => {
+        signals.push(signal);
+        return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true }));
+      });
+      const batch = downloadAlbum(album, album, albumTracks);
+      await vi.waitFor(() => expect(signals.length).toBe(count));
+      cancelAlbumDownload(album);
+      await batch;
+    }
+    setDownloadSettings({ concurrency: 2 });
+  });
+});
+
+describe('clampConcurrency', () => {
+  it('keeps 1-4 and falls back to the default of 2 otherwise', () => {
+    expect([0, 1, 3, 4, 9, 2.6].map(clampConcurrency)).toEqual([1, 1, 3, 4, 4, 3]);
+    expect([undefined, 'x', NaN, null].map(clampConcurrency)).toEqual([2, 2, 2, 2]);
   });
 });
 

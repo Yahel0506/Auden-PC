@@ -1,8 +1,14 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { Download, Quote, Sparkles } from 'lucide-react';
+import { useState } from 'react';
+import { Download, FolderOpen, HardDrive, Layers, Quote, Sparkles } from 'lucide-react';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { SegmentedPills } from '@/components/SegmentedPills';
+import { desktop } from '@/desktop';
+import { useDownloads } from '@/playback/downloadedStore';
 import { PageHeader } from '@/components/PageHeader';
 import { Select } from '@/components/Select';
-import { setDownloadSettings, useDownloadSettings, type DownloadQuality } from '@/playback/download';
+import { clampConcurrency, removeDownloadsByIds, setDownloadSettings, useDownloadSettings, type DownloadQuality } from '@/playback/download';
+import { LinkRow } from './SettingsPage';
 import { Toggle } from './IntegrationSettings';
 import { settingsUi } from './settingsStyles';
 
@@ -25,6 +31,13 @@ export default function DownloadsSettingsPage() {
   const quality = useDownloadSettings((s) => s.quality);
   const downloadLyrics = useDownloadSettings((s) => s.downloadLyrics);
   const downloadAnimatedArt = useDownloadSettings((s) => s.downloadAnimatedArt);
+  const concurrency = useDownloadSettings((s) => s.concurrency);
+  const meta = useDownloads((s) => s.meta);
+  const downloaded = useDownloads((s) => s.downloaded);
+  const [confirming, setConfirming] = useState(false);
+  const ids = Object.keys(downloaded);
+  const bytes = ids.reduce((sum, id) => sum + (meta[id]?.sizeBytes ?? 0), 0);
+  const size = bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`;
 
   return (
     <div className={settingsUi.centered}>
@@ -46,6 +59,21 @@ export default function DownloadsSettingsPage() {
               onChange={(value) => setDownloadSettings({ quality: value as DownloadQuality })}
             />
           </label>
+          <div className={`${settingsUi.controlRow} cursor-default`}>
+            <span className={settingsUi.rowIcon} aria-hidden="true">
+              <Layers size={18} />
+            </span>
+            <span className={settingsUi.rowText}>
+              <span>{translateUi('set.dl_concurrency')}</span>
+              <span className={settingsUi.rowDetail}>{translateUi('set.dl_concurrency_detail')}</span>
+            </span>
+            <SegmentedPills
+              label={translateUi('set.dl_concurrency')}
+              value={String(concurrency)}
+              options={['1', '2', '3', '4'].map((n) => ({ value: n, label: n }))}
+              onChange={(n) => setDownloadSettings({ concurrency: clampConcurrency(Number(n)) })}
+            />
+          </div>
           <Toggle
             label={translateUi('pc.download_lyrics_with_songs')}
             detail={translateUi('pc.save_synced_lyrics_alongside_downloaded_songs')}
@@ -61,6 +89,49 @@ export default function DownloadsSettingsPage() {
             onChange={(on) => setDownloadSettings({ downloadAnimatedArt: on })}
           />
         </section>
+
+        <h2 className={settingsUi.sectionHeader}>{translateUi('set.storage')}</h2>
+        <section className={settingsUi.group}>
+          <div className={`${settingsUi.row} gap-4`}>
+            <span className={settingsUi.rowIcon} aria-hidden="true">
+              <HardDrive size={18} />
+            </span>
+            <span className={settingsUi.rowLabel}>{translateUi('set.storage_downloads')}</span>
+            <span className={settingsUi.value}>
+              {ids.length ? translateUi('set.storage_used', { size, count: ids.length }) : translateUi('set.storage_empty')}
+            </span>
+          </div>
+          <LinkRow to="/downloads" title={translateUi('set.manage_downloads')} />
+          {desktop?.downloads && (
+            <button type="button" className={`${settingsUi.controlRow} w-full text-start`} onClick={() => void desktop?.downloads?.reveal(null)}>
+              <span className={settingsUi.rowIcon} aria-hidden="true">
+                <FolderOpen size={18} />
+              </span>
+              <span className={settingsUi.rowLabel}>{translateUi('set.open_folder')}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={!ids.length}
+            className={`${settingsUi.controlRow} w-full text-start text-destructive disabled:opacity-45`}
+            onClick={() => setConfirming(true)}
+          >
+            {translateUi('set.remove_downloads')}
+          </button>
+        </section>
+        {confirming && (
+          <ConfirmDialog
+            title={translateUi('set.remove_downloads_title')}
+            confirmLabel={translateUi('set.remove_all')}
+            onConfirm={() => {
+              setConfirming(false);
+              void removeDownloadsByIds(ids);
+            }}
+            onCancel={() => setConfirming(false)}
+          >
+            {translateUi('set.remove_downloads_body', { count: ids.length })}
+          </ConfirmDialog>
+        )}
       </div>
     </div>
   );

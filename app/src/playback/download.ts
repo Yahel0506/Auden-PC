@@ -59,9 +59,18 @@ export interface DownloadSettings {
   quality: DownloadQuality;
   downloadLyrics: boolean;
   downloadAnimatedArt: boolean;
+  /** How many songs of an album or playlist download at once (1-4). */
+  concurrency: number;
 }
 
 const PREFS_KEY = 'bitchord:downloads';
+
+export const DEFAULT_CONCURRENCY = 2;
+
+/** A saved or typed value to 1-4, the phone's range; anything else is today's default. */
+export function clampConcurrency(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.min(4, Math.max(1, Math.round(value))) : DEFAULT_CONCURRENCY;
+}
 
 function loadSettings(): DownloadSettings {
   try {
@@ -74,9 +83,10 @@ function loadSettings(): DownloadSettings {
       quality,
       downloadLyrics: typeof saved.downloadLyrics === 'boolean' ? saved.downloadLyrics : true,
       downloadAnimatedArt: typeof saved.downloadAnimatedArt === 'boolean' ? saved.downloadAnimatedArt : false,
+      concurrency: clampConcurrency(saved.concurrency),
     };
   } catch {
-    return { quality: 'auto', downloadLyrics: true, downloadAnimatedArt: false };
+    return { quality: 'auto', downloadLyrics: true, downloadAnimatedArt: false, concurrency: DEFAULT_CONCURRENCY };
   }
 }
 
@@ -730,8 +740,6 @@ export async function downloadTrack(track: Track, options?: DownloadTrackOptions
   }
 }
 
-const ALBUM_DOWNLOAD_CONCURRENCY = 2;
-
 /**
  * Downloads all missing playable tracks of an album concurrently with batch
  * cancellation and live collection progress tracking.
@@ -796,7 +804,7 @@ export async function downloadAlbum(albumId: string, albumTitle: string, tracks:
   };
 
   try {
-    const workerCount = Math.min(ALBUM_DOWNLOAD_CONCURRENCY, pending.length);
+    const workerCount = Math.min(useDownloadSettings.getState().concurrency, pending.length);
     await Promise.all(Array.from({ length: workerCount }, () => worker()));
   } finally {
     collectionControllers.delete(albumId);

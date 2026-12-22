@@ -22,6 +22,8 @@ import {
   useSpotifyAuth,
   type SpotifyAuthStatus,
 } from '@/extension/useSpotifyAuth';
+import { usePlayer } from '@/state/player';
+import { discordAudioQualityLine } from '@/playback/discordAudioQuality';
 import { settingsUi } from './settingsStyles';
 import { LiquidSwitch } from '@/components/LiquidSwitch';
 import { Select } from '@/components/Select';
@@ -208,6 +210,33 @@ const STATUSES: { value: DiscordPresenceOptions['status']; label: string }[] = [
   { value: 'invisible', label: translateUi('pc.invisible') },
 ];
 
+/** The card as Discord will draw it, from the song playing and the options (DiscordScreen's preview). */
+function DiscordPreview() {
+  const np = usePlayer((s) => s.nowPlaying);
+  const options = useDiscordOptions((s) => s.options);
+  const verb = { listening: 'pc.listening_to', playing: 'pc.playing', watching: 'pc.watching', competing: 'pc.competing_in' }[options.activityType];
+  const quality = options.showAudioQuality ? discordAudioQualityLine(np?.stream) : null;
+  return (
+    <section className={`${settingsUi.group} mt-3 p-4`} aria-label={translateUi('set.preview')}>
+      <p className="mb-2 type-callout-emphasized text-secondary">
+        {translateUi(verb)} {options.activityName.trim() || 'Auden'}
+      </p>
+      {np ? (
+        <div className="flex items-center gap-3">
+          {np.artworkUrl ? <img src={np.artworkUrl} alt="" className="size-16 flex-none rounded-[8px] object-cover" /> : <span className="size-16 flex-none rounded-[8px] bg-quaternary" />}
+          <div className="min-w-0">
+            <p className="truncate type-body-emphasized">{options.useDetails ? np.artist : np.title}</p>
+            <p className="truncate type-body text-secondary">{options.useDetails ? np.title : np.artist}</p>
+            {quality && <p className="truncate type-caption-1 text-key">{quality}</p>}
+          </div>
+        </div>
+      ) : (
+        <p className="type-body text-secondary">{translateUi('set.preview_idle')}</p>
+      )}
+    </section>
+  );
+}
+
 /** Discord presence (prompt §7.3): opt-in, with the one-line warning, then how the card reads. */
 export function DiscordSettings() {
   const status = useDiscord();
@@ -222,6 +251,7 @@ export function DiscordSettings() {
         <Toggle label={translateUi('pc.show_what_you_re_playing')} checked={on} onChange={(v) => setEnabled.mutate(v)} />
       </section>
       <p className={settingsUi.footer}>{translateUi('set.presence_footer')}</p>
+      <DiscordPreview />
       {on && (
         <>
           <h2 className={settingsUi.sectionHeader}>{translateUi('set.customize_card')}</h2>
@@ -253,6 +283,12 @@ export function DiscordSettings() {
               detail={translateUi('pc.member_lists_show_the_song_title')}
               checked={options.useDetails}
               onChange={(v) => set({ useDetails: v })}
+            />
+            <Toggle
+              label={translateUi('set.discord_quality')}
+              detail={translateUi('set.discord_quality_detail')}
+              checked={options.showAudioQuality ?? false}
+              onChange={(v) => set({ showAudioQuality: v })}
             />
           </section>
           <h2 className={settingsUi.sectionHeader}>{translateUi('set.buttons')}</h2>

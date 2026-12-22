@@ -85,6 +85,7 @@ export const DEFAULT_DISCORD_OPTIONS: DiscordPresenceOptions = {
   button1Visible: true,
   button2Text: '',
   button2Visible: true,
+  showAudioQuality: false,
 };
 
 interface DiscordOptionsStore {
