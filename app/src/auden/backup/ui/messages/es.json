@@ -1471,5 +1471,6 @@
   "dj.offline_failed": "No se pudo descargar la voz",
   "lyrics_share.video": "Video para historia",
   "lyrics_share.recording": "Grabando… {percent} %",
-  "lyrics_share.video_failed": "No se pudo crear el video"
+  "lyrics_share.video_failed": "No se pudo crear el video",
+  "dj.no_party": "El DJ no puede sonar en una sesión de Escuchar juntos: todos oyen la misma transmisión de YouTube."
 }

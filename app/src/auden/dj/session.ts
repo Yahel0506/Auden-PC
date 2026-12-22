@@ -8,7 +8,8 @@ import { djPlayer } from '@/state/player';
 import { useParty } from '@/party/listenTogether';
 import { DjLedger, INITIAL_SPOKEN_IN_A_ROW, type DjEntry, nextSpokenInARow, planNextDue, shouldSpeak, unqueuedClips } from './djQueue';
 import { type DjBlock, type DjRequest, type DjTrack, djTrack, leadArtist, themeKey, understood } from './model';
-import { namesGenre, parseRequest } from './parser';
+import { interpret } from './interpreter';
+import { namesGenre } from './parser';
 import { phrasesFor } from './phrases';
 import { type Pool, djHistory } from './pool';
 import { DjPlanner, MIN_BLOCK } from './planner';
@@ -306,7 +307,7 @@ export async function startDj(loadPool: DjDeps['loadPool'], text = '', deps: DjD
   if (useDj.getState().phase === 'starting') return { ok: false, reason: 'busy' };
   if (run) return steerDj(text, ask);
   if (useParty.getState().code) {
-    useDj.setState({ notice: 'The DJ can’t play in a Listen Together party: everyone hears the same YouTube stream.' });
+    useDj.setState({ notice: translateUi('dj.no_party') });
     return { ok: false, reason: 'party' };
   }
   const token = ++tokenSeq;
@@ -324,7 +325,7 @@ export async function startDj(loadPool: DjDeps['loadPool'], text = '', deps: DjD
       return { ok: false, reason: 'not_enough_music' };
     }
     const settings = useDjSettings.getState();
-    let request = ask ?? (text.trim() ? parseRequest(text, pool.tracks) : null);
+    let request = ask ?? (text.trim() ? await interpret(text, pool.tracks, settings.language) : null);
     if (request?.discover && !(await addDiscoveries(pool, request, deps))) request = withoutDiscovery(request);
     const seed = deps.now();
     const month = (artist: string) => pool.tracks.filter((t) => leadArtist(t).toLowerCase() === artist.toLowerCase());
@@ -406,7 +407,7 @@ export async function startDj(loadPool: DjDeps['loadPool'], text = '', deps: DjD
 export async function steerDj(text: string, ask?: DjRequest): Promise<DjStartResult> {
   const r = run;
   if (!r) return { ok: false, reason: 'failed' };
-  let request = ask ?? (text.trim() ? parseRequest(text, r.pool.tracks) : null);
+  let request = ask ?? (text.trim() ? await interpret(text, r.pool.tracks, r.language) : null);
   if (request?.discover) {
     useDj.setState({ pending: true, request: text.trim() || null });
     const before = r.pool.tracks.length;

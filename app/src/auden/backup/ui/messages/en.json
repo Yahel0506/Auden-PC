@@ -1471,5 +1471,6 @@
   "dj.offline_failed": "Couldn’t download the voice",
   "lyrics_share.video": "Story video",
   "lyrics_share.recording": "Recording… {percent}%",
-  "lyrics_share.video_failed": "Couldn’t make the video"
+  "lyrics_share.video_failed": "Couldn’t make the video",
+  "dj.no_party": "The DJ can’t play in a Listen Together party: everyone hears the same YouTube stream."
 }
