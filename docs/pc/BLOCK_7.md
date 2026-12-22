@@ -14,3 +14,7 @@
 ## Sin comprobar
 
 AutoMix, swipe y acento no se han probado con audio real ni mirando la app; solo tipos y tests. Sin capturas nuevas.
+
+## Actualización 2026-12-22
+
+Hechos desde el informe anterior: cola, transición Cola↔Letras, chips de AutoPlay, tarjeta PNG de letras, resto de AutoMix (`21a3051d`), cuenta y perfil, configuración inicial y playlists fijadas. El estado vigente está en `MOVIL_VS_PC.md`.

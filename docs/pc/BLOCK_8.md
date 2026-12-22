@@ -11,3 +11,7 @@
 - El AppImage no se ha arrancado.
 - Offline: se conserva la biblioteca de descargas de BitChord PC; falta el modo offline automático/manual, la cola y carpeta de Auden y la playlist offline unificada.
 - Google Drive y Last.fm/ListenBrainz: opcionales, decisión del dueño; no hechos.
+
+## Actualización 2026-12-22
+
+Hecho el modo sin conexión automático y manual (`app/src/auden/offline/state.ts`), con tests; la detección no se ha probado cortando la red real. Las descargas siguen siendo las de BitChord PC. Ver `MOVIL_VS_PC.md`.
