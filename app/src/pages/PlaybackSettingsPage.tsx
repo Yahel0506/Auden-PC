@@ -1,3 +1,4 @@
+import { TransitionArt } from '@/auden/appearance/PreviewTiles';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { AudioLines, AudioWaveform, Gauge, ListMusic, MonitorSmartphone, RefreshCw, Speaker } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
@@ -154,6 +155,10 @@ export default function PlaybackSettingsPage() {
               onChange={(value) => (value === 'automix' ? automixWarning.turnOn() : setCrossfade(value))}
             />
           </label>
+          {/* Two songs crossing over: how long they overlap (the phone's drawing under Transitions). */}
+          <div className="flex justify-center px-4 pb-3">
+            <TransitionArt seconds={automix ? 12 : crossfadeSec} />
+          </div>
           {automixWarning.dialog}
           {automix && (
             <label

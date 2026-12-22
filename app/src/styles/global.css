@@ -424,13 +424,13 @@
 
 /* Glass (report §1): the sidebar, the side panel and the phone's top bar. */
 @utility glass-material {
-  background-color: var(--glassMaterialBackground);
+  background-color: color-mix(in srgb, var(--pageBG) var(--glass-add, 0%), color-mix(in srgb, var(--glassMaterialBackground) var(--glass-keep, 100%), transparent));
   backdrop-filter: var(--glassMaterialBackdropFilter);
 }
 
 /* The player pill and floating sidebar glass with 0.5px inner stroke. */
 @utility glass-pill {
-  background-color: var(--glassMaterialBackground);
+  background-color: color-mix(in srgb, var(--pageBG) var(--glass-add, 0%), color-mix(in srgb, var(--glassMaterialBackground) var(--glass-keep, 100%), transparent));
   backdrop-filter: saturate(2.2) blur(16px);
   box-shadow: 0 10px 40px var(--glassMaterialShadowColor);
 
@@ -452,7 +452,7 @@
 /* Floating liquid-glass controls: almost fully clear, with a thin specular
    rim and a soft lens blur so the artwork tint behind it shows through. */
 @utility liquid-glass {
-  background-color: var(--liquidGlassTint);
+  background-color: color-mix(in srgb, var(--pageBG) var(--glass-add, 0%), color-mix(in srgb, var(--liquidGlassTint) var(--glass-keep, 100%), transparent));
   background-image: linear-gradient(
     180deg,
     color-mix(in srgb, #fff 7%, transparent),

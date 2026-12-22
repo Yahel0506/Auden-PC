@@ -1,8 +1,10 @@
 ﻿import { lazy, Suspense, useEffect, useState } from 'react';
-import { AudioLines, ChevronRight, Droplet, Gauge, Layers, Link2, Palette, PenTool, Quote, ShieldCheck } from 'lucide-react';
+import { AudioLines, ChevronRight, Blend, Droplet, Gauge, Layers, Link2, Palette, PenTool, Quote, ShieldCheck } from 'lucide-react';
 import { config } from '@/config';
 import { PageHeader } from '@/components/PageHeader';
 import { SegmentedPills } from '@/components/SegmentedPills';
+import { OPACITY_MAX, OPACITY_MIN, useGlass } from '@/auden/appearance/glass';
+import { PreviewTiles, backdropArt, materialArt, themeArt } from '@/auden/appearance/PreviewTiles';
 import { ACCENTS, useAccent, type Accent } from '@/auden/accent/accent';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useAppleSettings, type MotionQuality } from '@/data/apple/motionArt';
@@ -62,6 +64,35 @@ function AccentRow() {
         ))}
       </div>
     </div>
+  );
+}
+
+/** Glass or solid surfaces, and how milky the glass is (the phone's reduce blur and glass opacity). */
+function GlassRows() {
+  const { solid, opacity, setSolid, setOpacity } = useGlass();
+  return (
+    <>
+      <div className={`${settingsUi.row} gap-4`}>
+        <span className={settingsUi.rowIcon} aria-hidden="true"><Blend size={18} /></span>
+        <span className={settingsUi.rowLabel}>{translateUi('glass.material')}</span>
+        <PreviewTiles
+          label={translateUi('glass.material')}
+          value={solid ? 'solid' : 'glass'}
+          options={[
+            { value: 'glass', label: translateUi('glass.glass'), art: materialArt.glass },
+            { value: 'solid', label: translateUi('glass.solid'), art: materialArt.solid },
+          ]}
+          onChange={(v) => setSolid(v === 'solid')}
+        />
+      </div>
+      {!solid && (
+        <label className={`${settingsUi.row} gap-4`}>
+          <span className={settingsUi.rowIcon} aria-hidden="true"><Gauge size={18} /></span>
+          <span className={settingsUi.rowLabel}>{translateUi('glass.opacity')}</span>
+          <input type="range" min={OPACITY_MIN} max={OPACITY_MAX} step={0.05} value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} className="w-56 accent-(--keyColor)" />
+        </label>
+      )}
+    </>
   );
 }
 
@@ -192,9 +223,15 @@ export default function AppearanceSettingsPage() {
           <div className={`${settingsUi.row} gap-4`}>
             <span className={settingsUi.rowIcon} aria-hidden="true"><Palette size={18} /></span>
             <span className={settingsUi.rowLabel}>{translateUi('pc.theme')}</span>
-            <SegmentedPills label={translateUi('pc.theme')} value={theme} options={THEME_OPTIONS} onChange={setTheme} />
+            <PreviewTiles
+              label={translateUi('pc.theme')}
+              value={theme}
+              options={THEME_OPTIONS.map((o) => ({ ...o, art: themeArt[o.value] }))}
+              onChange={setTheme}
+            />
           </div>
           <AccentRow />
+          <GlassRows />
         </section>
 
         <section className={`${settingsUi.group} mt-3`}>
@@ -217,10 +254,10 @@ export default function AppearanceSettingsPage() {
           <div className={`${settingsUi.row} gap-4`}>
             <span className={settingsUi.rowIcon} aria-hidden="true"><Layers size={18} /></span>
             <span className={settingsUi.rowLabel}>{translateUi('pc.full_screen_theme')}</span>
-            <SegmentedPills
+            <PreviewTiles
               label={translateUi('pc.full_screen_theme')}
               value={fullScreenTheme}
-              options={FULLSCREEN_THEME_OPTIONS}
+              options={FULLSCREEN_THEME_OPTIONS.map((o) => ({ ...o, art: backdropArt[o.value] }))}
               onChange={setFullScreenTheme}
             />
           </div>

@@ -6,10 +6,12 @@ import { queryClient } from '@/lib/queryClient';
 import { routes } from '@/routes';
 import '@/styles/global.css';
 import { applyAccent, useAccent } from '@/auden/accent/accent';
+import { applyGlass, useGlass } from '@/auden/appearance/glass';
 
 const router = createBrowserRouter(routes);
 
 applyAccent(useAccent.getState().accent);
+applyGlass(useGlass.getState().solid, useGlass.getState().opacity);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

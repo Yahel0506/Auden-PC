@@ -1181,5 +1181,9 @@
   "dj_shelves.mood_latin": "Latin",
   "dj_shelves.mood_night": "Late night",
   "dj_shelves.mood_coffee": "Coffee time",
-  "dj_shelves.mood_rainy": "Rainy day"
+  "dj_shelves.mood_rainy": "Rainy day",
+  "glass.material": "Material",
+  "glass.glass": "Glass",
+  "glass.solid": "Solid",
+  "glass.opacity": "Glass opacity"
 }
