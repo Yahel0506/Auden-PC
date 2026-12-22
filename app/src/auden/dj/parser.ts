@@ -26,18 +26,26 @@ export function parseRequest(text: string, pool: readonly DjTrack[]): DjRequest 
     3,
   );
 
-  let mood: DjMood | null = null;
-  if (hasAny(q, 'concentr', 'estudi', 'trabaj', 'focus', 'study', 'work', 'instrumental', 'sin letra', 'no lyrics', 'without lyrics')) {
-    mood = DjMood.FOCUS;
-  } else if (hasAny(q, 'relaj', 'tranquil', 'calm', 'chill', 'dormir', 'sleep', 'suave', 'soft', 'relax')) {
-    mood = DjMood.CHILL;
-  } else if (
-    hasAny(q, 'energi', 'energ', 'entren', 'gym', 'workout', 'correr', 'running', 'fiesta', 'party', 'bailar', 'dance', 'animad', 'upbeat')
-  ) {
-    mood = DjMood.ENERGY;
-  } else if (hasAny(q, 'acustic', 'acoustic', 'unplugged')) {
-    mood = DjMood.ACOUSTIC;
-  }
+  // The phone's sixteen (DjRequestParser.kt), in its order: the first that matches wins.
+  const MOOD_ASKS: ReadonlyArray<[DjMood, readonly string[]]> = [
+    [DjMood.FOCUS, ['concentr', 'estudi', 'trabaj', 'focus', 'study', 'work', 'instrumental', 'sin letra', 'no lyrics', 'without lyrics']],
+    [DjMood.SLEEP, ['dormir', 'sleep', 'nana', 'lullaby', 'meditar', 'meditation']],
+    [DjMood.CHILL, ['relaj', 'tranquil', 'calm', 'chill', 'suave', 'soft', 'relax']],
+    [DjMood.WORKOUT, ['entren', 'gym', 'workout', 'correr', 'running', 'ejercicio']],
+    [DjMood.PARTY, ['fiesta', 'party', 'bailar', 'dance', 'antro', 'perreo', 'club']],
+    [DjMood.ENERGY, ['energi', 'energ', 'animad', 'upbeat']],
+    [DjMood.ROMANTIC, ['romant', 'amor', 'love', 'cita', 'date night', 'cena']],
+    [DjMood.MELANCHOLY, ['trist', 'sad', 'melanc', 'llorar', 'cry', 'heartbreak', 'desamor']],
+    [DjMood.HAPPY, ['feliz', 'happy', 'alegr', 'good vibes', 'verano', 'summer']],
+    [DjMood.ROAD_TRIP, ['carretera', 'road trip', 'viaje', 'manejar', 'driving']],
+    [DjMood.NOSTALGIC, ['nostalg', 'retro', 'oldies', 'recuerdos', 'vintage']],
+    [DjMood.LATIN, ['latin', 'reggaeton', 'salsa', 'bachata', 'cumbia']],
+    [DjMood.NIGHT, ['noche', 'night', 'madrugada', 'midnight']],
+    [DjMood.COFFEE, ['cafe', 'café', 'coffee', 'brunch', 'desayuno']],
+    [DjMood.RAINY, ['lluvia', 'rain', 'nublado', 'rainy']],
+    [DjMood.ACOUSTIC, ['acustic', 'acoustic', 'unplugged']],
+  ];
+  const mood: DjMood | null = MOOD_ASKS.find(([, words]) => hasAny(q, ...words))?.[0] ?? null;
 
   return {
     text: text.trim(),

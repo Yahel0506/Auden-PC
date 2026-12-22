@@ -47,16 +47,41 @@ export const DjMood = {
   CHILL: 'CHILL',
   ENERGY: 'ENERGY',
   ACOUSTIC: 'ACOUSTIC',
+  PARTY: 'PARTY',
+  WORKOUT: 'WORKOUT',
+  ROMANTIC: 'ROMANTIC',
+  MELANCHOLY: 'MELANCHOLY',
+  HAPPY: 'HAPPY',
+  SLEEP: 'SLEEP',
+  ROAD_TRIP: 'ROAD_TRIP',
+  NOSTALGIC: 'NOSTALGIC',
+  LATIN: 'LATIN',
+  NIGHT: 'NIGHT',
+  COFFEE: 'COFFEE',
+  RAINY: 'RAINY',
 } as const;
 export type DjMood = (typeof DjMood)[keyof typeof DjMood];
 
+// The phone's sixteen moods and their words (DjModel.kt), in its order.
 export const MOOD_KEYWORDS: Record<DjMood, ReadonlySet<string>> = {
   FOCUS: new Set(['instrumental', 'ambient', 'piano', 'classical', 'clásica', 'clasica', 'lo-fi', 'lofi', 'study', 'focus', 'minimal', 'post-rock', 'soundtrack']),
   CHILL: new Set(['chill', 'lounge', 'downtempo', 'bossa', 'soft', 'jazz', 'r&b', 'soul', 'trip hop', 'easy listening', 'dream pop', 'indie pop']),
   ENERGY: new Set(['rock', 'metal', 'punk', 'dance', 'edm', 'electro', 'house', 'techno', 'hip hop', 'hip-hop', 'rap', 'reggaeton', 'trap', 'workout', 'hard', 'drum', 'pop', 'funk']),
   ACOUSTIC: new Set(['acoustic', 'acústico', 'acustico', 'unplugged', 'folk', 'singer-songwriter', 'country', 'bluegrass']),
+  PARTY: new Set(['party', 'fiesta', 'club', 'dance', 'edm', 'house', 'reggaeton', 'dembow', 'perreo', 'electro', 'disco', 'antro']),
+  WORKOUT: new Set(['workout', 'gym', 'entreno', 'ejercicio', 'metal', 'trap', 'drill', 'hip hop', 'hip-hop', 'rap', 'edm', 'hard', 'drum and bass']),
+  ROMANTIC: new Set(['love', 'amor', 'romantic', 'romántic', 'romantico', 'romántico', 'ballad', 'balada', 'bolero', 'r&b', 'soul', 'serenata', 'corazón', 'corazon']),
+  MELANCHOLY: new Set(['sad', 'triste', 'melanchol', 'blues', 'heartbreak', 'desamor', 'dolor', 'lágrimas', 'lagrimas', 'indie folk', 'slowcore', 'emo']),
+  HAPPY: new Set(['happy', 'feliz', 'sunshine', 'summer', 'verano', 'tropical', 'good vibes', 'dance pop', 'funk', 'disco', 'reggae', 'ska', 'alegr']),
+  SLEEP: new Set(['sleep', 'dormir', 'ambient', 'lullaby', 'nana', 'piano', 'nature', 'white noise', 'meditation', 'meditación', 'meditacion']),
+  ROAD_TRIP: new Set(['road trip', 'highway', 'carretera', 'viaje', 'classic rock', 'country', 'americana', 'southern', 'soft rock', 'heartland']),
+  NOSTALGIC: new Set(['nostalg', 'retro', 'oldies', 'classic', 'clásic', 'vintage', 'golden', 'synthpop', 'new wave', '80s', '90s', '70s', '60s']),
+  LATIN: new Set(['latin', 'latino', 'reggaeton', 'salsa', 'bachata', 'cumbia', 'merengue', 'regional', 'mexic', 'corrido', 'banda', 'vallenato', 'urbano']),
+  NIGHT: new Set(['night', 'noche', 'midnight', 'nocturn', 'synthwave', 'deep house', 'trip hop', 'downtempo', 'noir', 'chillwave', 'darkwave']),
+  COFFEE: new Set(['coffee', 'café', 'cafe', 'jazz', 'bossa', 'lounge', 'brunch', 'singer-songwriter', 'indie', 'acoustic']),
+  RAINY: new Set(['rain', 'lluvia', 'rainy', 'mellow', 'shoegaze', 'dream pop', 'slowcore', 'lo-fi', 'lofi', 'indie folk']),
 };
-export const DJ_MOODS: readonly DjMood[] = ['FOCUS', 'CHILL', 'ENERGY', 'ACOUSTIC'];
+export const DJ_MOODS = Object.values(DjMood) as readonly DjMood[];
 
 /** What a block of songs has in common: the thing the DJ says out loud, and the rule the songs obey. */
 export type DjTheme =

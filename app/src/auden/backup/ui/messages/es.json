@@ -1169,5 +1169,17 @@
   "pins.pin": "Fijar arriba",
   "pins.unpin": "Dejar de fijar",
   "pins.pinned": "Fijada",
-  "pins.limit": "Puedes fijar hasta {count} playlists"
+  "pins.limit": "Puedes fijar hasta {count} playlists",
+  "dj_shelves.mood_party": "Fiesta",
+  "dj_shelves.mood_workout": "Entrenar",
+  "dj_shelves.mood_romantic": "Romántico",
+  "dj_shelves.mood_melancholy": "Melancolía",
+  "dj_shelves.mood_happy": "Feliz",
+  "dj_shelves.mood_sleep": "Dormir",
+  "dj_shelves.mood_road_trip": "Carretera",
+  "dj_shelves.mood_nostalgic": "Nostalgia",
+  "dj_shelves.mood_latin": "Latino",
+  "dj_shelves.mood_night": "Noche",
+  "dj_shelves.mood_coffee": "Café",
+  "dj_shelves.mood_rainy": "Día de lluvia"
 }

@@ -110,20 +110,41 @@ export function moodPrior(mood: DjMood, hour: number, weekend: boolean): number 
   const morning = hour >= 5 && hour <= 11;
   const afternoon = hour >= 12 && hour <= 18;
   const evening = hour >= 19 && hour <= 22;
+  const night = hour < 5 || hour > 22;
+  const by = (am: number, pm: number, eve: number, late: number) => (morning ? am : afternoon ? pm : evening ? eve : late);
   switch (mood) {
     case DjMood.ENERGY:
-      if (morning) return 1.0;
-      if (afternoon) return weekend ? 0.9 : 0.6;
-      if (evening) return weekend ? 0.9 : 0.5;
-      return 0.2;
+      return by(1, weekend ? 0.9 : 0.6, weekend ? 0.9 : 0.5, 0.2);
     case DjMood.FOCUS:
-      if (afternoon && !weekend) return 1.0;
-      if (morning && !weekend) return 0.7;
-      return 0.3;
+      return afternoon && !weekend ? 1 : morning && !weekend ? 0.7 : 0.3;
     case DjMood.CHILL:
-      return evening || !morning ? 1.0 : 0.5;
+      return evening || !morning ? 1 : 0.5;
     case DjMood.ACOUSTIC:
       return evening || !morning ? 0.9 : 0.6;
+    case DjMood.PARTY:
+      return weekend && (evening || !(morning || afternoon)) ? 1 : evening ? 0.5 : 0.15;
+    case DjMood.WORKOUT:
+      return by(weekend ? 0.8 : 1, 0.8, 0.6, 0.1);
+    case DjMood.ROMANTIC:
+      return hour < 5 || hour > 18 ? 1 : 0.4;
+    case DjMood.MELANCHOLY:
+      return night ? 0.9 : evening ? 0.8 : 0.35;
+    case DjMood.HAPPY:
+      return by(1, 0.9, 0.6, 0.2);
+    case DjMood.SLEEP:
+      return night ? 1 : evening ? 0.6 : 0.1;
+    case DjMood.ROAD_TRIP:
+      return weekend ? 1 : afternoon ? 0.6 : 0.4;
+    case DjMood.NOSTALGIC:
+      return evening ? 0.8 : 0.5;
+    case DjMood.LATIN:
+      return weekend && evening ? 1 : 0.6;
+    case DjMood.NIGHT:
+      return night ? 1 : evening ? 0.8 : 0.15;
+    case DjMood.COFFEE:
+      return by(1, 0.7, 0.3, 0.3);
+    case DjMood.RAINY:
+      return evening || night ? 0.7 : 0.4;
   }
 }
 
