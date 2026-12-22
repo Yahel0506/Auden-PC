@@ -746,5 +746,15 @@
   "settings_page.english": "English",
   "settings_page.spanish": "Spanish",
   "settings_page.songs_per_set": "Songs per set",
-  "settings_page.auden_dj_subtitle": "Voice, language and set length"
+  "settings_page.auden_dj_subtitle": "Voice, language and set length",
+  "accent.title": "強調色",
+  "accent.blue": "藍色",
+  "accent.red": "紅色",
+  "accent.green": "綠色",
+  "accent.lime": "青檸色",
+  "accent.yellow": "黃色",
+  "accent.orange": "橙色",
+  "accent.pink": "粉色",
+  "accent.magenta": "洋紅色",
+  "accent.violet": "紫羅蘭色"
 }

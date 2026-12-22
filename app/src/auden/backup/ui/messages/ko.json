@@ -746,5 +746,15 @@
   "settings_page.english": "English",
   "settings_page.spanish": "Spanish",
   "settings_page.songs_per_set": "Songs per set",
-  "settings_page.auden_dj_subtitle": "Voice, language and set length"
+  "settings_page.auden_dj_subtitle": "Voice, language and set length",
+  "accent.title": "강조 색상",
+  "accent.blue": "파랑",
+  "accent.red": "빨강",
+  "accent.green": "초록",
+  "accent.lime": "라임",
+  "accent.yellow": "노랑",
+  "accent.orange": "주황",
+  "accent.pink": "분홍",
+  "accent.magenta": "마젠타",
+  "accent.violet": "보라"
 }

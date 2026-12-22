@@ -746,5 +746,15 @@
   "settings_page.english": "English",
   "settings_page.spanish": "Spanish",
   "settings_page.songs_per_set": "Songs per set",
-  "settings_page.auden_dj_subtitle": "Voice, language and set length"
+  "settings_page.auden_dj_subtitle": "Voice, language and set length",
+  "accent.title": "Акцентный цвет",
+  "accent.blue": "Синий",
+  "accent.red": "Красный",
+  "accent.green": "Зелёный",
+  "accent.lime": "Лаймовый",
+  "accent.yellow": "Жёлтый",
+  "accent.orange": "Оранжевый",
+  "accent.pink": "Розовый",
+  "accent.magenta": "Пурпурный",
+  "accent.violet": "Фиолетовый"
 }

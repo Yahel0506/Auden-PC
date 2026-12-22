@@ -746,5 +746,15 @@
   "settings_page.english": "English",
   "settings_page.spanish": "Spanish",
   "settings_page.songs_per_set": "Songs per set",
-  "settings_page.auden_dj_subtitle": "Voice, language and set length"
+  "settings_page.auden_dj_subtitle": "Voice, language and set length",
+  "accent.title": "สีเน้น",
+  "accent.blue": "น้ำเงิน",
+  "accent.red": "แดง",
+  "accent.green": "เขียว",
+  "accent.lime": "เขียวมะนาว",
+  "accent.yellow": "เหลือง",
+  "accent.orange": "ส้ม",
+  "accent.pink": "ชมพู",
+  "accent.magenta": "แดงม่วง",
+  "accent.violet": "ม่วง"
 }

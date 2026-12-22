@@ -746,5 +746,15 @@
   "settings_page.english": "Inglés",
   "settings_page.spanish": "Español",
   "settings_page.songs_per_set": "Canciones por set",
-  "settings_page.auden_dj_subtitle": "Voz, idioma y longitud de los sets"
+  "settings_page.auden_dj_subtitle": "Voz, idioma y longitud de los sets",
+  "accent.title": "Color de acento",
+  "accent.blue": "Azul",
+  "accent.red": "Rojo",
+  "accent.green": "Verde",
+  "accent.lime": "Verde lima",
+  "accent.yellow": "Amarillo",
+  "accent.orange": "Naranja",
+  "accent.pink": "Rosa",
+  "accent.magenta": "Magenta",
+  "accent.violet": "Violeta"
 }

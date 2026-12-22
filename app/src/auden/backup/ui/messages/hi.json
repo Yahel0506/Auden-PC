@@ -746,5 +746,15 @@
   "settings_page.english": "English",
   "settings_page.spanish": "Spanish",
   "settings_page.songs_per_set": "Songs per set",
-  "settings_page.auden_dj_subtitle": "Voice, language and set length"
+  "settings_page.auden_dj_subtitle": "Voice, language and set length",
+  "accent.title": "एक्सेंट रंग",
+  "accent.blue": "नीला",
+  "accent.red": "लाल",
+  "accent.green": "हरा",
+  "accent.lime": "लाइम",
+  "accent.yellow": "पीला",
+  "accent.orange": "नारंगी",
+  "accent.pink": "गुलाबी",
+  "accent.magenta": "मैजेंटा",
+  "accent.violet": "बैंगनी"
 }

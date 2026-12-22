@@ -5,8 +5,11 @@ import { createBrowserRouter, RouterProvider } from 'react-router';
 import { queryClient } from '@/lib/queryClient';
 import { routes } from '@/routes';
 import '@/styles/global.css';
+import { applyAccent, useAccent } from '@/auden/accent/accent';
 
 const router = createBrowserRouter(routes);
+
+applyAccent(useAccent.getState().accent);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -2,6 +2,8 @@
 import { AudioLines, ChevronRight, Gauge, Layers, Link2, Palette, PenTool, Quote, ShieldCheck } from 'lucide-react';
 import { config } from '@/config';
 import { PageHeader } from '@/components/PageHeader';
+import { ACCENTS, useAccent, type Accent } from '@/auden/accent/accent';
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useAppleSettings, type MotionQuality } from '@/data/apple/motionArt';
 import {
   checkSignatureHealth,
@@ -34,6 +36,32 @@ const MOTION_QUALITY_OPTIONS: { value: MotionQuality; label: string }[] = [
   { value: 'high', label: 'High' },
   { value: 'low', label: 'Low' },
 ];
+
+/** The accent picker (mobile: Settings › Accent color). */
+function AccentRow() {
+  const accent = useAccent((s) => s.accent);
+  const setAccent = useAccent((s) => s.setAccent);
+  return (
+    <div className={`${settingsUi.row} flex-wrap gap-4`}>
+      <span className={settingsUi.rowLabel}>{translateUi('accent.title')}</span>
+      <div role="radiogroup" aria-label={translateUi('accent.title')} className="flex flex-wrap gap-2">
+        {(Object.keys(ACCENTS) as Accent[]).map((key) => (
+          <button
+            key={key}
+            type="button"
+            role="radio"
+            aria-checked={accent === key}
+            aria-label={translateUi(`accent.${key}`)}
+            title={translateUi(`accent.${key}`)}
+            onClick={() => setAccent(key)}
+            style={{ backgroundColor: ACCENTS[key] }}
+            className="size-6 cursor-pointer rounded-full ring-offset-2 ring-offset-transparent aria-checked:ring-2 aria-checked:ring-white/80"
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function SegmentedPills<T extends string>({
   label,
@@ -204,6 +232,7 @@ export default function AppearanceSettingsPage() {
             <span className={settingsUi.rowLabel}>Theme</span>
             <SegmentedPills label="Theme" value={theme} options={THEME_OPTIONS} onChange={setTheme} />
           </div>
+          <AccentRow />
         </section>
 
         <section className={`${settingsUi.group} mt-3`}>

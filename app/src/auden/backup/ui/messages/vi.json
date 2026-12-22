@@ -746,5 +746,15 @@
   "settings_page.english": "English",
   "settings_page.spanish": "Spanish",
   "settings_page.songs_per_set": "Songs per set",
-  "settings_page.auden_dj_subtitle": "Voice, language and set length"
+  "settings_page.auden_dj_subtitle": "Voice, language and set length",
+  "accent.title": "Màu nhấn",
+  "accent.blue": "Xanh dương",
+  "accent.red": "Đỏ",
+  "accent.green": "Xanh lá",
+  "accent.lime": "Xanh chanh",
+  "accent.yellow": "Vàng",
+  "accent.orange": "Cam",
+  "accent.pink": "Hồng",
+  "accent.magenta": "Đỏ tươi",
+  "accent.violet": "Tím"
 }
