@@ -36,7 +36,7 @@
 | Función | Motivo |
 |---|---|
 | Vídeo para historias al compartir letra | El móvil lo codifica con APIs de Android; en PC hace falta otro codificador |
-| DJ sin conexión con frases descargadas y búsqueda de nombres sin red | No portado |
+| DJ sin conexión con voz descargada y búsqueda de nombres sin red | No portado. Sin conexión el DJ arma sets con lo descargado y los archivos, y muestra las frases sin voz |
 | Intérprete de peticiones con modelo y voz configurable | Necesita decidir el servicio y dónde vive la clave (nunca en el binario) |
 | Ánimos del DJ: el móvil tiene 16, el PC 4 | El planificador compartido con la web solo define 4 |
 | Reorganización de Ajustes con ilustraciones | No portado |
