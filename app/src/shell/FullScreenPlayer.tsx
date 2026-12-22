@@ -35,6 +35,7 @@ import { DjMeshBackdrop } from '@/auden/dj/ui/DjMeshBackdrop';
 import { DJ_SCRIM, DjScreen } from '@/auden/dj/ui/DjScreen';
 import { DJ_MESH_PACE, MESH_CYCLE_MS } from '@/auden/dj/ui/djScreen';
 import { useDjMeshColors, useDjScreen } from '@/auden/dj/ui/useDjScreen';
+import { useCoverSwipe } from './coverSwipe';
 import { MeshBackdrop } from './MeshBackdrop';
 import { albumPageFor } from './nowPlayingLinks';
 import { UpNext } from './UpNext';
@@ -385,6 +386,7 @@ export function FullScreenPlayer() {
   // The DJ's screen (its ring, its words) is up only while the DJ speaks or chooses; when a song plays it is gone and this is
   // the usual player, exactly as for any track.
   const dj = useDjScreen();
+  const coverSwipe = useCoverSwipe((direction) => (direction === 'next' ? usePlayer.getState().next() : usePlayer.getState().previous()));
   const djColors = useDjMeshColors(dj);
   const [idle, setIdle] = useState(false);
   const [volumeOpen, setVolumeOpen] = useState(false);
@@ -923,6 +925,8 @@ export function FullScreenPlayer() {
         >
           <div ref={artSlotRef} className={`w-(--art)${column ? ' max-md:hidden' : ''}${theater ? ' hidden' : ''}`}>
             <div ref={artFlyRef} className="origin-center">
+              {/* Sideways swipe on the cover changes the song; the wrapper is separate from the open/close flight. */}
+              <div className="touch-pan-y select-none [&_img]:pointer-events-none" {...(theater || video ? {} : coverSwipe)}>
               {/* Shrinks a touch while paused, as Apple's does. Beside a column, a music video plays here at 16:9. */}
               <div
                 className={`relative w-(--art) rounded-[10px] shadow-[0_8px_32px_#00000040] transition-[scale] duration-450 ease-[cubic-bezier(0.34,1.3,0.64,1)] motion-reduce:transition-none${
@@ -975,7 +979,8 @@ export function FullScreenPlayer() {
                 {video && !theater && <VideoSurface className="absolute inset-0" />}
               </div>
             </div>
-          </div>
+            </div>
+            </div>
 
           <div data-fs-controls className="will-change-[transform,opacity]">
             <div className={`flex items-center gap-3${theater ? '' : ' mt-[clamp(20px,3.2vh,32px)]'}${column ? ' max-md:mt-0' : ''}`}>
