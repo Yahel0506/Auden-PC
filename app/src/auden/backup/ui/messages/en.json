@@ -1034,5 +1034,13 @@
   "pc.more_options_for": "More options for {title}",
   "queue_undo.removed": "Removed {title}",
   "queue_undo.cleared": "Queue cleared",
-  "queue_undo.undo": "Undo"
+  "queue_undo.undo": "Undo",
+  "queue_modes.shuffle": "Shuffle",
+  "queue_modes.repeat": "Repeat",
+  "queue_modes.repeat_one": "Repeat one",
+  "queue_sections.history": "History",
+  "queue_sections.next": "Next in queue",
+  "queue_sections.keep_playing": "Continue playing",
+  "queue_sections.from": "From {source}",
+  "queue_sections.autoplay_note": "Similar music picked to play next"
 }

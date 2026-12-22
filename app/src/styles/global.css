@@ -41,6 +41,7 @@
   --animate-fade: fade 0.15s ease-out;
   --animate-zoom: zoom 0.2s ease-out;
   --animate-fade-in: fade-in 0.4s ease;
+  --animate-mode-in: mode-in 0.5s var(--spring-soft) backwards;
   --animate-column-in: column-in 0.56s var(--spring-soft) 0.06s backwards;
   --animate-enter: enter 0.3s var(--ease-out-panel);
   --animate-morph: morph 0.32s var(--ease-out-panel);
@@ -95,6 +96,13 @@
       opacity: 0;
     }
   }
+  @keyframes mode-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px) scale(0.94);
+    }
+  }
+
   @keyframes column-in {
     from {
       opacity: 0;

@@ -1034,5 +1034,13 @@
   "pc.more_options_for": "Más opciones de {title}",
   "queue_undo.removed": "Se quitó {title}",
   "queue_undo.cleared": "Cola vaciada",
-  "queue_undo.undo": "Deshacer"
+  "queue_undo.undo": "Deshacer",
+  "queue_modes.shuffle": "Aleatorio",
+  "queue_modes.repeat": "Repetir",
+  "queue_modes.repeat_one": "Repetir una",
+  "queue_sections.history": "Historial",
+  "queue_sections.next": "Siguiente en la cola",
+  "queue_sections.keep_playing": "Seguir reproduciendo",
+  "queue_sections.from": "De {source}",
+  "queue_sections.autoplay_note": "Música similar elegida para reproducirse a continuación"
 }

@@ -1,5 +1,5 @@
 ﻿import { party, useParty } from '@/party/listenTogether';
-import { Infinity as InfinityIcon, MoreHorizontal, X } from 'lucide-react';
+import { AudioLines, ChevronRight, GripVertical, Infinity as InfinityIcon, ListStart, MoreHorizontal, Repeat, Repeat1, Shuffle, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Menu, MenuHeader, MenuItem, MenuSeparator } from '@/components/Menu';
 import { desktop, useBitPerfectBypass } from '@/desktop';
@@ -10,42 +10,106 @@ import { useTurnOnAutomix } from '@/shell/AutomixWarning';
 import { CROSSFADE_CHOICES, usePlayer } from '@/state/player';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 
-// Circular buttons matching FullScreenPlayer's ╬ô├┐├Ñ and ╬ô├»┬╗ circles (key colour when AutoPlay is on).
+// The full screen's circles; the panel's use the theme's surfaces.
 const circleButton =
-  'grid size-8 flex-none place-items-center rounded-full bg-quinary text-primary transition-colors duration-100 hover:bg-quaternary aria-pressed:text-key';
+  'grid size-8 flex-none place-items-center rounded-full bg-quinary text-primary transition-colors duration-100 hover:bg-quaternary';
 const list = 'flex flex-col';
 
-/** A row: 55px, [art] 40px [title] 1fr [right] 40px, gap 12px, radius 6px; a key-colour line where a drag would drop. */
+/** How far from the list's top or bottom a drag starts scrolling it, and how fast. */
+const EDGE_PX = 40;
+const EDGE_PX_PER_SEC = 340;
+const HISTORY_MAX = 25;
+
+const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** The row fades out to the side, then the list closes over it; at once with reduced motion. */
+function leaveThen(row: HTMLElement | null, done: () => void) {
+  if (!row || typeof row.animate !== 'function' || reducedMotion()) return done();
+  row.style.contentVisibility = 'visible';
+  const out = row.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(24px)' }], { duration: 180, easing: 'ease-in-out', fill: 'forwards' });
+  out.onfinish = () => {
+    row.style.overflow = 'hidden';
+    const close = row.animate([{ height: `${row.offsetHeight}px` }, { height: '0px' }], { duration: 200, easing: 'ease-in-out', fill: 'forwards' });
+    close.onfinish = done;
+  };
+}
+
+/** Moves the focus to the row [step] away, across sections. */
+function focusRow(from: HTMLElement, step: number) {
+  const rows = [...(from.closest('[data-queue-root]')?.querySelectorAll<HTMLElement>('[data-queue-row]') ?? [])];
+  rows[rows.indexOf(from) + step]?.focus();
+}
+
+const rowAction = 'grid size-7 flex-none place-items-center rounded-full text-secondary hover:bg-quinary hover:text-primary';
+
+/** A row: 55px, [art 44px] [title] [time, or the actions under the pointer]; a key-colour line where a drag would drop. */
 function Row({
   entry,
   at,
+  history,
   onDragStart,
+  onDragEnd,
   onDropAt,
   dragging,
 }: {
   entry: QueueEntry;
   at: number;
+  /** A row already played: it can only be jumped to. */
+  history?: boolean;
   onDragStart: (at: number) => void;
+  onDragEnd: () => void;
   onDropAt: (at: number) => void;
   dragging: boolean;
 }) {
-  const { jumpTo, removeAt, playNext } = usePlayer.getState();
+  const { jumpTo, removeAt, playNext, move } = usePlayer.getState();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [over, setOver] = useState(false);
+  const ref = useRef<HTMLLIElement>(null);
   const close = useCallback(() => setAnchor(null), []);
-  const { track } = entry;
+  const { track, entryId } = entry;
+
+  const remove = () => leaveThen(ref.current, () => removeAt(at));
+  const toNext = () => {
+    removeAt(at, true);
+    playNext([track], entry.source);
+  };
+  const moveBy = (step: number) => {
+    move(at, at + step);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-entry="${entryId}"]`)?.focus());
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLLIElement>) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      if (e.altKey && !history) moveBy(step);
+      else focusRow(e.currentTarget, step);
+    } else if (e.key === 'Enter') jumpTo(at);
+    else if ((e.key === 'Delete' || e.key === 'Backspace') && !history) {
+      focusRow(e.currentTarget, 1);
+      remove();
+    } else return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
 
   return (
     <li
-      className="group/row relative grid h-[55px] grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-x-3 rounded-row px-2.5 [contain:layout_style] [content-visibility:auto] [contain-intrinsic-size:auto_55px] hover:bg-quinary data-dragging:opacity-40 data-over:before:absolute data-over:before:inset-x-2.5 data-over:before:-top-px data-over:before:border-t-2 data-over:before:border-t-key"
+      ref={ref}
+      tabIndex={0}
+      data-queue-row
+      data-entry={entryId}
+      className={`group/row relative grid h-[55px] grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-row px-2.5 [contain:layout_style] [content-visibility:auto] [contain-intrinsic-size:auto_55px] hover:bg-quinary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-key data-dragging:opacity-40 data-over:before:absolute data-over:before:inset-x-2.5 data-over:before:-top-px data-over:before:border-t-2 data-over:before:border-t-key${history ? ' opacity-60' : ''}`}
       data-over={over || undefined}
       data-dragging={dragging || undefined}
-      draggable
+      draggable={!history}
       onDragStart={(e) => {
         e.dataTransfer.effectAllowed = 'move';
         onDragStart(at);
       }}
+      onDragEnd={onDragEnd}
       onDragOver={(e) => {
+        if (history) return;
         e.preventDefault();
         setOver(true);
       }}
@@ -56,54 +120,122 @@ function Row({
         onDropAt(at);
       }}
       onDoubleClick={() => jumpTo(at)}
+      onKeyDown={onKeyDown}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        setAnchor(e.currentTarget);
+      }}
     >
-      <div className="relative size-10">
-        <Artwork src={track.thumbnail} displayWidth={40} radius="var(--radius-artwork-small)" />
-        {/* The Γ£ò over the artwork's top-left, on hover. */}
-        <button
-          className="absolute -top-1.5 -left-1.5 hidden size-[22px] place-items-center rounded-full bg-thick-material text-primary shadow-[0_1px_3px_#0004] [backdrop-filter:blur(10px)] group-hover/row:grid"
-          aria-label={translateUi('pc.remove_title', { title: track.title })}
-          onClick={() => removeAt(at)}
-        >
-          <X size={12} strokeWidth={3} />
-        </button>
+      <div className="relative size-11">
+        <Artwork src={track.thumbnail} displayWidth={44} radius="6px" />
+        {!history && (
+          <span className="absolute inset-0 hidden cursor-grab place-items-center rounded-[6px] bg-black/45 text-white group-hover/row:grid" aria-hidden="true">
+            <GripVertical size={18} />
+          </span>
+        )}
       </div>
       <button className="flex min-w-0 flex-col text-start" onClick={() => jumpTo(at)} aria-label={translateUi('pc.play_title', { title: track.title })}>
         <span className="truncate type-body text-primary">{track.title}</span>
         <span className="truncate type-body text-secondary">{track.artists.map((a) => a.name).join(', ')}</span>
       </button>
-      <div className="relative grid items-center justify-items-end">
-        <span className="type-body tabular-nums text-secondary group-hover/row:invisible group-has-[[data-open]]/row:invisible">{formatDuration(track.durationSec)}</span>
-        <button
-          className="absolute inset-y-0 right-0 my-auto hidden size-7 place-items-center rounded-full text-key group-hover/row:grid data-open:grid"
-          aria-label={translateUi('pc.more_options_for', { title: track.title })}
-          aria-haspopup="menu"
-          data-open={anchor !== null || undefined}
-          onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
-        >
-          <MoreHorizontal size={16} />
-        </button>
+      <div className="relative flex min-w-10 items-center justify-end">
+        <span className="type-body tabular-nums text-secondary group-focus-within/row:invisible group-hover/row:invisible group-has-[[data-open]]/row:invisible">{formatDuration(track.durationSec)}</span>
+        {/* Over the time, so nothing shifts; reachable by Tab, seen under the pointer. */}
+        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center gap-0.5 opacity-0 group-focus-within/row:pointer-events-auto group-focus-within/row:opacity-100 group-hover/row:pointer-events-auto group-hover/row:opacity-100 group-has-[[data-open]]/row:pointer-events-auto group-has-[[data-open]]/row:opacity-100">
+          {!history && (
+            <>
+              <button className={rowAction} aria-label={translateUi('up_next.play_next')} title={translateUi('up_next.play_next')} onClick={toNext}>
+                <ListStart size={16} />
+              </button>
+              <button className={rowAction} aria-label={translateUi('pc.remove_title', { title: track.title })} title={translateUi('up_next.remove')} onClick={remove}>
+                <X size={15} />
+              </button>
+            </>
+          )}
+          <button
+            className={`${rowAction} data-open:bg-quinary`}
+            aria-label={translateUi('pc.more_options_for', { title: track.title })}
+            aria-haspopup="menu"
+            data-open={anchor !== null || undefined}
+            onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
+          >
+            <MoreHorizontal size={16} />
+          </button>
+        </div>
       </div>
       {anchor && (
         <Menu anchor={anchor} onClose={close} label={track.title}>
           <MenuItem onSelect={() => (close(), jumpTo(at))}>{translateUi('up_next.play_now')}</MenuItem>
-          <MenuItem
-            onSelect={() => {
-              close();
-              removeAt(at, true);
-              playNext([track], entry.source);
-            }}
-          >
-            {translateUi('up_next.play_next')}
-          </MenuItem>
-          <MenuSeparator />
-          <MenuItem destructive onSelect={() => (close(), removeAt(at))}>
-            {translateUi('up_next.remove')}
-          </MenuItem>
+          {history ? (
+            <MenuItem onSelect={() => (close(), playNext([track], entry.source))}>{translateUi('up_next.play_next')}</MenuItem>
+          ) : (
+            <>
+              <MenuItem onSelect={() => (close(), toNext())}>{translateUi('up_next.play_next')}</MenuItem>
+              <MenuSeparator />
+              <MenuItem destructive onSelect={() => (close(), remove())}>
+                {translateUi('up_next.remove')}
+              </MenuItem>
+            </>
+          )}
         </Menu>
       )}
     </li>
   );
+}
+
+/** One of the four mode pills over the queue. */
+function Mode({ label, on, disabled, panel, delay, onClick, children }: { label: string; on: boolean; disabled?: boolean; panel: boolean; delay: number; onClick: () => void; children: ReactNode }) {
+  const look = panel
+    ? on
+      ? 'bg-key text-white'
+      : 'bg-quinary text-primary hover:bg-quaternary'
+    : on
+      ? 'bg-white/55 text-black/62'
+      : 'bg-white/12 text-white/90 hover:bg-white/20';
+  return (
+    <button
+      type="button"
+      className={`grid h-[38px] flex-1 animate-mode-in place-items-center rounded-pill transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-key disabled:opacity-40 motion-reduce:animate-none ${look}`}
+      style={{ animationDelay: `${delay}ms` }}
+      aria-label={label}
+      title={label}
+      aria-pressed={on}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+const sectionTitle = 'mx-2.5 mt-[18px] mb-0.5 flex items-center gap-1.5 type-callout-emphasized';
+
+/** While a drag is held near the list's edge, the list scrolls under it. */
+function useEdgeScroll() {
+  const frame = useRef(0);
+  const speed = useRef(0);
+  const stop = useCallback(() => {
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    speed.current = 0;
+  }, []);
+  useEffect(() => stop, [stop]);
+  const over = useCallback((e: React.DragEvent<HTMLElement>) => {
+    const scroller = e.currentTarget.closest<HTMLElement>('[data-queue-scroller]');
+    if (!scroller) return;
+    const { top, bottom } = scroller.getBoundingClientRect();
+    speed.current = e.clientY - top < EDGE_PX ? -EDGE_PX_PER_SEC : bottom - e.clientY < EDGE_PX ? EDGE_PX_PER_SEC : 0;
+    if (!speed.current) return stop();
+    if (frame.current) return;
+    let last = performance.now();
+    const step = (now: number) => {
+      scroller.scrollTop += (speed.current * (now - last)) / 1000;
+      last = now;
+      frame.current = requestAnimationFrame(step);
+    };
+    frame.current = requestAnimationFrame(step);
+  }, [stop]);
+  return { over, stop };
 }
 
 const hasWindowControls = Boolean(desktop?.windowControls && desktop.platform !== 'darwin');
@@ -263,7 +395,8 @@ function PillScrollArea({ children }: { children: ReactNode }) {
       <div
         ref={scrollerRef}
         data-fs-queue-scroll
-        className="h-full overflow-y-auto overscroll-contain px-2.5 pb-[120px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        data-queue-scroller
+        className="h-full overflow-y-auto overscroll-contain px-2.5 pb-[120px] [mask-image:linear-gradient(transparent,black_28px,black_calc(100%-28px),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <div ref={contentRef}>{children}</div>
       </div>
@@ -294,7 +427,7 @@ function PillScrollArea({ children }: { children: ReactNode }) {
 function QueueScrollContainer({ sidePanel, children }: { sidePanel: boolean; children: ReactNode }) {
   if (sidePanel) {
     return (
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pb-(--bar-clearance) [scrollbar-width:thin]">
+      <div data-queue-scroller className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pb-(--bar-clearance) [scrollbar-width:thin] [mask-image:linear-gradient(transparent,black_28px,black_calc(100%-28px),transparent)]">
         {children}
       </div>
     );
@@ -302,7 +435,7 @@ function QueueScrollContainer({ sidePanel, children }: { sidePanel: boolean; chi
   return <PillScrollArea>{children}</PillScrollArea>;
 }
 
-/** Apple's Up Next (report §7), over the three-tier queue: what's next, then AutoPlay's section. */
+/** The queue: the modes, what was played, what is next by hand, the rest of what was playing, and AutoPlay's songs. */
 export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
   const queue = usePlayer((s) => s.queue);
   const index = usePlayer((s) => s.index);
@@ -312,60 +445,58 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
   const partyAutoplay = useParty((s) => s.playback.autoplayEnabled);
   const autoplay = inParty ? partyAutoplay : localAutoplay;
   const repeat = usePlayer((s) => s.repeat);
+  const shuffle = usePlayer((s) => s.shuffle);
   const crossfadeSec = usePlayer((s) => s.crossfadeSec);
   const automix = usePlayer((s) => s.automix);
   const exclusiveActive = usePlayer((s) => Boolean(s.exclusiveState?.active));
   const mixerBypassed = useBitPerfectBypass(exclusiveActive);
-  const { clearUpNext, setAutoplay, setCrossfade, move } = usePlayer.getState();
+  const { clearUpNext, setAutoplay, setCrossfade, setAutomix, toggleShuffle, cycleRepeat, move } = usePlayer.getState();
   const automixWarning = useTurnOnAutomix();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
   const close = useCallback(() => setAnchor(null), []);
+  const edge = useEdgeScroll();
 
   const tiers = queue.map((e) => e.tier);
   const autoplayAt = autoplaySectionStart(tiers, index);
   const canClear = upcomingUserQueueIndices(tiers, index).length > 0;
-  const upcoming = queue.map((entry, at) => ({ entry, at })).filter(({ at }) => at > index);
+  const entries = queue.map((entry, at) => ({ entry, at }));
+  const played = index > 0 ? entries.slice(Math.max(0, index - HISTORY_MAX), index) : [];
+  const upcoming = entries.filter(({ at }) => at > index);
   const beforeAutoplay = upcoming.filter(({ at }) => at < autoplayAt);
   const afterAutoplay = upcoming.filter(({ at }) => at >= autoplayAt);
-  const playingFrom = queue[index]?.source?.title;
+  // Runs of one tier, in queue order: a row dragged among the others stays where it plays.
+  const runs: { tier: QueueEntry['tier']; items: typeof upcoming }[] = [];
+  for (const item of beforeAutoplay) {
+    const last = runs.at(-1);
+    if (last && last.tier === item.entry.tier) last.items.push(item);
+    else runs.push({ tier: item.entry.tier, items: [item] });
+  }
+  const firstUserRun = runs.findIndex((r) => r.tier === 'user');
 
-  const rows = (items: typeof upcoming) =>
+  const rows = (items: typeof upcoming, history = false) =>
     items.map(({ entry, at }) => (
       <Row
         key={entry.entryId}
         entry={entry}
         at={at}
+        history={history}
         dragging={dragFrom === at}
         onDragStart={setDragFrom}
+        onDragEnd={() => (setDragFrom(null), edge.stop())}
         onDropAt={(to) => {
           if (dragFrom !== null) move(dragFrom, to);
           setDragFrom(null);
+          edge.stop();
         }}
       />
     ));
 
   return (
-    <>
+    <div data-queue-root className="contents">
       <div className={`flex items-center gap-2 px-5 pb-3 ${sidePanel && hasWindowControls ? 'pt-[52px]' : 'pt-[23px]'}`}>
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h3 className="type-title-2-emphasized">{translateUi('pc.up_next')}</h3>
-          {playingFrom && <p className="truncate type-callout text-secondary">{translateUi('pc.playing_from')} {playingFrom}</p>}
-        </div>
-        {canClear && (
-          <button className="mr-1 type-title-3 text-key" onClick={clearUpNext}>
-            {translateUi('pc.clear')}
-          </button>
-        )}
-        <button
-          className={circleButton}
-          aria-label={translateUi('pc.autoplay')}
-          title={translateUi('pc.autoplay_hint')}
-          aria-pressed={autoplay}
-          onClick={() => (inParty ? party.setAutoplay(!autoplay) : setAutoplay(!autoplay))}
-        >
-          <InfinityIcon size={18} strokeWidth={2.2} />
-        </button>
+        <h3 className="min-w-0 flex-1 truncate type-title-2-emphasized">{translateUi('pc.up_next')}</h3>
         <button className={circleButton} aria-label={translateUi('up_next.playback_options')} aria-haspopup="menu" onClick={(e) => setAnchor(e.currentTarget)}>
           <MoreHorizontal size={18} />
         </button>
@@ -382,37 +513,72 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
                 {seconds === 0 ? translateUi('up_next.crossfade_off') : translateUi('up_next.crossfade_seconds', { count: seconds })}
               </MenuItem>
             ))}
-            <MenuItem disabled={mixerBypassed} checked={automix} onSelect={() => (close(), automixWarning.turnOn())}>
-              {translateUi('up_next.automix')}
-            </MenuItem>
           </Menu>
         )}
         {automixWarning.dialog}
       </div>
 
-      {upcoming.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 pb-20 text-center type-callout text-secondary">
-          <p className="type-callout-emphasized">{translateUi('pc.nothing_in_up_next')}</p>
-          <p>
-            {autoplay && repeat === 'off' && index >= 0
-              ? translateUi('pc.autoplay_finding')
-              : translateUi('pc.songs_you_play_next')}
-          </p>
-        </div>
-      ) : (
-        <QueueScrollContainer sidePanel={sidePanel}>
-          <ol className={list}>{rows(beforeAutoplay)}</ol>
+      <div className="flex gap-2 px-5 pb-2">
+        <Mode label={translateUi('queue_modes.shuffle')} on={shuffle} panel={sidePanel} delay={0} onClick={toggleShuffle}>
+          <Shuffle size={20} />
+        </Mode>
+        <Mode label={translateUi(repeat === 'one' ? 'queue_modes.repeat_one' : 'queue_modes.repeat')} on={repeat !== 'off'} panel={sidePanel} delay={30} onClick={cycleRepeat}>
+          {repeat === 'one' ? <Repeat1 size={20} /> : <Repeat size={20} />}
+        </Mode>
+        <Mode label={translateUi('pc.autoplay')} on={autoplay} panel={sidePanel} delay={60} onClick={() => (inParty ? party.setAutoplay(!autoplay) : setAutoplay(!autoplay))}>
+          <InfinityIcon size={20} />
+        </Mode>
+        <Mode label={translateUi('up_next.automix')} on={automix} disabled={mixerBypassed} panel={sidePanel} delay={90} onClick={() => (automix ? setAutomix(false) : automixWarning.turnOn())}>
+          <AudioLines size={20} />
+        </Mode>
+      </div>
+
+      <QueueScrollContainer sidePanel={sidePanel}>
+        <div onDragOver={edge.over} onDrop={edge.stop}>
+          {played.length > 0 && (
+            <>
+              <button className={`${sectionTitle} text-secondary hover:text-primary`} aria-expanded={showHistory} onClick={() => setShowHistory((v) => !v)}>
+                <ChevronRight size={14} className={`transition-transform duration-200 ${showHistory ? 'rotate-90' : ''}`} /> {translateUi('queue_sections.history')}
+              </button>
+              {showHistory && <ol className={list}>{rows(played, true)}</ol>}
+            </>
+          )}
+          {upcoming.length === 0 && (
+            <div className="flex flex-col items-center gap-3 px-6 pt-16 text-center type-callout text-secondary">
+              <p className="type-callout-emphasized">{translateUi('pc.nothing_in_up_next')}</p>
+              <p>{autoplay && repeat === 'off' && index >= 0 ? translateUi('pc.autoplay_finding') : translateUi('pc.songs_you_play_next')}</p>
+            </div>
+          )}
+          {runs.map((run, n) => {
+            const source = run.items[0]!.entry.source?.title;
+            return (
+              <section key={run.items[0]!.entry.entryId}>
+                <div className="flex items-end justify-between">
+                  <div className="min-w-0">
+                    <h4 className={sectionTitle}>{translateUi(run.tier === 'user' ? 'queue_sections.next' : 'queue_sections.keep_playing')}</h4>
+                    {run.tier !== 'user' && source && <p className="mx-2.5 mb-1 truncate type-callout text-secondary">{translateUi('queue_sections.from', { source })}</p>}
+                  </div>
+                  {n === firstUserRun && canClear && (
+                    <button className="mr-2.5 mb-0.5 type-callout-emphasized text-key" onClick={clearUpNext}>
+                      {translateUi('pc.clear')}
+                    </button>
+                  )}
+                </div>
+                <ol className={list}>{rows(run.items)}</ol>
+              </section>
+            );
+          })}
           {afterAutoplay.length > 0 && (
             <>
-              <h4 className="mx-2.5 mt-[18px] mb-0.5 flex items-center gap-1.5 type-callout-emphasized">
+              <h4 className={sectionTitle}>
                 <InfinityIcon size={14} strokeWidth={2.4} /> {translateUi('pc.autoplay')}
               </h4>
-              <p className="mx-2.5 mb-2 type-callout text-secondary">{translateUi('pc.radio_note')}</p>
+              <p className="mx-2.5 mb-2 type-callout text-secondary">{translateUi('queue_sections.autoplay_note')}</p>
               <ol className={list}>{rows(afterAutoplay)}</ol>
             </>
           )}
-        </QueueScrollContainer>
-      )}
-    </>
+        </div>
+      </QueueScrollContainer>
+    </div>
   );
 }
