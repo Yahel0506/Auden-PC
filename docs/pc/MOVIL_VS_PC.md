@@ -54,7 +54,7 @@
 
 ### Barra lateral (definida por Angel, 2026-12-22)
 
-Arriba: Buscar, Inicio, Novedades, Hecho para ti y Replay.
+Arriba: Buscar, Inicio, Novedades y Replay.
 
 1. **Fijados**: oculta si no hay; máximo 6.
 2. **Recientes**: muestra 6; el resto se despliega ahí mismo con «Mostrar más...».
@@ -63,7 +63,18 @@ Arriba: Buscar, Inicio, Novedades, Hecho para ti y Replay.
 
 Sin «En este dispositivo». Las canciones locales van en Descargas, con filtro, como en el móvil. Estado: en curso.
 
-«Canciones» (las de la cuenta de YouTube Music): descartada por Angel. El móvil no la tiene y YouTube Music deja de ser la fuente principal; no necesita otro acceso.
+«Canciones» y «Hecho para ti» (las canciones y las mezclas de la cuenta de YouTube Music): descartadas por Angel. YouTube Music deja de ser la fuente principal; no necesitan otro acceso. La sección «Hecho para ti» del DJ y los destacados de Inicio son otra cosa y se quedan.
+
+### Liquid Glass (pedido por Angel, 2026-12-22)
+
+Sutil: gran parte de la interfaz lleva solo la estética, sin refracción real.
+
+| Pieza | Qué lleva | Estado |
+|---|---|---|
+| A. Barra del reproductor | Liquid glass completo, con refracción | En curso |
+| B. Menús flotantes | Estética y desenfoque de fondo, sin refracción | En curso |
+| C. Barra lateral | Despegada de los bordes, esquinas redondeadas, semitransparente según el control de opacidad, con el borde del cristal. En pantallas como la del DJ toda la app se tiñe y se nota a través de ella | Después de guardar la barra nueva |
+| D. Selector de la barra lateral | Efecto de gota del navbar del móvil al cambiar de sección | Después de C |
 
 ### Falta (reparto para la siguiente tanda de agentes)
 

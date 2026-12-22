@@ -1,8 +1,9 @@
-import { MAX_PINNED, pinnedFirst, usePins } from '@/auden/playlists/pins';
-import { useState } from 'react';
+import { MAX_PINNED, usePins } from '@/auden/playlists/pins';
+import { useEffect, useState } from 'react';
+import { RECENTS_SHOWN, startRecording, useRecents, type RecentList } from '@/auden/library/recents';
 import { toast } from '@/state/toast';
 import { Menu, MenuItem } from '@/components/Menu';
-import { ArrowUpRight, CircleArrowDown, ListMusic, Plus, Settings, Sparkles, Pin } from 'lucide-react';
+import { ArrowUpRight, CircleArrowDown, Disc3, Folder, ListMusic, Plus, Settings, Sparkles, Tags, Pin } from 'lucide-react';
 import type { CSSProperties, MouseEvent } from 'react';
 import { MdOutlineExtension } from 'react-icons/md';
 import { useLocation, useNavigate } from 'react-router';
@@ -14,28 +15,21 @@ import {
   ArtistsIcon,
   DownloadsNavIcon,
   HomeIcon,
-  MadeForYouIcon,
   NewIcon,
-  RecentlyAddedIcon,
   SearchIcon,
-  SongsIcon,
   type NavIconProps,
 } from '@/components/icons/NavIcons';
-import { hrefFor } from '@/components/music/links';
 import { isQueueSourceCurrent } from '@/components/music/nowPlayingMatch';
 import { PlayingIndicator } from '@/components/music/PlayingIndicator';
 import { config } from '@/config';
 import { desktop } from '@/desktop';
-import { LIBRARY_SECTIONS, type LibrarySection } from '@/data/music/library';
-import { useLibraryPlaylists, useSignedIn } from '@/data/music/queries';
+import { usePlaylistEntries, type PlaylistEntry } from '@/auden/library/ui/allPlaylists';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { useLocalPlaylists, type PlaylistSummary } from '@/auden/playlists/store';
+import { type PlaylistSummary } from '@/auden/playlists/store';
 import { useNewPlaylistFlow } from '@/auden/playlists/ui/newPlaylistFlow';
 import { useCoverOf } from '@/auden/playlists/ui/cover';
 import { Artwork } from '@/components/music/Artwork';
-import { useSpotifyPlaylists } from '@/data/spotify/queries';
 import { useExtensionUpdate } from '@/extension/useExtensionUpdate';
-import { useSpotifySignedIn } from '@/extension/useSpotifyAuth';
 import { usePlayer } from '@/state/player';
 import { useUi } from '@/state/ui';
 import { AccountButton } from './AccountButton';
@@ -60,113 +54,46 @@ const PRIMARY: NavItem[] = [
   { to: '/search', label: translateUi('pc.search'), Icon: SearchIcon },
   { to: '/home', label: translateUi('pc.home'), Icon: HomeIcon },
   { to: '/new', label: translateUi('pc.new'), Icon: NewIcon },
-];
-
-const LIBRARY_ICONS: Record<Exclude<LibrarySection, 'playlists'>, NavItem['Icon']> = {
-  recent: RecentlyAddedIcon,
-  artists: ArtistsIcon,
-  albums: AlbumsIcon,
-  songs: SongsIcon,
-  'made-for-you': MadeForYouIcon,
-};
-
-// Replay's sparkle, drawn at the nav icons' size (lucide, not one of the Apple glyphs).
-function ReplayNavIcon({ size = 28, className }: NavIconProps) {
-  return <Sparkles size={size} strokeWidth={1.8} className={className} aria-hidden="true" />;
-}
-
-// Songs from the user's own folders: no account needed, so it is also shown signed out.
-const ON_DEVICE: NavItem = { to: '/local', label: 'sidebar.on_this_device', translate: true, Icon: SongsIcon };
-
-const LIBRARY: NavItem[] = [
-  ...(Object.keys(LIBRARY_ICONS) as (keyof typeof LIBRARY_ICONS)[]).map((section) => ({
-    to: `/library/${section}`,
-    label: LIBRARY_SECTIONS[section].title,
-    Icon: LIBRARY_ICONS[section],
-  })),
-  ON_DEVICE,
-  { to: '/downloads', label: translateUi('pc.downloads'), Icon: DownloadsNavIcon },
   { to: '/replay', label: translateUi('pc.replay'), Icon: ReplayNavIcon },
 ];
 
-const DOWNLOADS_ONLY: NavItem[] = [{ to: '/downloads', label: translateUi('pc.downloads'), Icon: DownloadsNavIcon }];
+// Replay's sparkle, drawn at the nav icons' size (lucide, not one of the Apple glyphs).
+function ReplayNavIcon({ size = 28, className }: NavIconProps) {
+  return <span className={className} style={{ width: size, height: size }} aria-hidden="true"><Sparkles size={18} strokeWidth={1.7} /></span>;
+}
+
+// The Library block, in the order the listener asked for: each opens its own section.
+const LIBRARY: NavItem[] = [
+  { to: '/downloads', label: translateUi('pc.downloads'), Icon: DownloadsNavIcon },
+  { to: '/library/artists', label: translateUi('pc.artists'), Icon: ArtistsIcon },
+  { to: '/library/albums', label: translateUi('pc.albums'), Icon: AlbumsIcon },
+  { to: '/library/genres', label: translateUi('local_library_page.tab_genres'), Icon: GenresNavIcon },
+  { to: '/library/folders', label: translateUi('local_library_page.tab_folders'), Icon: FoldersNavIcon },
+];
+
+function GenresNavIcon({ size = 24, className }: NavIconProps) {
+  return <span className={className} style={{ width: size, height: size }} aria-hidden="true"><Tags size={18} strokeWidth={1.7} /></span>;
+}
+function FoldersNavIcon({ size = 24, className }: NavIconProps) {
+  return <span className={className} style={{ width: size, height: size }} aria-hidden="true"><Folder size={18} strokeWidth={1.7} /></span>;
+}
+
+/** The playlists listed in the bar before "Show more". */
+export const SIDEBAR_PLAYLISTS = 5;
 
 /** A playlist's cover at sidebar size: its artwork, or a tinted square with the list glyph when it has none. */
-function LocalPlaylistCover({ summary }: { summary: PlaylistSummary }) {
+export function LocalPlaylistCover({ summary, size = 24 }: { summary: PlaylistSummary; size?: number }) {
   const cover = useCoverOf(summary);
   return (
-    <span className="block size-6 overflow-hidden rounded-[6px]">
+    <span className="block overflow-hidden rounded-[6px]" style={{ width: size, height: size }}>
       {cover ? (
-        <Artwork src={cover} displayWidth={24} radius="6px" />
+        <Artwork src={cover} displayWidth={size} radius="6px" />
       ) : (
         <span className="grid size-full place-items-center bg-[linear-gradient(135deg,color-mix(in_srgb,var(--systemPrimary)_24%,transparent),color-mix(in_srgb,var(--systemPrimary)_8%,transparent))] text-secondary">
           <ListMusic size={12} strokeWidth={1.8} />
         </span>
       )}
     </span>
-  );
-}
-
-/**
- * The playlists kept on this device, under a "Playlists" sub-header with a hover-only "+" for a new one.
- * The header always shows (signed in or out); the rows only when there are any.
- */
-function LocalPlaylistNav({ onNavigate }: { onNavigate: () => void }) {
-  const lists = useLocalPlaylists();
-  const pinned = usePins((s) => s.pinned);
-  const [menu, setMenu] = useState<{ anchor: HTMLElement; id: string } | null>(null);
-  return (
-    <>
-      <div className="group flex items-center justify-between">
-        <h2 className={sectionHeader}>{translateUi('sidebar.playlists')}</h2>
-        <button
-          type="button"
-          aria-label={translateUi('playlists_tab.new_playlist')}
-          title={translateUi('playlists_tab.new_playlist')}
-          onClick={() => useNewPlaylistFlow.getState().open()}
-          className="mr-1 grid size-6 place-items-center rounded-[6px] text-secondary opacity-0 transition-[opacity,color] duration-150 hover:text-primary focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100"
-        >
-          <Plus size={14} strokeWidth={2} />
-        </button>
-      </div>
-      {lists.data?.length ? (
-        <ul className={list} aria-label={translateUi('sidebar.playlists_on_this_device')}>
-          {pinnedFirst(lists.data, (s) => s.playlist.id, pinned).map((summary) => (
-            <li
-              key={summary.playlist.id}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                setMenu({ anchor: e.currentTarget, id: summary.playlist.id });
-              }}
-            >
-              <SectionNavLink
-                to={`/local/playlist/${encodeURIComponent(summary.playlist.id)}`}
-                className={item}
-                onNavigate={onNavigate}
-              >
-                <span className={icon}>
-                  <LocalPlaylistCover summary={summary} />
-                </span>
-                <span className={navLabel}>{summary.playlist.title}</span>
-                {pinned.includes(summary.playlist.id) && <Pin size={12} className="ml-auto flex-none text-secondary" aria-label={translateUi('pins.pinned')} />}
-              </SectionNavLink>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {menu && (
-        <Menu anchor={menu.anchor} onClose={() => setMenu(null)} label={translateUi('sidebar.playlists')}>
-          <MenuItem
-            onSelect={() => {
-              if (!usePins.getState().toggle(menu.id)) toast(translateUi('pins.limit', { count: MAX_PINNED }));
-              setMenu(null);
-            }}
-          >
-            {translateUi(pinned.includes(menu.id) ? 'pins.unpin' : 'pins.pin')}
-          </MenuItem>
-        </Menu>
-      )}
-    </>
   );
 }
 
@@ -236,85 +163,159 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate: () => vo
   );
 }
 
-/** Library and Playlists (report §1), once YouTube requests are made as the user. */
-function LibraryNav({ onNavigate }: { onNavigate: () => void }) {
-  const playlists = useLibraryPlaylists();
-  const activeSource = usePlayer((s) => (s.nowPlaying ? (s.queue[s.index]?.source ?? null) : null));
-  const playing = usePlayer((s) => s.status === 'playing' || s.status === 'buffering');
+/** The lists played lately, six at first and the rest under "Show more", expanded in place. */
+function RecentsNav({ onNavigate, entries }: { onNavigate: () => void; entries: PlaylistEntry[] }) {
+  const lists = useRecents((s) => s.lists);
+  const pinnedIds = usePins((s) => s.pinned);
+  const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState<{ anchor: HTMLElement; id: string } | null>(null);
+  if (lists.length === 0) return null;
+  const shown = open ? lists : lists.slice(0, RECENTS_SHOWN);
+  const target = (r: RecentList) =>
+    r.kind === 'album' ? `/album/${encodeURIComponent(r.id)}` : r.kind === 'spotify' ? `/spotify/playlist/${encodeURIComponent(r.id)}` : r.kind === 'local' ? `/local/playlist/${encodeURIComponent(r.id)}` : `/playlist/${encodeURIComponent(r.id)}`;
   return (
     <>
-      <h2 className={sectionHeader}>{translateUi('pc.library')}</h2>
-      <NavList items={LIBRARY} onNavigate={onNavigate} />
-      <LocalPlaylistNav onNavigate={onNavigate} />
-      <h2 className={sectionHeader}>{translateUi('pc.playlists')}</h2>
-      <ul className={list}>
-        <li>
-          <SectionNavLink to="/library/playlists" className={item} onNavigate={onNavigate}>
-            <AllPlaylistsIcon size={24} className={icon} />
-            <span className={navLabel}>{LIBRARY_SECTIONS.playlists.title}</span>
-          </SectionNavLink>
-        </li>
-        {playlists.data?.map((playlist) => {
-          const isCurrent = isQueueSourceCurrent(activeSource, 'playlist', playlist.id);
+      <h2 className={sectionHeader}>{translateUi('sidebar.recents')}</h2>
+      <ul className={list} aria-label={translateUi('sidebar.recents')} id="sidebar-recents">
+        {shown.map((r) => {
+          const own = r.kind === 'local' ? entries.find((e) => e.id === r.id)?.local : undefined;
+          const pinnable = r.kind !== 'album';
           return (
-            <li key={playlist.id}>
-              <SectionNavLink to={hrefFor(playlist) ?? '/library/playlists'} className={item} onNavigate={onNavigate}>
+            <li
+              key={`${r.kind}-${r.id}`}
+              onContextMenu={(e) => {
+                if (!pinnable) return;
+                e.preventDefault();
+                setMenu({ anchor: e.currentTarget, id: r.id });
+              }}
+            >
+              <SectionNavLink to={target(r)} className={item} onNavigate={onNavigate}>
                 <span className={icon}>
-                  <ListMusic size={17} strokeWidth={1.8} />
+                  {own ? <LocalPlaylistCover summary={own} /> : r.thumbnail ? (
+                    <span className="block size-6 overflow-hidden rounded-[6px]"><Artwork src={r.thumbnail} displayWidth={24} radius="6px" /></span>
+                  ) : r.kind === 'album' ? <Disc3 size={17} strokeWidth={1.8} /> : <ListMusic size={17} strokeWidth={1.8} />}
                 </span>
-                <span className={navLabel}>{playlist.title}</span>
-                {isCurrent && (
-                  <PlayingIndicator
-                    playing={playing}
-                    plate={false}
-                    className="ml-auto shrink-0 [color:var(--artist-icon,var(--keyColor))]"
-                  />
-                )}
+                <span className={navLabel}>{r.title}</span>
               </SectionNavLink>
             </li>
           );
         })}
       </ul>
+      {lists.length > RECENTS_SHOWN && (
+        <button type="button" className={`${item} w-full text-left`} aria-expanded={open} aria-controls="sidebar-recents" onClick={() => setOpen(!open)}>
+          <span className="size-6 flex-none" aria-hidden="true" />
+          <span className={navLabel}>{translateUi(open ? 'sidebar.recents_less' : 'sidebar.recents_more')}</span>
+        </button>
+      )}
+      {menu && (
+        <Menu anchor={menu.anchor} onClose={() => setMenu(null)} label={translateUi('sidebar.recents')}>
+          <MenuItem
+            onSelect={() => {
+              if (!usePins.getState().toggle(menu.id)) toast(translateUi('pins.limit', { count: MAX_PINNED }));
+              setMenu(null);
+            }}
+          >
+            {translateUi(pinnedIds.includes(menu.id) ? 'pins.unpin' : 'pins.pin')}
+          </MenuItem>
+        </Menu>
+      )}
     </>
   );
 }
 
-/** Spotify's playlists, once the extension can read them as the user (prompt §7.1). */
-function SpotifyNav({ onNavigate }: { onNavigate: () => void }) {
-  const playlists = useSpotifyPlaylists();
+function PlaylistRow({ entry, onNavigate, pinned, onMenu }: { entry: PlaylistEntry; onNavigate: () => void; pinned: boolean; onMenu: (anchor: HTMLElement, id: string) => void }) {
   const activeSource = usePlayer((s) => (s.nowPlaying ? (s.queue[s.index]?.source ?? null) : null));
   const playing = usePlayer((s) => s.status === 'playing' || s.status === 'buffering');
+  const isCurrent = entry.sourceType ? isQueueSourceCurrent(activeSource, entry.sourceType, entry.id) : false;
+  return (
+    <li
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onMenu(e.currentTarget, entry.id);
+      }}
+    >
+      <SectionNavLink to={entry.to} className={item} onNavigate={onNavigate}>
+        <span className={icon}>
+          {entry.local ? <LocalPlaylistCover summary={entry.local} /> : <ListMusic size={17} strokeWidth={1.8} />}
+        </span>
+        <span className={navLabel}>{entry.title}</span>
+        {isCurrent ? (
+          <PlayingIndicator playing={playing} plate={false} className="ml-auto shrink-0 [color:var(--artist-icon,var(--keyColor))]" />
+        ) : (
+          pinned && <Pin size={12} className="ml-auto flex-none text-secondary" aria-label={translateUi('pins.pinned')} />
+        )}
+      </SectionNavLink>
+    </li>
+  );
+}
+
+/**
+ * Pinned, Library and Playlists, the same signed in or out: Pinned (up to six) only when something is pinned, Library's
+ * five sections, then the five newest playlists of every kind and "Show more" when there are others.
+ */
+function LibraryNav({ onNavigate }: { onNavigate: () => void }) {
+  const entries = usePlaylistEntries();
+  useEffect(() => startRecording(), []);
+  const pinnedIds = usePins((s) => s.pinned);
+  const [menu, setMenu] = useState<{ anchor: HTMLElement; id: string } | null>(null);
+  const byId = new Map(entries.map((e) => [e.id, e]));
+  const pinned = pinnedIds.map((id) => byId.get(id)).filter((e): e is PlaylistEntry => !!e).slice(0, MAX_PINNED);
+  const rest = entries.filter((e) => !pinned.includes(e));
+  const onMenu = (anchor: HTMLElement, id: string) => setMenu({ anchor, id });
   return (
     <>
-      <h2 className={sectionHeader}>Spotify</h2>
-      <ul className={list}>
-        <li>
-          <SectionNavLink to="/spotify" end className={item} onNavigate={onNavigate}>
-            <AllPlaylistsIcon size={24} className={icon} />
-            <span className={navLabel}>{translateUi('pc.all_spotify_playlists')}</span>
-          </SectionNavLink>
-        </li>
-        {playlists.data?.map((playlist) => {
-          const isCurrent = isQueueSourceCurrent(activeSource, 'spotify-playlist', playlist.id);
-          return (
-            <li key={playlist.id}>
-              <SectionNavLink to={`/spotify/playlist/${encodeURIComponent(playlist.id)}`} className={item} onNavigate={onNavigate}>
-                <span className={icon}>
-                  <ListMusic size={17} strokeWidth={1.8} />
-                </span>
-                <span className={navLabel}>{playlist.name}</span>
-                {isCurrent && (
-                  <PlayingIndicator
-                    playing={playing}
-                    plate={false}
-                    className="ml-auto shrink-0 [color:var(--artist-icon,var(--keyColor))]"
-                  />
-                )}
-              </SectionNavLink>
-            </li>
-          );
-        })}
+      {pinned.length > 0 && (
+        <>
+          <h2 className={sectionHeader}>{translateUi('sidebar.pinned')}</h2>
+          <ul className={list} aria-label={translateUi('sidebar.pinned')}>
+            {pinned.map((entry) => (
+              <PlaylistRow key={`${entry.kind}-${entry.id}`} entry={entry} onNavigate={onNavigate} pinned onMenu={onMenu} />
+            ))}
+          </ul>
+        </>
+      )}
+      <RecentsNav onNavigate={onNavigate} entries={entries} />
+      <h2 className={sectionHeader}>{translateUi('pc.library')}</h2>
+      <NavList items={LIBRARY} onNavigate={onNavigate} />
+      <div className="group flex items-center justify-between">
+        <h2 className={sectionHeader}>{translateUi('sidebar.playlists')}</h2>
+        <button
+          type="button"
+          aria-label={translateUi('playlists_tab.new_playlist')}
+          title={translateUi('playlists_tab.new_playlist')}
+          onClick={() => useNewPlaylistFlow.getState().open()}
+          className="mr-1 grid size-6 place-items-center rounded-[6px] text-secondary opacity-0 transition-[opacity,color] duration-150 hover:text-primary focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100"
+        >
+          <Plus size={14} strokeWidth={2} />
+        </button>
+      </div>
+      <ul className={list} aria-label={translateUi('sidebar.playlists')}>
+        {rest.slice(0, SIDEBAR_PLAYLISTS).map((entry) => (
+          <PlaylistRow key={`${entry.kind}-${entry.id}`} entry={entry} onNavigate={onNavigate} pinned={false} onMenu={onMenu} />
+        ))}
+        {rest.length > SIDEBAR_PLAYLISTS && (
+          <li>
+            <SectionNavLink to="/library/playlists" end className={item} onNavigate={onNavigate}>
+              <span className={icon}>
+                <AllPlaylistsIcon size={24} />
+              </span>
+              <span className={navLabel}>{translateUi('sidebar.show_more')}</span>
+            </SectionNavLink>
+          </li>
+        )}
       </ul>
+      {menu && (
+        <Menu anchor={menu.anchor} onClose={() => setMenu(null)} label={translateUi('sidebar.playlists')}>
+          <MenuItem
+            onSelect={() => {
+              if (!usePins.getState().toggle(menu.id)) toast(translateUi('pins.limit', { count: MAX_PINNED }));
+              setMenu(null);
+            }}
+          >
+            {translateUi(pinnedIds.includes(menu.id) ? 'pins.unpin' : 'pins.pin')}
+          </MenuItem>
+        </Menu>
+      )}
     </>
   );
 }
@@ -334,8 +335,6 @@ export function Sidebar() {
   const setDrawerOpen = useUi((s) => s.setDrawerOpen);
   const update = useExtensionUpdate();
   const softwareUpdate = useSoftwareUpdate();
-  const signedIn = useSignedIn();
-  const spotifySignedIn = useSpotifySignedIn();
   const close = () => setDrawerOpen(false);
   const inSettings = isSettingsPath(location.pathname);
 
@@ -371,16 +370,7 @@ export function Sidebar() {
         </div>
         <div className="relative z-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-1 [mask-image:linear-gradient(180deg,transparent_0%,#000_10px,#000_calc(100%-12px),transparent_100%)] [scrollbar-width:none]">
           <NavList items={PRIMARY} onNavigate={close} />
-          {signedIn ? (
-            <LibraryNav onNavigate={close} />
-          ) : (
-            <>
-              <h2 className={sectionHeader}>{translateUi('pc.library')}</h2>
-              <NavList items={[ON_DEVICE, ...DOWNLOADS_ONLY]} onNavigate={close} />
-              <LocalPlaylistNav onNavigate={close} />
-            </>
-          )}
-          {spotifySignedIn && <SpotifyNav onNavigate={close} />}
+          <LibraryNav onNavigate={close} />
         </div>
         <div className="relative z-1 flex flex-col gap-2 px-3 pt-2.5 pb-4">
           {!config.desktop && (

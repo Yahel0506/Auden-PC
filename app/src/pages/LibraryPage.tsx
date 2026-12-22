@@ -2,6 +2,7 @@ import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useEffect, useRef } from 'react';
 import { Navigate, useParams } from 'react-router';
 import { PageHeader } from '@/components/PageHeader';
+import { PrefetchLink } from '@/components/PrefetchLink';
 import { CircleLockup, SquareLockup, VideoLockup } from '@/components/music/Lockups';
 import { EmptyState, LoadError, LoadMoreError, NeedsExtension } from '@/components/music/States';
 import { TrackList } from '@/components/music/TrackList';
@@ -50,6 +51,9 @@ export default function LibraryPage() {
           title={translateUi('ui.sign_in_to_see_your_library')}
           detail={translateUi('ui.auden_uses_the_youtube_music_account_thi')}
         />
+        <div className="flex justify-center">
+          <PrefetchLink to="/home" className="type-callout-emphasized text-key hover:underline">{translateUi('pc.home')}</PrefetchLink>
+        </div>
       </>
     );
   }

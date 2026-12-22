@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { useLocalItems } from '@/auden/library/ui/data';
+import { DeviceStatus } from '@/auden/library/ui/DeviceStatus';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Menu, MenuHeader, MenuItem, MenuSeparator } from '@/components/Menu';
 import { PrefetchLink } from '@/components/PrefetchLink';
@@ -459,6 +461,9 @@ export default function DownloadsPage() {
   const meta = useDownloads((s) => s.meta);
 
   const [tab, setTab] = useState<DownloadsTab>('songs');
+  // mobile's local:downloads: the downloaded songs and the device's own, told apart by this filter.
+  const [source, setSource] = useState<'all' | 'downloads' | 'device'>('all');
+  const device = useLocalItems().items;
   const [sort, setSort] = useState<DownloadsSort>('recent');
   const [view, setView] = useState<DownloadsView>('list');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -500,7 +505,29 @@ export default function DownloadsPage() {
     return () => document.removeEventListener('pointerdown', onPointerDown, true);
   }, [searchOpen, searchQuery]);
 
-  const allEntries = useMemo(() => buildDownloadedEntries(downloaded, meta), [downloaded, meta]);
+  const downloadEntries = useMemo(() => buildDownloadedEntries(downloaded, meta), [downloaded, meta]);
+  // One list, as mobile's local:downloads: the downloads and the device's own songs, the filter choosing; a song held
+  // both ways (a file linked to the YouTube song that was also downloaded) appears once, as the download.
+  const allEntries = useMemo(() => {
+    const out = source === 'device' ? [] : [...downloadEntries];
+    if (source !== 'downloads') {
+      for (const item of device) {
+        if (item.row.videoId && downloaded[item.row.videoId]) continue;
+        const name = item.row.localUri ?? '';
+        out.push({
+          videoId: item.track.videoId,
+          path: name,
+          track: item.track,
+          ext: /\.([a-z0-9]{2,5})$/i.exec(name)?.[1]?.toLowerCase() ?? '',
+          sizeBytes: item.row.sizeBytes ?? 0,
+          downloadedAt: item.row.addedAt,
+          lyricsExt: null,
+          animatedArtExt: null,
+        });
+      }
+    }
+    return out;
+  }, [downloadEntries, device, downloaded, source]);
   const entriesById = useMemo(() => new Map(allEntries.map((e) => [e.videoId, e])), [allEntries]);
 
   const normalizedQuery = searchOpen ? searchQuery.trim().toLowerCase() : '';
@@ -545,7 +572,7 @@ export default function DownloadsPage() {
   );
   const summaryParts = [
     translateUi('dl.songs', { count: allEntries.length }),
-    allAlbumGroups.length > 0 ? `${allAlbumGroups.length} ${allAlbumGroups.length === 1 ? 'album' : 'albums'}` : null,
+    allAlbumGroups.length > 0 ? translateUi('downloads.album_count', { count: allAlbumGroups.length }) : null,
     totalBytes > 0 ? formatFileSize(totalBytes) : null,
     totalDurationSec > 0 ? formatTotalDuration(totalDurationSec) : null,
   ].filter(Boolean);
@@ -565,7 +592,8 @@ export default function DownloadsPage() {
   };
 
   const deleteSelected = async () => {
-    const ids = Array.from(selectedIds);
+    // Only a download can be removed here; a device file stays where it is.
+    const ids = Array.from(selectedIds).filter((id) => downloaded[id]);
     if (!ids.length) return;
     exitSelection();
     await removeDownloadsByIds(ids, `Removed ${ids.length} downloaded song${ids.length === 1 ? '' : 's'}`);
@@ -593,7 +621,7 @@ export default function DownloadsPage() {
 
         <div className="flex flex-col pt-[37px] [grid-area:headings] max-md:items-center max-md:pt-5">
           <h1 className="type-large-title-emphasized leading-[30px]">{translateUi('ui.downloads')}</h1>
-          <p className="mt-1 type-large-title leading-[30px] text-key">{translateUi('ui.offline_library')}</p>
+          {device.length === 0 && <p className="mt-1 type-large-title leading-[30px] text-key">{translateUi('ui.offline_library')}</p>}
           <p className="mt-1.5 type-callout-emphasized text-secondary">{summaryParts.join(' · ')}</p>
         </div>
 
@@ -721,9 +749,11 @@ export default function DownloadsPage() {
 
       {/* Live Queue / Active Downloads Strip */}
       <ActiveDownloadsStrip entriesById={entriesById} />
+      <DeviceStatus />
 
       {/* Android-style Segmented Control Tabs + Multi-Select Bar */}
       <div className="mx-(--body-gutter) mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
         <div
           role="tablist"
           aria-label={translateUi('ui.downloads_views')}
@@ -755,6 +785,22 @@ export default function DownloadsPage() {
               </button>
             );
           })}
+        </div>
+          {device.length > 0 && (
+            <div role="group" aria-label={translateUi('downloads.filter_label')} className="inline-flex items-center gap-0.5 rounded-pill bg-quinary p-[3px] shadow-[inset_0_0_0_0.75px_var(--systemQuaternary)]">
+              {(['all', 'downloads', 'device'] as const).map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={source === id}
+                  onClick={() => setSource(id)}
+                  className={`rounded-pill px-3 py-1.5 type-callout-emphasized transition-[background-color,color] duration-150 ${source === id ? 'bg-page text-primary shadow-[0_1px_4px_rgb(0_0_0/0.25)]' : 'text-secondary hover:text-primary'}`}
+                >
+                  {translateUi(`downloads.filter_${id}`)}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {selecting && (
@@ -1337,7 +1383,7 @@ export default function DownloadsPage() {
           >
             {translateUi('ui.download_settings')}
           </MenuItem>
-          {allEntries.length > 0 && (
+          {downloadEntries.length > 0 && (
             <>
               <MenuSeparator />
               <MenuItem
@@ -1362,12 +1408,12 @@ export default function DownloadsPage() {
           onConfirm={() => {
             setConfirmClearAll(false);
             void removeDownloadsByIds(
-              allEntries.map((e) => e.videoId),
+              downloadEntries.map((e) => e.videoId),
               translateUi('dl.removed_all'),
             );
           }}
         >
-          {translateUi('dl.delete_all', { count: allEntries.length })}
+          {translateUi('dl.delete_all', { count: downloadEntries.length })}
         </ConfirmDialog>
       )}
     </div>

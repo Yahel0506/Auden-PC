@@ -79,6 +79,7 @@ vi.mock('@/state/player', () => ({
         playNext: mockPlayNext,
       }),
     {
+      subscribe: vi.fn(() => () => {}),
       getState: () => ({
         nowPlaying: mockNowPlaying,
         shuffle: false,
@@ -94,6 +95,10 @@ vi.mock('@/state/player', () => ({
   revertToOriginal: vi.fn(),
   convertVersion: vi.fn(),
 }));
+
+vi.mock('@/auden/library/ui/allPlaylists', () => ({ usePlaylistEntries: () => [] }));
+vi.mock('@/auden/library/ui/data', () => ({ useLocalItems: () => ({ items: [], loading: false }) }));
+vi.mock('@/auden/library/ui/DeviceStatus', () => ({ DeviceStatus: () => null }));
 
 import { Sidebar } from '@/shell/Sidebar';
 import DownloadsPage from './DownloadsPage';
@@ -152,42 +157,26 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('Sidebar Downloads placement', () => {
-  it('places Downloads right below Made for You inside Library', () => {
-    act(() => {
-      root.render(
-        <QueryClientProvider client={queryClient}>
-          <MemoryRouter>
-            <Sidebar />
-          </MemoryRouter>
-        </QueryClientProvider>,
-      );
-    });
-
-    const links = Array.from(host.querySelectorAll('a')).map((a) => ({
-      text: a.textContent?.trim(),
-      href: a.getAttribute('href'),
-    }));
-    const madeIdx = links.findIndex((l) => l.text === 'Made for You');
-    const dlIdx = links.findIndex((l) => l.text === 'Downloads');
-    expect(madeIdx).toBeGreaterThan(-1);
-    // On This Device now sits between Made for You and Downloads inside Library.
-    expect(links[madeIdx + 1]!.href).toBe('/local');
-    expect(dlIdx).toBe(madeIdx + 2);
-    expect(links[dlIdx]!.href).toBe('/downloads');
-
-    // Downloads stays reachable under Library even when signed out.
-    mockSignedIn = false;
-    act(() => {
-      root.render(
-        <QueryClientProvider client={queryClient}>
-          <MemoryRouter>
-            <Sidebar />
-          </MemoryRouter>
-        </QueryClientProvider>,
-      );
-    });
-    expect(Array.from(host.querySelectorAll('a')).some((a) => a.textContent?.includes('Downloads'))).toBe(true);
+describe('Sidebar Library block', () => {
+  it('lists Downloads, Artists, Albums, Genres and Folders in that order, signed in or out', () => {
+    for (const signedIn of [true, false]) {
+      mockSignedIn = signedIn;
+      act(() => {
+        root.render(
+          <QueryClientProvider client={queryClient}>
+            <MemoryRouter>
+              <Sidebar />
+            </MemoryRouter>
+          </QueryClientProvider>,
+        );
+      });
+      const links = Array.from(host.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+      const start = links.indexOf('/downloads');
+      expect(links.slice(start, start + 5)).toEqual(['/downloads', '/library/artists', '/library/albums', '/library/genres', '/library/folders']);
+      expect(links).not.toContain('/local');
+      expect(links.slice(1, 5)).toEqual(['/search', '/home', '/new', '/replay']);
+      act(() => root.render(<div />));
+    }
   });
 });
 

@@ -14,7 +14,7 @@ export function LocalShelfView({ shelf, tracks }: { shelf: LocalShelf; tracks: R
   if (shelf.kind === LocalShelfKind.PLAYLISTS) {
     return (
       <section className={shelfSection} aria-label={shelf.title}>
-        <ShelfTitle title={shelf.title} to="/local?tab=playlists" />
+        <ShelfTitle title={shelf.title} to="/library/playlists" />
         <ShelfScroller kind="square">
           {shelf.items.map((item) => (
             <li key={item.id}>

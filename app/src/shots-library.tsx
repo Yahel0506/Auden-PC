@@ -171,7 +171,7 @@ async function seed(): Promise<Record<string, string>> {
 }
 
 // Keep the requested route: the fixture page itself is served at /shots-library.html.
-const requested = new URLSearchParams(window.location.search).get('route') ?? '/local';
+const requested = new URLSearchParams(window.location.search).get('route') ?? '/downloads';
 window.history.replaceState(null, '', requested);
 
 const ready = seed().then((playlistIds) => {
