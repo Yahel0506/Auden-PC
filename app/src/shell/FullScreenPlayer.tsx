@@ -186,6 +186,8 @@ function Transport() {
   const hasNext = usePlayer((s) => s.index + 1 < s.queue.length || s.repeat !== 'off' || (s.autoplay && s.index >= 0));
   const shuffle = usePlayer((s) => s.shuffle);
   const repeat = usePlayer((s) => s.repeat);
+  // With Up Next open its pills are the shuffle and repeat, as on the phone: these two step aside, keeping their room.
+  const inQueue = useUi((s) => s.fullScreenPanel === 'queue');
   const prevPulse = usePlayer((s) => s.prevPulse);
   const nextPulse = usePlayer((s) => s.nextPulse);
   const [shufflePulse, setShufflePulse] = useState(0);
@@ -195,7 +197,7 @@ function Transport() {
   return (
     <div className="flex h-13 w-full items-center justify-between">
       <button
-        className={toggle}
+        className={`${toggle}${inQueue ? ' invisible' : ''}`}
         aria-label="Shuffle"
         aria-pressed={shuffle}
         onClick={() => (setShufflePulse((n) => n + 1), toggleShuffle())}
@@ -227,7 +229,7 @@ function Transport() {
         <ForwardIcon size={40} pulse={nextPulse} />
       </button>
       <button
-        className={toggle}
+        className={`${toggle}${inQueue ? ' invisible' : ''}`}
         aria-label={repeat === 'one' ? 'Repeat one' : repeat === 'all' ? 'Repeat all' : 'Repeat'}
         aria-pressed={repeat !== 'off'}
         onClick={() => (setRepeatPulse((n) => n + 1), cycleRepeat())}
