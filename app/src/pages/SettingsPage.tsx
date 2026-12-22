@@ -1,14 +1,12 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
-import { ArchiveRestore, ChevronRight, Disc3, Download, Monitor, Palette, PlayCircle, Puzzle, Search, User, Users, Video, X } from 'lucide-react';
+import { ArchiveRestore, AudioLines, ChevronRight, CloudOff, Disc3, Download, Palette, PlayCircle, Puzzle, Search, Settings, User, Users, X } from 'lucide-react';
 import { ensureAddonsLoaded, useAddons } from '@/addons/store';
 import { config } from '@/config';
 import { desktop } from '@/desktop';
 import { PageHeader } from '@/components/PageHeader';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { useParty } from '@/party/useParty';
-import { useConnectSettings } from '@/auden/connect/store';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { Toggle } from './IntegrationSettings';
 import { settingsUi } from './settingsStyles';
 
 export function Glyph({ Icon, color, ink }: { Icon: ComponentType<{ size?: number }>; color: string; ink?: string }) {
@@ -38,7 +36,7 @@ function Card({ children, className = 'mb-4' }: { children: ReactNode; className
 }
 
 /** Settings -> Addons, with how many are on. */
-function AddonsLinkRow() {
+export function AddonsLinkRow() {
   const sources = useAddons((s) => s.sources);
   const loaded = useAddons((s) => s.loaded);
   useEffect(() => void ensureAddonsLoaded(), []);
@@ -58,20 +56,22 @@ export default function SettingsPage() {
   const match = (title: string) => !q || title.toLowerCase().includes(q);
   const accountMatch = match(translateUi('pc.accounts')) || match(translateUi('pc.account_integrations'));
   const listenTogetherMatch = match(translateUi('pc.listen_together'));
-  const addonsMatch = config.desktop && (match(translateUi('pc.addons')) || match(translateUi('pc.sources')));
-  const desktopMatch = config.desktop && (match(translateUi('pc.desktop')) || match(translateUi('pc.tray')) || match(translateUi('pc.menu_bar')));
-  const playbackMatch =
-    match(translateUi('pc.playback')) || (config.desktop && (match('Bit-Perfect') || match('Bit Perfect') || match('DAC') || match('WASAPI')));
-  const generalMatch =
-    addonsMatch ||
-    desktopMatch ||
-    playbackMatch ||
-    [translateUi('pc.downloads'), translateUi('pc.content_preference'), translateUi('pc.appearance'), 'Auden DJ', 'DJ'].some((title) => match(title));
-  const connectMatch = config.desktop && match(translateUi('pc.play_on_my_other_devices'));
-  const connectEnabled = useConnectSettings((s) => s.enabled);
-  const setConnectEnabled = useConnectSettings((s) => s.setEnabled);
-  const dataMatch = match(translateUi('pc.backup')) || match(translateUi('pc.restore')) || match(translateUi('pc.your_data'));
-  const anyMatch = accountMatch || listenTogetherMatch || connectMatch || generalMatch || dataMatch;
+  // The phone's pages, in its order. A page is found by its name or by what it holds.
+  const pages = [
+    { to: '/settings/playback', icon: <Glyph Icon={PlayCircle} color="#fa2d48" />, title: translateUi('pc.playback'), value: translateUi('pc.autoplay_crossfade_automix'), also: [translateUi('pc.content_preference'), translateUi('pc.prefer_music_only')] },
+    ...(config.desktop
+      ? [{ to: '/settings/audio', icon: <Glyph Icon={AudioLines} color="#ff9f0a" />, title: translateUi('settings_group.audio'), value: translateUi('settings_group.audio_value'), also: [translateUi('pc.addons'), translateUi('pc.sources'), 'Bit-Perfect', 'Bit Perfect', 'DAC', 'WASAPI'] }]
+      : []),
+    { to: '/settings/dj', icon: <Glyph Icon={Disc3} color="#bf5af2" />, title: translateUi('settings_page.auden_dj'), value: translateUi('settings_page.auden_dj_subtitle'), also: ['DJ'] },
+    { to: '/settings/appearance', icon: <Glyph Icon={Palette} color="#0a84ff" />, title: translateUi('pc.appearance'), value: translateUi('pc.theme_and_artwork'), also: [] },
+    { to: '/settings/downloads', icon: <Glyph Icon={Download} color="#30d158" />, title: translateUi('pc.downloads'), value: translateUi('pc.offline_playback'), also: [] },
+    { to: '/settings/offline', icon: <Glyph Icon={CloudOff} color="#64d2ff" />, title: translateUi('offline.mode'), value: translateUi('settings_group.offline_value'), also: [] },
+    { to: '/settings/backup', icon: <Glyph Icon={ArchiveRestore} color="#ac8e68" />, title: translateUi('pc.your_data'), value: translateUi('pc.backup_restore'), also: [translateUi('pc.backup'), translateUi('pc.restore')] },
+    ...(config.desktop
+      ? [{ to: '/settings/desktop', icon: <Glyph Icon={Settings} color="#8e8e93" />, title: translateUi('settings_group.general'), value: DESKTOP_DETAIL, also: [translateUi('pc.desktop'), translateUi('pc.tray'), translateUi('pc.menu_bar')] }]
+      : []),
+  ].filter((page) => [page.title, ...page.also].some(match));
+  const anyMatch = accountMatch || listenTogetherMatch || pages.length > 0;
 
   return (
     <div className={settingsUi.centered}>
@@ -104,56 +104,25 @@ export default function SettingsPage() {
         </div>
 
         {/* Accounts */}
-        {(accountMatch || listenTogetherMatch || connectMatch) && (
+        {(accountMatch || listenTogetherMatch) && (
           <>
             <h2 className={settingsUi.sectionHeaderFirst}>{translateUi('pc.accounts')}</h2>
             <Card>
               {accountMatch && (
-                <LinkRow to="/settings/account" icon={<User size={20} />} title={translateUi('pc.account_integrations')} value={translateUi('pc.youtube_music_spotify_discord_and_more')} />
+                <LinkRow to="/settings/account" icon={<Glyph Icon={User} color="#5e5ce6" />} title={translateUi('pc.account_integrations')} value={translateUi('pc.youtube_music_spotify_discord_and_more')} />
               )}
               {listenTogetherMatch && (
-                <LinkRow to="/settings/listen-together" icon={<Users size={20} />} title={translateUi('pc.listen_together')} value={party.code ? translateUi('pc.in_party_code', { code: party.code }) : translateUi('pc.listen_in_sync_with_friends')} />
+                <LinkRow to="/settings/listen-together" icon={<Glyph Icon={Users} color="#ff375f" />} title={translateUi('pc.listen_together')} value={party.code ? translateUi('pc.in_party_code', { code: party.code }) : translateUi('pc.listen_in_sync_with_friends')} />
               )}
-            {connectMatch && config.connectUrl && (
-              <Toggle
-                label={translateUi('settings_page.play_on_my_other_devices')}
-                detail={translateUi('settings_page.shows_your_other_devices_with')}
-                checked={connectEnabled}
-                onChange={setConnectEnabled}
-              />
-            )}
             </Card>
           </>
         )}
 
-        {/* General settings */}
-        {generalMatch && (
+        {pages.length > 0 && (
           <Card>
-            {addonsMatch && <AddonsLinkRow />}
-            {match(translateUi('pc.downloads')) && (
-              <LinkRow to="/settings/downloads" icon={<Download size={20} />} title={translateUi('pc.downloads')} value={translateUi('pc.offline_playback')} />
-            )}
-            {playbackMatch && (
-              <LinkRow to="/settings/playback" icon={<PlayCircle size={20} />} title={translateUi('pc.playback')} value={translateUi('pc.autoplay_crossfade_automix')} />
-            )}
-            {(match('Auden DJ') || match('DJ')) && (
-              <LinkRow to="/settings/dj" icon={<Disc3 size={20} />} title={translateUi('settings_page.auden_dj')} value={translateUi('settings_page.auden_dj_subtitle')} />
-            )}
-            {match(translateUi('pc.content_preference')) && (
-              <LinkRow to="/settings/content" icon={<Video size={20} />} title={translateUi('pc.content_preference')} value={translateUi('pc.music_only_playback')} />
-            )}
-            {match(translateUi('pc.appearance')) && (
-              <LinkRow to="/settings/appearance" icon={<Palette size={20} />} title={translateUi('pc.appearance')} value={translateUi('pc.theme_and_artwork')} />
-            )}
-            {desktopMatch && (
-              <LinkRow to="/settings/desktop" icon={<Monitor size={20} />} title={translateUi('pc.desktop')} value={DESKTOP_DETAIL} />
-            )}
-          </Card>
-        )}
-
-        {dataMatch && (
-          <Card>
-            <LinkRow to="/settings/backup" icon={<ArchiveRestore size={20} />} title={translateUi('pc.backup_restore')} />
+            {pages.map(({ also: _also, ...page }) => (
+              <LinkRow key={page.to} {...page} />
+            ))}
           </Card>
         )}
 

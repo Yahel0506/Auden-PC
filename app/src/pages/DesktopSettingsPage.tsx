@@ -1,5 +1,6 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { Monitor } from 'lucide-react';
+import { Gauge, Monitor } from 'lucide-react';
+import { usePlayer } from '@/state/player';
 import { PageHeader } from '@/components/PageHeader';
 import { desktop, useDesktopSettings, useSetDesktopSettings } from '@/desktop';
 import { Toggle } from './IntegrationSettings';
@@ -10,10 +11,11 @@ export default function DesktopSettingsPage() {
   const settings = useDesktopSettings();
   const set = useSetDesktopSettings();
   const mac = desktop?.platform === 'darwin';
+  const showNerdStats = usePlayer((s) => s.showNerdStats);
 
   return (
     <div className={settingsUi.centered}>
-      <PageHeader title={translateUi('pc.desktop')} back fallback="/settings" />
+      <PageHeader title={translateUi('settings_group.general')} back fallback="/settings" />
       <div className={settingsUi.body}>
         <section className={settingsUi.group}>
           <Toggle
@@ -26,6 +28,13 @@ export default function DesktopSettingsPage() {
             icon={<Monitor size={18} />}
             checked={settings.data?.closeToTray ?? true}
             onChange={(on) => set.mutate({ closeToTray: on })}
+          />
+          <Toggle
+            label={translateUi('pc.show_stats_for_nerds')}
+            detail={translateUi('pc.codec_bitrate_and_sample_rate_under')}
+            icon={<Gauge size={18} />}
+            checked={showNerdStats}
+            onChange={(on) => usePlayer.getState().setShowNerdStats(on)}
           />
         </section>
       </div>

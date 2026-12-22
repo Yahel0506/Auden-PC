@@ -1472,5 +1472,14 @@
   "lyrics_share.video": "Story video",
   "lyrics_share.recording": "Recording… {percent}%",
   "lyrics_share.video_failed": "Couldn’t make the video",
-  "dj.no_party": "The DJ can’t play in a Listen Together party: everyone hears the same YouTube stream."
+  "dj.no_party": "The DJ can’t play in a Listen Together party: everyone hears the same YouTube stream.",
+  "settings_group.audio": "Audio quality",
+  "settings_group.audio_value": "Sources and output",
+  "settings_group.general": "General",
+  "settings_group.transitions": "Transitions",
+  "settings_group.versions": "Versions",
+  "settings_group.devices": "Devices",
+  "settings_group.offline_detail": "Only what is downloaded or on this computer",
+  "settings_group.queue": "Queue",
+  "settings_group.offline_value": "Downloads only, DJ voice"
 }

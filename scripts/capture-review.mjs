@@ -75,7 +75,7 @@ try {
       await page.screenshot({ path: `shots/review/${name}-${size.width}x${size.height}.png` });
       console.log(`shots/review/${name}-${size.width}x${size.height}.png`);
     };
-    for (const [name, route] of [['home', '/home'], ['settings', '/settings'], ['appearance', '/settings/appearance'], ['playback', '/settings/playback'], ['dj-settings', '/settings/dj']]) {
+    for (const [name, route] of [['home', '/home'], ['settings', '/settings'], ['appearance', '/settings/appearance'], ['playback', '/settings/playback'], ['dj-settings', '/settings/dj'], ['offline', '/settings/offline'], ['audio', '/settings/audio']]) {
       if (!wanted(name)) continue;
       await open(route);
       await shot(name);

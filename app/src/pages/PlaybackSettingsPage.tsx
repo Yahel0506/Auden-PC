@@ -1,3 +1,6 @@
+import { Cast, Music } from 'lucide-react';
+import { useConnectSettings } from '@/auden/connect/store';
+import { AddonsLinkRow } from './SettingsPage';
 import { TransitionArt } from '@/auden/appearance/PreviewTiles';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { AudioLines, AudioWaveform, Gauge, ListMusic, MonitorSmartphone, RefreshCw, Speaker } from 'lucide-react';
@@ -33,7 +36,7 @@ function formatRateKhz(hz: number): string {
 }
 
 /** Playback settings: autoplay, crossfade, automix, nerd stats, and experimental direct DAC output. */
-export default function PlaybackSettingsPage() {
+export default function PlaybackSettingsPage({ part = 'playback' }: { part?: 'playback' | 'audio' }) {
   const autoplay = usePlayer((s) => s.autoplay);
   const crossfadeSec = usePlayer((s) => s.crossfadeSec);
   const automix = usePlayer((s) => s.automix);
@@ -111,6 +114,9 @@ export default function PlaybackSettingsPage() {
   });
 
   // In a Listen Together party every track change is a straight cut (state/player.ts, syncPartyMixing).
+  const preferMusicOnly = usePlayer((state) => state.preferMusicOnly);
+  const connectEnabled = useConnectSettings((state) => state.enabled);
+  const setConnectEnabled = useConnectSettings((state) => state.setEnabled);
   const inParty = useParty((state) => !!state.code);
   const mixingHeld = mixerBypassed || inParty;
 
@@ -120,16 +126,17 @@ export default function PlaybackSettingsPage() {
 
   return (
     <div className={settingsUi.centered}>
-      <PageHeader title={translateUi('pc.playback')} back fallback="/settings" />
+      <PageHeader title={translateUi(part === 'audio' ? 'settings_group.audio' : 'pc.playback')} back fallback="/settings" />
       <div className={settingsUi.body}>
+        {part === 'audio' && (
+          <section className={settingsUi.group}>
+            <AddonsLinkRow />
+          </section>
+        )}
+        {part === 'playback' && (
+          <>
+        <h2 className={settingsUi.sectionHeaderFirst}>{translateUi('settings_group.transitions')}</h2>
         <section className={settingsUi.group}>
-          <Toggle
-            label={translateUi('pc.autoplay')}
-            detail={translateUi('pc.when_the_queue_ends_keep_playing')}
-            icon={<ListMusic size={18} />}
-            checked={autoplay}
-            onChange={setAutoplay}
-          />
           <label
             className={`${settingsUi.controlRow} ${mixingHeld ? 'cursor-not-allowed opacity-50 hover:bg-transparent' : ''}`}
           >
@@ -184,13 +191,46 @@ export default function PlaybackSettingsPage() {
               />
             </label>
           )}
+        </section>
+        {automix && (
+          <p className={`${settingsUi.footer} ${mixingHeld ? 'opacity-50' : ''}`}>
+            {translateUi('pc.automix_finds_each_song_s_tempo')}
+          </p>
+        )}
+
+        <h2 className={settingsUi.sectionHeader}>{translateUi('settings_group.queue')}</h2>
+        <section className={settingsUi.group}>
           <Toggle
-            label={translateUi('pc.show_stats_for_nerds')}
-            detail={translateUi('pc.codec_bitrate_and_sample_rate_under')}
-            icon={<Gauge size={18} />}
-            checked={showNerdStats}
-            onChange={setShowNerdStats}
+            label={translateUi('pc.autoplay')}
+            detail={translateUi('pc.when_the_queue_ends_keep_playing')}
+            icon={<ListMusic size={18} />}
+            checked={autoplay}
+            onChange={setAutoplay}
           />
+        </section>
+
+        <h2 className={settingsUi.sectionHeader}>{translateUi('settings_group.versions')}</h2>
+        <section className={settingsUi.group}>
+          <Toggle
+            label={translateUi('pc.prefer_music_only')}
+            detail={translateUi('pc.music_videos_play_their_catalogue_song')}
+            icon={<Music size={18} />}
+            checked={preferMusicOnly}
+            onChange={(on) => usePlayer.getState().setPreferMusicOnly(on)}
+          />
+        </section>
+
+        <h2 className={settingsUi.sectionHeader}>{translateUi('settings_group.devices')}</h2>
+        <section className={settingsUi.group}>
+          {config.desktop && config.connectUrl && (
+            <Toggle
+              label={translateUi('settings_page.play_on_my_other_devices')}
+              detail={translateUi('settings_page.shows_your_other_devices_with')}
+              icon={<Cast size={18} />}
+              checked={connectEnabled}
+              onChange={setConnectEnabled}
+            />
+          )}
           <Toggle
             label={translateUi('pc.sync_song')}
             detail={translateUi('pc.sync_your_song_across_desktop_and')}
@@ -199,13 +239,22 @@ export default function PlaybackSettingsPage() {
             onChange={setSyncSong}
           />
         </section>
-        {automix && (
-          <p className={`${settingsUi.footer} ${mixingHeld ? 'opacity-50' : ''}`}>
-            {translateUi('pc.automix_finds_each_song_s_tempo')}
-          </p>
+        {/* The desktop app keeps it in General; without that page it stays here. */}
+        {!config.desktop && (
+          <section className={`${settingsUi.group} mt-8`}>
+            <Toggle
+              label={translateUi('pc.show_stats_for_nerds')}
+              detail={translateUi('pc.codec_bitrate_and_sample_rate_under')}
+              icon={<Gauge size={18} />}
+              checked={showNerdStats}
+              onChange={setShowNerdStats}
+            />
+          </section>
+        )}
+          </>
         )}
 
-        {supportsPlatformAudio && (
+        {part === 'audio' && supportsPlatformAudio && (
           <div className="mt-5">
             <h2 className={settingsUi.sectionHeader}>
               {translateUi('pc.experimental_bit_perfect_audio')}{caps?.osName ?? translateUi('pc.desktop')})

@@ -1,10 +1,9 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { CloudOff, Download, Quote, Sparkles } from 'lucide-react';
+import { Download, Quote, Sparkles } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
 import { Select } from '@/components/Select';
 import { setDownloadSettings, useDownloadSettings, type DownloadQuality } from '@/playback/download';
 import { Toggle } from './IntegrationSettings';
-import { useNet } from '@/auden/offline/state';
 import { settingsUi } from './settingsStyles';
 
 const QUALITIES: { value: DownloadQuality; label: string }[] = [
@@ -23,7 +22,6 @@ const QUALITY_DETAILS: Record<DownloadQuality, string> = {
 
 /** Downloads: quality tier plus lyrics and animated artwork sidecar preferences. */
 export default function DownloadsSettingsPage() {
-  const streamWhenManual = useNet((s) => s.streamWhenManual);
   const quality = useDownloadSettings((s) => s.quality);
   const downloadLyrics = useDownloadSettings((s) => s.downloadLyrics);
   const downloadAnimatedArt = useDownloadSettings((s) => s.downloadAnimatedArt);
@@ -61,13 +59,6 @@ export default function DownloadsSettingsPage() {
             icon={<Sparkles size={18} />}
             checked={downloadAnimatedArt}
             onChange={(on) => setDownloadSettings({ downloadAnimatedArt: on })}
-          />
-          <Toggle
-            label={translateUi('offline.stream_label')}
-            detail={translateUi('offline.stream_detail')}
-            icon={<CloudOff size={18} />}
-            checked={streamWhenManual}
-            onChange={(on) => useNet.getState().setStreamWhenManual(on)}
           />
         </section>
       </div>

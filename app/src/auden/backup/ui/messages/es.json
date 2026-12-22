@@ -1472,5 +1472,14 @@
   "lyrics_share.video": "Video para historia",
   "lyrics_share.recording": "Grabando… {percent} %",
   "lyrics_share.video_failed": "No se pudo crear el video",
-  "dj.no_party": "El DJ no puede sonar en una sesión de Escuchar juntos: todos oyen la misma transmisión de YouTube."
+  "dj.no_party": "El DJ no puede sonar en una sesión de Escuchar juntos: todos oyen la misma transmisión de YouTube.",
+  "settings_group.audio": "Calidad de audio",
+  "settings_group.audio_value": "Fuentes y salida",
+  "settings_group.general": "General",
+  "settings_group.transitions": "Transiciones",
+  "settings_group.versions": "Versiones",
+  "settings_group.devices": "Dispositivos",
+  "settings_group.offline_detail": "Solo lo descargado o guardado en este equipo",
+  "settings_group.queue": "Cola",
+  "settings_group.offline_value": "Solo descargas, voz del DJ"
 }
