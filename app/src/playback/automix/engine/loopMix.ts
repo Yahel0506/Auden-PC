@@ -4,10 +4,8 @@
  *
  * The outgoing song hands over from its <audio> element to a stretch deck at
  * the start of an instrumental loop near its end and loops it. The incoming
- * song comes in on its own instrumental loop, bass cut, at the outgoing tempo.
- * One master tempo then ramps from the outgoing song's BPM to the incoming
- * one's, both decks following it beat by beat, so they stay locked however
- * far apart they started. The bass swaps, the outgoing loop drains away
+ * song's tempo ramps (at most 12%) to the incoming one's first; then the incoming
+ * instrumental loop comes in, bass cut, at its own tempo, which it keeps. The bass swaps, the outgoing loop drains away
  * through a rising high-pass, the incoming loop lets go into the rest of its
  * song at its own tempo, and its <audio> element takes over two bars later.
  *
@@ -23,7 +21,7 @@ import type { LoopChange, LoopDeck } from './loopDeck';
 export const LOOP_BARS = 4;
 /** Loop lengths tried, longest first: a 1-bar instrumental loop beats a 4-bar one with a word in it. */
 const LOOP_LENGTHS = [4, 2, 1] as const;
-/** Bars the incoming loop takes to come in at the outgoing tempo. */
+/** Bars the incoming loop takes to come in. */
 const ENTER_BARS = 4;
 /** Bars the outgoing loop takes to drain away once the tempo has arrived. */
 const EXIT_BARS = 2;
@@ -33,6 +31,12 @@ const SETTLE_BARS = 2;
 const MAX_BPM_PER_BAR = 2.5;
 const MIN_RAMP_BARS = 2;
 const MAX_RAMP_BARS = 24;
+/** The most the outgoing song's tempo may move to meet the incoming one's, as a fraction of its own (the phone's). */
+const MAX_OUTGOING_SHIFT = 0.12;
+/** The longest mix, how often a loop may go round in it, and the fastest ramp that still fits it in. */
+const MAX_TOTAL_BARS = 12;
+const MAX_LOOP_REPEATS = 4;
+const FASTEST_BPM_PER_BAR = 8;
 /**
  * A vocal-mask frame above this is sung. Measured on real songs (2026-10-23):
  * a clear chorus reads 0.57-0.71, a soft verse over guitar 0.2-0.4, an
@@ -191,10 +195,22 @@ export function planLoopMix(
     Math.abs(Math.log(inBpm / f / outBpm)) < Math.abs(Math.log(inBpm / best / outBpm)) ? f : best,
   );
   const target = inBpm / fold;
-  const rampBars = Math.min(MAX_RAMP_BARS, Math.max(MIN_RAMP_BARS, Math.ceil(Math.abs(target - outBpm) / MAX_BPM_PER_BAR)));
-  // the incoming loop lets go only at its own loop boundary: round the mix up to whole incoming loops
+  const gap = Math.abs(target - outBpm);
+  // The outgoing song is the one that moves, all the way to the incoming tempo: a pair further apart than it may be
+  // moved is left to the blends, which keep the incoming song as it is.
+  if (gap / outBpm > MAX_OUTGOING_SHIFT) return null;
+  // the incoming loop lets go only at its own loop boundary: the mix is whole incoming loops
   const inLoopOutBars = inPick.bars / fold;
-  const totalBars = Math.ceil((ENTER_BARS + rampBars + EXIT_BARS) / inLoopOutBars) * inLoopOutBars;
+  let rampBars = Math.min(MAX_RAMP_BARS, Math.max(MIN_RAMP_BARS, Math.ceil(gap / MAX_BPM_PER_BAR)));
+  let totalBars = Math.ceil((ENTER_BARS + rampBars + EXIT_BARS) / inLoopOutBars) * inLoopOutBars;
+  // the most bars the loops can fill without going round too often, or the mix running on
+  const room = Math.min(MAX_TOTAL_BARS, MAX_LOOP_REPEATS * Math.min(outPick.bars, inLoopOutBars));
+  if (totalBars > room) {
+    // Too long for the loops: the same mix in the bars they have, the tempo ramping faster to get there.
+    totalBars = Math.floor(room / inLoopOutBars) * inLoopOutBars;
+    rampBars = totalBars - ENTER_BARS - EXIT_BARS;
+    if (rampBars < MIN_RAMP_BARS || gap / rampBars > FASTEST_BPM_PER_BAR) return null;
+  }
 
   const pick = (key: string, p: Clean, beatSec: number, bpm: number): LoopPick => ({
     key,
@@ -362,8 +378,11 @@ export function scheduleLoopMix(plan: LoopMixPlan, outDeck: LoopDeck, inDeck: Lo
   const { out, in: inn, fold } = plan;
   const beats = plan.totalBars * 4;
   const settleBeats = Math.round(SETTLE_BARS * 4 / fold);
-  const rampFrom = plan.enterBars * 4;
-  const rampTo = (plan.enterBars + plan.rampBars) * 4;
+  // The tempo moves first, with only the outgoing song to be heard; the incoming one comes in once it has arrived, at
+  // its own tempo, and keeps it: it is never heard faster or slower than it is.
+  const rampFrom = 0;
+  const rampTo = plan.rampBars * 4;
+  const enterTo = (plan.rampBars + plan.enterBars) * 4;
   const target = inn.bpm / fold;
 
   // master tempo per outgoing beat, and the time of each beat
@@ -413,29 +432,30 @@ export function scheduleLoopMix(plan: LoopMixPlan, outDeck: LoopDeck, inDeck: Lo
   ig.cancelScheduledValues(0);
   og.setValueAtTime(0, t0 - HANDOVER_SEC);
   og.linearRampToValueAtTime(1, t0);
-  const enterEnd = beatTimes[rampFrom]!;
-  const rampEnd = beatTimes[rampTo]!;
-  ig.setValueAtTime(0, t0);
-  ig.linearRampToValueAtTime(0.55, enterEnd);
-  og.setValueAtTime(1, enterEnd);
-  og.linearRampToValueAtTime(0.6, rampEnd);
-  ig.linearRampToValueAtTime(1, rampEnd);
+  const arriveAt = beatTimes[rampTo]!;
+  const enterEnd = beatTimes[enterTo]!;
+  const fullAt = beatTimes[Math.min(enterTo + 2 * 4, beats)]!;
+  og.setValueAtTime(1, arriveAt);
+  og.linearRampToValueAtTime(0.6, enterEnd);
   og.linearRampToValueAtTime(0, releaseAt);
+  ig.setValueAtTime(0, t0);
+  ig.setValueAtTime(0, arriveAt);
+  ig.linearRampToValueAtTime(0.55, enterEnd);
+  ig.linearRampToValueAtTime(1, fullAt);
   ig.setValueAtTime(1, elementAt);
   ig.linearRampToValueAtTime(0, elementAt + HANDOVER_SEC);
 
-  // bass: the incoming loop comes in without it; they swap over one bar mid-ramp
-  const mid = beatTimes[Math.round((rampFrom + rampTo) / 2)]!;
-  const bar = 4 * (60 / tempo(Math.round((rampFrom + rampTo) / 2)));
+  // bass: the incoming loop comes in without it; they swap over one bar once it is in
+  const swapBar = 4 * (60 / target);
   inDeck.eq.setGainAt('low', BASS_CUT_DB, t0);
-  outDeck.eq.rampGain('low', 0, BASS_CUT_DB, mid - bar / 2, bar);
-  inDeck.eq.rampGain('low', BASS_CUT_DB, 0, mid - bar / 2, bar);
-  // the outgoing loop drains away through a rising high-pass once the tempo has arrived
+  outDeck.eq.rampGain('low', 0, BASS_CUT_DB, enterEnd - swapBar / 2, swapBar);
+  inDeck.eq.rampGain('low', BASS_CUT_DB, 0, enterEnd - swapBar / 2, swapBar);
+  // the outgoing loop drains away through a rising high-pass once the incoming loop is at full level
   const hp = outDeck.sweep.highpass.frequency;
-  hp.setValueAtTime(20, rampEnd);
+  hp.setValueAtTime(20, fullAt);
   hp.exponentialRampToValueAtTime(1500, releaseAt);
 
-  return { t0, beatTimes, handoffAt: mid, releaseAt, elementAt, elementTrackTime };
+  return { t0, beatTimes, handoffAt: enterEnd, releaseAt, elementAt, elementTrackTime };
 }
 
 /** Where a deck is in its song right now, for settling a cancelled mix onto the <audio> element. */

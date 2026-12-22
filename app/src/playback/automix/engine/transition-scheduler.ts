@@ -69,11 +69,11 @@ export function effectiveBlendBars(
 
 /**
  * Schedule a phrase-aligned DJ blend on the Web Audio clock:
- * - incoming starts at its pre-full-energy phrase boundary, stretched to the
- *   outgoing tempo
+ * - incoming starts at its pre-full-energy phrase boundary, at its own tempo,
+ *   which it keeps; the outgoing song eases part of the way to it
  * - equal-power gain cross over the window
  * - bass swap over 1 bar at the midpoint, gentle high-shelf cross over the window
- * - outgoing stops at the end; incoming glides back to rate 1
+ * - outgoing stops at the end
  */
 export function scheduleTransition(req: TransitionRequest): TransitionPlan {
   const { from, to, fromAnalysis, toAnalysis, bars, forceNow } = req;
@@ -109,12 +109,16 @@ export function scheduleTransition(req: TransitionRequest): TransitionPlan {
   // tempo gap too wide to beatmatch musically. BitChord: the next song slowed
   // at most 10% or sped up at most 25% (stretchAllowed) rather than AutoMix's
   // 8%; past it, a filter mix.
-  if (!stretchAllowed(rate)) {
+  // Auden (the phone, 2026-12-10): the incoming song never changes speed. The outgoing one comes part way to meet it;
+  // a pair that still would not share a grid gets the filter mix.
+  const mediaRatio = blendRatioFor(rate);
+  if (!stretchAllowed(rate) || !gridSharedAfter(rate, mediaRatio)) {
     return scheduleFilterMix(req, earliest, fromGrid, toGrid, `tempos ${Math.round(Math.abs(rate - 1) * 100)}% apart`);
   }
-  // blend length measured in output seconds at the outgoing tempo
+  const outgoingShift = 1 / mediaRatio;
+  // blend length measured in output seconds at the outgoing tempo, once it has moved
   const effBars = effectiveBlendBars(bars, fromAnalysis.gridConfidence, toAnalysis.gridConfidence);
-  const durationSec = effBars * BEATS_PER_BAR * (60 / effectiveFromBpm);
+  const durationSec = effBars * BEATS_PER_BAR * (60 / (effectiveFromBpm * outgoingShift));
 
   // --- outgoing mix-out point (track time) ---
   let mixOutTrackTime: number;
@@ -144,11 +148,15 @@ export function scheduleTransition(req: TransitionRequest): TransitionPlan {
   // --- incoming mix-in point (track time) ---
   const introEnd = toAnalysis.introEndSec ?? 0;
   const fullEnergyPhrase = phraseAtOrAfter(toGrid, Math.max(introEnd, toGrid.downbeatSec));
-  let mixInTrackTime = fullEnergyPhrase - durationSec * rate;
+  let mixInTrackTime = fullEnergyPhrase - durationSec;
   if (mixInTrackTime < toGrid.downbeatSec) mixInTrackTime = toGrid.downbeatSec;
 
   // --- schedule transport ---
-  to.playAt({ ctxTime: t0, trackTime: mixInTrackTime, rate });
+  to.playAt({ ctxTime: t0, trackTime: mixInTrackTime, rate: 1 });
+  // the outgoing song eases to its new tempo over the first half of the blend
+  if (Math.abs(outgoingShift - 1) >= 0.002) {
+    for (let i = 1; i <= 4; i++) from.setRate(outRate * (1 + (outgoingShift - 1) * (i / 4)), t0 + (durationSec * i) / 8);
+  }
   from.pauseAt(t0 + durationSec + 0.05);
 
   // --- gains: equal-power cross ---
@@ -165,15 +173,14 @@ export function scheduleTransition(req: TransitionRequest): TransitionPlan {
   to.eq.setGainAt('high', -8, t0 - 0.02);
   to.eq.rampGain('high', -8, 0, t0, durationSec);
 
-  // --- after the blend: outgoing cleanup + incoming rate glide to 1 ---
+  // --- after the blend: outgoing cleanup ---
   const tEnd = t0 + durationSec;
   scheduleAfter(ctx, tEnd + 0.2, () => {
     from.eq.reset();
     from.setVolume(1);
   });
-  glideRateToUnity(to, rate, tEnd);
 
-  return { t0, durationSec, mixInTrackTime, mixOutTrackTime, rate, fallback: false, style: 'blend', reason: null };
+  return { t0, durationSec, mixInTrackTime, mixOutTrackTime, rate: 1, fallback: false, style: 'blend', reason: null };
 }
 
 /**
@@ -194,8 +201,29 @@ export function plannedBars(
   if (!fromGrid || !toGrid || toAnalysis.gridConfidence < MIN_GRID_CONFIDENCE) return Math.min(requestedBars, FILTER_MAX_BARS);
   const raw = (fromGrid.bpm * outRate) / toGrid.bpm;
   const rate = [raw, raw / 2, raw * 2].reduce((best, r) => (Math.abs(r - 1) < Math.abs(best - 1) ? r : best));
-  if (!stretchAllowed(rate)) return Math.min(requestedBars, FILTER_MAX_BARS);
+  if (!stretchAllowed(rate) || !gridSharedAfter(rate, blendRatioFor(rate))) return Math.min(requestedBars, FILTER_MAX_BARS);
   return effectiveBlendBars(requestedBars, fromAnalysis.gridConfidence, toAnalysis.gridConfidence);
+}
+
+/** How much of the tempo gap the outgoing song closes, the most it may move, and the gap a blend still calls one grid. */
+const OUTGOING_TEMPO_SHARE = 0.5;
+const MAX_OUTGOING_SHIFT = 0.06;
+const MAX_RESIDUAL_GAP = 0.045;
+
+/**
+ * The phone's blendRatioFor: [full] is how fast the incoming song would have to play to match (outgoing BPM over its
+ * own). The result is how far the blend actually goes, as the same ratio; the outgoing song moves by its inverse.
+ */
+export function blendRatioFor(full: number): number {
+  if (!Number.isFinite(full) || full <= 0) return 1;
+  const eased = 1 + (full - 1) * OUTGOING_TEMPO_SHARE;
+  const outgoing = Math.min(1 + MAX_OUTGOING_SHIFT, Math.max(1 - MAX_OUTGOING_SHIFT, 1 / eased));
+  return 1 / outgoing;
+}
+
+/** Whether, with the outgoing song moved to [blend], the two tempi are near enough to share a grid. */
+export function gridSharedAfter(full: number, blend: number): boolean {
+  return Math.abs(blend / full - 1) <= MAX_RESIDUAL_GAP;
 }
 
 /**
@@ -344,20 +372,6 @@ function applyEqualPowerCross(outParam: AudioParam, inParam: AudioParam, t0: num
   inParam.setValueAtTime(0, t0 - 0.02);
   outParam.setValueCurveAtTime(fadeOut, t0, durationSec);
   inParam.setValueCurveAtTime(fadeIn, t0, durationSec);
-}
-
-/** Step the incoming deck's rate back to 1.0 in inaudible ~0.8% increments. */
-function glideRateToUnity(deck: Deck, fromRate: number, startCtxTime: number): void {
-  if (Math.abs(fromRate - 1) < 0.002) {
-    deck.setRate(1, startCtxTime + 0.5);
-    return;
-  }
-  const steps = 8;
-  const stepSec = 3;
-  for (let i = 1; i <= steps; i++) {
-    const r = fromRate + (1 - fromRate) * (i / steps);
-    deck.setRate(r, startCtxTime + i * stepSec);
-  }
 }
 
 /** Fire a callback near an AudioContext time (cosmetic cleanup only). */

@@ -109,18 +109,25 @@ describe('planLoopMix', () => {
     expect(plan.out.loop[1]).toBeLessThanOrEqual(185);
   });
 
-  it('ramps any tempo gap, folding to double or half time when closer', () => {
+  it('ramps a tempo gap within 12%, folding to double or half time when closer', () => {
     const near = planLoopMix(analysis('o', 120, 200), buffer(200), analysis('i', 134, 180), buffer(180), 0, CLEAR)!;
     expect(near.fold).toBe(1);
-    expect(near.rampBars).toBe(Math.ceil((134 - 120) / 2.5));
-    // 111 -> 169 is 58 BPM up, but only 26.5 down to 169's half time: that's the ramp taken
-    const wide = planLoopMix(analysis('o', 111, 200), buffer(200), analysis('i', 169, 180), buffer(180), 0, CLEAR)!;
+    // 14 BPM at 2.5 a bar would want 6 bars, and the 12-bar cap leaves exactly that
+    expect(near.rampBars).toBe(6);
+    // 80 -> 169 is 89 BPM up, but 84.5 at half time: a 6% move
+    const wide = planLoopMix(analysis('o', 80, 200), buffer(200), analysis('i', 169, 180), buffer(180), 0, CLEAR)!;
     expect(wide.fold).toBe(2);
-    expect(wide.rampBars).toBe(Math.ceil((111 - 169 / 2) / 2.5));
     const slow = planLoopMix(analysis('o', 170, 200), buffer(200), analysis('i', 80, 180), buffer(180), 0, CLEAR)!;
     expect(slow.fold).toBe(0.5);
     // the incoming loop can only let go at its own boundary
-    for (const p of [near, wide, slow]) expect(p.totalBars % (LOOP_BARS / p.fold)).toBe(0);
+    for (const p of [near, wide, slow]) {
+      expect(p.totalBars % (LOOP_BARS / p.fold)).toBe(0);
+      expect(p.totalBars).toBeLessThanOrEqual(12);
+    }
+  });
+
+  it('leaves a pair further apart than the outgoing song may move to the blends', () => {
+    expect(planLoopMix(analysis('o', 111, 200), buffer(200), analysis('i', 169, 180), buffer(180), 0, CLEAR)).toBeNull();
   });
 });
 
@@ -152,7 +159,7 @@ describe('planLoopMix on model beats', () => {
 
 describe('scheduleLoopMix', () => {
   it('posts every beat exactly where the last left off, wrapping only at loop ends', () => {
-    const plan = planLoopMix(analysis('o', 111, 200), buffer(200), analysis('i', 169, 180), buffer(180), 0, CLEAR)!;
+    const plan = planLoopMix(analysis('o', 111, 200), buffer(200), analysis('i', 121, 180), buffer(180), 0, CLEAR)!;
     const outDeck = fakeDeck();
     const inDeck = fakeDeck();
     const times = scheduleLoopMix(plan, outDeck, inDeck, 100);
@@ -191,7 +198,7 @@ describe('sungShare', () => {
 });
 
 describe('mixPositionAt', () => {
-  const plan = planLoopMix(analysis('o', 111, 200), buffer(200), analysis('i', 169, 180), buffer(180), 0, CLEAR)!;
+  const plan = planLoopMix(analysis('o', 111, 200), buffer(200), analysis('i', 121, 180), buffer(180), 0, CLEAR)!;
   const times = scheduleLoopMix(plan, fakeDeck(), fakeDeck(), 100);
 
   it('is nothing before the mix, and the loop start at its first beat', () => {
@@ -249,12 +256,10 @@ describe('loops never hold a sung word', () => {
     expect(plan.out.checkedBy).toBe('mask');
   });
 
-  it('falls back to a 1-bar loop when only one clean bar exists', () => {
+  it('makes no loop mix from a single clean bar: it would have to go round more than four times', () => {
     // sung everywhere in the search but 180.5-182.5 (one bar)
     const sung: [number, number][] = [[100, 180.2], [182.6, 199]];
-    const plan = planLoopMix(analysis('out', 120, 200), buffer(200), analysis('in', 120, 180), buffer(180), 0, { out: sung, in: [] })!;
-    expect(plan.out.bars).toBe(1);
-    expect(plan.out.loop[1] - plan.out.loop[0]).toBeCloseTo(4 * beat, 9);
+    expect(planLoopMix(analysis('out', 120, 200), buffer(200), analysis('in', 120, 180), buffer(180), 0, { out: sung, in: [] })).toBeNull();
   });
 
   it('makes no loop mix at all when no bar is instrumental', () => {
