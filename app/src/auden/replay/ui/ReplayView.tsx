@@ -1,5 +1,5 @@
-import { ChevronLeft, ChevronRight, ChevronsUpDown, Play, Shuffle } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronLeft, ChevronRight, ChevronsUpDown, Play, Share, Shuffle } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { t as translateUi, locale as appLocale } from '@/auden/backup/ui/i18n';
 import { Artwork } from '@/components/music/Artwork';
 import { Menu, MenuItem } from '@/components/Menu';
@@ -14,9 +14,11 @@ import { shelfSection } from '@/components/shelf';
 import { artistHref } from '@/components/music/links';
 import type { MusicItem, Track } from '@/data/music/types';
 import { PlainSkeleton } from '@/skeletons/PageSkeletons';
-import { albumRows, artistRows, cardsOf, formatDay, formatListening, formatMinutes, genreRows, grouped, type ReplayHeroCard, type ReplayRow } from '../rows';
-import { ReplayPeriod, type IsoDay, type RankedEntry, type ReplaySong, type ReplaySummary } from '../summary';
+import { albumRows, artistRows, cardsOf, formatDay, formatListening, formatMinutes, genreRows, grouped, type ReplayHeroCard, type ReplayRow, type ReplayStoryPage } from '../rows';
+import { milestonesOf, ReplayPeriod, type IsoDay, type RankedEntry, type ReplaySong, type ReplaySummary } from '../summary';
 import { ReplayGlow } from './ReplayGlow';
+import { ReplayShareDialog } from './ReplayShareDialog';
+import { ReplayStories } from './stories/ReplayStories';
 import { hourText, labelText, listeningText, playsText, stretchName, whenText } from './text';
 
 /** Songs in the period's queue: the Play and Shuffle of the page. Stored songs that are YouTube videos only. */
@@ -63,11 +65,17 @@ function detailText(card: ReplayHeroCard, summary: ReplaySummary): string {
 }
 
 /** The hero cards: minutes, top song, top artist and top album, in a responsive grid. */
-function HeroCards({ summary }: { summary: ReplaySummary }) {
+function HeroCards({ summary, onOpen }: { summary: ReplaySummary; onOpen: (page: ReplayStoryPage, from: HTMLElement) => void }) {
   return (
     <ul className="mx-(--body-gutter) mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 min-[1260px]:grid-cols-4">
       {cardsOf(summary).map((card) => (
-        <li key={card.kind} className="flex min-w-0 items-center gap-4 rounded-[20px] bg-quaternary p-4">
+        <li key={card.kind} className="min-w-0">
+          <button
+            type="button"
+            aria-label={`${kindLabel(card.kind)}: ${card.value}`}
+            onClick={(e) => onOpen(card.page, e.currentTarget)}
+            className="flex w-full min-w-0 items-center gap-4 rounded-[20px] bg-quaternary p-4 text-start transition-[background-color] hover:bg-quinary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--keyColor)"
+          >
           {/* The wrapper sets the width: Artwork's own frame is full width, and would win over a class put on it here. */}
           <div className="w-[88px] flex-none">
             <Artwork src={card.artworkUrl} displayWidth={112} radius={14} />
@@ -77,6 +85,7 @@ function HeroCards({ summary }: { summary: ReplaySummary }) {
             <p className={`truncate ${card.kind === 'MINUTES' ? 'type-header-emphasized' : 'type-title-2-emphasized'}`}>{card.value}</p>
             <p className="truncate type-body text-secondary">{detailText(card, summary)}</p>
           </div>
+          </button>
         </li>
       ))}
     </ul>
@@ -180,6 +189,51 @@ function HourChart({ summary }: { summary: ReplaySummary }) {
   );
 }
 
+
+const MILESTONE_COLORS: Record<string, string[]> = {
+  MINUTES: ['#30D158', '#0A84FF', '#BF5AF2'],
+  SONGS: ['#FFD60A', '#FF9F0A', '#FF453A'],
+  ARTISTS: ['#64D2FF', '#5E5CE6', '#FF375F'],
+};
+
+/** Three rings that fill towards the next round number of minutes, songs and artists, as the phone's milestones. */
+function Milestones({ summary }: { summary: ReplaySummary }) {
+  return (
+    <section className={shelfSection} aria-label={translateUi('replay.your_milestones')}>
+      <Heading>{translateUi('replay.your_milestones')}</Heading>
+      <ul className="mx-(--body-gutter) grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {milestonesOf(summary).map((m) => {
+          const progress = Math.min(Math.max(m.value / m.next, 0), 1);
+          const colors = MILESTONE_COLORS[m.kind]!;
+          return (
+            <li key={m.kind} className="flex min-w-0 flex-col items-center rounded-[22px] bg-quaternary px-3 py-5">
+              <div className="relative size-[112px]">
+                <svg viewBox="0 0 112 112" className="size-full -rotate-90" aria-hidden>
+                  {colors.map((color, i) => {
+                    const r = 56 - 4.5 - i * 12;
+                    const c = 2 * Math.PI * r;
+                    return (
+                      <g key={color} fill="none" strokeWidth={9}>
+                        <circle cx={56} cy={56} r={r} stroke={color} strokeOpacity={0.22} />
+                        <circle cx={56} cy={56} r={r} stroke={color} strokeLinecap="round" strokeDasharray={`${c * progress} ${c}`} />
+                      </g>
+                    );
+                  })}
+                </svg>
+                <span className="absolute inset-0 grid place-items-center type-title-3-emphasized">{grouped(m.value)}</span>
+              </div>
+              <p className="mt-3 max-w-full truncate type-body-emphasized">
+                {translateUi(m.kind === 'MINUTES' ? 'replay.milestone_minutes' : m.kind === 'SONGS' ? 'replay.milestone_songs' : 'replay.milestone_artists')}
+              </p>
+              <p className="max-w-full truncate type-body text-secondary">{translateUi('replay.milestone_next', { value: grouped(m.next) })}</p>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 /** The stretches back from now, as the period menu's list: this one first, then each one before it. */
 function PeriodMenu({
   anchor,
@@ -233,6 +287,28 @@ export interface ReplayViewProps {
 /** The Replay page: header and kind, the period row, the sentence, hero cards and the charts. */
 export function ReplayView({ summary, loading, period, offset, back, onPeriod, onOffset, today }: ReplayViewProps) {
   const [menu, setMenu] = useState<HTMLElement | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const [story, setStory] = useState<ReplayStoryPage | null>(null);
+  const returnTo = useRef<HTMLElement | null>(null);
+  const shareFrom = useRef<HTMLElement | null>(null);
+  const openStory = (page: ReplayStoryPage, from: HTMLElement) => {
+    returnTo.current = from;
+    setStory(page);
+  };
+  const closeStory = () => {
+    setStory(null);
+    const el = returnTo.current;
+    requestAnimationFrame(() => el?.focus());
+  };
+  const openShare = () => {
+    shareFrom.current = document.activeElement as HTMLElement | null;
+    setSharing(true);
+  };
+  const closeShare = () => {
+    setSharing(false);
+    const el = shareFrom.current;
+    requestAnimationFrame(() => el?.focus());
+  };
   const queue = summary ? summary.songs.filter((s) => PLAYABLE.test(s.song.videoId)).slice(0, QUEUE_LIMIT).map((s) => songTrack(s.song)) : [];
   const context: ListContext = { source: { title: translateUi('replay.title'), type: 'other' } };
   const artwork = summary?.artists[0]?.artworkUrl ?? summary?.songs[0]?.song.thumbnailUrl ?? null;
@@ -245,6 +321,18 @@ export function ReplayView({ summary, loading, period, offset, back, onPeriod, o
         <PageHeader
           title={translateUi('replay.title')}
           trailing={
+            <div className="flex items-center gap-2">
+            {summary && !summary.isEmpty && (
+              <button
+                type="button"
+                aria-label={translateUi('replay.share_button')}
+                title={translateUi('replay.share_button')}
+                onClick={openShare}
+                className="grid size-9 place-items-center rounded-pill bg-quaternary text-secondary transition-colors hover:text-primary"
+              >
+                <Share size={17} strokeWidth={2.2} />
+              </button>
+            )}
             <div role="group" aria-label={translateUi('replay.title')} className="inline-flex rounded-pill bg-quaternary p-1">
               {([ReplayPeriod.WEEK, ReplayPeriod.MONTH] as const).map((p) => (
                 <button
@@ -263,8 +351,13 @@ export function ReplayView({ summary, loading, period, offset, back, onPeriod, o
                 </button>
               ))}
             </div>
+            </div>
           }
         />
+        {story && summary && !summary.isEmpty && (
+          <ReplayStories summary={summary} start={story} onClose={closeStory} onShare={openShare} paused={sharing} />
+        )}
+        {sharing && summary && <ReplayShareDialog summary={summary} onClose={closeShare} />}
 
         <div className="mx-(--body-gutter) mt-5 flex flex-wrap items-center gap-2">
           <button
@@ -335,7 +428,7 @@ export function ReplayView({ summary, loading, period, offset, back, onPeriod, o
               <span>{translateUi('replay.minutes_word', { value: formatMinutes(summary.totalMs) })}</span>
               <span className="text-secondary"> {whenText(summary)}</span>
             </p>
-            <HeroCards summary={summary} />
+            <HeroCards summary={summary} onOpen={openStory} />
             <section className={shelfSection} aria-label={translateUi('replay.your_top_songs')}>
               <ShelfTitle title={translateUi('replay.your_top_songs')} />
               {/* TrackList carries the page gutter itself; a second one here indented it past the title. */}
@@ -343,6 +436,7 @@ export function ReplayView({ summary, loading, period, offset, back, onPeriod, o
             </section>
             {summary.artists.length > 0 && <ArtistShelf summary={summary} />}
             {summary.albums.length > 0 && <AlbumShelf summary={summary} />}
+            <Milestones summary={summary} />
             {summary.genres.length > 0 && (
               <section className={shelfSection} aria-label={translateUi('replay.top_genres')}>
                 <Heading>{translateUi('replay.top_genres')}</Heading>

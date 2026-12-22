@@ -43,6 +43,7 @@ function meshOf(page: ReplayStoryPage): CSSProperties {
   };
 }
 
+const STORY_KEYS = new Set(['Escape', 'ArrowRight', 'ArrowDown', 'PageDown', 'ArrowLeft', 'ArrowUp', 'PageUp', 'Home', 'End', ' ']);
 const FOCUSABLE = 'button:not([disabled])';
 
 /**
@@ -86,7 +87,11 @@ export function ReplayStories({ summary, start, onClose, onShare, paused = false
   // The cards' own keys. Space is left to a focused button, whose job it is.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      // The share sheet is over the story: the keys are its own.
+      if (paused || event.altKey || event.ctrlKey || event.metaKey) return;
+      // The app's shortcuts (volume on up and down, play on Space) also listen on the window and would claim these keys:
+      // this runs first, in the capture phase, and keeps them to itself.
+      if (STORY_KEYS.has(event.key)) event.stopImmediatePropagation();
       const onButton = event.target instanceof HTMLElement && event.target.closest('button') !== null;
       switch (event.key) {
         case 'Escape':
@@ -121,9 +126,9 @@ export function ReplayStories({ summary, start, onClose, onShare, paused = false
         default:
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [count, go, onClose]);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [count, go, onClose, paused]);
 
   // Focus stays inside the story: Tab wraps between its buttons.
   const trap = (event: ReactKeyboardEvent) => {

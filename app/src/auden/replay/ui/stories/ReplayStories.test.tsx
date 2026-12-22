@@ -143,6 +143,24 @@ describe('ReplayStories', () => {
     expect(fill()?.style.animationPlayState).toBe('running');
   });
 
+  it('keeps its keys from the app shortcuts on the window', () => {
+    const shortcut = vi.fn((event: Event) => event.preventDefault());
+    window.addEventListener('keydown', shortcut);
+    mount(monthFixture());
+    act(() => void document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })));
+    window.removeEventListener('keydown', shortcut);
+    expect(position()).toBe('2 / 8');
+    expect(shortcut).not.toHaveBeenCalled();
+  });
+
+  it('leaves the keys to the share sheet while it is over the story', () => {
+    const onClose = mount(monthFixture(), { paused: true });
+    press('ArrowDown');
+    press('Escape');
+    expect(position()).toBe('1 / 8');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('advances when the clock runs out, and closes when the last card runs out', () => {
     const onClose = mount(monthFixture());
     act(() => void fill()!.dispatchEvent(new Event('animationend', { bubbles: true })));

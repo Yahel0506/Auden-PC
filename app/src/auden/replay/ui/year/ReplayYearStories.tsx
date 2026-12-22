@@ -44,7 +44,6 @@ export function ReplayYearStories({ year, onClose }: Props) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef(active);
   activeRef.current = active;
-
   const go = useCallback((to: number) => setActive(Math.min(Math.max(to, 0), count - 1)), [count]);
   const step = useCallback((delta: number) => setActive((cur) => Math.min(Math.max(cur + delta, 0), count - 1)), [count]);
 
@@ -58,7 +57,11 @@ export function ReplayYearStories({ year, onClose }: Props) {
   // Keys: Esc closes; the arrows, PageUp/PageDown, Space and Home/End move one card at a time.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      // The app's own shortcuts (volume on the up/down arrows, play on Space) listen on the window first and claim these
+      // keys; this runs in the capture phase and keeps them to itself while the story is up.
+      const handled = ['Escape', 'ArrowDown', 'ArrowRight', 'PageDown', 'ArrowUp', 'ArrowLeft', 'PageUp', ' ', 'Home', 'End'];
+      if (handled.includes(event.key)) event.stopImmediatePropagation();
       switch (event.key) {
         case 'Escape':
           event.preventDefault();
@@ -91,8 +94,8 @@ export function ReplayYearStories({ year, onClose }: Props) {
         default:
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [count, go, onClose, step]);
 
   // The wheel: one card per gesture, the page itself never scrolls. Needs a non-passive listener to cancel the scroll.

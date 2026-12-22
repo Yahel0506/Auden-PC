@@ -11,7 +11,6 @@ import { connectPlatformIcon, useRemoteDevice } from './RemoteOutput';
 function platformSubtitle(platform: ConnectPlatform): string {
   if (platform === 'android') return translateUi('connect_ui_auden_for_android');
   if (platform === 'tv') return translateUi('connect_ui_auden_for_tv');
-  if (platform === 'pc' || platform === 'web') return translateUi('connect_ui_auden_for_pc');
   return 'Auden';
 }
 
@@ -56,7 +55,7 @@ export function DevicePicker({
         checked={active}
         active={active}
         icon={connectPlatformIcon(platform, 16)}
-        description={active ? translateUi('connect_ui_playing') : subtitle}
+        description={active ? translateUi('connect_ui_playing_on', { name }) : subtitle}
         onSelect={() => pick(id)}
       >
         {name}
@@ -90,7 +89,7 @@ export function DevicePicker({
               {status === 'connecting' ? translateUi('connect_ui_devicepicker_connecting') : translateUi('connect_ui_devicepicker_not_connected_yet_devices_appear')}
             </div>
           )}
-          {status === 'online' && mine && row(mine.deviceId, translateUi('connect_ui_this_browser'), mine.platform, translateUi('connect_ui_auden_for_pc'))}
+          {status === 'online' && mine && row(mine.deviceId, translateUi('connect_ui_this_browser'), mine.platform, mine.name)}
           {status === 'online' && others.map((d) => row(d.deviceId, d.name, d.platform, platformSubtitle(d.platform)))}
           {status === 'online' && others.length === 0 && (
             <div className="px-2 py-1.5 text-secondary type-body">{translateUi('device_picker.open_auden_on_another_device')}</div>
