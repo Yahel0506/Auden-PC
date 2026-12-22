@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import { sizedArtwork } from '@/lib/artwork';
+import { CoverPlaceholder } from './CoverPlaceholder';
 
 interface ArtworkProps {
   src: string | null;
@@ -44,6 +45,7 @@ export function Artwork({ src, displayWidth, aspect = 1, radius, className, imgC
       className={className ? `${frame} ${className}` : frame}
       style={{ ...(aspect !== undefined ? { aspectRatio: String(aspect) } : {}), borderRadius: radius }}
     >
+      {!url && <CoverPlaceholder />}
       {url && (
         <img
           key={`${url}#${attempt}`}

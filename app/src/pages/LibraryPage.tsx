@@ -41,7 +41,7 @@ export default function LibraryPage() {
 
   if (!isLibrarySection(section)) return <Navigate to="/home" replace />;
   const title = LIBRARY_SECTIONS[section].title;
-  if (missing) return <NeedsExtension what="your library" />;
+  if (missing) return <NeedsExtension what={translateUi('search.what_library')} />;
   if (auth.state === 'ready' && !signedIn) {
     return (
       <>

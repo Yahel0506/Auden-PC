@@ -28,7 +28,10 @@ export function LoadError({ error, onRetry }: { error: unknown; onRetry: () => v
   return (
     <div className={stateStyles.state}>
       <p className={stateStyles.title}>{translateUi('states.load_failed')}</p>
-      <p className={stateStyles.detail}>{error instanceof Error ? error.message : String(error)}</p>
+      <p className={stateStyles.detail}>{translateUi('states.load_failed_detail')}</p>
+      <p className="max-w-full truncate type-footnote text-tertiary" title={error instanceof Error ? error.message : String(error)}>
+        {error instanceof Error ? error.message : String(error)}
+      </p>
       <button className={stateStyles.button} onClick={onRetry}>
         {translateUi('ui.try_again')}
       </button>

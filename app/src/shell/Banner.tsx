@@ -21,18 +21,17 @@ interface BannerProps {
  */
 export function Banner({ title, detail, action, onDismiss, variant = 'band' }: BannerProps) {
   if (variant === 'card') {
+    // One line: title, a detail that truncates, the action, the close. Its real height is measured by the shell.
     return (
       <div className="pointer-events-none relative pr-(--body-gutter) pb-3 pl-[calc(var(--web-navigation-width)+var(--body-gutter))] max-sm:pl-4 max-sm:pr-4">
         <div
-          className="pointer-events-auto flex min-h-[64px] items-center gap-4 rounded-[12px] bg-page py-3 pr-3 pl-5 text-primary shadow-glass max-sm:pl-4"
+          className="pointer-events-auto flex h-11 items-center gap-3 rounded-[12px] border-[0.5px] border-vibrant-divider bg-[color-mix(in_oklab,var(--systemPrimary)_8%,var(--pageBG))] py-1.5 pr-2 pl-4 text-primary shadow-glass"
           role="region"
           aria-label={title}
         >
-          <div className="min-w-0 flex-1">
-            <p className="type-callout-emphasized text-primary">{title}</p>
-            <p className="mt-0.5 type-callout text-secondary">{detail}</p>
-          </div>
-          <div className="shrink-0">{action}</div>
+          <p className="type-callout-emphasized shrink-0 whitespace-nowrap text-primary max-sm:truncate max-sm:shrink">{title}</p>
+          <p className="min-w-0 flex-1 truncate type-callout text-secondary max-sm:hidden" title={detail}>{detail}</p>
+          <div className="ml-auto shrink-0">{action}</div>
           {onDismiss && (
             <button
               className="grid size-7 shrink-0 place-items-center rounded-full text-tertiary hover:bg-quinary hover:text-primary"

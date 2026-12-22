@@ -1,4 +1,4 @@
-﻿import { t as translateUi } from '@/auden/backup/ui/i18n';
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { reasonOf, recheck, useNet, watchNetwork } from '@/auden/offline/state';
 import { Onboarding } from '@/auden/onboarding/Onboarding';
@@ -171,6 +171,23 @@ export function AppShell() {
     );
   }
 
+  // The notice's real height (it can wrap or go away): the player and the pages' bottom room follow it.
+  const bannerRef = useRef<HTMLDivElement>(null);
+  const [bannerHeight, setBannerHeight] = useState(0);
+  const hasBanner = banner !== null;
+  useEffect(() => {
+    const el = bannerRef.current;
+    if (!hasBanner || !el) {
+      setBannerHeight(0);
+      return;
+    }
+    const measure = () => setBannerHeight(Math.ceil(el.getBoundingClientRect().height));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasBanner]);
+
   return (
     <div className="grid h-full grid-rows-[minmax(0,1fr)_auto]">
       <Onboarding />
@@ -186,7 +203,7 @@ export function AppShell() {
         ref={canvasRef}
         className="relative min-h-0 overflow-hidden"
         // With the card up, the player bar and the pages' bottom room move above it (both are :root calc()s, so both are set).
-        style={banner ? ({ '--player-bottom-offset': '92px', '--bar-clearance': 'calc(var(--player-pill-height) + 116px)' } as React.CSSProperties) : undefined}
+        style={bannerHeight ? ({ '--player-bottom-offset': `${bannerHeight + 8}px`, '--bar-clearance': `calc(var(--player-pill-height) + ${bannerHeight + 8}px + 24px)` } as React.CSSProperties) : undefined}
       >
         <div
           ref={depthRef}
@@ -218,7 +235,7 @@ export function AppShell() {
         </div>
         <PlayerBar />
         <SelectionBar />
-        {banner && <div className="pointer-events-none absolute inset-x-0 bottom-0 z-(--z-banner)">{banner}</div>}
+        {banner && <div ref={bannerRef} className="pointer-events-none absolute inset-x-0 bottom-0 z-(--z-banner)">{banner}</div>}
       </div>
       <div>
         <JobBanner />

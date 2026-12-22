@@ -1,3 +1,4 @@
+import { AudioLines } from 'lucide-react';
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { countAt } from './yearMath';
@@ -138,8 +139,8 @@ export function Words({ text, at, stagger = 70, className = '', color }: { text:
   );
 }
 
-/** A picture or a stand-in for one: the artwork when there is one, the first letter when not. */
-export function Cover({ url, label, size, round = 'rounded-lg', className = '', alt = '' }: {
+/** A picture or a stand-in for one: the artwork when there is one, a waveform glyph (as mobile) when not. */
+export function Cover({ url, size, round = 'rounded-lg', className = '', alt = '' }: {
   url: string | null | undefined;
   label: string;
   size: number;
@@ -151,8 +152,8 @@ export function Cover({ url, label, size, round = 'rounded-lg', className = '', 
   const style: CSSProperties = { width: size, height: size, minWidth: size };
   if (!url || broken) {
     return (
-      <div aria-hidden={alt ? undefined : true} className={`flex items-center justify-center bg-white/10 text-white/70 ${round} ${className}`.trim()} style={{ ...style, fontSize: Math.max(12, size * 0.36) }}>
-        {label.trim().charAt(0).toUpperCase()}
+      <div aria-hidden={alt ? undefined : true} className={`flex items-center justify-center bg-white/10 text-white/70 ${round} ${className}`.trim()} style={style}>
+        <AudioLines size={Math.round(size * 0.4)} strokeWidth={1.8} />
       </div>
     );
   }

@@ -68,11 +68,10 @@ async function coverFor(album: string): Promise<{ bytes: ArrayBuffer; mime: stri
   gradient.addColorStop(1, `hsl(${(hue + 52) % 360} 70% 34%)`);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, size, size);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
-  ctx.font = `700 ${Math.round(size * 0.62)}px system-ui, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(album.trim().charAt(0).toUpperCase() || '?', size / 2, size / 2 + size * 0.02);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+  ctx.beginPath();
+  ctx.arc(size * 0.62, size * 0.38, size * 0.24, 0, Math.PI * 2);
+  ctx.fill();
   const blob = await new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((out) => (out ? resolve(out) : reject(new Error('fixture cover encode failed'))), 'image/png'),
   );

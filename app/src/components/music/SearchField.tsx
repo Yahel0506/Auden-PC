@@ -183,6 +183,20 @@ const lockup = `${optionRow} mt-1.5 grid items-center gap-x-2.5 p-1.5`;
 const lockupCols = 'grid-cols-[46px_minmax(0,1fr)]';
 const lockupMenuCols = 'grid-cols-[46px_minmax(0,1fr)_auto]';
 
-function kindLabel(kind: MusicItem['kind']): string {
-  return { song: 'Song', video: 'Video', album: 'Album', playlist: 'Playlist', 'spotify-playlist': 'Spotify Playlist', artist: 'Artist', episode: 'Episode', podcast: 'Podcast', unknown: '' }[kind];
+const KIND_KEY: Record<MusicItem['kind'], string | null> = {
+  song: 'ui.song',
+  video: 'search.kind_video',
+  album: 'ui.album',
+  playlist: 'search.kind_playlist',
+  'spotify-playlist': 'ui.spotify_playlist',
+  artist: 'ui.artist',
+  episode: 'search.kind_episode',
+  podcast: 'search.kind_podcast',
+  unknown: null,
+};
+
+/** The kind of a result, in the UI language. */
+export function kindLabel(kind: MusicItem['kind']): string {
+  const key = KIND_KEY[kind];
+  return key ? translateUi(key) : '';
 }

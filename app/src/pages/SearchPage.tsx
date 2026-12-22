@@ -12,7 +12,7 @@ import { Artwork } from '@/components/music/Artwork';
 import { CategoryTiles } from '@/components/music/CategoryTiles';
 import { hrefFor } from '@/components/music/links';
 import { playTrack, toTrack } from '@/components/music/play';
-import { SearchField } from '@/components/music/SearchField';
+import { kindLabel, SearchField } from '@/components/music/SearchField';
 import { Shelves } from '@/components/music/ShelfView';
 import { TrackMenu } from '@/components/music/TrackMenu';
 import { EmptyState, LoadError, NeedsExtension } from '@/components/music/States';
@@ -24,28 +24,16 @@ import { SkeletonBlock, SkeletonLine } from '@/components/Skeleton';
 import { ShelfSkeleton } from '@/skeletons/ShelfSkeleton';
 import { usePlayer } from '@/state/player';
 
-const KIND_LABEL: Record<MusicItem['kind'], string> = {
-  song: 'Song',
-  video: 'Video',
-  album: 'Album',
-  playlist: 'Playlist',
-  'spotify-playlist': 'Spotify Playlist',
-  artist: 'Artist',
-  episode: 'Episode',
-  podcast: 'Podcast',
-  unknown: '',
-};
-
 /** Apple's result shelves, in its order, from results grouped by kind. */
 function shelvesFor(results: SearchResults): Shelf[] {
   const shelf = (title: string, items: MusicItem[], layout: Shelf['layout']): Shelf | null =>
     items.length ? { title, strapline: null, layout, items, seeAll: null } : null;
   return [
-    shelf('Artists', results.artists, 'circle'),
-    shelf('Albums', results.albums, 'square'),
-    shelf('Songs', results.songs, 'tracks'),
-    shelf('Playlists', results.playlists, 'square'),
-    shelf('Videos', results.videos, 'video'),
+    shelf(translateUi('ui.artists'), results.artists, 'circle'),
+    shelf(translateUi('ui.albums'), results.albums, 'square'),
+    shelf(translateUi('ui.songs'), results.songs, 'tracks'),
+    shelf(translateUi('pc.playlists'), results.playlists, 'square'),
+    shelf(translateUi('search.videos'), results.videos, 'video'),
   ].filter((s): s is Shelf => !!s);
 }
 
@@ -93,7 +81,7 @@ function TopResult({ item }: { item: MusicItem }) {
       <div className={playable ? `${topText} pr-9` : topText}>
         <span className="line-clamp-2 type-title-3">{item.title}</span>
         <span className="truncate type-callout text-secondary">
-          {[KIND_LABEL[item.kind], item.kind === 'artist' ? null : item.artists.map((a) => a.name).join(', ')].filter(Boolean).join(' · ')}
+          {[kindLabel(item.kind), item.kind === 'artist' ? null : item.artists.map((a) => a.name).join(', ')].filter(Boolean).join(' · ')}
         </span>
       </div>
     </>
@@ -175,7 +163,7 @@ function Landing() {
       </div>
     );
   }
-  return <CategoryTiles groups={categories.data.map((g) => ({ ...g, title: g.title || 'Browse Categories' }))} />;
+  return <CategoryTiles groups={categories.data.map((g) => ({ ...g, title: g.title || translateUi('search.browse_categories') }))} />;
 }
 
 /**
@@ -260,7 +248,7 @@ export default function SearchPage() {
           <EmptyState title={translateUi('ui.search_your_addons')} detail={translateUi('ui.songs_straight_from_your_addons_in_the_q')} />
         )
       ) : missing ? (
-        <NeedsExtension what="and search YouTube Music" />
+        <NeedsExtension what={translateUi('search.what_search')} />
       ) : query ? (
         <Results query={query} />
       ) : (

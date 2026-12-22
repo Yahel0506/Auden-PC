@@ -121,11 +121,14 @@ function coverOf(label: string, hue: number): string {
   gradient.addColorStop(1, `hsl(${(hue + 48) % 360} 72% 30%)`);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, size, size);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
-  ctx.font = `700 ${Math.round(size * 0.6)}px system-ui, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(label.trim().charAt(0).toUpperCase() || '?', size / 2, size / 2 + size * 0.02);
+  // Abstract shapes (never a letter that does not belong to the title), placed from the label so each cover differs.
+  const seed = [...label].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+  ctx.beginPath();
+  ctx.arc(size * (0.35 + (seed % 30) / 100), size * (0.3 + ((seed >> 5) % 25) / 100), size * 0.22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+  ctx.fillRect(0, size * (0.62 + ((seed >> 9) % 20) / 100), size, size * 0.12);
   return canvas.toDataURL('image/png');
 }
 
