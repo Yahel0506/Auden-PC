@@ -19,8 +19,8 @@ import type { LoopChange, LoopDeck } from './loopDeck';
 
 /** The longest loop, in each song's own bars; shorter ones are tried when no 4 clean bars exist. */
 export const LOOP_BARS = 4;
-/** Loop lengths tried, longest first: a 1-bar instrumental loop beats a 4-bar one with a word in it. */
-const LOOP_LENGTHS = [4, 2, 1] as const;
+/** Loop lengths tried, longest first. Not one bar: the shortest mix is 8 bars, so it would go round too often. */
+const LOOP_LENGTHS = [4, 2] as const;
 /** Bars the incoming loop takes to come in. */
 const ENTER_BARS = 4;
 /** Bars the outgoing loop takes to drain away once the tempo has arrived. */
@@ -45,8 +45,18 @@ const FASTEST_BPM_PER_BAR = 8;
  */
 const VOCAL_ACTIVE = 0.25;
 /** Share of sung mask frames a loop may still have (a breath), and the longest sung run it may hold. */
-const MAX_SUNG_SHARE = 0.03;
-const MAX_SUNG_RUN_SEC = 0.2;
+const MAX_SUNG_SHARE = 0.015;
+const MAX_SUNG_RUN_SEC = 0.12;
+/** Beats before a loop the mask must also find clear: a phrase still being sung is cut where the loop starts over. */
+const MASK_LEAD_BEATS = 2;
+/** Bars after the outgoing loop that should be clear too, as the deck plays on there. Preferred, not required. */
+const OUT_TAIL_BARS = 2;
+/** The least the outgoing deck is let play on into (less is a clip), and how far it may run into a voice's first moment. */
+const MIN_RUN_ON_SEC = 0.4;
+const RUN_ON_BLEED_SEC = 0.3;
+const RUN_ON_FADE_SEC = 0.6;
+/** A mask calling this much of a searched stretch sung tells nothing apart: known lyrics then decide alone. */
+const MASK_BLUNT_SHARE = 0.85;
 /**
  * Clear time before a loop: a line still ending as the loop starts would be
  * cut and repeated. From lyrics (which time each line's end) a short guard;
@@ -68,8 +78,11 @@ export const IN_REGION_SEC = IN_SEARCH_SEC + 40;
 const HANDOVER_SEC = 0.025;
 const BASS_CUT_DB = -18;
 
-/** Where a song is sung, in its own seconds, from its synced lyrics. */
-export type SungSpans = [number, number][];
+/**
+ * Where a song is sung, in its own seconds, from its synced lyrics. [guess] marks a line whose end the lyrics do not
+ * state: it may run shorter than assumed, so the vocal mask rules on it.
+ */
+export type SungSpans = [start: number, end: number, guess?: boolean][];
 
 /**
  * The part of a decoded song the loop mix reads and plays, instead of the
@@ -120,6 +133,8 @@ export interface LoopMixPlan {
   exitBars: number;
   /** Outgoing bars from the outgoing loop's start to the incoming loop's release. */
   totalBars: number;
+  /** Seconds of its song the outgoing deck plays on into once it lets go of its loop; 0 keeps it looping. */
+  outRunOnSec: number;
 }
 
 /** What a plan becomes once it's on the clock. */
@@ -166,13 +181,18 @@ export function planLoopMix(
   // outgoing: the latest instrumental loop that ends before the song does
   const outEnd = Math.min(out.durationSec - 0.5, outRegion.duration - 0.1);
   const outFirst = Math.max(earliestOutSec, out.durationSec - OUT_SEARCH_SEC);
-  const outPick = firstClean(
-    (bars) => loopsBetween(out.tailBeats, out.firstDownbeatSec!, outBar, outFirst, outEnd, bars).reverse(),
-    outRegion,
-    out.vocals ?? [],
-    sung.out ?? null,
-    out.beatIntervalSec,
-  );
+  const outBlunt = !!sung.out && maskIsBlunt(out.vocals ?? [], outFirst, outEnd);
+  const outClean = (afterSec: number) =>
+    firstClean(
+      (bars) => loopsBetween(out.tailBeats, out.firstDownbeatSec!, outBar, outFirst, outEnd, bars).reverse(),
+      outRegion,
+      out.vocals ?? [],
+      sung.out ?? null,
+      out.beatIntervalSec!,
+      { afterSec, limitSec: out.durationSec, lyricsDecide: outBlunt },
+    );
+  // First one whose lead-out is clear too, so the deck does not drop a word half sung; else the best without that.
+  const outPick = outClean(OUT_TAIL_BARS * outBar) ?? outClean(0);
   if (outPick === null) return null;
 
   // incoming: the earliest instrumental loop in its opening
@@ -183,6 +203,7 @@ export function planLoopMix(
     inn.vocals ?? [],
     sung.in ?? null,
     inn.beatIntervalSec,
+    { lyricsDecide: !!sung.in && maskIsBlunt(inn.vocals ?? [], 0, inEnd) },
   );
   if (inPick === null) return null;
   // a loop's own length is its tempo: its beats exactly, bar line to bar line
@@ -221,7 +242,14 @@ export function planLoopMix(
     vocal: p.vocal,
     checkedBy: p.checkedBy,
   });
+  // Playing on past the loop is only over a stretch measured clear of voice.
+  const releaseBeat = outReleaseBeat(totalBars, outPick.bars);
+  const runOnSec = (totalBars * 4 - releaseBeat) * outBeat;
+  const outRunOnSec =
+    runOnSec > 0 ? clearRunOn(out.vocals ?? [], sung.out ?? null, outPick.end, Math.min(runOnSec, out.durationSec - outPick.end), outBlunt) : 0;
+
   return {
+    outRunOnSec,
     out: pick(out.fileKey, outPick, outBeat, outBpm),
     in: pick(inn.fileKey, inPick, inBeat, inBpm),
     fold,
@@ -262,15 +290,21 @@ function loopsBetween(side: BeatSide | null | undefined, anchor: number, bar: nu
   return loops;
 }
 
+/** The outgoing beat at which its last full pass of the loop ends. */
+function outReleaseBeat(totalBars: number, loopBars: number): number {
+  const beats = totalBars * 4;
+  const per = loopBars * 4;
+  return Math.min(Math.max(1, Math.ceil(beats / per) - 1) * per, beats);
+}
+
 /**
  * The first loop (in the order [candidates] gives) that is instrumental and
- * grooves, trying 4 bars, then 2, then 1. Null when there is none: a vocal is
- * never looped.
+ * grooves, trying 4 bars, then 2. Null when there is none: a vocal is never
+ * looped.
  *
- * Instrumental means: with synced lyrics, no sung line overlaps the loop or
- * the guard before it; without them, the vocal mask covers it and finds
- * almost nothing sung, and nothing sung in the beat before it either (a line
- * still ending as the loop starts would be cut and repeated).
+ * Synced lyrics rule a loop out where they place a sung line on it, but never
+ * in on their own: they can miss a line or sit a beat off. The vocal mask has
+ * the last word wherever it has measured the stretch.
  */
 function firstClean(
   candidates: (bars: number) => Span[],
@@ -278,6 +312,7 @@ function firstClean(
   vocals: VocalWindow[],
   sung: SungSpans | null,
   beatSec: number,
+  { afterSec = 0, limitSec = Infinity, lyricsDecide = false } = {},
 ): Clean | null {
   for (const bars of LOOP_LENGTHS) {
     const loops = candidates(bars);
@@ -290,17 +325,65 @@ function firstClean(
     for (let i = 0; i < loops.length; i++) {
       const l = loops[i]!;
       if (louds[i]! < typical * MIN_LOUDNESS || louds[i]! <= 0.01) continue;
+      const clearFrom = l.start - LYRIC_GUARD_SEC;
+      const clearTo = Math.min(l.end + Math.min(afterSec, l.end - l.start), limitSec);
+      let byLyrics = false;
       if (sung) {
-        const from = l.start - LYRIC_GUARD_SEC;
-        if (sung.some(([a, b]) => a < l.end && b > from)) continue;
-        return { ...l, bars, vocal: 0, checkedBy: 'lyrics' };
+        const touching = sung.filter(([a, b]) => a < clearTo && b > clearFrom);
+        if (touching.some(([, , guess]) => !guess)) continue;
+        byLyrics = touching.length === 0;
       }
-      const m = maskStats(vocals, l.start - beatSec, l.end);
-      if (!m || m.share > MAX_SUNG_SHARE || m.longestRunSec > MAX_SUNG_RUN_SEC) continue;
-      return { ...l, bars, vocal: m.share, checkedBy: 'mask' };
+      const clean = { ...l, bars };
+      if (byLyrics && lyricsDecide) return { ...clean, vocal: 0, checkedBy: 'lyrics' };
+      const m = maskStats(vocals, l.start - beatSec * MASK_LEAD_BEATS, clearTo);
+      if (!m) {
+        // Unmeasured: only the lyrics can vouch for it.
+        if (byLyrics) return { ...clean, vocal: 0, checkedBy: 'lyrics' };
+        continue;
+      }
+      if (m.share > MAX_SUNG_SHARE || m.longestRunSec > MAX_SUNG_RUN_SEC) continue;
+      return { ...clean, vocal: m.share, checkedBy: sung ? 'lyrics' : 'mask' };
     }
   }
   return null;
+}
+
+function maskIsBlunt(windows: VocalWindow[], from: number, to: number): boolean {
+  return (sungShare(windows, from, to) ?? 0) >= MASK_BLUNT_SHARE;
+}
+
+/** When the mask first hears a voice (two frames running) in [from, to): Infinity for none, null where it has not listened. */
+function firstVoiceBetween(windows: VocalWindow[], from: number, to: number): number | null {
+  let covered = 0;
+  let first = Infinity;
+  for (const w of windows) {
+    const a = Math.max(0, Math.ceil((from - w.startSec) * w.fps));
+    const b = Math.min(w.curve.length, Math.floor((to - w.startSec) * w.fps));
+    if (b > a) covered += (b - a) / w.fps;
+    for (let i = a; i < b - 1; i++) {
+      if (w.curve[i]! > VOCAL_ACTIVE && w.curve[i + 1]! > VOCAL_ACTIVE) {
+        first = Math.min(first, w.startSec + i / w.fps);
+        break;
+      }
+    }
+  }
+  return covered >= (to - from) * 0.8 ? first : null;
+}
+
+/** How much of the song after [from], up to [room] seconds, may be played into before a voice comes in. */
+function clearRunOn(vocals: VocalWindow[], sung: SungSpans | null, from: number, room: number, lyricsDecide: boolean): number {
+  if (room < MIN_RUN_ON_SEC) return 0;
+  const to = from + room;
+  let firstVoice = to;
+  // A span is padded at its start; the line is sung from there less the padding.
+  for (const [a, b] of sung ?? []) if (b > from && a < to) firstVoice = Math.min(firstVoice, Math.max(from, a + LYRIC_LEAD_SEC));
+  if (!lyricsDecide) {
+    const heard = firstVoiceBetween(vocals, from, to);
+    if (heard === null) return 0;
+    firstVoice = Math.min(firstVoice, heard);
+  }
+  const given = firstVoice - from + RUN_ON_BLEED_SEC;
+  return given >= MIN_RUN_ON_SEC ? Math.min(given, room) : 0;
 }
 
 /** How much of [from, to) the vocal mask calls sung, and its longest sung run; null when the windows cover under 80% of it. */
@@ -348,8 +431,9 @@ export function sungSpansFromLines(lines: { timeMs: number; endMs: number | null
     if (l.blank) return;
     const start = l.timeMs / 1000;
     const next = sorted.slice(i + 1).find((n) => n.timeMs > l.timeMs)?.timeMs;
-    const end = l.endMs !== null && l.endMs > l.timeMs ? l.endMs / 1000 : Math.min(start + 10, (next ?? l.timeMs + 10_000) / 1000);
-    spans.push([start - LYRIC_LEAD_SEC, end + LYRIC_TAIL_SEC]);
+    const stated = l.endMs !== null && l.endMs > l.timeMs;
+    const end = stated ? l.endMs! / 1000 : Math.min(start + 10, (next ?? l.timeMs + 10_000) / 1000);
+    spans.push(stated ? [start - LYRIC_LEAD_SEC, end + LYRIC_TAIL_SEC] : [start - LYRIC_LEAD_SEC, end + LYRIC_TAIL_SEC, true]);
   });
   return spans;
 }
@@ -395,17 +479,19 @@ export function scheduleLoopMix(plan: LoopMixPlan, outDeck: LoopDeck, inDeck: Lo
   const outLoopBeats = out.bars * 4;
   const inLoopBeats = inn.bars * 4;
   const inPerBeat = fold * inn.beatSec; // incoming track seconds per outgoing beat
+  const releaseBeat = outReleaseBeat(plan.totalBars, out.bars);
   const outChanges: LoopChange[] = [];
   const inChanges: LoopChange[] = [];
   for (let k = 0; k < beats; k++) {
     const t = beatTimes[k]!;
     const T = tempo(k);
+    const runsOn = plan.outRunOnSec > 0 && k >= releaseBeat;
     outChanges.push({
       output: t,
-      input: out.loop[0] + (k % outLoopBeats) * out.beatSec,
+      input: runsOn ? out.loop[1] + (k - releaseBeat) * out.beatSec : out.loop[0] + (k % outLoopBeats) * out.beatSec,
       rate: T * out.beatSec / 60,
       active: true,
-      loop: out.loop,
+      loop: runsOn ? null : out.loop,
     });
     inChanges.push({
       output: t,
@@ -435,9 +521,29 @@ export function scheduleLoopMix(plan: LoopMixPlan, outDeck: LoopDeck, inDeck: Lo
   const arriveAt = beatTimes[rampTo]!;
   const enterEnd = beatTimes[enterTo]!;
   const fullAt = beatTimes[Math.min(enterTo + 2 * 4, beats)]!;
+  // Held through the entry, easing to 0.6 and to nothing at the release. Where the deck plays on into its song, it is
+  // let go over the end of the stretch it was given, so the voice that follows is not heard.
+  let fall: [number, number][] = [[arriveAt, 1], [enterEnd, 0.6], [releaseAt, 0]];
+  if (plan.outRunOnSec > 0 && releaseBeat < beats) {
+    const from = beatTimes[releaseBeat]!;
+    const last = Math.min(releaseBeat + plan.outRunOnSec / out.beatSec, beats);
+    const whole = Math.min(Math.floor(last), beats - 1);
+    const end = beatTimes[whole]! + (last - whole) * (beatTimes[whole + 1]! - beatTimes[whole]!);
+    if (end > from && end < releaseAt) {
+      const points: [number, number][] = [[t0, 1], ...fall];
+      const at = (time: number) => {
+        const i = points.findIndex(([p]) => time <= p);
+        if (i <= 0) return 1;
+        const [a, va] = points[i - 1]!;
+        const [b, vb] = points[i]!;
+        return b > a ? va + ((vb - va) * (time - a)) / (b - a) : vb;
+      };
+      const held = at(from);
+      fall = [...fall.filter(([p]) => p < from), [from, held], [end - Math.min(RUN_ON_FADE_SEC, (end - from) / 2), held], [end, 0]];
+    }
+  }
   og.setValueAtTime(1, arriveAt);
-  og.linearRampToValueAtTime(0.6, enterEnd);
-  og.linearRampToValueAtTime(0, releaseAt);
+  for (const [time, value] of fall.slice(1)) og.linearRampToValueAtTime(value, time);
   ig.setValueAtTime(0, t0);
   ig.setValueAtTime(0, arriveAt);
   ig.linearRampToValueAtTime(0.55, enterEnd);
@@ -480,7 +586,11 @@ export function mixPositionAt(plan: LoopMixPlan, times: LoopMixTimes, side: 'out
   while (k + 1 < bt.length && bt[k + 1]! <= t) k++;
   const frac = Math.min(1, (t - bt[k]!) / (bt[k + 1]! - bt[k]!));
   if (k >= beats) return null;
-  if (side === 'out') return plan.out.loop[0] + ((k % (plan.out.bars * 4)) + frac) * plan.out.beatSec;
+  if (side === 'out') {
+    const release = outReleaseBeat(plan.totalBars, plan.out.bars);
+    if (plan.outRunOnSec > 0 && k >= release) return plan.out.loop[1] + (k - release + frac) * plan.out.beatSec;
+    return plan.out.loop[0] + ((k % (plan.out.bars * 4)) + frac) * plan.out.beatSec;
+  }
   return plan.in.loop[0] + (((k * plan.fold) % (plan.in.bars * 4)) + frac * plan.fold) * plan.in.beatSec;
 }
 

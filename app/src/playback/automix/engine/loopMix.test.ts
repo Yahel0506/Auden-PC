@@ -289,3 +289,25 @@ describe('music videos', () => {
     expect(planLoopMix(analysis('out', 120, 200), buffer(200), videoIn, buffer(180), 0, CLEAR)).toBeNull();
   });
 });
+
+describe('the outgoing deck after its loop (21a3051d)', () => {
+  const plan = (vocalsOut: ReturnType<typeof vocals>[]) =>
+    planLoopMix(analysis('out', 124, 200, vocalsOut), buffer(200), analysis('in', 124, 180, [vocals(0, 90, 0.05)]), buffer(180), 0, CLEAR)!;
+
+  it('plays on only over a stretch measured clear of voice', () => {
+    const clear = plan([vocals(100, 200, 0.05)]);
+    expect(clear.outRunOnSec).toBeGreaterThan(0);
+    const deck = fakeDeck();
+    scheduleLoopMix(clear, deck, fakeDeck(), 10);
+    expect(deck.changes.some((c) => c.active && c.loop === null)).toBe(true);
+  });
+
+  it('keeps to its loop when a voice comes in as the loop ends', () => {
+    const first = plan([vocals(100, 200, 0.05)]);
+    const end = first.out.loop[1];
+    // Only the loop itself and its lead are clear.
+    const sung = plan([vocals(100, 200, 0.6, [[first.out.loop[0] - 1.5, end]])]);
+    expect(sung.out.loop).toEqual(first.out.loop);
+    expect(sung.outRunOnSec).toBe(0);
+  });
+});
