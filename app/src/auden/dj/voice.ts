@@ -1,3 +1,4 @@
+import { remoteBlocked } from '../offline/state';
 import { SAMPLE_RATE } from './voiceProxy';
 
 /** The page's side of the DJ's voice: ask the proxy for a line, get a WAV blob the player can queue, and its loudness shape. */
@@ -76,6 +77,8 @@ let noKey = false; // the server said it has no key: stop asking for this page's
 /** Renders one line. Never throws: a failure is a code, and the DJ goes on without the voice. */
 export async function speak(text: string, language: 'es' | 'en', opts: { endpoint?: string; signal?: AbortSignal; fetchImpl?: typeof fetch; timeoutMs?: number } = {}): Promise<SpeakResult> {
   if (noKey) return { failed: 'no_key' };
+  // Offline mode: nothing is sent; the lines are shown on screen.
+  if (remoteBlocked()) return { failed: 'network' };
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), opts.timeoutMs ?? VOICE_TIMEOUT_MS);
   const onAbort = () => timeout.abort();

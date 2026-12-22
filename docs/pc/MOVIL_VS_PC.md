@@ -46,6 +46,10 @@
 | `.deb` y `.rpm` en esta máquina | Falta `libxcrypt-compat`; CI no ejecutado (sin push) |
 | Traducciones | Textos nuevos solo en es y en; los otros 16 idiomas caen al inglés |
 
+## Limitación que afecta a usar el DJ
+
+La voz del DJ **no funcionará en el escritorio** hasta que el proxy de voz del repo de Auden admita el origen de escritorio y se configure `VITE_DJ_VOICE_URL`. Mientras tanto las frases se muestran en pantalla.
+
 ## Sin probar a mano
 
 Audio real (AutoMix, DJ con voz, Cast no aplica), Auden Connect entre dos dispositivos, gesto de trackpad, menú de playlists fijadas, detección sin conexión con la red real cortada y el AppImage arrancado.

@@ -18,3 +18,7 @@ No portado: `DjInterpreter` (planificación con modelo), sets guardados (`DjSave
 ## Sin comprobar
 
 Ninguna sesión real de DJ (YouTube, voz, audio en Electron). Capturas: solo la tarjeta del Home; la pantalla del DJ no tiene captura.
+
+## Actualización 2026-12-22
+
+Ya portados: sets guardados y recientes, estantes del DJ y página `/dj`, peticiones de álbum, playlist y descubrimientos. Sigue faltando `DjInterpreter`, el DJ sin conexión con frases descargadas y `NameLookup`. La voz sigue como se describe arriba: falta que el proxy admita el origen de escritorio. En modo sin conexión no se pide voz. Ver `MOVIL_VS_PC.md`.
