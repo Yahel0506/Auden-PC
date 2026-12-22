@@ -90,19 +90,19 @@ function ImportButton({ title, videoIds, ready }: { title: string; videoIds: str
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
   const create = useMutation({
-    mutationFn: () => createPlaylist(title, videoIds, 'Imported from Spotify with Auden'),
+    mutationFn: () => createPlaylist(title, videoIds, translateUi('spotify_page.import_note')),
     onSuccess: (playlistId) => navigate(`/playlist/${encodeURIComponent(`VL${playlistId}`)}`),
   });
   if (!ytSignedIn) return null;
   const label = !ready
-    ? 'Import to YouTube Music (matching…)'
+    ? translateUi('spotify_page.import_matching')
     : create.isPending
-      ? 'Importing…'
+      ? translateUi('spotify_page.importing')
       : create.isError
-        ? 'Import failed. Try again'
+        ? translateUi('spotify_page.import_failed')
         : confirming
           ? translateUi('dl.make_playlist', { count: videoIds.length })
-          : 'Import to YouTube Music';
+          : translateUi('spotify_page.import');
   return (
     <button
       className={confirming ? detailButton.pill : detailButton.circle}

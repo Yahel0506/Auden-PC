@@ -11,6 +11,7 @@ import type { Track } from '@/data/music/types';
 import { downloadPlaylist, duplicate, moveInPlaylist, removeFromPlaylist, removePlaylist } from '@/auden/playlists/actions';
 import { canReviewMatches, useMatchReview } from '@/auden/playlists/matchReview';
 import { useLocalPlaylist, useLocalPlaylists, usePlaylistEntries } from '@/auden/playlists/store';
+import { SortButton, sortList, type ListSort } from '@/auden/playlists/ui/SortMenu';
 import { useCoverOf } from '@/auden/playlists/ui/cover';
 import { EditPlaylistDialog } from '@/auden/playlists/ui/EditPlaylistDialog';
 import { dropBefore } from '@/auden/playlists/order';
@@ -46,6 +47,7 @@ export default function LocalPlaylistPage() {
   const cover = useCoverOf(summary);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   const [editing, setEditing] = useState(false);
+  const [sort, setSort] = useState<ListSort>('default');
   const selecting = useSelection((s) => s.selecting);
 
   // The bar's Remove from playlist: the picked songs' entries, by the songs they are (a song twice here goes twice).
@@ -69,9 +71,12 @@ export default function LocalPlaylistPage() {
   if (playlist.isPending || loading) return null;
   if (!playlist.data) return <EmptyState title={translateUi("local_playlist_page.playlist_not_found")} detail={translateUi("local_playlist_page.it_may_have_been_deleted")} />;
   const title = playlist.data.title;
-  const playable = items.flatMap((i) => (i.track ? [i.track] : []));
   const context = { source: { title, type: 'library' as const, id } };
   const rows = items.map((item) => item.track ?? missingRow(item.entryId, item.row?.title));
+  // Dragging reorders the list itself, so it only offers itself in the order the listener chose.
+  const ordered = sort === 'default';
+  const shown = sortList(rows, sort, (r) => r.title);
+  const playable = shown.filter((r) => !r.unavailable);
 
   // Total playtime, as the phone shows it: "41 min", "1h 25m"; omitted when no song has a duration.
   const hasDuration = items.some((i) => i.track?.durationSec != null);
@@ -108,6 +113,7 @@ export default function LocalPlaylistPage() {
               <Shuffle size={16} strokeWidth={2} aria-hidden="true" />
               {translateUi("local_playlist_page.shuffle")}
             </button>
+            <SortButton sort={sort} onChange={setSort} label={title} />
             <button
               className={moreButton}
               aria-label={translateUi("local_playlist_page.more")}
@@ -143,7 +149,7 @@ export default function LocalPlaylistPage() {
             destructive
             onSelect={() => {
               closeMenu();
-              if (window.confirm(translateUi('local_playlist_page.delete_confirm', { title }))) void removePlaylist(id).then(() => navigate('/local?tab=playlists'));
+              if (window.confirm(translateUi('local_playlist_page.delete_confirm', { title }))) void removePlaylist(id).then(() => navigate('/library/playlists'));
             }}
           >
             {translateUi("local_playlist_page.delete")}
@@ -160,15 +166,15 @@ export default function LocalPlaylistPage() {
       ) : (
         <div className="mt-6">
           <TrackList
-            tracks={rows}
+            tracks={shown}
             variant="playlist"
             source={context.source}
-            reorder={{
+            reorder={ordered ? {
               entryIds: items.map((i) => i.entryId),
               // Moved by entry id, never by index: the list may have changed under a stale drag.
               onDrop: (dragged, target) => void moveInPlaylist(id, dragged, dropBefore(items, dragged, target)),
-            }}
-            rowActions={(i) => (
+            } : undefined}
+            rowActions={(i) => !ordered ? null : (
               <button
                 type="button"
                 className="absolute end-11 top-1/2 -translate-y-1/2 type-callout text-secondary opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 hover:text-primary"

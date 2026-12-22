@@ -1,6 +1,6 @@
 import { ChevronRight, MoreHorizontal, Search, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Menu, MenuHeader, MenuItem, MenuSeparator } from '@/components/Menu';
+import { Menu, MenuItem, MenuSeparator } from '@/components/Menu';
 import {
   AddToPlaylistIcon,
   DownloadIcon,
@@ -12,6 +12,7 @@ import {
   SortIcon,
 } from '@/components/icons/MenuIcons';
 import { detailButton } from '@/components/music/DetailHeader';
+import { SortRows, sortList, type ListSort } from '@/auden/playlists/ui/SortMenu';
 import { PlaylistChoices } from '@/components/music/TrackMenu';
 import { prepareTracks, type ListContext } from '@/components/music/play';
 import { useSignedIn } from '@/data/music/queries';
@@ -28,26 +29,11 @@ import { usePlayer } from '@/state/player';
 import { copyText, toast } from '@/state/toast';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 
-export type AlbumSortOrder = 'default' | 'title-asc' | 'title-desc' | 'reverse';
+export type AlbumSortOrder = ListSort;
 
-const SORT_OPTIONS: { value: AlbumSortOrder; labelKey: string }[] = [
-  { value: 'default', labelKey: 'album_menu.sort_default' },
-  { value: 'title-asc', labelKey: 'album_menu.sort_title_asc' },
-  { value: 'title-desc', labelKey: 'album_menu.sort_title_desc' },
-  { value: 'reverse', labelKey: 'album_menu.sort_reverse' },
-];
-
+/** The album's own order, its track number, or Title / Date added with a direction (Play and Shuffle follow what is shown). */
 export function sortAlbumTracks(tracks: Track[], sort: AlbumSortOrder): Track[] {
-  if (sort === 'default') return tracks;
-  if (sort === 'reverse') return [...tracks].reverse();
-  const dir = sort === 'title-asc' ? 1 : -1;
-  return tracks
-    .map((track, position) => ({ track, position }))
-    .sort((a, b) => {
-      const cmp = a.track.title.localeCompare(b.track.title, undefined, { sensitivity: 'base' });
-      return cmp !== 0 ? cmp * dir : a.position - b.position;
-    })
-    .map((entry) => entry.track);
+  return sortList(tracks, sort, (t) => t.title, (t) => t.index);
 }
 
 export const albumShareUrl = (albumId: string) => `https://music.youtube.com/browse/${albumId}`;
@@ -424,19 +410,7 @@ export function AlbumActions({
           label={translateUi('album_menu.order_of', { title: albumTitle })}
           panelClassName="w-[228px]"
         >
-          <MenuHeader>{translateUi('album_menu.order')}</MenuHeader>
-          {SORT_OPTIONS.map((option) => (
-            <MenuItem
-              key={option.value}
-              checked={sort === option.value}
-              onSelect={() => {
-                onChangeSort(option.value);
-                closeSort();
-              }}
-            >
-              {translateUi(option.labelKey)}
-            </MenuItem>
-          ))}
+          <SortRows sort={sort} onChange={onChangeSort} onClose={closeSort} offerTrackNumber={tracks.some((t) => t.index != null)} />
         </Menu>
       )}
       {moreAnchor && (

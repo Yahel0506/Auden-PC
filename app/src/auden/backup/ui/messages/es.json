@@ -685,6 +685,7 @@
   "home_page.youtube_music_feed_needs_extension": "El feed de YouTube Music requiere la extensión de Auden.",
   "home_shelf_song_count": "{count, plural, one {# canción} other {# canciones}}",
   "top_picks.section": "Lo mejor para ti",
+  "top_picks.made_for_you": "Hecho para ti",
   "top_picks.in_loop": "En bucle",
   "top_picks.new_for_you": "Música nueva para ti",
   "top_picks.likes_mix": "Tu mix de me gusta",

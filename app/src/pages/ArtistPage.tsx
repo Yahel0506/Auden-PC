@@ -501,7 +501,7 @@ export default function ArtistPage() {
 
   const data = artist.data;
   const aboutSignature = apple?.logoUrl ? signature : null;
-  const topSongs = { title: `${data.name}: Top Songs`, type: 'artist' as const, id: data.id };
+  const topSongs = { title: translateUi('ui.artist_top_songs_queue', { name: data.name }), type: 'artist' as const, id: data.id };
   const latestRelease = pickLatestRelease(data.shelves);
   const activeMotion = heroSource === 'apple-motion';
   const heroAspect = activeMotion && motionAspect && motionAspect >= 1.35 ? motionAspect : 1165 / 604;
@@ -543,7 +543,7 @@ export default function ArtistPage() {
           style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
           aria-label={translateUi('ui.share_artist')}
           title={translateUi('ui.share')}
-          onClick={() => void copyText(shareUrl, 'Link copied')}
+          onClick={() => void copyText(shareUrl, translateUi('track_menu.link_copied'))}
         >
           <ShareIcon size={17} />
         </button>

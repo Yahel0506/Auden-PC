@@ -202,7 +202,7 @@ afterEach(() => {
 describe('sortAlbumTracks', () => {
   it('reorders tracks for reverse, title-asc, and title-desc without mutating', () => {
     expect(sortAlbumTracks(tracks, 'default').map((t) => t.videoId)).toEqual(['v1', 'v2']);
-    expect(sortAlbumTracks(tracks, 'reverse').map((t) => t.videoId)).toEqual(['v2', 'v1']);
+    expect(sortAlbumTracks(tracks, 'added-desc').map((t) => t.videoId)).toEqual(['v2', 'v1']);
     expect(sortAlbumTracks(tracks, 'title-asc').map((t) => t.videoId)).toEqual(['v2', 'v1']);
     expect(sortAlbumTracks(tracks, 'title-desc').map((t) => t.videoId)).toEqual(['v1', 'v2']);
   });
@@ -237,8 +237,10 @@ describe('AlbumActions', () => {
     const menu = document.body.querySelector('[role="menu"]');
     expect(menu).not.toBeNull();
     const sortLabels = Array.from(menu!.querySelectorAll('[role="menuitemradio"]')).map((el) => el.textContent?.trim());
-    expect(sortLabels).toEqual(['Default order', 'Alphabetical (A to Z)', 'Alphabetical (Z to A)', 'Reverse order']);
-    act(() => (menu!.querySelectorAll('[role="menuitemradio"]')[1] as HTMLButtonElement).click());
+    expect(sortLabels).toEqual(expect.arrayContaining(['Default order', 'Title', 'Date added']));
+    expect(sortLabels).toContain('Track number');
+    const titleRow = Array.from(menu!.querySelectorAll('[role="menuitemradio"]')).find((el) => el.textContent?.trim() === 'Title') as HTMLButtonElement;
+    act(() => titleRow.click());
     expect(onChangeSort).toHaveBeenCalledWith('title-asc');
   });
 

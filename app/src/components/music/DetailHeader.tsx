@@ -18,6 +18,7 @@ import { MotionArtwork } from './MotionArtwork';
 import { isQueueSourceCurrent } from './nowPlayingMatch';
 import { PlayingIndicator } from './PlayingIndicator';
 import { artistHref } from './links';
+import { localizeDetailMeta } from './detailMeta';
 
 interface DetailHeaderProps {
   info: HeaderInfo;
@@ -87,8 +88,8 @@ export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightAct
           )}
         </div>
         <div className="flex flex-col pt-[37px] [grid-area:headings] max-md:items-center max-md:pt-5">
-          <h1 className="flex items-center type-large-title-emphasized leading-[30px] max-md:justify-center">
-            {info.title}
+          <h1 className="flex items-center type-large-title-emphasized leading-[30px] max-md:justify-center" title={info.title}>
+            <span className="min-w-0 line-clamp-2 break-words">{info.title}</span>
             {info.explicit && <ExplicitBadge size={16} />}
           </h1>
           {info.artists.length > 0 && (
@@ -110,7 +111,7 @@ export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightAct
               })}
             </div>
           )}
-          <div className="mt-1 type-callout-emphasized text-secondary">{[info.subtitle, info.meta].filter(Boolean).join(' · ')}</div>
+          <div className="mt-1 type-callout-emphasized text-secondary">{[info.subtitle, info.meta].filter(Boolean).map(localizeDetailMeta).join(' · ')}</div>
         </div>
         {info.description && (
           <div className="mt-[38px] flex max-w-[440px] items-end type-body-tall text-secondary [grid-area:description] max-md:mt-5">

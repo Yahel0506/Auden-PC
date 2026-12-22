@@ -18,6 +18,7 @@ import { useAlbum, useYouTubeReady } from '@/data/music/queries';
 import { useArtworkColor } from '@/lib/artworkColor';
 import { usePageTint } from '@/lib/usePageTint';
 import { AlbumSkeleton } from '@/skeletons/PageSkeletons';
+import { localizeDetailMeta } from '@/components/music/detailMeta';
 import { detailFooter } from './pageStyles';
 
 /** An album (report §3): header, numbered tracks, footer, "more" shelves. */
@@ -119,8 +120,8 @@ export default function AlbumPage() {
         </div>
       )}
       <footer className={detailFooter}>
-        <p>{data.subtitle}</p>
-        <p>{data.meta}</p>
+        <p>{localizeDetailMeta(data.subtitle)}</p>
+        <p>{localizeDetailMeta(data.meta)}</p>
         {artists && <p>{artists}</p>}
       </footer>
       {data.more.length > 0 && (
