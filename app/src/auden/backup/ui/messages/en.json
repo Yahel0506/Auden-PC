@@ -1139,5 +1139,13 @@
   "offline.stream_detail": "With offline mode on by choice, songs that are not downloaded may still stream.",
   "states.browse_with_extension": "Browse {what} with the Auden extension",
   "states.extension_detail": "The extension lets this page reach YouTube Music from your own browser. Addons and lyrics work without it.",
-  "states.load_failed": "Couldn’t load this page"
+  "states.load_failed": "Couldn’t load this page",
+  "lyrics_share.title": "Share lyrics",
+  "lyrics_share.pick": "Pick the lines to share",
+  "lyrics_share.limit": "The card is full",
+  "lyrics_share.save": "Save image",
+  "lyrics_share.copy": "Copy",
+  "lyrics_share.copied": "Image copied",
+  "lyrics_share.copy_failed": "The image could not be copied",
+  "lyrics_share.preview": "Card preview"
 }

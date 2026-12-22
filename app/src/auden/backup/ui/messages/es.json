@@ -1139,5 +1139,13 @@
   "offline.stream_detail": "Con el modo sin conexión puesto por ti, las canciones no descargadas pueden seguir reproduciéndose.",
   "states.browse_with_extension": "Explora {what} con la extensión de Auden",
   "states.extension_detail": "La extensión permite que esta página llegue a YouTube Music desde tu propio navegador. Los addons y las letras funcionan sin ella.",
-  "states.load_failed": "No se pudo cargar esta página"
+  "states.load_failed": "No se pudo cargar esta página",
+  "lyrics_share.title": "Compartir letra",
+  "lyrics_share.pick": "Elige las líneas que quieres compartir",
+  "lyrics_share.limit": "La tarjeta está llena",
+  "lyrics_share.save": "Guardar imagen",
+  "lyrics_share.copy": "Copiar",
+  "lyrics_share.copied": "Imagen copiada",
+  "lyrics_share.copy_failed": "No se pudo copiar la imagen",
+  "lyrics_share.preview": "Vista previa de la tarjeta"
 }

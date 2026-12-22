@@ -123,6 +123,11 @@ try {
       });
       await delay(2000);
       await shot('lyrics');
+      const share = page.getByRole('button', { name: 'Compartir letra' }).first();
+      await share.click({ force: true });
+      for (const n of [1, 2, 4]) await page.locator('[role="dialog"] li button').nth(n).click();
+      await delay(600);
+      await shot('lyrics-share');
     }
     await context.close();
   }

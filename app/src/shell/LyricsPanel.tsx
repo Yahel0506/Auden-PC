@@ -1,6 +1,6 @@
 // Registers <am-lyrics>.
 import '@uimaxbai/am-lyrics/am-lyrics.js';
-import { ChevronDown, Languages, Loader2, Settings2, Speech, Timer } from 'lucide-react';
+import { ChevronDown, Languages, Loader2, Settings2, Speech, Timer , Share } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { PillLoader } from '@/components/PillLoader';
 import { useCanvas } from '@/data/spotify/canvas';
@@ -23,6 +23,7 @@ import { getAudio, getAudioOutputDelaySec, getPlayhead, isRemote, usePlayer } fr
 import { KaraokeControl, KaraokeNote } from './KaraokeControl';
 import { LyricsSettings } from './LyricsSettings';
 import { LyricsOffsetDialog } from './LyricsOffsetDialog';
+import { LyricsShareDialog } from './LyricsShareDialog';
 import { LyricsProviderDialog } from './LyricsProviderDialog';
 
 type AmLyricsElement = HTMLElement & {
@@ -598,6 +599,7 @@ function LyricsHeader({
   const [providers, setProviders] = useState(false);
   const [timing, setTiming] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const title = usePlayer((s) => s.nowPlaying?.title ?? '');
   const artist = usePlayer((s) => s.nowPlaying?.artist ?? '');
   const label = current === 'local' ? 'Local Storage' : (current && sourceLabel(sourceById(current))) || 'Lyrics';
@@ -639,6 +641,11 @@ function LyricsHeader({
         <Timer size={16} />
       </HeaderDisc>
       <KaraokeControl singable={singable} />
+      {result && result.lines.length > 0 && (
+        <HeaderDisc label={translateUi('lyrics_share.title')} on={false} onClick={() => setSharing(true)}>
+          <Share size={16} />
+        </HeaderDisc>
+      )}
       <button
         type="button"
         className="grid size-7 place-items-center rounded-pill text-secondary transition-colors hover:bg-quinary hover:text-primary"
@@ -665,6 +672,7 @@ function LyricsHeader({
       )}
       {timing && <LyricsOffsetDialog songKey={songKey} onClose={() => setTiming(false)} />}
       {settings && <LyricsSettings onClose={() => setSettings(false)} />}
+      {sharing && result && <LyricsShareDialog lines={result.lines.map((l) => l.text)} onClose={() => setSharing(false)} />}
     </>
   );
 
