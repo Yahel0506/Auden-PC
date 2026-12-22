@@ -1148,5 +1148,22 @@
   "lyrics_share.copied": "Imagen copiada",
   "lyrics_share.copy_failed": "No se pudo copiar la imagen",
   "lyrics_share.preview": "Vista previa de la tarjeta",
-  "up_next.save_as_playlist": "Guardar la cola como playlist"
+  "up_next.save_as_playlist": "Guardar la cola como playlist",
+  "setup.welcome_title": "Te damos la bienvenida a Auden",
+  "setup.music_body": "Trae tu biblioteca desde otro servicio o archivo, o empieza con una nueva. Siempre podrás importar más tarde.",
+  "setup.bring_music": "Traer mi música",
+  "setup.profile_title": "Tu perfil de Auden",
+  "setup.profile_body": "Elige el nombre que verán tus amigos. La foto es opcional.",
+  "setup.photo_optional": "Añadir foto de perfil (opcional)",
+  "setup.change_photo": "Cambiar foto",
+  "setup.preferences_title": "Personaliza Auden",
+  "setup.preferences_body": "Puedes cambiar estas preferencias más adelante.",
+  "setup.automix": "Mezcla automática",
+  "setup.automix_sub": "Funde cada canción con la siguiente, sin silencios entre ellas",
+  "setup.done_title": "Auden está listo, {name}",
+  "setup.enter": "Entrar a Auden",
+  "setup.next": "Siguiente",
+  "setup.back": "Atrás",
+  "setup.name_hint": "Tu nombre",
+  "setup.skip": "Omitir"
 }

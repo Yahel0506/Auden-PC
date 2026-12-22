@@ -1,6 +1,7 @@
 ﻿import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { reasonOf, recheck, useNet, watchNetwork } from '@/auden/offline/state';
+import { Onboarding } from '@/auden/onboarding/Onboarding';
 import { resumeSession } from '@/party/listenTogether';
 import { startPartySync } from '@/party/partySync';
 import { useConnectSession } from '@/auden/connect/useConnectSession';
@@ -172,6 +173,7 @@ export function AppShell() {
 
   return (
     <div className="grid h-full grid-rows-[minmax(0,1fr)_auto]">
+      <Onboarding />
       {/* Frameless window drag region for the desktop app. */}
       {config.desktop && (
         <div

@@ -1148,5 +1148,22 @@
   "lyrics_share.copied": "Image copied",
   "lyrics_share.copy_failed": "The image could not be copied",
   "lyrics_share.preview": "Card preview",
-  "up_next.save_as_playlist": "Save queue as playlist"
+  "up_next.save_as_playlist": "Save queue as playlist",
+  "setup.welcome_title": "Welcome to Auden",
+  "setup.music_body": "Bring your library from another service or file, or start with a fresh one. You can always import later.",
+  "setup.bring_music": "Bring my music",
+  "setup.profile_title": "Your Auden profile",
+  "setup.profile_body": "Choose the name friends will see. A photo is optional.",
+  "setup.photo_optional": "Add a profile photo (optional)",
+  "setup.change_photo": "Change photo",
+  "setup.preferences_title": "Make it yours",
+  "setup.preferences_body": "You can change these preferences later.",
+  "setup.automix": "Automix",
+  "setup.automix_sub": "Blends each song into the next, with no silence between",
+  "setup.done_title": "Auden is ready, {name}",
+  "setup.enter": "Enter Auden",
+  "setup.next": "Next",
+  "setup.back": "Back",
+  "setup.name_hint": "Your name",
+  "setup.skip": "Skip"
 }

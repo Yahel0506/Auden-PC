@@ -57,6 +57,10 @@ try {
   for (const size of [{ width: 1440, height: 900 }, { width: 1100, height: 720 }]) {
     const context = await browser.newContext({ viewport: size, locale: 'es-ES', colorScheme: 'dark' });
     await context.route('**/*', (r) => (new URL(r.request().url()).origin === base || r.request().url().startsWith('data:') ? r.continue() : r.abort('blockedbyclient')));
+    await context.addInitScript(() => {
+      if (location.search.includes('onboarding')) localStorage.removeItem('auden:onboarded');
+      else localStorage.setItem('auden:onboarded', '1');
+    });
     const page = await context.newPage();
     page.on('pageerror', (e) => console.log('pageerror', e.message));
     // The capture machine may have no internet: the offline probe is answered here.
@@ -101,6 +105,11 @@ try {
       await page.evaluate(() => window.__bcUi.getState().setFullScreenPanel('queue'));
       if (wanted('queue')) await shot('queue');
       await page.evaluate(() => window.__bcUi.getState().setFullScreenPanel(null));
+    }
+    if (wanted('onboarding')) {
+      await open('/home?onboarding');
+      await delay(600);
+      await shot('onboarding');
     }
     if (wanted('dj-screen')) {
       await open('/home');
