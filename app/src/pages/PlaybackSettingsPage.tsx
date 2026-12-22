@@ -157,7 +157,7 @@ export default function PlaybackSettingsPage({ part = 'playback' }: { part?: 'pl
               disabled={mixingHeld}
               options={[
                 ...CROSSFADE_CHOICES.map((seconds) => ({ value: seconds, label: seconds === 0 ? translateUi('up_next.crossfade_off') : translateUi('up_next.crossfade_seconds', { count: seconds }) })),
-                { value: 'automix', label: 'Automix' },
+                { value: 'automix', label: translateUi('up_next.automix') },
               ]}
               onChange={(value) => (value === 'automix' ? automixWarning.turnOn() : setCrossfade(value))}
             />

@@ -105,7 +105,18 @@ function Panel({ anchor, onClose }: { anchor: HTMLElement; onClose: () => void }
     const down = (e: PointerEvent) => {
       if (!ref.current?.contains(e.target as Node) && !anchor.contains(e.target as Node)) onClose();
     };
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && (e.stopPropagation(), onClose(), anchor.focus());
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') return e.stopPropagation(), onClose(), anchor.focus();
+      if (e.key !== 'Tab' || !ref.current) return;
+      // The panel is portalled to the end of the page: keep Tab inside it while it is open.
+      const stops = [...ref.current.querySelectorAll<HTMLElement>('button, input:not(.sr-only)')].filter((el) => !el.hasAttribute('disabled'));
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      if (!first || !last) return;
+      const at = document.activeElement;
+      if (e.shiftKey && (at === first || at === ref.current)) e.preventDefault(), last.focus();
+      else if (!e.shiftKey && at === last) e.preventDefault(), first.focus();
+    };
     window.addEventListener('pointerdown', down);
     window.addEventListener('keydown', key, true);
     return () => {
@@ -130,7 +141,7 @@ function Panel({ anchor, onClose }: { anchor: HTMLElement; onClose: () => void }
     >
       <div className="flex items-center gap-2 px-1.5 pt-0.5">
         <h2 className="min-w-0 flex-1 type-body-emphasized">{translateUi('profile.account')}</h2>
-        <button type="button" className="grid size-7 place-items-center rounded-full bg-quinary text-secondary hover:text-primary" aria-label={translateUi('profile.close')} onClick={onClose}>
+        <button type="button" className="grid size-7 place-items-center rounded-full bg-quinary text-secondary hover:text-primary focus-visible:outline-2 focus-visible:outline-key" aria-label={translateUi('profile.close')} onClick={onClose}>
           <X size={14} />
         </button>
       </div>

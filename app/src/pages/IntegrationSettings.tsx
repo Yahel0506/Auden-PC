@@ -108,8 +108,8 @@ function spotifyText(auth: SpotifyAuthStatus): string {
   if (auth.state === 'unavailable') return translateUi('ui.not_available_in_this_version_yet');
   const { browserSignedIn, connected, signedIn, user } = auth.auth;
   if (!browserSignedIn) return translateUi('ui.not_signed_in_in_this_browser');
-  if (!connected) return 'Disconnected';
-  return signedIn ? `Signed in as ${user?.name ?? 'your account'}` : 'Couldn’t read your account';
+  if (!connected) return translateUi('set.disconnected');
+  return signedIn ? translateUi('set.signed_in_as', { name: user?.name ?? translateUi('set.your_account') }) : translateUi('set.spotify_unreadable');
 }
 
 export function DiscordIntegration() {
@@ -135,15 +135,15 @@ export function DiscordIntegration() {
 
 function discordText(status: DiscordStatus): string {
   if (status.state === 'checking') return translateUi('ui.checking');
-  if (status.state === 'unavailable') return 'Not in this build of the extension';
+  if (status.state === 'unavailable') return translateUi('set.discord_not_in_build');
   const { available, connected, enabled, user, gateway, problem } = status.discord;
-  if (!available) return 'Not in this build of the extension';
-  if (!connected || !user) return 'Not connected';
-  if (!enabled) return `${user.name} · presence off`;
-  if (gateway === 'error') return problem ?? 'Couldn’t connect';
-  if (gateway === 'ready') return `${user.name} · showing what you play`;
-  if (gateway === 'connecting') return `${user.name} · connecting…`;
-  return `${user.name} · on`;
+  if (!available) return translateUi('set.discord_not_in_build');
+  if (!connected || !user) return translateUi('set.not_connected');
+  if (!enabled) return translateUi('set.discord_presence_off', { name: user.name });
+  if (gateway === 'error') return problem ?? translateUi('set.discord_error');
+  if (gateway === 'ready') return translateUi('set.discord_showing', { name: user.name });
+  if (gateway === 'connecting') return translateUi('set.discord_connecting', { name: user.name });
+  return translateUi('set.discord_on', { name: user.name });
 }
 
 export function Toggle({
@@ -220,8 +220,12 @@ export function DiscordSettings() {
     <>
       <section className={settingsUi.group}>
         <Toggle label={translateUi('pc.show_what_you_re_playing')} checked={on} onChange={(v) => setEnabled.mutate(v)} />
-        {on && (
-          <>
+      </section>
+      <p className={settingsUi.footer}>{translateUi('set.presence_footer')}</p>
+      {on && (
+        <>
+          <h2 className={settingsUi.sectionHeader}>{translateUi('set.customize_card')}</h2>
+          <section className={settingsUi.group}>
             <label className={settingsUi.controlRow}>
               <span>{translateUi('pc.activity')}</span>
               <Select
@@ -250,6 +254,9 @@ export function DiscordSettings() {
               checked={options.useDetails}
               onChange={(v) => set({ useDetails: v })}
             />
+          </section>
+          <h2 className={settingsUi.sectionHeader}>{translateUi('set.buttons')}</h2>
+          <section className={settingsUi.group}>
             <Toggle label={translateUi('pc.listen_button')} checked={options.button1Visible} onChange={(v) => set({ button1Visible: v })} />
             {options.button1Visible && (
               <label className={settingsUi.controlRow}>
@@ -274,13 +281,13 @@ export function DiscordSettings() {
                 />
               </label>
             )}
-          </>
-        )}
-      </section>
-      <p className={settingsUi.footer}>
-        {translateUi('pc.this_uses_your_discord_account_s')} {'{song_name}'},{' '}
-        {'{artist_name}'} {translateUi('pc.and')} {'{album_name}'}.
-      </p>
+          </section>
+          <p className={settingsUi.footer}>
+            {translateUi('pc.this_uses_your_discord_account_s')} {'{song_name}'},{' '}
+            {'{artist_name}'} {translateUi('pc.and')} {'{album_name}'}.
+          </p>
+        </>
+      )}
     </>
   );
 }

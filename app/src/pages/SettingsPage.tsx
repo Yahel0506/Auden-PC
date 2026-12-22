@@ -41,11 +41,11 @@ export function AddonsLinkRow() {
   const loaded = useAddons((s) => s.loaded);
   useEffect(() => void ensureAddonsLoaded(), []);
   const on = sources.filter((s) => s.enabled).length;
-  const value = !loaded ? null : sources.length === 0 ? 'None' : on === 1 ? '1 on' : `${on} on`;
+  const value = !loaded ? null : sources.length === 0 ? translateUi('set.none') : translateUi('set.count_on', { count: on });
   return <LinkRow to="/settings/addons" icon={<Puzzle size={20} />} title={translateUi('pc.addons')} value={value} />;
 }
 
-const DESKTOP_DETAIL = desktop?.platform === 'darwin' ? 'Menu bar' : 'System tray';
+const DESKTOP_DETAIL = desktop?.platform === 'darwin' ? translateUi('set.menu_bar_detail') : translateUi('set.tray_detail');
 const COLOPHON_LINKS = [{ label: 'GitHub', href: 'https://github.com/Yahel0506/Auden-PC' }] as const;
 
 /** Main settings page, mirroring the Android SettingsSheet layout. */

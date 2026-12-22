@@ -15,9 +15,9 @@ const QUALITIES: { value: DownloadQuality; label: string }[] = [
 
 const QUALITY_DETAILS: Record<DownloadQuality, string> = {
   auto: translateUi('ui.uses_a_download_capable_addon_when_avail'),
-  lossless: 'Requests lossless FLAC/ALAC from addons first, falling back to YouTube M4A.',
-  high: 'Saves YouTube’s highest-bitrate M4A audio without asking addons.',
-  standard: 'Saves smaller ~128 kbps YouTube M4A files without asking addons.',
+  lossless: translateUi('set.dl_lossless'),
+  high: translateUi('set.dl_high'),
+  standard: translateUi('set.dl_standard'),
 };
 
 /** Downloads: quality tier plus lyrics and animated artwork sidecar preferences. */

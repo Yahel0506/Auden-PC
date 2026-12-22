@@ -16,12 +16,12 @@ import { CanvasToggle, DiscordIntegration, SpotifyIntegration, Toggle } from './
 import { settingsUi } from './settingsStyles';
 
 function youtubeText(auth: ReturnType<typeof useYtAuth>): string {
-  if (auth.state === 'checking') return 'Checking…';
+  if (auth.state === 'checking') return translateUi('ui.checking');
   if (auth.state === 'unavailable') return translateUi('ui.needs_the_extension');
   const { browserSignedIn, connected, active } = auth.auth;
   if (!browserSignedIn) return translateUi('ui.not_signed_in');
-  if (!connected) return 'Disconnected';
-  return active ? active.name : 'Signed in';
+  if (!connected) return translateUi('set.disconnected');
+  return active ? active.name : translateUi('set.signed_in');
 }
 
 /** Account Management (AccountScreen on the phone): integrations and account-scoped toggles. */
@@ -38,10 +38,10 @@ export default function AccountSettingsPage() {
   const discordText =
     discord.state === 'ready' && discord.discord.connected
       ? discord.discord.enabled
-        ? 'On'
-        : 'Off'
+        ? translateUi('set.on')
+        : translateUi('set.off')
       : discord.state === 'ready' && discord.discord.available
-        ? 'Not connected'
+        ? translateUi('set.not_connected')
         : null;
 
   return (

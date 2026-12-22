@@ -211,11 +211,11 @@ function InParty() {
   const status =
     state.connection === 'live'
       ? state.clockSynced
-        ? `In sync · ${state.roundTripMs} ms round trip`
-        : 'Measuring the clock…'
+        ? translateUi('set.lt_in_sync', { ms: state.roundTripMs })
+        : translateUi('set.lt_measuring')
       : state.connection === 'connecting'
-        ? 'Reconnecting…'
-        : 'Offline';
+        ? translateUi('set.lt_reconnecting')
+        : translateUi('set.lt_offline');
 
   return (
     <>

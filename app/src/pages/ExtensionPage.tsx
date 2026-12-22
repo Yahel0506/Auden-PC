@@ -40,14 +40,14 @@ function downloadsFor(published: PublishedExtension | null): Download[] {
       href: published ? downloadUrl(published.files.chrome) : config.extensionChromeUrl,
       Icon: FaChrome,
       steps: [
-        `Extract the zip somewhere you’ll keep it. It holds one folder, ${folder('chrome')}.`,
-        'Open chrome://extensions and turn on Developer mode.',
-        'Choose Load unpacked and select that folder.',
+        translateUi('set.ext_extract', { folder: folder('chrome') }),
+        translateUi('set.ext_chrome_open'),
+        translateUi('set.ext_load_unpacked'),
         translateUi('ui.come_back_to_this_page_the_status_above_'),
       ],
       updateSteps: [
-        `Extract the new zip. It holds ${folder('chrome')}.`,
-        'In chrome://extensions, choose Load unpacked and select that folder. It has the same ID, so it takes the old one’s place and keeps your settings.',
+        translateUi('set.ext_extract_new', { folder: folder('chrome') }),
+        translateUi('set.ext_chrome_update'),
         translateUi('ui.delete_the_old_folder_then_come_back_to_'),
       ],
     },
@@ -58,14 +58,14 @@ function downloadsFor(published: PublishedExtension | null): Download[] {
       href: published ? downloadUrl(published.files.firefox) : config.extensionFirefoxUrl,
       Icon: FaFirefoxBrowser,
       steps: [
-        `Extract the zip. It holds one folder, ${folder('firefox')}.`,
-        'Open about:debugging#/runtime/this-firefox and choose Load Temporary Add-on.',
-        'Select manifest.json inside that folder.',
+        translateUi('set.ext_ff_extract', { folder: folder('firefox') }),
+        translateUi('set.ext_ff_open'),
+        translateUi('set.ext_ff_select'),
         translateUi('ui.firefox_removes_temporary_add_ons_when_i'),
       ],
       updateSteps: [
-        `Extract the new zip. It holds ${folder('firefox')}.`,
-        'In about:debugging, choose Load Temporary Add-on and select manifest.json in the new folder.',
+        translateUi('set.ext_extract_new', { folder: folder('firefox') }),
+        translateUi('set.ext_ff_update'),
         translateUi('ui.come_back_to_this_page_the_version_above'),
       ],
     },
@@ -85,23 +85,23 @@ interface Integration {
 }
 
 const INTEGRATIONS: Integration[] = [
-  { name: 'YouTube Music', Icon: SiYoutubemusic, color: '#ff0033', capability: 'yt', ready: 'Playback ready · not signed in' },
-  { name: 'Spotify', Icon: SiSpotify, color: '#1ed760', capability: 'spotify', ready: 'Not connected' },
-  { name: 'Discord', Icon: SiDiscord, color: '#5865f2', capability: 'discord', ready: 'Off' },
+  { name: 'YouTube Music', Icon: SiYoutubemusic, color: '#ff0033', capability: 'yt', ready: translateUi('set.playback_ready') },
+  { name: 'Spotify', Icon: SiSpotify, color: '#1ed760', capability: 'spotify', ready: translateUi('set.not_connected') },
+  { name: 'Discord', Icon: SiDiscord, color: '#5865f2', capability: 'discord', ready: translateUi('set.off') },
 ];
 
 /** YouTube Music's row: who requests act as, once the extension reports it. */
 function youtubeStatus(auth: YtAuthStatus): string | null {
   if (auth.state !== 'ready') return null;
   const { browserSignedIn, connected, active } = auth.auth;
-  if (!browserSignedIn) return 'Playback ready · not signed in';
-  if (!connected) return 'Disconnected';
-  return active ? `Signed in as ${active.name}` : translateUi('ui.signed_in_no_account_could_be_read');
+  if (!browserSignedIn) return translateUi('set.playback_ready');
+  if (!connected) return translateUi('set.disconnected');
+  return active ? translateUi('set.signed_in_as', { name: active.name }) : translateUi('ui.signed_in_no_account_could_be_read');
 }
 
 /** One integration's state, honest about what this extension version can do. */
 function integrationStatus(status: ExtensionStatus, integration: Integration, auth: YtAuthStatus): string {
-  if (status.state === 'checking') return 'Checking…';
+  if (status.state === 'checking') return translateUi('ui.checking');
   if (status.state === 'missing') return translateUi('ui.needs_the_extension');
   if (!status.extension.info.capabilities.includes(integration.capability)) return translateUi('ui.not_available_in_this_version_yet');
   return (integration.capability === 'yt' && youtubeStatus(auth)) || integration.ready;

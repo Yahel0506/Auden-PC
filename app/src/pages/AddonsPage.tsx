@@ -106,7 +106,7 @@ export default function AddonsPage() {
 
 function healthLine(health: AddonHealth | undefined, pending: boolean): { text: string; tone: string } {
   if (pending || !health) return { text: translateUi('pc.checking'), tone: 'text-secondary' };
-  if (health.kind === 'ok') return { text: health.detail ? `Working · ${health.detail}` : 'Working', tone: 'text-secondary' };
+  if (health.kind === 'ok') return { text: health.detail ? translateUi('set.working_detail', { detail: health.detail }) : translateUi('set.working'), tone: 'text-secondary' };
   if (health.kind === 'rejected') return { text: health.reason, tone: 'text-red' };
   return { text: translateUi('pc.not_answering_reason', { reason: health.reason }), tone: 'text-secondary' };
 }

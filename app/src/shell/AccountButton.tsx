@@ -120,7 +120,7 @@ export function AccountButton() {
                   key={channel.id}
                   checked={channel.id === active.id}
                   icon={<Avatar src={channel.avatarUrl} name={channel.name} size={20} />}
-                  trailing={channel.brand ? 'Brand' : undefined}
+                  trailing={channel.brand ? translateUi('set.brand') : undefined}
                   onSelect={() => {
                     close();
                     if (channel.id !== active.id) select.mutate(channel.id);
