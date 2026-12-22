@@ -28,7 +28,7 @@ import { Select } from '@/components/Select';
 
 /** Allowed, or an Allow button that opens the extension's permission page. */
 function HostAccessValue({ access, request }: ReturnType<typeof useHostAccess>) {
-  const text = { checking: 'Checking…', unavailable: 'Needs the extension', granted: 'Allowed', needed: 'Not allowed' }[access];
+  const text = { checking: translateUi('ui.checking'), unavailable: translateUi('ui.needs_the_extension'), granted: translateUi('ui.allowed'), needed: translateUi('ui.not_allowed') }[access];
   return (
     <span className={settingsUi.value}>
       <span>{text}</span>
@@ -104,10 +104,10 @@ export function SpotifyIntegration() {
 }
 
 function spotifyText(auth: SpotifyAuthStatus): string {
-  if (auth.state === 'checking') return 'Checking…';
-  if (auth.state === 'unavailable') return 'Not available in this version yet';
+  if (auth.state === 'checking') return translateUi('ui.checking');
+  if (auth.state === 'unavailable') return translateUi('ui.not_available_in_this_version_yet');
   const { browserSignedIn, connected, signedIn, user } = auth.auth;
-  if (!browserSignedIn) return 'Not signed in in this browser';
+  if (!browserSignedIn) return translateUi('ui.not_signed_in_in_this_browser');
   if (!connected) return 'Disconnected';
   return signedIn ? `Signed in as ${user?.name ?? 'your account'}` : 'Couldn’t read your account';
 }
@@ -134,7 +134,7 @@ export function DiscordIntegration() {
 }
 
 function discordText(status: DiscordStatus): string {
-  if (status.state === 'checking') return 'Checking…';
+  if (status.state === 'checking') return translateUi('ui.checking');
   if (status.state === 'unavailable') return 'Not in this build of the extension';
   const { available, connected, enabled, user, gateway, problem } = status.discord;
   if (!available) return 'Not in this build of the extension';
@@ -256,7 +256,7 @@ export function DiscordSettings() {
                 <span>{translateUi('pc.listen_button_text')}</span>
                 <input
                   className={settingsUi.input}
-                  placeholder="Listen on YouTube Music"
+                  placeholder={translateUi('ui.listen_on_youtube_music')}
                   value={options.button1Text}
                   onChange={(e) => set({ button1Text: e.currentTarget.value })}
                 />
@@ -268,7 +268,7 @@ export function DiscordSettings() {
                 <span>{translateUi('pc.auden_button_text')}</span>
                 <input
                   className={settingsUi.input}
-                  placeholder="Visit Auden"
+                  placeholder={translateUi('ui.visit_auden')}
                   value={options.button2Text}
                   onChange={(e) => set({ button2Text: e.currentTarget.value })}
                 />

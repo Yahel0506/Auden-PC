@@ -118,7 +118,7 @@ function ArtistSignatureSettings() {
     const ok = await checkSignatureHealth(normalized);
     setBusy(false);
     setStatus({
-      text: ok ? 'Connected' : 'Could not reach the API at that URL',
+      text: ok ? translateUi('ui.connected') : translateUi('ui.could_not_reach_the_api_at_that_url'),
       ok,
     });
     if (ok && saveOnSuccess) {

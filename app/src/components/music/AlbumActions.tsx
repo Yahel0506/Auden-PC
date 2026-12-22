@@ -321,11 +321,11 @@ export function AlbumActions({
           className={`${detailButton.circle} shrink-0 transition-[opacity,transform] duration-200 ${
             searchOpen ? 'pointer-events-none scale-75 opacity-0' : 'scale-100 opacity-100'
           }`}
-          aria-label="Sort album"
+          aria-label={translateUi('ui.sort_album')}
           aria-haspopup="menu"
           aria-expanded={sortAnchor !== null}
           data-open={sortAnchor !== null || undefined}
-          title="Order"
+          title={translateUi('ui.order')}
           onClick={(event) => {
             event.stopPropagation();
             setMoreAnchor(null);
@@ -341,9 +341,9 @@ export function AlbumActions({
           className={`${detailButton.circle} ml-2.5 shrink-0 transition-[opacity,transform] duration-200 ${
             searchOpen ? 'pointer-events-none scale-75 opacity-0' : 'scale-100 opacity-100'
           }`}
-          aria-label="Search album"
+          aria-label={translateUi('ui.search_album')}
           aria-expanded={searchOpen}
-          title="Search"
+          title={translateUi('ui.search')}
           onClick={onOpenSearch}
         >
           <Search size={17} strokeWidth={2.1} />
@@ -363,8 +363,8 @@ export function AlbumActions({
                   onCloseSearch();
                 }
               }}
-              placeholder="Find in album"
-              aria-label="Filter songs in album"
+              placeholder={translateUi('ui.find_in_album')}
+              aria-label={translateUi('ui.filter_songs_in_album')}
               autoComplete="off"
               spellCheck={false}
               className="m-0 min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 type-body text-primary shadow-none outline-none placeholder:text-tertiary focus:outline-none"
@@ -377,8 +377,8 @@ export function AlbumActions({
             <button
               type="button"
               onClick={onCloseSearch}
-              aria-label="Close album search"
-              title="Close"
+              aria-label={translateUi('ui.close_album_search')}
+              title={translateUi('ui.close')}
               className="grid size-6 shrink-0 place-items-center rounded-full text-secondary transition-colors hover:bg-quaternary hover:text-primary"
             >
               <X size={14} strokeWidth={2.2} />
@@ -390,8 +390,8 @@ export function AlbumActions({
         <button
           type="button"
           className={`${detailButton.circle} animate-fade`}
-          aria-label={`Cancel download for ${albumTitle}`}
-          title={batchPct > 0 ? `Cancel download (${batchPct}%)` : 'Cancel download'}
+          aria-label={`${translateUi('ui.cancel_download_for')} ${albumTitle}`}
+          title={batchPct > 0 ? `${translateUi('ui.cancel_download')}${batchPct}%)` : translateUi('ui.cancel_download_2')}
           onClick={(event) => {
             event.stopPropagation();
             cancelAlbumDownload(albumId);
@@ -403,11 +403,11 @@ export function AlbumActions({
       <button
         type="button"
         className={detailButton.circle}
-        aria-label={`More options for ${albumTitle}`}
+        aria-label={`${translateUi('ui.more_options_for')} ${albumTitle}`}
         aria-haspopup="menu"
         aria-expanded={moreAnchor !== null}
         data-open={moreAnchor !== null || undefined}
-        title="More"
+        title={translateUi('ui.more')}
         onClick={(event) => {
           event.stopPropagation();
           setSortAnchor(null);

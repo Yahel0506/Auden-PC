@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { isInstrumentalNotice, withBackgroundVocals, type LyricLine } from './model';
 import { lyricsGet } from './http';
 import { parseSavedLyrics, type Parsed } from './parse';
@@ -75,7 +76,7 @@ function toResult(source: LyricsResultSource, parsed: Parsed): LyricsResult {
   const rawFormat: 'ttml' | 'lrc' = parsed.ttml !== null ? 'ttml' : 'lrc';
   return {
     source,
-    label: source === 'local' ? 'Local Storage' : (sourceById(source)?.label ?? source),
+    label: source === 'local' ? translateUi('ui.local_storage') : (sourceById(source)?.label ?? source),
     lines,
     ttml: parsed.ttml ?? writeTtml(lines),
     lrc: parsed.lrc ?? writeLrc(lines),

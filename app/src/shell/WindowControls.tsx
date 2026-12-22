@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { Minus, Square, X } from 'lucide-react';
 import { desktop } from '@/desktop';
 import { useCurrentPageTint } from '@/lib/usePageTint';
@@ -34,16 +35,16 @@ export function WindowControls() {
         } as React.CSSProperties
       }
     >
-      <button className={btn} onClick={() => controls.minimize()} aria-label="Minimize">
+      <button className={btn} onClick={() => controls.minimize()} aria-label={translateUi('ui.minimize')}>
         <Minus size={16} strokeWidth={1.5} />
       </button>
-      <button className={btn} onClick={() => controls.maximize()} aria-label="Maximize">
+      <button className={btn} onClick={() => controls.maximize()} aria-label={translateUi('ui.maximize')}>
         <Square size={13} strokeWidth={1.5} />
       </button>
       <button
         className="inline-grid size-11 place-items-center text-secondary transition-colors duration-150 hover:bg-red hover:text-white"
         onClick={() => controls.close()}
-        aria-label="Close"
+        aria-label={translateUi('ui.close')}
       >
         <X size={16} strokeWidth={1.5} />
       </button>

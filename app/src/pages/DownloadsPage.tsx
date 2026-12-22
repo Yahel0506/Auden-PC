@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import {
   AlertCircle,
   Check,
@@ -84,14 +85,14 @@ export interface DownloadedArtistGroup {
 }
 
 const SORT_OPTIONS: { value: DownloadsSort; label: string }[] = [
-  { value: 'recent', label: 'Recently downloaded' },
-  { value: 'title', label: 'Title (A to Z)' },
-  { value: 'artist', label: 'Artist' },
-  { value: 'album', label: 'Album' },
-  { value: 'largest', label: 'Largest size' },
+  { value: 'recent', label: translateUi('ui.recently_downloaded') },
+  { value: 'title', label: translateUi('ui.title_a_to_z') },
+  { value: 'artist', label: translateUi('ui.artist') },
+  { value: 'album', label: translateUi('ui.album') },
+  { value: 'largest', label: translateUi('ui.largest_size') },
 ];
 
-const DOWNLOADS_SOURCE = { title: 'Downloads', type: 'other' as const };
+const DOWNLOADS_SOURCE = { title: translateUi('ui.downloads'), type: 'other' as const };
 const DOWNLOADS_CONTEXT: ListContext = { source: DOWNLOADS_SOURCE };
 const DOWNLOADS_TABLE_COLS =
   'grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,36fr)_minmax(0,22fr)_minmax(0,24fr)_minmax(0,18fr)]';
@@ -265,7 +266,7 @@ function DownloadQualitySymbol({ ext, className = 'text-secondary' }: { ext: str
 }
 
 function ArtistLinks({ artists, className }: { artists: Track['artists']; className?: string }) {
-  if (!artists.length) return <span className={className}>Unknown Artist</span>;
+  if (!artists.length) return <span className={className}>{translateUi('ui.unknown_artist')}</span>;
   return (
     <span className={className}>
       {artists.map((artist, i) => {
@@ -354,11 +355,11 @@ function ActiveDownloadsStrip({ entriesById }: { entriesById: Map<string, Downlo
 
   return (
     <section
-      aria-label="Active downloads"
+      aria-label={translateUi('ui.active_downloads')}
       className="mx-(--body-gutter) mb-6 overflow-hidden rounded-[14px] bg-quinary shadow-[0_4px_20px_rgb(0_0_0/0.14)] ring-1 ring-white/10"
     >
       <div className="flex items-center justify-between border-b border-divider px-4 py-2.5 type-subhead-emphasized uppercase tracking-[0.08em] text-secondary">
-        <span>Active Queue</span>
+        <span>{translateUi('ui.active_queue')}</span>
         <span className="tabular-nums">
           {collectionEntries.length + activeEntries.length} running
           {failedEntries.length > 0 ? ` · ${failedEntries.length} failed` : ''}
@@ -376,7 +377,7 @@ function ActiveDownloadsStrip({ entriesById }: { entriesById: Map<string, Downlo
               <div className="min-w-0 flex-1">
                 <div className="truncate type-body-emphasized text-primary">{batch.title}</div>
                 <div className="type-caption-1 text-secondary tabular-nums">
-                  Album · {batch.completed} of {batch.total} songs
+                  {translateUi('dl.batch', { done: batch.completed, total: batch.total })}
                 </div>
               </div>
               {pct > 0 && <span className="type-caption-1 font-semibold text-primary tabular-nums">{pct}%</span>}
@@ -385,7 +386,7 @@ function ActiveDownloadsStrip({ entriesById }: { entriesById: Map<string, Downlo
                 onClick={() => cancelAlbumDownload(batch.albumId)}
                 className="rounded-pill bg-quaternary px-3 py-1 type-caption-1 font-semibold text-primary hover:brightness-125"
               >
-                Cancel
+                {translateUi('ui.cancel')}
               </button>
             </div>
           );
@@ -411,9 +412,9 @@ function ActiveDownloadsStrip({ entriesById }: { entriesById: Map<string, Downlo
                 type="button"
                 onClick={() => cancelDownload(videoId)}
                 className="rounded-pill bg-quaternary px-2.5 py-1 type-caption-1 text-primary hover:brightness-125"
-                aria-label={`Cancel ${meta?.title ?? videoId}`}
+                aria-label={`${translateUi('ui.cancel')} ${meta?.title ?? videoId}`}
               >
-                Cancel
+                {translateUi('ui.cancel')}
               </button>
             </div>
           );
@@ -430,7 +431,7 @@ function ActiveDownloadsStrip({ entriesById }: { entriesById: Map<string, Downlo
               onClick={() => clearDownloadFailure(videoId)}
               className="rounded-pill bg-quaternary px-2.5 py-1 type-caption-1 text-secondary hover:text-primary"
             >
-              Dismiss
+              {translateUi('ui.dismiss')}
             </button>
             {activeMeta[videoId] && (
               <button
@@ -438,7 +439,7 @@ function ActiveDownloadsStrip({ entriesById }: { entriesById: Map<string, Downlo
                 onClick={() => void downloadTrack(activeMeta[videoId]!)}
                 className="rounded-pill bg-quaternary px-2.5 py-1 type-caption-1 font-semibold text-primary hover:brightness-125"
               >
-                Retry
+                {translateUi('ui.retry')}
               </button>
             )}
           </div>
@@ -543,7 +544,7 @@ export default function DownloadsPage() {
     [allEntries],
   );
   const summaryParts = [
-    `${allEntries.length} ${allEntries.length === 1 ? 'song' : 'songs'}`,
+    translateUi('dl.songs', { count: allEntries.length }),
     allAlbumGroups.length > 0 ? `${allAlbumGroups.length} ${allAlbumGroups.length === 1 ? 'album' : 'albums'}` : null,
     totalBytes > 0 ? formatFileSize(totalBytes) : null,
     totalDurationSec > 0 ? formatTotalDuration(totalDurationSec) : null,
@@ -591,8 +592,8 @@ export default function DownloadsPage() {
         />
 
         <div className="flex flex-col pt-[37px] [grid-area:headings] max-md:items-center max-md:pt-5">
-          <h1 className="type-large-title-emphasized leading-[30px]">Downloads</h1>
-          <p className="mt-1 type-large-title leading-[30px] text-key">Offline Library</p>
+          <h1 className="type-large-title-emphasized leading-[30px]">{translateUi('ui.downloads')}</h1>
+          <p className="mt-1 type-large-title leading-[30px] text-key">{translateUi('ui.offline_library')}</p>
           <p className="mt-1.5 type-callout-emphasized text-secondary">{summaryParts.join(' · ')}</p>
         </div>
 
@@ -602,8 +603,8 @@ export default function DownloadsPage() {
               type="button"
               className={detailButton.circle}
               disabled={filteredTracks.length === 0}
-              aria-label="Shuffle downloads"
-              title="Shuffle"
+              aria-label={translateUi('ui.shuffle_downloads')}
+              title={translateUi('ui.shuffle')}
               onClick={() => shuffleList(filteredTracks, DOWNLOADS_CONTEXT)}
             >
               <Shuffle size={18} strokeWidth={2.2} />
@@ -615,7 +616,7 @@ export default function DownloadsPage() {
               onClick={() => playList(filteredTracks, 0, DOWNLOADS_CONTEXT)}
             >
               <PlayIcon size={18} />
-              <span>Play</span>
+              <span>{translateUi('ui.play')}</span>
             </button>
           </div>
 
@@ -624,8 +625,8 @@ export default function DownloadsPage() {
               type="button"
               className={detailButton.circle}
               onClick={() => setView((v) => (v === 'list' ? 'grid' : 'list'))}
-              aria-label={view === 'list' ? 'Grid view' : 'List view'}
-              title={view === 'list' ? 'Switch to grid' : 'Switch to list'}
+              aria-label={view === 'list' ? translateUi('ui.grid_view') : translateUi('ui.list_view')}
+              title={view === 'list' ? translateUi('ui.switch_to_grid') : translateUi('ui.switch_to_list')}
             >
               {view === 'list' ? <LayoutGrid size={16} strokeWidth={2} /> : <List size={16} strokeWidth={2} />}
             </button>
@@ -643,10 +644,10 @@ export default function DownloadsPage() {
                 tabIndex={searchOpen ? -1 : 0}
                 aria-hidden={searchOpen}
                 className={`${detailButton.circle} shrink-0 ${searchOpen ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
-                aria-label="Sort downloads"
+                aria-label={translateUi('ui.sort_downloads')}
                 aria-haspopup="menu"
                 aria-expanded={sortAnchor !== null}
-                title="Sort"
+                title={translateUi('ui.sort')}
                 onClick={(e) => {
                   e.stopPropagation();
                   setMoreAnchor(null);
@@ -660,8 +661,8 @@ export default function DownloadsPage() {
                 tabIndex={searchOpen ? -1 : 0}
                 aria-hidden={searchOpen}
                 className={`${detailButton.circle} ml-2.5 shrink-0 ${searchOpen ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
-                aria-label="Search downloads"
-                title="Search"
+                aria-label={translateUi('ui.search_downloads')}
+                title={translateUi('ui.search')}
                 onClick={() => setSearchOpen(true)}
               >
                 <Search size={17} strokeWidth={2.1} />
@@ -680,8 +681,8 @@ export default function DownloadsPage() {
                         setSearchQuery('');
                       }
                     }}
-                    placeholder="Find in downloads"
-                    aria-label="Filter downloaded songs"
+                    placeholder={translateUi('ui.find_in_downloads')}
+                    aria-label={translateUi('ui.filter_downloaded_songs')}
                     className="m-0 min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 type-body text-primary outline-none placeholder:text-tertiary"
                   />
                   <button
@@ -690,7 +691,7 @@ export default function DownloadsPage() {
                       setSearchOpen(false);
                       setSearchQuery('');
                     }}
-                    aria-label="Close download search"
+                    aria-label={translateUi('ui.close_download_search')}
                     className="grid size-6 shrink-0 place-items-center rounded-full text-secondary hover:bg-quaternary hover:text-primary"
                   >
                     <X size={14} strokeWidth={2.2} />
@@ -702,10 +703,10 @@ export default function DownloadsPage() {
             <button
               type="button"
               className={detailButton.circle}
-              aria-label="More download actions"
+              aria-label={translateUi('ui.more_download_actions')}
               aria-haspopup="menu"
               aria-expanded={moreAnchor !== null}
-              title="More"
+              title={translateUi('ui.more')}
               onClick={(e) => {
                 e.stopPropagation();
                 setSortAnchor(null);
@@ -725,14 +726,14 @@ export default function DownloadsPage() {
       <div className="mx-(--body-gutter) mb-5 flex flex-wrap items-center justify-between gap-3">
         <div
           role="tablist"
-          aria-label="Downloads views"
+          aria-label={translateUi('ui.downloads_views')}
           className="inline-flex items-center gap-0.5 rounded-pill bg-quinary p-[3px] shadow-[inset_0_0_0_0.75px_var(--systemQuaternary)]"
         >
           {(
             [
-              { id: 'songs', label: 'Songs', count: filteredEntries.length },
-              { id: 'artists', label: 'Artists', count: artistGroups.length },
-              { id: 'albums', label: 'Albums', count: albumGroups.length },
+              { id: 'songs', label: translateUi('ui.songs'), count: filteredEntries.length },
+              { id: 'artists', label: translateUi('ui.artists'), count: artistGroups.length },
+              { id: 'albums', label: translateUi('ui.albums'), count: albumGroups.length },
             ] as const
           ).map((item) => {
             const active = tab === item.id;
@@ -758,13 +759,13 @@ export default function DownloadsPage() {
 
         {selecting && (
           <div className="flex flex-wrap items-center gap-2 rounded-pill bg-quinary px-3 py-1 ring-1 ring-white/10">
-            <span className="type-callout-emphasized text-primary tabular-nums">{selectedIds.size} selected</span>
+            <span className="type-callout-emphasized text-primary tabular-nums">{translateUi('dl.selected', { count: selectedIds.size })}</span>
             <button
               type="button"
               onClick={() => setSelectedIds(new Set(filteredEntries.map((e) => e.videoId)))}
               className="rounded-pill px-2.5 py-0.5 type-caption-1 font-medium text-secondary hover:text-primary"
             >
-              Select all
+              {translateUi('ui.select_all')}
             </button>
             {selectedIds.size > 0 && (
               <>
@@ -773,12 +774,12 @@ export default function DownloadsPage() {
                   onClick={() => {
                     const chosen = filteredEntries.filter((e) => selectedIds.has(e.videoId)).map((e) => e.track);
                     playNext(chosen, DOWNLOADS_SOURCE);
-                    toast(`Playing ${chosen.length} next`);
+                    toast(translateUi('dl.playing_next', { count: chosen.length }));
                     exitSelection();
                   }}
                   className="rounded-pill bg-quaternary px-2.5 py-0.5 type-caption-1 font-medium text-primary hover:brightness-125"
                 >
-                  Play next
+                  {translateUi('ui.play_next')}
                 </button>
                 <button
                   type="button"
@@ -786,7 +787,7 @@ export default function DownloadsPage() {
                   className="inline-flex items-center gap-1 rounded-pill bg-red/20 px-2.5 py-0.5 type-caption-1 font-semibold text-red hover:bg-red/30"
                 >
                   <Trash2 size={12} />
-                  <span>Remove</span>
+                  <span>{translateUi('ui.remove')}</span>
                 </button>
               </>
             )}
@@ -795,7 +796,7 @@ export default function DownloadsPage() {
               onClick={exitSelection}
               className="rounded-pill px-2 py-0.5 type-caption-1 font-semibold text-primary hover:bg-quaternary"
             >
-              Done
+              {translateUi('ui.done')}
             </button>
           </div>
         )}
@@ -807,9 +808,9 @@ export default function DownloadsPage() {
           <div className="mb-4 grid size-16 place-items-center rounded-full border border-white/15 bg-quaternary/80 text-primary shadow-md backdrop-blur-md">
             <Download size={28} strokeWidth={1.75} />
           </div>
-          <h2 className="type-title-2 text-primary">No Downloaded Songs</h2>
+          <h2 className="type-title-2 text-primary">{translateUi('ui.no_downloaded_songs')}</h2>
           <p className="mt-1.5 max-w-[420px] type-body text-secondary">
-            Download individual tracks from any ⋯ menu or save an entire album using Download all. Files land in your music folder’s songs folder.
+            {translateUi('ui.download_individual_tracks_from_any_menu')}
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <button
@@ -817,7 +818,7 @@ export default function DownloadsPage() {
               onClick={() => navigate('/settings/downloads')}
               className="rounded-pill bg-pill-bg px-5 py-1.5 type-callout-emphasized text-pill hover:opacity-90"
             >
-              Downloads Settings
+              {translateUi('ui.downloads_settings')}
             </button>
             {desktop?.downloads?.list && (
               <button
@@ -827,18 +828,18 @@ export default function DownloadsPage() {
                 className="inline-flex items-center gap-1.5 rounded-pill border-[0.75px] border-quaternary bg-quinary px-4 py-1.5 type-callout text-primary hover:bg-quaternary"
               >
                 <RefreshCw size={14} className={syncing ? 'animate-spin' : undefined} />
-                <span>Scan Folder</span>
+                <span>{translateUi('ui.scan_folder')}</span>
               </button>
             )}
           </div>
         </div>
       ) : filteredEntries.length === 0 ? (
         <div className="mx-(--body-gutter) py-14 text-center type-body text-secondary">
-          No downloaded music matching “{searchQuery.trim()}”
+          {translateUi('ui.no_downloaded_music_matching')}{searchQuery.trim()}”
         </div>
       ) : tab === 'songs' ? (
         view === 'grid' ? (
-          <ul className={`${seeAllGrid} mt-0!`} aria-label="Downloaded songs grid">
+          <ul className={`${seeAllGrid} mt-0!`} aria-label={translateUi('ui.downloaded_songs_grid')}>
             {filteredEntries.map((entry, idx) => {
               const isCurrent = isTrackRowCurrent(nowPlaying, activeSource, entry.track, { source: DOWNLOADS_SOURCE });
               const isPlaying = isCurrent && playerPlaying;
@@ -857,7 +858,7 @@ export default function DownloadsPage() {
                     {selecting ? (
                       <button
                         type="button"
-                        aria-label={`Select ${entry.track.title}`}
+                        aria-label={`${translateUi('ui.select')} ${entry.track.title}`}
                         aria-pressed={checked}
                         onClick={() => toggleSelectId(entry.videoId)}
                         className="absolute inset-0 z-2"
@@ -875,14 +876,14 @@ export default function DownloadsPage() {
                         <button
                           type="button"
                           onClick={onTogglePlay}
-                          aria-label={isPlaying ? `Pause ${entry.track.title}` : `Play ${entry.track.title}`}
+                          aria-label={isPlaying ? `${translateUi('ui.pause')} ${entry.track.title}` : `${translateUi('ui.play')} ${entry.track.title}`}
                           className="absolute inset-0 z-1 rounded-[inherit]"
                         />
                         <div className="pointer-events-none absolute inset-0 z-2 rounded-[inherit] bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-focus-visible/art:opacity-100 group-hover/art:opacity-100">
                           <button
                             type="button"
                             className="pointer-events-auto absolute bottom-2.5 left-2.5 grid size-[30px] place-items-center rounded-full bg-thin-material text-white group-hover/art:[backdrop-filter:saturate(180%)_blur(16px)] group-focus-visible/art:[backdrop-filter:saturate(180%)_blur(16px)] hover:bg-key-bg"
-                            aria-label={isPlaying ? `Pause ${entry.track.title}` : `Play ${entry.track.title}`}
+                            aria-label={isPlaying ? `${translateUi('ui.pause')} ${entry.track.title}` : `${translateUi('ui.play')} ${entry.track.title}`}
                             onClick={(e) => {
                               e.stopPropagation();
                               onTogglePlay();
@@ -915,7 +916,7 @@ export default function DownloadsPage() {
             })}
           </ul>
         ) : (
-          <div className="mx-(--body-gutter) type-callout text-secondary" role="table" aria-label="Downloaded songs">
+          <div className="mx-(--body-gutter) type-callout text-secondary" role="table" aria-label={translateUi('ui.downloaded_songs')}>
             <div
               className={`hidden h-8 items-center px-2 type-callout-emphasized text-secondary md:grid ${DOWNLOADS_TABLE_COLS}`}
               aria-hidden="true"
@@ -923,16 +924,16 @@ export default function DownloadsPage() {
               <div className={DOWNLOADS_SONG_CELL}>
                 {selecting && <span className="w-5 shrink-0" />}
                 <span className="w-10 shrink-0" />
-                <span>Song</span>
+                <span>{translateUi('ui.song')}</span>
               </div>
               <div className={DOWNLOADS_META_CELL}>
-                <span>Artist</span>
+                <span>{translateUi('ui.artist')}</span>
               </div>
               <div className={DOWNLOADS_META_CELL}>
-                <span>Album</span>
+                <span>{translateUi('ui.album')}</span>
               </div>
               <div className={DOWNLOADS_TIME_CELL}>
-                <span className="w-10 text-right">Time</span>
+                <span className="w-10 text-right">{translateUi('ui.time')}</span>
               </div>
             </div>
             {filteredEntries.map((entry, idx) => {
@@ -956,7 +957,7 @@ export default function DownloadsPage() {
                     {selecting ? (
                       <button
                         type="button"
-                        aria-label={`Select ${entry.track.title}`}
+                        aria-label={`${translateUi('ui.select')} ${entry.track.title}`}
                         aria-pressed={checked}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -985,7 +986,7 @@ export default function DownloadsPage() {
                             if (isCurrent) togglePlay();
                             else playList(filteredTracks, idx, DOWNLOADS_CONTEXT);
                           }}
-                          aria-label={isPlaying ? `Pause ${entry.track.title}` : `Play ${entry.track.title}`}
+                          aria-label={isPlaying ? `${translateUi('ui.pause')} ${entry.track.title}` : `${translateUi('ui.play')} ${entry.track.title}`}
                           className="absolute inset-0 grid place-items-center rounded-artwork-sm bg-lockup-hover text-white opacity-0 transition-opacity duration-100 group-hover/row:opacity-100 focus-visible:opacity-100"
                         >
                           {isPlaying ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
@@ -1035,10 +1036,10 @@ export default function DownloadsPage() {
                   <div className={DOWNLOADS_TIME_CELL}>
                     {entry.animatedArtExt && (
                       <span
-                        title="Animated song art saved"
+                        title={translateUi('ui.animated_song_art_saved')}
                         className="rounded-[5px] bg-quinary px-1.5 py-[1px] type-caption-2 text-secondary ring-1 ring-white/10 max-lg:hidden"
                       >
-                        Motion
+                        {translateUi('ui.motion')}
                       </span>
                     )}
                     {entry.sizeBytes > 0 && (
@@ -1106,7 +1107,7 @@ export default function DownloadsPage() {
                     )}
                   </div>
                   <div className="truncate type-callout text-secondary">
-                    {group.artistLine} · {group.tracks.length} {group.tracks.length === 1 ? 'song' : 'songs'}
+                    {group.artistLine} · {translateUi('dl.songs', { count: group.tracks.length })}
                     {group.totalBytes > 0 ? ` · ${formatFileSize(group.totalBytes)}` : ''}
                   </div>
                 </div>
@@ -1114,8 +1115,8 @@ export default function DownloadsPage() {
                   type="button"
                   onClick={() => (isGroupCurrent ? togglePlay() : playList(group.tracks, 0, DOWNLOADS_CONTEXT))}
                   className="grid size-8 place-items-center rounded-full bg-quaternary text-primary hover:brightness-125"
-                  aria-label={isGroupPlaying ? `Pause ${group.title}` : `Play ${group.title}`}
-                  title={isGroupPlaying ? 'Pause' : 'Play downloaded songs'}
+                  aria-label={isGroupPlaying ? `${translateUi('ui.pause')} ${group.title}` : `${translateUi('ui.play')} ${group.title}`}
+                  title={isGroupPlaying ? translateUi('ui.pause') : translateUi('ui.play_downloaded_songs')}
                 >
                   {isGroupPlaying ? <PauseIcon size={13} /> : <PlayIcon size={13} />}
                 </button>
@@ -1123,8 +1124,8 @@ export default function DownloadsPage() {
                   type="button"
                   onClick={() => void removeAlbumDownloads(group.title, group.tracks)}
                   className="grid size-8 place-items-center rounded-full bg-quinary text-secondary hover:bg-red/20 hover:text-red"
-                  aria-label={`Remove ${group.title} downloads`}
-                  title="Remove downloaded songs"
+                  aria-label={`${translateUi('ui.remove')} ${group.title} downloads`}
+                  title={translateUi('ui.remove_downloaded_songs')}
                 >
                   <Trash2 size={14} />
                 </button>
@@ -1143,7 +1144,7 @@ export default function DownloadsPage() {
                     <button
                       type="button"
                       onClick={() => (isGroupCurrent ? togglePlay() : playList(group.tracks, 0, DOWNLOADS_CONTEXT))}
-                      aria-label={isGroupPlaying ? `Pause ${group.title}` : `Play ${group.title}`}
+                      aria-label={isGroupPlaying ? `${translateUi('ui.pause')} ${group.title}` : `${translateUi('ui.play')} ${group.title}`}
                       className="pointer-events-auto absolute bottom-2.5 left-2.5 grid size-[30px] place-items-center rounded-full bg-thin-material text-white group-hover/art:[backdrop-filter:saturate(180%)_blur(16px)] hover:bg-key-bg"
                     >
                       {isGroupPlaying ? <PauseIcon size={15} /> : <PlayIcon size={15} />}
@@ -1152,8 +1153,8 @@ export default function DownloadsPage() {
                   <button
                     type="button"
                     onClick={() => void removeAlbumDownloads(group.title, group.tracks)}
-                    aria-label={`Remove ${group.title} downloads`}
-                    title="Remove downloaded songs"
+                    aria-label={`${translateUi('ui.remove')} ${group.title} downloads`}
+                    title={translateUi('ui.remove_downloaded_songs')}
                     className="absolute top-2 right-2 z-3 grid size-7 place-items-center rounded-full bg-thin-material text-white opacity-0 transition-opacity duration-100 ease-in group-hover/art:opacity-100 group-hover/art:[backdrop-filter:saturate(180%)_blur(16px)] hover:bg-red/85"
                   >
                     <Trash2 size={13} />
@@ -1169,7 +1170,7 @@ export default function DownloadsPage() {
                   )}
                 </div>
                 <div className="truncate type-caption-1 text-secondary">
-                  {group.tracks.length} {group.tracks.length === 1 ? 'song' : 'songs'}
+                  {translateUi('dl.songs', { count: group.tracks.length })}
                   {group.totalBytes > 0 ? ` · ${formatFileSize(group.totalBytes)}` : ''}
                 </div>
               </li>
@@ -1214,7 +1215,7 @@ export default function DownloadsPage() {
                     )}
                   </div>
                   <div className="truncate type-callout text-secondary">
-                    {group.tracks.length} {group.tracks.length === 1 ? 'song' : 'songs'}
+                    {translateUi('dl.songs', { count: group.tracks.length })}
                     {group.totalBytes > 0 ? ` · ${formatFileSize(group.totalBytes)}` : ''}
                   </div>
                 </div>
@@ -1222,8 +1223,8 @@ export default function DownloadsPage() {
                   type="button"
                   onClick={() => (isArtistCurrent ? togglePlay() : playList(group.tracks, 0, DOWNLOADS_CONTEXT))}
                   className="grid size-8 place-items-center rounded-full bg-quaternary text-primary hover:brightness-125"
-                  aria-label={isArtistPlaying ? `Pause songs by ${group.name}` : `Play songs by ${group.name}`}
-                  title={isArtistPlaying ? 'Pause' : 'Play downloaded songs'}
+                  aria-label={isArtistPlaying ? `${translateUi('ui.pause_songs_by')} ${group.name}` : `${translateUi('ui.play_songs_by')} ${group.name}`}
+                  title={isArtistPlaying ? translateUi('ui.pause') : translateUi('ui.play_downloaded_songs')}
                 >
                   {isArtistPlaying ? <PauseIcon size={13} /> : <PlayIcon size={13} />}
                 </button>
@@ -1242,7 +1243,7 @@ export default function DownloadsPage() {
                     <button
                       type="button"
                       onClick={() => (isArtistCurrent ? togglePlay() : playList(group.tracks, 0, DOWNLOADS_CONTEXT))}
-                      aria-label={isArtistPlaying ? `Pause songs by ${group.name}` : `Play songs by ${group.name}`}
+                      aria-label={isArtistPlaying ? `${translateUi('ui.pause_songs_by')} ${group.name}` : `${translateUi('ui.play_songs_by')} ${group.name}`}
                       className="pointer-events-auto grid size-10 place-items-center rounded-full bg-thin-material text-white group-hover/art:[backdrop-filter:saturate(180%)_blur(16px)] hover:bg-key-bg"
                     >
                       {isArtistPlaying ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
@@ -1259,7 +1260,7 @@ export default function DownloadsPage() {
                   )}
                 </div>
                 <div className="type-caption-1 text-secondary">
-                  {group.tracks.length} {group.tracks.length === 1 ? 'song' : 'songs'}
+                  {translateUi('dl.songs', { count: group.tracks.length })}
                 </div>
               </li>
             );
@@ -1269,14 +1270,14 @@ export default function DownloadsPage() {
 
       {allEntries.length > 0 && (
         <footer className={detailFooter}>
-          <p>Stored locally in your music folder</p>
+          <p>{translateUi('ui.stored_locally_in_your_music_folder')}</p>
         </footer>
       )}
 
       {/* Sort & Overflow Menus */}
       {sortAnchor && (
-        <Menu anchor={sortAnchor} placement="below-end" onClose={() => setSortAnchor(null)} label="Sort downloads" panelClassName="w-[228px]">
-          <MenuHeader>Sort</MenuHeader>
+        <Menu anchor={sortAnchor} placement="below-end" onClose={() => setSortAnchor(null)} label={translateUi('ui.sort_downloads')} panelClassName="w-[228px]">
+          <MenuHeader>{translateUi('ui.sort')}</MenuHeader>
           {SORT_OPTIONS.map((opt) => (
             <MenuItem
               key={opt.value}
@@ -1293,7 +1294,7 @@ export default function DownloadsPage() {
       )}
 
       {moreAnchor && (
-        <Menu anchor={moreAnchor} placement="below-end" onClose={() => setMoreAnchor(null)} label="Download actions" panelClassName="w-[240px]">
+        <Menu anchor={moreAnchor} placement="below-end" onClose={() => setMoreAnchor(null)} label={translateUi('ui.download_actions')} panelClassName="w-[240px]">
           <MenuItem
             icon={<CheckSquare size={17} />}
             disabled={filteredEntries.length === 0}
@@ -1303,7 +1304,7 @@ export default function DownloadsPage() {
               else setSelecting(true);
             }}
           >
-            {selecting ? 'Exit selection' : 'Select songs'}
+            {selecting ? translateUi('ui.exit_selection') : translateUi('ui.select_songs')}
           </MenuItem>
           {desktop?.downloads?.list && (
             <MenuItem
@@ -1313,7 +1314,7 @@ export default function DownloadsPage() {
                 void refreshDisk();
               }}
             >
-              Scan folder
+              {translateUi('ui.scan_folder_2')}
             </MenuItem>
           )}
           {desktop?.downloads?.reveal && (
@@ -1324,7 +1325,7 @@ export default function DownloadsPage() {
                 void desktop!.downloads!.reveal(null);
               }}
             >
-              Open Songs Folder
+              {translateUi('ui.open_songs_folder')}
             </MenuItem>
           )}
           <MenuItem
@@ -1334,7 +1335,7 @@ export default function DownloadsPage() {
               navigate('/settings/downloads');
             }}
           >
-            Download Settings
+            {translateUi('ui.download_settings')}
           </MenuItem>
           {allEntries.length > 0 && (
             <>
@@ -1346,7 +1347,7 @@ export default function DownloadsPage() {
                   setConfirmClearAll(true);
                 }}
               >
-                <span className="text-red">Remove All Downloads</span>
+                <span className="text-red">{translateUi('ui.remove_all_downloads')}</span>
               </MenuItem>
             </>
           )}
@@ -1355,18 +1356,18 @@ export default function DownloadsPage() {
 
       {confirmClearAll && (
         <ConfirmDialog
-          title="Remove all downloaded songs?"
-          confirmLabel="Remove All"
+          title={translateUi('ui.remove_all_downloaded_songs')}
+          confirmLabel={translateUi('ui.remove_all')}
           onCancel={() => setConfirmClearAll(false)}
           onConfirm={() => {
             setConfirmClearAll(false);
             void removeDownloadsByIds(
               allEntries.map((e) => e.videoId),
-              'Removed all downloads',
+              translateUi('dl.removed_all'),
             );
           }}
         >
-          This deletes {allEntries.length} saved audio file{allEntries.length === 1 ? '' : 's'} along with downloaded lyrics and animated art sidecars from your music folder.
+          {translateUi('dl.delete_all', { count: allEntries.length })}
         </ConfirmDialog>
       )}
     </div>

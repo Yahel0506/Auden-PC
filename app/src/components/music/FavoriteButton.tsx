@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { StarFilledIcon, StarIcon } from '@/components/icons/Transport';
 import { useLikeStatus, useSetLiked, useSignedIn } from '@/data/music/queries';
 
@@ -21,7 +22,7 @@ export function FavoriteButton({ videoId, className, size = 18 }: FavoriteButton
   return (
     <button
       className={className}
-      aria-label={liked ? 'Unfavorite' : 'Favorite'}
+      aria-label={liked ? translateUi('ui.unfavorite') : translateUi('ui.favorite')}
       aria-pressed={liked}
       disabled={status.isPending}
       onClick={(event) => {

@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 
@@ -36,7 +37,7 @@ export function Banner({ title, detail, action, onDismiss, variant = 'band' }: B
             <button
               className="grid size-7 shrink-0 place-items-center rounded-full text-tertiary hover:bg-quinary hover:text-primary"
               onClick={onDismiss}
-              aria-label="Dismiss"
+              aria-label={translateUi('ui.dismiss')}
             >
               <X size={16} strokeWidth={2.2} />
             </button>
@@ -60,7 +61,7 @@ export function Banner({ title, detail, action, onDismiss, variant = 'band' }: B
         <button
           className="-mr-3.5 grid size-7 place-items-center rounded-full text-white opacity-85 hover:bg-[#ffffff26] hover:opacity-100"
           onClick={onDismiss}
-          aria-label="Dismiss"
+          aria-label={translateUi('ui.dismiss')}
         >
           <X size={16} strokeWidth={2.4} />
         </button>

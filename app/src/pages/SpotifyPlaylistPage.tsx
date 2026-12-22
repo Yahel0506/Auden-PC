@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useMutation } from '@tanstack/react-query';
 import { ListPlus } from 'lucide-react';
 import { useState } from 'react';
@@ -34,7 +35,7 @@ export default function SpotifyPlaylistPage() {
   usePageTint(useArtworkColor(info.data?.imageUrl));
 
   if (extension.state === 'missing') return <NeedsExtension what="your Spotify playlists" />;
-  if (!signedIn) return <EmptyState title="Sign in to Spotify" detail="Open Spotify in the sidebar to connect your account." />;
+  if (!signedIn) return <EmptyState title={translateUi('ui.sign_in_to_spotify')} detail={translateUi('ui.open_spotify_in_the_sidebar_to_connect_y')} />;
   if (rows.status === 'error' && !rows.rows.length) return <LoadError error={rows.error} onRetry={rows.retry} />;
   if (!info.data || (rows.status === 'loading' && !rows.rows.length)) return <PlaylistSkeleton />;
 
@@ -50,7 +51,7 @@ export default function SpotifyPlaylistPage() {
     .join(' • ');
   const headerInfo: HeaderInfo = {
     title: info.data.name,
-    subtitle: 'Spotify Playlist',
+    subtitle: translateUi('ui.spotify_playlist'),
     meta,
     description: null,
     thumbnail: info.data.imageUrl,
@@ -77,7 +78,7 @@ export default function SpotifyPlaylistPage() {
       />
       <TrackList tracks={rows.rows} variant="playlist" source={context.source} />
       <footer className={detailFooter}>
-        <p>From Spotify. Songs are matched to YouTube Music by title, artist and length.</p>
+        <p>{translateUi('ui.from_spotify_songs_are_matched_to_youtub')}</p>
       </footer>
     </>
   );
@@ -100,7 +101,7 @@ function ImportButton({ title, videoIds, ready }: { title: string; videoIds: str
       : create.isError
         ? 'Import failed. Try again'
         : confirming
-          ? `Make a private playlist of ${videoIds.length} songs?`
+          ? translateUi('dl.make_playlist', { count: videoIds.length })
           : 'Import to YouTube Music';
   return (
     <button
@@ -112,7 +113,7 @@ function ImportButton({ title, videoIds, ready }: { title: string; videoIds: str
       onBlur={() => setConfirming(false)}
     >
       <ListPlus size={18} strokeWidth={2.2} />
-      {confirming && <span>Make Playlist</span>}
+      {confirming && <span>{translateUi('ui.make_playlist')}</span>}
     </button>
   );
 }

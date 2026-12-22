@@ -12,7 +12,7 @@ export const LYRICS_SOURCES = [
   { id: 'better-lyrics-portato', label: 'BetterLyrics Portato', detailKey: 'lyrics_source_better_lyrics_portato', wordSynced: true },
   { id: 'lyrics-plus', label: 'LyricsPlus', detailKey: 'lyrics_source_lyrics_plus', wordSynced: true },
   { id: 'unison', label: 'Unison', detailKey: 'lyrics_source_unison', wordSynced: true },
-  { id: 'youtube-captions', label: 'YouTube captions', labelKey: 'lyrics_source.youtube_captions_label', detailKey: 'lyrics_source_youtube_captions', wordSynced: false },
+  { id: 'youtube-captions', label: translateUi('ui.youtube_captions'), labelKey: 'lyrics_source.youtube_captions_label', detailKey: 'lyrics_source_youtube_captions', wordSynced: false },
   { id: 'youtube-music', label: 'YouTube Music', detailKey: 'lyrics_source_youtube_music', wordSynced: false },
   { id: 'kugou', label: 'KuGou', detailKey: 'lyrics_source_kugou', wordSynced: false },
   { id: 'lrclib', label: 'LRCLIB', detailKey: 'lyrics_source_lrclib', wordSynced: false },

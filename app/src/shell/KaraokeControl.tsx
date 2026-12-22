@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { Loader2, MicVocal } from 'lucide-react';
 import { setKaraokeLevel, setKaraokeOn, useKaraoke } from '@/playback/karaoke/store';
 import { usePlayer } from '@/state/player';
@@ -23,7 +24,7 @@ export function KaraokeControl({ singable }: { singable: boolean }) {
           max={1}
           step={0.01}
           value={level}
-          aria-label="Vocal level"
+          aria-label={translateUi('ui.vocal_level')}
           aria-valuetext={`${Math.round(level * 100)}%`}
           style={{ '--fill': `${level * 100}%` } as React.CSSProperties}
           onChange={(e) => setKaraokeLevel(Number(e.currentTarget.value))}
@@ -32,7 +33,7 @@ export function KaraokeControl({ singable }: { singable: boolean }) {
       <button
         className="grid size-7 place-items-center rounded-[8px] text-secondary hover:bg-quinary aria-pressed:text-key"
         aria-pressed={on}
-        aria-label={on ? (status === 'preparing' ? 'Getting the vocals ready' : 'Stop singing along') : 'Sing along: turn the vocals down'}
+        aria-label={on ? (status === 'preparing' ? translateUi('ui.getting_the_vocals_ready') : translateUi('ui.stop_singing_along')) : translateUi('ui.sing_along_turn_the_vocals_down')}
         onClick={() => setKaraokeOn(!on)}
       >
         {on && status === 'preparing' ? <Loader2 size={15} className="animate-spin" /> : <MicVocal size={16} />}

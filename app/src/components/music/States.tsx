@@ -30,7 +30,7 @@ export function LoadError({ error, onRetry }: { error: unknown; onRetry: () => v
       <p className={stateStyles.title}>{translateUi('states.load_failed')}</p>
       <p className={stateStyles.detail}>{error instanceof Error ? error.message : String(error)}</p>
       <button className={stateStyles.button} onClick={onRetry}>
-        Try Again
+        {translateUi('ui.try_again')}
       </button>
     </div>
   );
@@ -49,9 +49,9 @@ export function EmptyState({ title, detail }: { title: string; detail?: string }
 export function LoadMoreError({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="flex items-center justify-center gap-2.5 px-(--body-gutter) pt-6 pb-10 type-callout text-secondary">
-      <span>Couldn’t load more.</span>
+      <span>{translateUi('ui.couldn_t_load_more')}</span>
       <button className="type-callout-emphasized text-key" onClick={onRetry}>
-        Try Again
+        {translateUi('ui.try_again')}
       </button>
     </div>
   );

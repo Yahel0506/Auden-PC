@@ -17,9 +17,9 @@ import { settingsUi } from './settingsStyles';
 
 function youtubeText(auth: ReturnType<typeof useYtAuth>): string {
   if (auth.state === 'checking') return 'Checking…';
-  if (auth.state === 'unavailable') return 'Needs the extension';
+  if (auth.state === 'unavailable') return translateUi('ui.needs_the_extension');
   const { browserSignedIn, connected, active } = auth.auth;
-  if (!browserSignedIn) return 'Not signed in';
+  if (!browserSignedIn) return translateUi('ui.not_signed_in');
   if (!connected) return 'Disconnected';
   return active ? active.name : 'Signed in';
 }
@@ -66,7 +66,7 @@ export default function AccountSettingsPage() {
             <LinkRow
               to="/extension"
               icon={<Glyph Icon={MdOutlineExtension} color="#636366" />}
-              title="Auden Extension"
+              title={translateUi('ui.auden_extension')}
               value={present ? `v${extension.extension.info.version}` : translateUi('pc.not_installed')}
             />
           )}

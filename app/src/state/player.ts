@@ -2398,7 +2398,7 @@ function bindExclusiveEvents() {
         const atSec = front.engine.currentTimeSec();
         exclusiveMuteHold = false;
         front.engine.clearExclusiveSession(true);
-        toast('External DAC disconnected — switched to system output');
+        toast(translateUi('ui.external_dac_disconnected_switched_to_sy'));
         void rebindAudioOutputMode(atSec);
         return;
       }
@@ -2802,7 +2802,7 @@ usePlayer.subscribe((state, previous) => {
 
 // ---- The party's door (party/partySync.ts): moves the player, reports nothing ----------
 
-const PARTY_SOURCE: QueueSource = { title: 'Listen Together', type: 'queue' };
+const PARTY_SOURCE: QueueSource = { title: translateUi('ui.listen_together'), type: 'queue' };
 
 export const partyPlayer = {
   /** Puts the party's running order on the player at [index], at [startSec]; starts it only when [play]. */
@@ -3024,7 +3024,7 @@ export function restoreLastPlayback({
   restoredTrackActive = true;
   const nowPlaying = hintOf(track);
   usePlayer.setState((s) => ({
-    queue: [asEntry(track, 'context', source ?? { title: 'Continue Listening', type: 'other' })],
+    queue: [asEntry(track, 'context', source ?? { title: translateUi('ui.continue_listening'), type: 'other' })],
     index: 0,
     nowPlaying,
     status: 'paused',

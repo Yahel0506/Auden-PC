@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { create } from 'zustand';
 import { fetchRadio, searchSongs } from '@/data/music/api';
 import type { Track } from '@/data/music/types';
@@ -141,7 +142,7 @@ async function renderSet(r: Run, block: DjBlock, opts: { first: boolean; cut: bo
 
 const clipEnvelopes = new Map<string, Clip>();
 const voiceNotice = (failed: string): string =>
-  failed === 'no_key' ? 'The DJ’s voice isn’t available here: you’ll see what it says.' : failed === 'rate_limited' ? 'The voice is busy: the DJ will show its words.' : 'The voice didn’t come through: the DJ will show its words.';
+  failed === 'no_key' ? translateUi('dj.no_voice') : failed === 'rate_limited' ? translateUi('dj.voice_busy') : translateUi('dj.voice_failed');
 
 function theme(block: DjBlock): string {
   return themeKey(block.theme).split(':')[0] ?? '';
@@ -159,10 +160,10 @@ async function planAndQueue(r: Run, how: { kind: 'append' } | { kind: 'steer'; c
       // Nothing left to make a set from (a small library, or everything played): the DJ steps aside, and what is queued
       // plays out with AutoPlay and the listener's settings back, rather than leaving the player to run dry.
       if (how.kind === 'append' && alive(r)) {
-        useDj.setState({ notice: 'The DJ has played everything it could put together.' });
+        useDj.setState({ notice: translateUi('dj.played_all') });
         finish(r, { tidy: false });
       } else if (how.kind === 'steer' && alive(r)) {
-        useDj.setState({ notice: 'The DJ has nothing more to put together for that.' });
+        useDj.setState({ notice: translateUi('dj.nothing_more') });
       }
       return false;
     }
@@ -298,7 +299,7 @@ export async function startDj(loadPool: DjDeps['loadPool'], text = '', deps: DjD
       return { ok: false, reason: 'busy' };
     }
     if (pool.tracks.length < MIN_BLOCK) {
-      useDj.setState({ phase: 'idle', pending: false, request: null, notice: 'Add some music first: the DJ needs at least a few songs to play.' });
+      useDj.setState({ phase: 'idle', pending: false, request: null, notice: translateUi('dj.add_music') });
       return { ok: false, reason: 'not_enough_music' };
     }
     const settings = useDjSettings.getState();

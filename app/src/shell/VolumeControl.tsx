@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { VolumeIcon } from '@/components/icons/Transport';
 import { usePlayer } from '@/state/player';
@@ -120,8 +121,8 @@ export function VolumeControl({ open, onOpen, className, iconSize = 20 }: Volume
           step={0.01}
           value={level}
           disabled={exclusiveActive}
-          title={exclusiveActive ? 'WASAPI Exclusive pass-through: adjust volume on your external DAC or speaker' : undefined}
-          aria-label="Volume"
+          title={exclusiveActive ? translateUi('ui.wasapi_exclusive_pass_through_adjust_vol') : undefined}
+          aria-label={translateUi('ui.volume')}
           tabIndex={open ? 0 : -1}
           onPointerDown={() => {
             if (!exclusiveActive) setDragging(true);
@@ -133,7 +134,7 @@ export function VolumeControl({ open, onOpen, className, iconSize = 20 }: Volume
       </div>
       <button
         className={className}
-        aria-label={effectiveMuted ? 'Unmute' : 'Mute'}
+        aria-label={effectiveMuted ? translateUi('ui.unmute') : translateUi('ui.mute')}
         aria-pressed={effectiveMuted}
         onClick={toggleMute}
         onPointerEnter={onOpen}

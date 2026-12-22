@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { create } from 'zustand';
 import { proxied } from '@/addons/media';
 import { addonStreamFor, isAddonKey, streamForKey, type ResolvedAddonStream } from '@/addons/resolve';
@@ -587,7 +588,7 @@ async function save(
       animatedArtExt,
     });
     if (!silent) {
-      toast(`Downloaded “${name}”`, { label: 'Show', run: () => void desktop!.downloads!.reveal(path) }, 5000);
+      toast(`${translateUi('ui.downloaded')}${name}”`, { label: translateUi('ui.show'), run: () => void desktop!.downloads!.reveal(path) }, 5000);
     }
     return;
   }
@@ -603,7 +604,7 @@ async function save(
     sizeBytes: bytes.byteLength,
     downloadedAt: now,
   });
-  if (!silent) toast(`Downloaded “${name}”`);
+  if (!silent) toast(`${translateUi('ui.downloaded')}${name}”`);
 }
 
 export interface DownloadTrackOptions {
@@ -619,7 +620,7 @@ export async function downloadTrack(track: Track, options?: DownloadTrackOptions
   const silent = Boolean(options?.silent);
   if (options?.signal?.aborted) return false;
   if (id in useDownloads.getState().active) {
-    if (!silent) toast('Already downloading');
+    if (!silent) toast(translateUi('ui.already_downloading'));
     return false;
   }
   const abort = new AbortController();
@@ -631,7 +632,7 @@ export async function downloadTrack(track: Track, options?: DownloadTrackOptions
   const fallbackName = initialArtists ? `${initialArtists} - ${track.title}` : track.title;
   setFailure(id, null);
   setProgress(id, 0, track);
-  if (!silent) toast(`Downloading “${track.title}”…`);
+  if (!silent) toast(`${translateUi('ui.downloading')}${track.title}”…`);
 
   // Fetch metadata, cover art, optional lyrics, and optional animated art alongside audio transfer.
   const enrichedPromise = enrichTrackMetadata(track).catch(() => track);
@@ -720,7 +721,7 @@ export async function downloadTrack(track: Track, options?: DownloadTrackOptions
     const reason = error instanceof Error ? error.message : String(error);
     trackLog.e(`download failed: ${reason}`, id);
     setFailure(id, reason.includes('does not allow downloads') ? reason : 'Download failed');
-    if (!silent) toast(reason.includes('does not allow downloads') ? reason : 'Couldn’t download this song');
+    if (!silent) toast(reason.includes('does not allow downloads') ? reason : translateUi('ui.couldn_t_download_this_song'));
     return false;
   } finally {
     options?.signal?.removeEventListener('abort', onParentAbort);
@@ -752,7 +753,7 @@ export async function downloadAlbum(albumId: string, albumTitle: string, tracks:
   const downloadedNow = useDownloads.getState().downloaded;
   const pending = unique.filter((t) => !(t.videoId in downloadedNow));
   if (!pending.length) {
-    toast(`“${albumTitle}” is already downloaded`);
+    toast(translateUi('dl.already', { title: albumTitle }));
     return;
   }
 
@@ -767,7 +768,7 @@ export async function downloadAlbum(albumId: string, albumTitle: string, tracks:
     failed: 0,
     trackIds,
   });
-  toast(`Downloading “${albumTitle}” (${pending.length} song${pending.length === 1 ? '' : 's'})…`);
+  toast(translateUi('dl.album_start', { title: albumTitle, count: pending.length }));
 
   let nextIndex = 0;
   let completed = 0;
@@ -803,12 +804,12 @@ export async function downloadAlbum(albumId: string, albumTitle: string, tracks:
   }
 
   if (batchAbort.signal.aborted) {
-    toast(`Cancelled download for “${albumTitle}”`);
+    toast(`${translateUi('ui.cancelled_download_for')}${albumTitle}”`);
     return;
   }
   if (failed === 0) {
-    toast(`Downloaded “${albumTitle}”`);
+    toast(`${translateUi('ui.downloaded')}${albumTitle}”`);
     return;
   }
-  toast(`Downloaded ${completed} of ${pending.length} songs from “${albumTitle}”`);
+  toast(translateUi('dl.album_partial', { done: completed, total: pending.length, title: albumTitle }));
 }

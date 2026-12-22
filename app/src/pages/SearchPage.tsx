@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
@@ -143,13 +144,13 @@ function Results({ query }: { query: string }) {
   const results = search.data;
   const shelves = shelvesFor(results);
   if (!results.top.length && !shelves.length) {
-    return <EmptyState title="No Results" detail={`Try a new search for something other than “${query}”.`} />;
+    return <EmptyState title={translateUi('ui.no_results')} detail={`${translateUi('ui.try_a_new_search_for_something_other_tha')}${query}”.`} />;
   }
   return (
     <>
       {results.top.length > 0 && (
-        <section aria-label="Top Results">
-          <h2 className={sectionTitle}>Top Results</h2>
+        <section aria-label={translateUi('ui.top_results')}>
+          <h2 className={sectionTitle}>{translateUi('ui.top_results')}</h2>
           <div className={topGrid}>
             {results.top.map((item) => (
               <TopResult key={item.id} item={item} />
@@ -190,7 +191,7 @@ function AddonResults({ query }: { query: string }) {
   if (results.isError) return <LoadError error={results.error} onRetry={() => void results.refetch()} />;
   if (!results.data) return <ResultsSkeleton />;
   if (!results.data.length) {
-    return <EmptyState title="No Results" detail={`None of your addons has anything for “${query}”.`} />;
+    return <EmptyState title={translateUi('ui.no_results')} detail={`${translateUi('ui.none_of_your_addons_has_anything_for')}${query}”.`} />;
   }
   const tracks: Track[] = results.data.map(({ key, row, source }) => ({
     videoId: key,
@@ -204,8 +205,8 @@ function AddonResults({ query }: { query: string }) {
     plays: [addonName(source), row.isHiRes ? 'Hi-Res' : row.audioQuality].filter(Boolean).join(' · ') || null,
   }));
   return (
-    <section aria-label="Addon results" className="mt-3">
-      <TrackList tracks={tracks} variant="playlist" source={{ title: `Addons: ${query}`, type: 'search' }} />
+    <section aria-label={translateUi('ui.addon_results')} className="mt-3">
+      <TrackList tracks={tracks} variant="playlist" source={{ title: `${translateUi('ui.addons')} ${query}`, type: 'search' }} />
     </section>
   );
 }
@@ -220,7 +221,7 @@ function ScopePicker({ scope, onChange }: { scope: 'music' | 'addons'; onChange:
   if (!config.desktop || !anyAddon) return null;
   return (
     <div className="mx-(--body-gutter) mt-1 flex">
-      <div className="inline-flex gap-0.5 rounded-[9px] bg-segmented p-0.5" role="group" aria-label="Search in">
+      <div className="inline-flex gap-0.5 rounded-[9px] bg-segmented p-0.5" role="group" aria-label={translateUi('ui.search_in')}>
         <button className={scopeButton} aria-pressed={scope === 'music'} onClick={() => onChange('music')}>
           YouTube Music
         </button>
@@ -256,7 +257,7 @@ export default function SearchPage() {
         query ? (
           <AddonResults query={query} />
         ) : (
-          <EmptyState title="Search Your Addons" detail="Songs straight from your addons, in the quality they offer." />
+          <EmptyState title={translateUi('ui.search_your_addons')} detail={translateUi('ui.songs_straight_from_your_addons_in_the_q')} />
         )
       ) : missing ? (
         <NeedsExtension what="and search YouTube Music" />

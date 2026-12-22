@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { PageHeader } from '@/components/PageHeader';
 import { SquareLockup } from '@/components/music/Lockups';
 import { EmptyState, LoadError, NeedsExtension, stateStyles } from '@/components/music/States';
@@ -26,17 +27,17 @@ export default function SpotifyPage() {
     return (
       <>
         <PageHeader title="Spotify" />
-        <EmptyState title="Update the extension" detail="This version of the Auden extension doesn’t include Spotify yet." />
+        <EmptyState title={translateUi('ui.update_the_extension')} detail={translateUi('ui.this_version_of_the_auden_extension_does')} />
       </>
     );
   }
   const state = auth.auth;
   if (!state.signedIn) {
     const [title, detail, action] = !state.browserSignedIn
-      ? ['Sign in to Spotify', 'Auden uses the Spotify account this browser is signed in to, through the extension.', 'Sign In']
+      ? [translateUi('ui.sign_in_to_spotify'), translateUi('ui.auden_uses_the_spotify_account_this_brow'), translateUi('ui.sign_in')]
       : !state.connected
-        ? ['Spotify is disconnected', 'You’re signed in to Spotify in this browser. Connect to see your playlists here.', 'Connect']
-        : ['Couldn’t read your Spotify account', state.problem ?? 'Spotify didn’t answer.', 'Try Again'];
+        ? [translateUi('ui.spotify_is_disconnected'), translateUi('ui.you_re_signed_in_to_spotify_in_this_brow'), translateUi('ui.connect')]
+        : [translateUi('ui.couldn_t_read_your_spotify_account'), state.problem ?? translateUi('ui.spotify_didn_t_answer'), translateUi('ui.try_again')];
     return (
       <>
         <PageHeader title="Spotify" />
@@ -74,7 +75,7 @@ export default function SpotifyPage() {
   return (
     <>
       <PageHeader title="Spotify" />
-      {!items.length && <EmptyState title="No playlists yet" />}
+      {!items.length && <EmptyState title={translateUi('ui.no_playlists_yet')} />}
       <ul className={seeAllGrid}>
         {items.map((item) => (
           <li key={item.id}>

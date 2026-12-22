@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useCallback } from 'react';
 import { useParams } from 'react-router';
 import { saveYouTubeToDevice } from '@/auden/playlists/actions';
@@ -42,7 +43,7 @@ export default function PlaylistPage() {
         extra={<SaveToDeviceButton onSave={() => saveYouTubeToDevice(id, header.title, header.thumbnail)} />}
       />
       <TrackList tracks={tracks} variant="playlist" onNearEnd={onNearEnd} source={context.source} />
-      {isFetchingNextPage && <div className="flex justify-center py-5 type-callout text-secondary">Loading more songs…</div>}
+      {isFetchingNextPage && <div className="flex justify-center py-5 type-callout text-secondary">{translateUi('ui.loading_more_songs')}</div>}
       {playlist.isFetchNextPageError && <LoadMoreError onRetry={() => void fetchNextPage()} />}
       <footer className={detailFooter}>
         <p>{header.meta}</p>

@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useCallback, useState, type ReactNode } from 'react';
 import { Dialog, DialogButton } from './Dialog';
 
@@ -49,7 +50,7 @@ export function ConfirmDialog({
       {dontShowAgain && (
         <label className="flex cursor-pointer items-center gap-2.5 type-callout text-secondary">
           <input type="checkbox" className="size-4 accent-key" checked={skipNextTime} onChange={(e) => setSkipNextTime(e.currentTarget.checked)} />
-          {typeof dontShowAgain === 'string' ? dontShowAgain : 'Don’t show this again'}
+          {typeof dontShowAgain === 'string' ? dontShowAgain : translateUi('ui.don_t_show_this_again')}
         </label>
       )}
     </Dialog>

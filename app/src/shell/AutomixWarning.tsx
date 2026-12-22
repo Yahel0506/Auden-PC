@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useCallback, type ReactNode } from 'react';
 import { useRememberedConfirm } from '@/components/ConfirmDialog';
 import { usePlayer } from '@/state/player';
@@ -17,15 +18,14 @@ const DISMISSED_KEY = 'bitchord:automix-memory-warning';
 export function useTurnOnAutomix(): { turnOn: () => void; dialog: ReactNode } {
   const enable = useCallback(() => usePlayer.getState().setAutomix(true), []);
   const { ask, dialog } = useRememberedConfirm(DISMISSED_KEY, enable, {
-    title: 'Automix Uses More Memory',
-    confirmLabel: 'Turn On Automix',
+    title: translateUi('ui.automix_uses_more_memory'),
+    confirmLabel: translateUi('ui.turn_on_automix'),
     children: (
       <>
         <p>
-          Automix listens to each new song with on-device models to find its beats, key and vocals. While it does, for about a
-          minute each time a new song comes up, Auden can use up to around 1 GB of memory.
+          {translateUi('ui.automix_listens_to_each_new_song_with_on')}
         </p>
-        <p>The rest of the time it uses no more than usual. On a computer with little memory free, other apps may slow down meanwhile.</p>
+        <p>{translateUi('ui.the_rest_of_the_time_it_uses_no_more_tha')}</p>
       </>
     ),
   });

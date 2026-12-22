@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { fallbackExclusiveCapabilities } from '@/desktop';
 import { qualityOf } from '@/shell/quality';
 import type { AudioPipelineRuntime, NowPlaying } from '@/state/player';
@@ -266,59 +267,59 @@ export function buildAudioPipeline(input: AudioPipelineInput): AudioPipelineMode
     stages: [
       {
         id: 'track',
-        title: 'Track Info',
+        title: translateUi('ui.track_info'),
         rows: [
-          { label: 'Source', value: sourceValue },
-          { label: 'Format', value: formatValue },
-          { label: 'Bit depth', value: bitDepthValue },
-          { label: 'Sample rate', value: sampleRateValue },
-          { label: 'Bitrate', value: bitrateValue },
-          { label: 'PCM rate', value: pcmRateValue },
-          { label: 'Channels', value: channelsValue },
+          { label: translateUi('ui.source'), value: sourceValue },
+          { label: translateUi('ui.format'), value: formatValue },
+          { label: translateUi('ui.bit_depth'), value: bitDepthValue },
+          { label: translateUi('ui.sample_rate'), value: sampleRateValue },
+          { label: translateUi('ui.bitrate'), value: bitrateValue },
+          { label: translateUi('ui.pcm_rate'), value: pcmRateValue },
+          { label: translateUi('ui.channels'), value: channelsValue },
         ],
       },
       {
         id: 'decoder',
-        title: 'Decoder',
+        title: translateUi('ui.decoder'),
         rows: [
-          { label: 'Decoder', value: decoderValue },
-          { label: 'Output', value: decoderOutValue },
+          { label: translateUi('ui.decoder'), value: decoderValue },
+          { label: translateUi('ui.output'), value: decoderOutValue },
         ],
       },
       {
         id: 'resampler',
-        title: 'Resampler',
+        title: translateUi('ui.resampler'),
         rows: [
-          { label: 'I / O rate', value: ioRateValue },
-          { label: 'Type', value: resamplerType },
-          { label: 'Quality', value: resamplerQuality, accent: ratesMatch ? 'good' : undefined },
+          { label: translateUi('ui.i_o_rate'), value: ioRateValue },
+          { label: translateUi('ui.type'), value: resamplerType },
+          { label: translateUi('ui.quality'), value: resamplerQuality, accent: ratesMatch ? 'good' : undefined },
         ],
       },
       {
         id: 'dsp',
-        title: 'DSP & Mixer',
+        title: translateUi('ui.dsp_mixer'),
         rows: [
-          { label: 'Format', value: dspFormat },
-          { label: 'Sample rate', value: runtime.outputSampleRateHz ? formatSampleRate(runtime.outputSampleRateHz) : '—' },
-          { label: 'Loudness', value: loudnessValue },
-          { label: 'Blend / FX', value: blendValue },
-          { label: 'Output gain', value: gainValue },
-          { label: 'Latency', value: latencyValue },
-          { label: 'Output API', value: outputApi },
-          { label: 'Bit-exact', value: bitExactVerdict(input), accent: bitExactGood ? 'good' : 'muted' },
+          { label: translateUi('ui.format'), value: dspFormat },
+          { label: translateUi('ui.sample_rate'), value: runtime.outputSampleRateHz ? formatSampleRate(runtime.outputSampleRateHz) : '—' },
+          { label: translateUi('ui.loudness'), value: loudnessValue },
+          { label: translateUi('ui.blend_fx'), value: blendValue },
+          { label: translateUi('ui.output_gain'), value: gainValue },
+          { label: translateUi('ui.latency'), value: latencyValue },
+          { label: translateUi('ui.output_api'), value: outputApi },
+          { label: translateUi('ui.bit_exact'), value: bitExactVerdict(input), accent: bitExactGood ? 'good' : 'muted' },
         ],
       },
       {
         id: 'output',
-        title: 'Output Device',
+        title: translateUi('ui.output_device'),
         rows: [
-          { label: 'Device', value: ext?.deviceName || input.outputDeviceLabel || 'System Default' },
+          { label: translateUi('ui.device'), value: ext?.deviceName || input.outputDeviceLabel || 'System Default' },
           {
-            label: 'Transport',
+            label: translateUi('ui.transport'),
             value: ext ? `${caps.osName} ${caps.backendLabel} · Direct Hardware` : transportLabel(input.isDesktop, input.platform),
           },
           {
-            label: 'Mixer out',
+            label: translateUi('ui.mixer_out'),
             value: ext
               ? `Bypassed (${ext.outputBitDepth}-bit · ${formatSampleRate(ext.outputSampleRateHz)})`
               : outputRateParts.length > 0

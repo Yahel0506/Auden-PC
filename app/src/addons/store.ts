@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { create } from 'zustand';
 import { config } from '@/config';
 import { getBridge } from '@/extension/bridge';
@@ -245,9 +246,9 @@ export async function identifyAddon(raw: string, existing?: AddonConfig): Promis
   try {
     parsed = new URL(raw.trim());
   } catch {
-    throw new AddonRejected('That is not a web address Auden can open');
+    throw new AddonRejected(translateUi('ui.that_is_not_a_web_address_auden_can_open'));
   }
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') throw new AddonRejected('Addons are reached over HTTP(S)');
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') throw new AddonRejected(translateUi('ui.addons_are_reached_over_http_s'));
   const base = normalizeBase(raw);
   const probe = new AddonClient(base);
   const fromManifest = (manifest: AddonManifest): AddonConfig => {
@@ -290,7 +291,7 @@ export async function identifyAddon(raw: string, existing?: AddonConfig): Promis
   }
   if (firstFailure instanceof AddonRejected || firstFailure instanceof AddonUnavailable) throw firstFailure;
   if (firstFailure instanceof AddonNotFound) throw new AddonRejected(`Nothing at ${manifestUrl(base).replace(/\?.*$/, '')}`);
-  throw new AddonUnavailable('Nothing answered at that address');
+  throw new AddonUnavailable(translateUi('ui.nothing_answered_at_that_address'));
 }
 
 /**

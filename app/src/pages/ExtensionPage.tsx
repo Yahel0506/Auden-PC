@@ -43,12 +43,12 @@ function downloadsFor(published: PublishedExtension | null): Download[] {
         `Extract the zip somewhere you’ll keep it. It holds one folder, ${folder('chrome')}.`,
         'Open chrome://extensions and turn on Developer mode.',
         'Choose Load unpacked and select that folder.',
-        'Come back to this page: the status above turns to Installed.',
+        translateUi('ui.come_back_to_this_page_the_status_above_'),
       ],
       updateSteps: [
         `Extract the new zip. It holds ${folder('chrome')}.`,
         'In chrome://extensions, choose Load unpacked and select that folder. It has the same ID, so it takes the old one’s place and keeps your settings.',
-        'Delete the old folder, then come back to this page: the version above updates on its own.',
+        translateUi('ui.delete_the_old_folder_then_come_back_to_'),
       ],
     },
     {
@@ -61,12 +61,12 @@ function downloadsFor(published: PublishedExtension | null): Download[] {
         `Extract the zip. It holds one folder, ${folder('firefox')}.`,
         'Open about:debugging#/runtime/this-firefox and choose Load Temporary Add-on.',
         'Select manifest.json inside that folder.',
-        'Firefox removes temporary add-ons when it quits; a signed version is coming.',
+        translateUi('ui.firefox_removes_temporary_add_ons_when_i'),
       ],
       updateSteps: [
         `Extract the new zip. It holds ${folder('firefox')}.`,
         'In about:debugging, choose Load Temporary Add-on and select manifest.json in the new folder.',
-        'Come back to this page: the version above updates on its own.',
+        translateUi('ui.come_back_to_this_page_the_version_above'),
       ],
     },
   ];
@@ -96,14 +96,14 @@ function youtubeStatus(auth: YtAuthStatus): string | null {
   const { browserSignedIn, connected, active } = auth.auth;
   if (!browserSignedIn) return 'Playback ready · not signed in';
   if (!connected) return 'Disconnected';
-  return active ? `Signed in as ${active.name}` : 'Signed in · no account could be read';
+  return active ? `Signed in as ${active.name}` : translateUi('ui.signed_in_no_account_could_be_read');
 }
 
 /** One integration's state, honest about what this extension version can do. */
 function integrationStatus(status: ExtensionStatus, integration: Integration, auth: YtAuthStatus): string {
   if (status.state === 'checking') return 'Checking…';
-  if (status.state === 'missing') return 'Needs the extension';
-  if (!status.extension.info.capabilities.includes(integration.capability)) return 'Not available in this version yet';
+  if (status.state === 'missing') return translateUi('ui.needs_the_extension');
+  if (!status.extension.info.capabilities.includes(integration.capability)) return translateUi('ui.not_available_in_this_version_yet');
   return (integration.capability === 'yt' && youtubeStatus(auth)) || integration.ready;
 }
 
@@ -122,7 +122,7 @@ export default function ExtensionPage() {
 
   return (
     <div className={settingsUi.centered}>
-      <PageHeader title="Auden Extension" back fallback="/settings" />
+      <PageHeader title={translateUi('ui.auden_extension')} back fallback="/settings" />
       <div className={settingsUi.body}>
         <section className={settingsUi.group} aria-live="polite">
           <div className={settingsUi.row}>

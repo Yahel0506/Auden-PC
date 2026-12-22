@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { Copy, Loader2 } from 'lucide-react';
 import { useEffect } from 'react';
@@ -101,7 +102,7 @@ function SongInfoCard({ track }: { track: Track }) {
     >
       <div className="px-5 pt-4 pb-3.5 text-center">
         <h2 id="song-info-title" className="text-[17px] leading-[22px] font-bold tracking-[-0.01em]">
-          Song Info
+          {translateUi('ui.song_info')}
         </h2>
         <p className="mt-1 line-clamp-2 text-[13px] leading-[17px] font-medium text-white/95">{track.title}</p>
         {artists && <p className="truncate text-[13px] leading-[17px] text-white/60">{artists}</p>}
@@ -115,9 +116,9 @@ function SongInfoCard({ track }: { track: Track }) {
               {value ? (
                 <span className="text-white">{value}</span>
               ) : loading ? (
-                <Loader2 size={14} className="ml-auto inline-block align-[-2px] animate-spin text-white/50" aria-label={`Loading ${label}`} />
+                <Loader2 size={14} className="ml-auto inline-block align-[-2px] animate-spin text-white/50" aria-label={`${translateUi('ui.loading')} ${label}`} />
               ) : (
-                <span className="text-white/45">Unavailable</span>
+                <span className="text-white/45">{translateUi('ui.unavailable')}</span>
               )}
             </dd>
           </div>
@@ -133,7 +134,7 @@ function SongInfoCard({ track }: { track: Track }) {
                   <span className="inline-flex max-w-full items-center justify-end gap-1.5">
                     <button
                       className="shrink-0 rounded-full p-1 text-white/55 transition-colors hover:bg-white/12 hover:text-white"
-                      aria-label={`Copy ${label}`}
+                      aria-label={`${translateUi('ui.copy')} ${label}`}
                       onClick={() => void copyText(value!, `${label} copied`)}
                     >
                       <Copy size={13} />
@@ -157,7 +158,7 @@ function SongInfoCard({ track }: { track: Track }) {
         ))}
 
         {info?.failed && (
-          <p className="pt-1 pb-2 text-[12px] leading-[16px] text-red">Couldn’t load full song info.</p>
+          <p className="pt-1 pb-2 text-[12px] leading-[16px] text-red">{translateUi('ui.couldn_t_load_full_song_info')}</p>
         )}
       </dl>
 
@@ -167,7 +168,7 @@ function SongInfoCard({ track }: { track: Track }) {
             className="w-full rounded-[18px] py-2 text-[15px] font-medium text-white/90 hover:bg-white/10"
             onClick={() => void query.refetch()}
           >
-            Retry
+            {translateUi('ui.retry')}
           </button>
         </div>
       )}
@@ -176,7 +177,7 @@ function SongInfoCard({ track }: { track: Track }) {
           className="w-full rounded-[18px] py-2.5 text-[15px] font-semibold text-white hover:bg-white/10"
           onClick={close}
         >
-          Done
+          {translateUi('ui.done')}
         </button>
       </div>
     </div>

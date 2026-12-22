@@ -97,7 +97,7 @@ export default function PlaybackSettingsPage() {
       return 'Paused on Bluetooth output — Bit-Perfect is disabled for Bluetooth';
     }
     if (!deviceId && extCount === 0) {
-      return 'Waiting for an external speaker or USB DAC (built-in speakers & Bluetooth stay on OS mixer)';
+      return translateUi('ui.waiting_for_an_external_speaker_or_usb_d');
     }
     return 'Standby — engages automatically on Lossless, Addon, or local audio tracks';
   }, [caps, deviceId, devices.data, exclusiveOn, exclusiveState]);

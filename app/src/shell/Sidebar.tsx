@@ -389,7 +389,7 @@ export function Sidebar() {
               <span className={icon}>
                 <MdOutlineExtension size={18} />
               </span>
-              <span className={navLabel}>Auden Extension</span>
+              <span className={navLabel}>{translateUi('ui.auden_extension')}</span>
               {update.state === 'available' && (
                 <span className="ml-auto rounded-[10px] bg-key px-[7px] py-0.5 type-subhead-emphasized text-white" title={translateUi('pc.version_version_is_available', { version: update.latest.version })}>
                   {translateUi('pc.update')}

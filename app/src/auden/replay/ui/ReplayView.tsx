@@ -269,7 +269,7 @@ export function ReplayView({ summary, loading, period, offset, back, onPeriod, o
         <div className="mx-(--body-gutter) mt-5 flex flex-wrap items-center gap-2">
           <button
             type="button"
-            aria-label="Previous"
+            aria-label={translateUi('ui.previous')}
             disabled={offset <= -back}
             onClick={() => onOffset(offset - 1)}
             className="grid size-9 place-items-center rounded-pill bg-quaternary text-secondary transition-colors hover:text-primary disabled:pointer-events-none disabled:opacity-40"
@@ -288,7 +288,7 @@ export function ReplayView({ summary, loading, period, offset, back, onPeriod, o
           </button>
           <button
             type="button"
-            aria-label="Next"
+            aria-label={translateUi('ui.next')}
             disabled={offset >= 0}
             onClick={() => onOffset(offset + 1)}
             className="grid size-9 place-items-center rounded-pill bg-quaternary text-secondary transition-colors hover:text-primary disabled:pointer-events-none disabled:opacity-40"

@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useMemo, useState } from 'react';
 import { useParams } from 'react-router';
 import {
@@ -114,7 +115,7 @@ export default function AlbumPage() {
         />
       ) : (
         <div className="mx-(--body-gutter) py-10 text-center type-body text-secondary">
-          No songs matching “{searchQuery.trim()}”
+          {translateUi('ui.no_songs_matching')}{searchQuery.trim()}”
         </div>
       )}
       <footer className={detailFooter}>

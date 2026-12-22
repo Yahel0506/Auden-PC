@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { Check, Plus, Shuffle } from 'lucide-react';
 import { useState } from 'react';
 import { BackButton } from '@/components/BackButton';
@@ -118,25 +119,25 @@ export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightAct
             </p>
             {!expanded && info.description.length > 180 && (
               <button className="shrink-0 ps-[5px] type-subhead-emphasized text-primary" onClick={() => setExpanded(true)}>
-                MORE
+                {translateUi('ui.more_2')}
               </button>
             )}
           </div>
         )}
         <div className="mt-3.5 flex flex-wrap items-center gap-3.5 self-end [grid-area:actions] max-md:mt-5 max-md:justify-center">
-          <button className={detailButton.circle} aria-label="Shuffle" onClick={onShuffle} disabled={!canPlay}>
+          <button className={detailButton.circle} aria-label={translateUi('ui.shuffle')} onClick={onShuffle} disabled={!canPlay}>
             <Shuffle size={18} strokeWidth={2.2} />
           </button>
           <button className={detailButton.pill} onClick={onPlay} disabled={!canPlay}>
             <PlayIcon size={18} />
-            <span>Play</span>
+            <span>{translateUi('ui.play')}</span>
           </button>
           {library && (
             <button
               className={detailButton.circle}
-              aria-label={library.saved ? 'Remove from Library' : 'Add to Library'}
+              aria-label={library.saved ? translateUi('ui.remove_from_library') : translateUi('ui.add_to_library')}
               aria-pressed={library.saved}
-              title={library.saved ? 'In your library' : 'Add to Library'}
+              title={library.saved ? translateUi('ui.in_your_library') : translateUi('ui.add_to_library')}
               disabled={setSaved.isPending}
               onClick={() => setSaved.mutate({ playlistId: library.playlistId, saved: !library.saved })}
             >

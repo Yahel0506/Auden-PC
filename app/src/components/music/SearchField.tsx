@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { Search, X } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -73,8 +74,8 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
           className="h-[38px] w-full rounded-pill border border-search-border bg-page pt-1.5 pr-[30px] pb-[5px] pl-7 type-body text-primary placeholder:text-tertiary [&::-webkit-search-cancel-button]:hidden"
           type="search"
           value={value}
-          placeholder="Artists, Songs, Lyrics, and More"
-          aria-label="Search"
+          placeholder={translateUi('ui.artists_songs_lyrics_and_more')}
+          aria-label={translateUi('ui.search')}
           role="combobox"
           aria-expanded={showList}
           aria-controls={listId}
@@ -104,7 +105,7 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
           <button
             type="button"
             className="absolute right-[9px] grid size-4 place-items-center rounded-full bg-tertiary text-page"
-            aria-label="Clear"
+            aria-label={translateUi('ui.clear')}
             onClick={() => {
               setValue('');
               input.current?.focus();

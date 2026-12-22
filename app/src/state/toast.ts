@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { create } from 'zustand';
 
 /**
@@ -45,7 +46,7 @@ export async function copyText(text: string, done: string): Promise<boolean> {
     toast(done);
     return true;
   } catch {
-    toast('Couldn’t copy to the clipboard');
+    toast(translateUi('ui.couldn_t_copy_to_the_clipboard'));
     return false;
   }
 }
