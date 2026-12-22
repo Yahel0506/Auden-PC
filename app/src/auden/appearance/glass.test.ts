@@ -11,4 +11,9 @@ describe('glass or solid', () => {
   it('drops every blur when solid', () => {
     expect(glassCss(true, 0.6)).toContain('backdrop-filter:none');
   });
+  it('makes menus, notices and headers opaque when solid', () => {
+    const css = glassCss(true, 1);
+    for (const name of ['--menuMaterialBackground', '--systemStandardThinMaterialSover', '--systemStandardThickMaterialSover', '--systemHeaderMaterialSover']) expect(css).toContain(`${name}:`);
+    expect(css).not.toMatch(/#[0-9a-f]{8}/i);
+  });
 });

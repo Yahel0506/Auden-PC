@@ -13,7 +13,7 @@ export const clampOpacity = (value: number): number => (Number.isFinite(value) ?
 /** Under 1 the designed film is thinned; over it the page's own colour is laid into it. */
 export function glassCss(solid: boolean, opacity: number): string {
   if (solid) {
-    return ':root:root{--glassMaterialBackground:var(--pageBG);--glassMaterialBackdropFilter:none;--liquidGlassTint:var(--pageBG);}*,*::before,*::after{backdrop-filter:none!important;}';
+    return ':root:root{--glassMaterialBackground:var(--pageBG);--glassMaterialBackdropFilter:none;--liquidGlassTint:var(--pageBG);--menuMaterialBackground:color-mix(in srgb,var(--systemPrimary) 9%,var(--pageBG));--systemStandardThinMaterialSover:color-mix(in srgb,var(--systemPrimary) 4%,var(--pageBG));--systemStandardThickMaterialSover:color-mix(in srgb,var(--systemPrimary) 6%,var(--pageBG));--systemHeaderMaterialSover:var(--pageBG);}*,*::before,*::after{backdrop-filter:none!important;}';
   }
   const o = clampOpacity(opacity);
   if (o === 1) return '';

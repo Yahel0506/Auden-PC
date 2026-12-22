@@ -77,7 +77,7 @@ export default function SettingsPage() {
     <div className={settingsUi.centered}>
       <PageHeader title={translateUi('pc.settings')} />
       <div className={settingsUi.body}>
-        <div className="relative mb-3">
+        <div className="relative mb-8">
           <form className="relative flex items-center" role="search" onSubmit={(e) => e.preventDefault()}>
             <Search size={15} strokeWidth={2.4} className="pointer-events-none absolute left-2.5 text-secondary" aria-hidden="true" />
             <input
