@@ -102,7 +102,7 @@ export function TransitionArt({ seconds }: { seconds: number }) {
   const overlap = Math.min(seconds, 12) * 8;
   const join = 150;
   return (
-    <svg viewBox="0 0 300 48" className="h-12 w-full max-w-[420px] text-primary" aria-hidden="true">
+    <svg viewBox="0 0 300 48" className="h-12 w-full max-w-[420px] text-[#8e8e93]" aria-hidden="true">
       {/* Round joins make the blocks chunky; each keeps clear of the middle, so none at all reads as two songs. */}
       <g fill="currentColor" stroke="currentColor" strokeWidth="10" strokeLinejoin="round">
         <path d={`M11 11H${join - overlap / 2 - 9}L${join + overlap / 2 - 9} 37H11Z`} opacity="0.38" />
