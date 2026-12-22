@@ -1165,5 +1165,9 @@
   "setup.next": "Next",
   "setup.back": "Back",
   "setup.name_hint": "Your name",
-  "setup.skip": "Skip"
+  "setup.skip": "Skip",
+  "pins.pin": "Pin to top",
+  "pins.unpin": "Unpin",
+  "pins.pinned": "Pinned",
+  "pins.limit": "You can pin up to {count} playlists"
 }

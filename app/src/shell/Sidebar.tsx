@@ -1,4 +1,8 @@
-import { ArrowUpRight, CircleArrowDown, ListMusic, Plus, Settings, Sparkles } from 'lucide-react';
+import { MAX_PINNED, pinnedFirst, usePins } from '@/auden/playlists/pins';
+import { useState } from 'react';
+import { toast } from '@/state/toast';
+import { Menu, MenuItem } from '@/components/Menu';
+import { ArrowUpRight, CircleArrowDown, ListMusic, Plus, Settings, Sparkles, Pin } from 'lucide-react';
 import type { CSSProperties, MouseEvent } from 'react';
 import { MdOutlineExtension } from 'react-icons/md';
 import { useLocation, useNavigate } from 'react-router';
@@ -109,6 +113,8 @@ function LocalPlaylistCover({ summary }: { summary: PlaylistSummary }) {
  */
 function LocalPlaylistNav({ onNavigate }: { onNavigate: () => void }) {
   const lists = useLocalPlaylists();
+  const pinned = usePins((s) => s.pinned);
+  const [menu, setMenu] = useState<{ anchor: HTMLElement; id: string } | null>(null);
   return (
     <>
       <div className="group flex items-center justify-between">
@@ -125,8 +131,14 @@ function LocalPlaylistNav({ onNavigate }: { onNavigate: () => void }) {
       </div>
       {lists.data?.length ? (
         <ul className={list} aria-label={translateUi('sidebar.playlists_on_this_device')}>
-          {lists.data.map((summary) => (
-            <li key={summary.playlist.id}>
+          {pinnedFirst(lists.data, (s) => s.playlist.id, pinned).map((summary) => (
+            <li
+              key={summary.playlist.id}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setMenu({ anchor: e.currentTarget, id: summary.playlist.id });
+              }}
+            >
               <SectionNavLink
                 to={`/local/playlist/${encodeURIComponent(summary.playlist.id)}`}
                 className={item}
@@ -136,11 +148,24 @@ function LocalPlaylistNav({ onNavigate }: { onNavigate: () => void }) {
                   <LocalPlaylistCover summary={summary} />
                 </span>
                 <span className={navLabel}>{summary.playlist.title}</span>
+                {pinned.includes(summary.playlist.id) && <Pin size={12} className="ml-auto flex-none text-secondary" aria-label={translateUi('pins.pinned')} />}
               </SectionNavLink>
             </li>
           ))}
         </ul>
       ) : null}
+      {menu && (
+        <Menu anchor={menu.anchor} onClose={() => setMenu(null)} label={translateUi('sidebar.playlists')}>
+          <MenuItem
+            onSelect={() => {
+              if (!usePins.getState().toggle(menu.id)) toast(translateUi('pins.limit', { count: MAX_PINNED }));
+              setMenu(null);
+            }}
+          >
+            {translateUi(pinned.includes(menu.id) ? 'pins.unpin' : 'pins.pin')}
+          </MenuItem>
+        </Menu>
+      )}
     </>
   );
 }

@@ -1165,5 +1165,9 @@
   "setup.next": "Siguiente",
   "setup.back": "Atrás",
   "setup.name_hint": "Tu nombre",
-  "setup.skip": "Omitir"
+  "setup.skip": "Omitir",
+  "pins.pin": "Fijar arriba",
+  "pins.unpin": "Dejar de fijar",
+  "pins.pinned": "Fijada",
+  "pins.limit": "Puedes fijar hasta {count} playlists"
 }
