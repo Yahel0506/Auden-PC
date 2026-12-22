@@ -1461,5 +1461,12 @@
   "dj.voice_failed": "The voice didn’t come through: the DJ will show its words.",
   "dj.played_all": "The DJ has played everything it could put together.",
   "dj.nothing_more": "The DJ has nothing more to put together for that.",
-  "dj.add_music": "Add some music first: the DJ needs at least a few songs to play."
+  "dj.add_music": "Add some music first: the DJ needs at least a few songs to play.",
+  "dj.offline_title": "Voice without internet",
+  "dj.offline_detail": "Keeps a few lines on this computer so the DJ still speaks offline",
+  "dj.offline_download": "Download",
+  "dj.offline_remove": "Remove",
+  "dj.offline_progress": "{done} of {total}",
+  "dj.offline_ready": "Downloaded",
+  "dj.offline_failed": "Couldn’t download the voice"
 }

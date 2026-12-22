@@ -14,6 +14,8 @@ import { type Pool, djHistory } from './pool';
 import { DjPlanner, MIN_BLOCK } from './planner';
 import { useDjSettings } from './settings';
 import { merge as mergeTaste, profile as tasteProfile, queries as tasteQueries, type Hit, type Query } from './taste';
+import { readable } from './names';
+import { offlineClip } from './offlineVoice';
 import { type Clip, speak } from './voice';
 import { DjWriter } from './writer';
 
@@ -56,6 +58,8 @@ if (import.meta.env.DEV && typeof window !== 'undefined') Object.assign(window, 
 export interface DjDeps {
   loadPool: () => Promise<Pool>;
   speak: typeof speak;
+  /** The kept pack of lines, for when the voice cannot be reached; the real one unless a test gives its own. */
+  offline?: typeof offlineClip;
   search: (query: string) => Promise<Track[]>;
   /** A song's radio, catalogue cuts only: where a set of discoveries comes from. */
   radio?: (videoId: string) => Promise<Track[]>;
@@ -117,14 +121,31 @@ async function renderSet(r: Run, block: DjBlock, opts: { first: boolean; cut: bo
   const speakIt = shouldSpeak({ spokenInARow: r.spokenInARow, rand: r.deps.rand, cut: opts.cut || opts.first });
   r.spokenInARow = nextSpokenInARow(r.spokenInARow, speakIt);
   if (!speakIt) return { entries: songs, line: null };
-  const line = lineFor(r, block, opts.first);
+  let line = lineFor(r, block, opts.first);
   if (!line) return { entries: songs, line: null };
   r.captions.set(setIndex, line);
   let clip: DjEntry | null = null;
   const settings = useDjSettings.getState();
   if (settings.voice) {
-    const result = await r.deps.speak(line, r.language, opts.first ? { timeoutMs: r.deps.openingBudgetMs } : {});
+    const theme = block.theme;
+    const said = await readable(line, [...block.tracks.map((t) => t.artist), ...(theme.type === 'artist' ? [theme.artist] : [])]);
+    let result = await r.deps.speak(said, r.language, opts.first ? { timeoutMs: r.deps.openingBudgetMs } : {});
     if (!alive(r)) return { entries: [], line: null };
+    // No voice to be had: the kept pack speaks for the kind of set, and its words are the ones shown.
+    if (!('clip' in result)) {
+      const request = r.planner.request;
+      const kept = await (r.deps.offline ?? offlineClip)(r.language, theme, {
+        match: !!request && r.writer.matchesRequest(theme),
+        opening: opts.first,
+        hour: new Date(r.deps.now()).getHours(),
+      }).catch(() => null);
+      if (!alive(r)) return { entries: [], line: null };
+      if (kept) {
+        result = { clip: kept.clip };
+        line = kept.text;
+        r.captions.set(setIndex, line);
+      }
+    }
     if ('clip' in result) {
       const clipId = `dj-${r.token}-${++clipSeq}`;
       registerClip(clipId, result.clip.blob);

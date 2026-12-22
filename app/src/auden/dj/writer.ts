@@ -211,7 +211,7 @@ export class DjWriter {
   }
 
   /** The set as a thing the listener could have asked for: "music by X", "something calm"… */
-  private what(theme: DjTheme): string | null {
+  what(theme: DjTheme): string | null {
     switch (theme.type) {
       case 'artist': return this.pick('what_artist', { artist: theme.artist });
       case 'decade': return this.pick('what_decade', { decade: this.decadeLabel(theme.decade) });
@@ -226,7 +226,7 @@ export class DjWriter {
   }
 
   /** Whether [theme] is what the listener asked for: the one case where "you asked for" is true. */
-  private matchesRequest(theme: DjTheme): boolean {
+  matchesRequest(theme: DjTheme): boolean {
     const r = this.request;
     if (!r || !understood(r)) return false;
     switch (theme.type) {

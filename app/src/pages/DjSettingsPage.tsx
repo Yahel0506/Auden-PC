@@ -3,6 +3,7 @@ import { SegmentedPills } from '@/components/SegmentedPills';
 import { Slider } from '@/components/Slider';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useDjSettings } from '@/auden/dj/settings';
+import { OfflineVoiceRow } from '@/auden/dj/ui/OfflineVoiceRow';
 import { Toggle } from './IntegrationSettings';
 import { settingsUi } from './settingsStyles';
 
@@ -32,6 +33,7 @@ export default function DjSettingsPage() {
               onChange={(language) => dj.set({ language })}
             />
           </div>
+          <OfflineVoiceRow language={dj.language} />
           <div className={settingsUi.row}>
             <span className={settingsUi.rowLabel}>{translateUi('settings_page.songs_per_set')}</span>
             <span className={settingsUi.value}>{dj.blockSize}</span>

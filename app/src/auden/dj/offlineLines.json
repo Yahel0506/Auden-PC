@@ -1,0 +1,66 @@
+{
+  "es": {
+    "artist": [
+      "Aquí va un set de un artista al que sueles volver.",
+      "Toca uno de tus artistas de siempre.",
+      "Pasemos un rato con un artista de tu biblioteca."
+    ],
+    "album": [
+      "Ahora un álbum de tu biblioteca, completo.",
+      "Vamos a poner un álbum entero que tienes guardado.",
+      "Aquí tienes un álbum de tu colección."
+    ],
+    "playlist": [
+      "Esto viene de una de tus playlists.",
+      "Entremos un rato en una de tus playlists.",
+      "Estas canciones son de una playlist que armaste."
+    ],
+    "request": [
+      "Esto es lo que me pediste.",
+      "Aquí va un set armado con tu petición.",
+      "Lo preparé a partir de lo que me pediste."
+    ],
+    "theme": [
+      "Vamos con {what}.",
+      "Tengo un set de {what} para ti.",
+      "Toca {what}."
+    ],
+    "mix": [
+      "Vamos a mezclar un poco las cosas.",
+      "Aquí va un poco de todo de tu biblioteca.",
+      "Un set variado, con lo que hay en tu dispositivo."
+    ]
+  },
+  "en": {
+    "artist": [
+      "Here is a set of an artist you keep coming back to.",
+      "Time for one of your regular artists.",
+      "Let's spend a while with an artist from your library."
+    ],
+    "album": [
+      "Now an album from your library, all the way through.",
+      "Let's put on a whole album you have saved.",
+      "Here is an album from your own collection."
+    ],
+    "playlist": [
+      "This one comes from one of your playlists.",
+      "Let's go into one of your playlists for a while.",
+      "Here are some songs from a playlist you made."
+    ],
+    "request": [
+      "This is what you asked for.",
+      "Here is a set built around your request.",
+      "I put this together from what you asked me."
+    ],
+    "theme": [
+      "Let's go with {what}.",
+      "I have a set of {what} for you.",
+      "Time for {what}."
+    ],
+    "mix": [
+      "Let's mix it up a little.",
+      "Here is a bit of everything from your library.",
+      "A mixed set, picked from what is on your device."
+    ]
+  }
+}
