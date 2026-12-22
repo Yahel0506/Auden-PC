@@ -1,159 +1,97 @@
-import { Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Play, RotateCw, Shuffle, Sparkles } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { Menu, MenuItem } from '@/components/Menu';
-import { PageHeader } from '@/components/PageHeader';
+import { BackButton } from '@/components/BackButton';
 import { useParty } from '@/party/listenTogether';
 import { useUi } from '@/state/ui';
 import { loadDjPool } from '../loadPool';
 import { DJ_MOODS } from '../model';
 import { matchesMood, moodPrior } from '../planner';
 import type { Pool } from '../pool';
-import { sameSet, useDjSets } from '../savedSets';
-import { startDj, useDj } from '../session';
-import { buildShelves, surpriseSet, type DjHome, type DjSetCard } from '../shelves';
+import { sameSet, typedEntry, useDjSets, variantKey, type SessionEntry } from '../savedSets';
+import { startDj, stopDj, useDj } from '../session';
+import { buildShelves, surpriseSet, type DjHome, type DjSection, type DjSetCard } from '../shelves';
 import { cardWords } from './cardWords';
-import { DjRing } from './DjRing';
+import { DJ_MESH_PACE, MESH_CYCLE_MS } from './djScreen';
+import { DjMeshBackdrop } from './DjMeshBackdrop';
+import { CoverRow, ExploreBlock, MomentBlock, RowList, WideRow } from './home/shapes';
+import { SessionList } from './home/SessionList';
+import { StartBlock } from './home/StartBlock';
+import { sessionToPlaylist } from './home/toPlaylist';
+import { GLASS, type SetActions } from './home/parts';
+import { useDjMeshColors } from './useDjScreen';
 
-const SECTION_KEY = { START: 'sec_start', FOR_YOU: 'sec_for_you', COME_BACK: 'sec_come_back', DISCOVER: 'sec_discover', MOMENT: 'sec_moment', EXPLORE: 'sec_explore' } as const;
-/** Mesh-like colours for a set with no covers, one per section. */
-const FILL = { START: 'linear-gradient(135deg,#d6417f,#5b45a0)', FOR_YOU: 'linear-gradient(135deg,#7b4fd0,#2f7fd8)', COME_BACK: 'linear-gradient(135deg,#c9703f,#8a3f7a)', DISCOVER: 'linear-gradient(135deg,#1f9c8f,#3b4fc4)', MOMENT: 'linear-gradient(135deg,#d85a5a,#6a3fb0)', EXPLORE: 'linear-gradient(135deg,#4666c8,#2b8f9e)' } as const;
+const SECTION_KEY: Record<DjSection, string> = { START: 'sec_start', FOR_YOU: 'sec_for_you', COME_BACK: 'sec_come_back', DISCOVER: 'sec_discover', MOMENT: 'sec_moment', EXPLORE: 'sec_explore' };
 
 const playing = () => useDj.getState().phase;
+const prefersReduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Starts a set of the page: its own screen holds the wait, and goes again if the DJ cannot start. */
-function start(card: DjSetCard, home: DjHome) {
-  const sets = useDjSets.getState();
-  let chosen = card;
-  if (card.kind === 'SURPRISE') chosen = surpriseSet(home, new Set(sets.recent.map((c) => c.id))) ?? card;
-  if (chosen.request) sets.started(chosen);
+/** Whether the window is shown: the mesh and the ring hold still while it is hidden. */
+function useWindowVisible(): boolean {
+  return useSyncExternalStore(
+    (on) => (document.addEventListener('visibilitychange', on), () => document.removeEventListener('visibilitychange', on)),
+    () => document.visibilityState !== 'hidden',
+  );
+}
+
+/** Opens the DJ's own screen for a request: it holds the wait, and goes again if the DJ cannot start. */
+function run(text: string, request?: SessionEntry['request']) {
   const ui = useUi.getState();
   ui.setFullScreen(true);
-  void startDj(loadDjPool, chosen.request ? cardWords(chosen)[0] : '', undefined, chosen.request ?? undefined).then((r) => {
+  void startDj(loadDjPool, text, undefined, request ?? undefined).then((r) => {
     if (!r.ok && r.reason !== 'busy' && playing() === 'idle') ui.setFullScreen(false);
   });
 }
 
-function Covers({ card }: { card: DjSetCard }) {
-  const covers = card.covers.slice(0, card.covers.length >= 4 ? 4 : 1);
-  if (!covers.length) {
-    const Icon = card.kind === 'SURPRISE' ? Shuffle : Sparkles;
-    return (
-      <span className="grid size-full place-items-center text-white/90" style={{ background: FILL[card.section] }}>
-        <Icon size={46} strokeWidth={1.6} aria-hidden="true" />
-      </span>
-    );
-  }
-  return (
-    <span className={`grid size-full ${covers.length === 4 ? 'grid-cols-2 grid-rows-2' : ''}`}>
-      {covers.map((src) => (
-        <img key={src} src={src} alt="" className="size-full min-h-0 object-cover" loading="lazy" referrerPolicy="no-referrer" />
-      ))}
-    </span>
-  );
-}
-
-function Card({ card, home, disabled }: { card: DjSetCard; home: DjHome; disabled: boolean }) {
-  const saved = useDjSets((s) => s.saved.some((c) => sameSet(c, card)));
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const close = useCallback(() => setAnchor(null), []);
+/** A session of the list or a set of the page, kept with the words it was shown in. */
+function withWords(card: DjSetCard): SessionEntry {
   const [title, reason] = cardWords(card);
-  const canSave = !!card.request;
-  const canRedraw = card.regenerable && !!card.request;
-  return (
-    <li className="w-[168px] flex-none snap-start">
-      <button
-        type="button"
-        className="group/card flex w-full flex-col gap-2 rounded-[14px] text-start focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-key disabled:opacity-50"
-        disabled={disabled}
-        aria-label={`${title}. ${reason}`}
-        onClick={() => start(card, home)}
-        onContextMenu={(e) => {
-          if (!canSave) return;
-          e.preventDefault();
-          setAnchor(e.currentTarget);
-        }}
-      >
-        <span className="relative block aspect-square w-full overflow-hidden rounded-[14px] bg-quinary shadow-[0_2px_10px_rgb(0_0_0/0.25)]">
-          <Covers card={card} />
-          <span className="absolute right-2 bottom-2 grid size-10 translate-y-1.5 place-items-center rounded-full bg-white text-black opacity-0 shadow-[0_2px_8px_rgb(0_0_0/0.35)] transition-[opacity,translate] duration-200 group-hover/card:translate-y-0 group-hover/card:opacity-100 group-focus-visible/card:translate-y-0 group-focus-visible/card:opacity-100 motion-reduce:transition-none" aria-hidden="true">
-            <Play size={18} fill="currentColor" />
-          </span>
-        </span>
-        <span className="flex flex-col">
-          <span className="line-clamp-2 type-body-emphasized text-primary">{title}</span>
-          <span className="line-clamp-2 type-callout text-secondary">{reason}</span>
-        </span>
-      </button>
-      {anchor && (
-        <Menu anchor={anchor} onClose={close} label={title}>
-          <MenuItem onSelect={() => (close(), start(card, home))}>{translateUi('dj_shelves.play')}</MenuItem>
-          {canRedraw && (
-            <MenuItem icon={<RotateCw size={15} />} onSelect={() => (close(), useDjSets.getState().again(card.id.replace(/-\d+$/, '')))}>
-              {translateUi('dj_shelves.again')}
-            </MenuItem>
-          )}
-          <MenuItem icon={saved ? <BookmarkCheck size={15} /> : <Bookmark size={15} />} onSelect={() => (close(), useDjSets.getState().toggleSaved(card))}>
-            {translateUi(saved ? 'dj_shelves.unsave' : 'dj_shelves.save')}
-          </MenuItem>
-        </Menu>
-      )}
-    </li>
-  );
+  return { ...card, title, reason };
 }
 
-const arrow = 'absolute top-[62px] z-1 grid size-9 place-items-center rounded-full bg-thick-material text-primary opacity-0 shadow-[0_2px_10px_rgb(0_0_0/0.3)] transition-opacity group-hover/shelf:opacity-100 focus-visible:opacity-100 [backdrop-filter:blur(14px)]';
-
-/** A row of sets scrolled sideways, with arrows under the pointer at whichever end has more. */
-function Shelf({ title, cards, home, disabled }: { title: string; cards: DjSetCard[]; home: DjHome; disabled: boolean }) {
-  const list = useRef<HTMLUListElement>(null);
-  const [more, setMore] = useState({ left: false, right: false });
-  const sync = useCallback(() => {
-    const el = list.current;
-    if (!el) return;
-    const left = el.scrollLeft > 4;
-    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
-    setMore((m) => (m.left === left && m.right === right ? m : { left, right }));
-  }, []);
+/** A section: the same gap before it and under its title everywhere, its title arriving with a spring. */
+function Section({ title, order, children }: { title: string; order: number; children: ReactNode }) {
+  const [entered, setEntered] = useState(prefersReduced);
   useEffect(() => {
-    sync();
-    const el = list.current;
-    if (!el || typeof ResizeObserver !== 'function') return;
-    const observer = new ResizeObserver(sync);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [sync, cards.length]);
-  const move = (way: 1 | -1) => list.current?.scrollBy({ left: way * list.current.clientWidth * 0.85, behavior: 'smooth' });
-
+    if (entered) return;
+    const id = setTimeout(() => setEntered(true), order * 70);
+    return () => clearTimeout(id);
+  }, [entered, order]);
   return (
-    <section className="group/shelf relative mt-7">
-      <h2 className="mx-(--body-gutter) mb-3 type-title-2-emphasized">{title}</h2>
-      <ul ref={list} onScroll={sync} className="flex snap-x gap-4 overflow-x-auto px-(--body-gutter) pt-1 pb-1 [scroll-padding-inline:var(--body-gutter)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {cards.map((card) => (
-          <Card key={card.id} card={card} home={home} disabled={disabled} />
-        ))}
-      </ul>
-      {more.left && (
-        <button type="button" className={`${arrow} left-3`} aria-label={translateUi('dj_shelves.previous')} onClick={() => move(-1)}>
-          <ChevronLeft size={20} />
-        </button>
-      )}
-      {more.right && (
-        <button type="button" className={`${arrow} right-3`} aria-label={translateUi('dj_shelves.next')} onClick={() => move(1)}>
-          <ChevronRight size={20} />
-        </button>
-      )}
+    <section className="mt-8">
+      <h2 className={`mx-(--body-gutter) mb-3.5 text-[22px] leading-7 font-bold text-white transition-[transform,opacity] duration-500 ease-(--spring-soft) motion-reduce:transition-none ${entered ? 'translate-x-0 opacity-100' : '-translate-x-9 opacity-0'}`}>{title}</h2>
+      {children}
     </section>
   );
 }
 
-/** The DJ's own page (DjScreen.kt): the sets it offers, each with its reason, then the ones kept. */
+function OnAir({ theme, covered }: { theme: string | null; covered: boolean }) {
+  return (
+    <div className={`relative mx-(--body-gutter) mt-3 flex items-center gap-3 rounded-[26px] px-3.5 py-3 text-white ${GLASS}`}>
+      <button type="button" className="absolute inset-0 cursor-pointer rounded-[26px] focus-visible:outline-2 focus-visible:outline-white" aria-label={translateUi('dj_shelves.on_air')} onClick={() => useUi.getState().setFullScreen(true)} />
+      <span className={`pointer-events-none size-2.5 rounded-full bg-[#FF8FA9] ${covered ? '' : 'motion-safe:animate-pulse'}`} aria-hidden="true" />
+      <span className="pointer-events-none flex min-w-0 flex-1 flex-col">
+        <span className="text-[15px] font-semibold">{translateUi('dj_shelves.on_air')}</span>
+        {theme && <span className="truncate text-[13px] text-white/75">{theme}</span>}
+      </span>
+      <button type="button" className="relative cursor-pointer rounded-[12px] px-2.5 py-1.5 text-[14px] text-white/85 hover:bg-white/14 focus-visible:outline-2 focus-visible:outline-white" onClick={() => stopDj()}>
+        {translateUi('dj_shelves.stop')}
+      </button>
+    </div>
+  );
+}
+
+/** The DJ's own page (DjScreen.kt): the sets it offers, each with its reason, then the sessions kept. */
 export default function DjShelvesPage() {
   const [pool, setPool] = useState<Pool | null>(null);
   const inParty = useParty((s) => !!s.code);
   const busy = useDj((s) => s.phase === 'starting');
+  const active = useDj((s) => s.phase === 'on');
+  const theme = useDj((s) => s.theme);
   const notice = useDj((s) => s.notice);
-  const covered = useUi((s) => s.fullScreen);
+  const fullScreen = useUi((s) => s.fullScreen);
+  const visible = useWindowVisible();
+  const motion = visible && !fullScreen;
+  const colors = useDjMeshColors(motion);
   const saved = useDjSets((s) => s.saved);
   const recent = useDjSets((s) => s.recent);
   const variants = useDjSets((s) => s.variants);
@@ -173,21 +111,76 @@ export default function DjShelvesPage() {
   }, [pool, variants]);
   const disabled = busy || inParty;
 
+  const actions = useMemo<SetActions>(() => {
+    const sets = useDjSets.getState;
+    return {
+      title: (card) => cardWords(card)[0],
+      reason: (card) => cardWords(card)[1],
+      isSaved: (card) => saved.some((c) => sameSet(c, card)),
+      start: (card) => {
+        // A surprise is a set of the page, drawn at random, leaving out the ones started lately.
+        const chosen = card.kind === 'SURPRISE' ? (surpriseSet(home, new Set(sets().recent.slice(0, 6).map((c) => c.id))) ?? card) : card;
+        if (chosen.request) sets().started(withWords(chosen));
+        run(chosen.request ? cardWords(chosen)[0] : '', chosen.request);
+      },
+      again: (card) => sets().again(variantKey(card)),
+      save: (card) => sets().toggleSaved(withWords(card)),
+      disabled,
+    };
+  }, [home, saved, disabled]);
+
+  const startTyped = (ask: string) => {
+    useDjSets.getState().started(typedEntry(ask));
+    run(ask);
+  };
+  const startEntry = (e: SessionEntry) => {
+    useDjSets.getState().started(e);
+    if (e.typed) run(e.title ?? e.request?.text ?? '');
+    else run(e.title ?? cardWords(e)[0], e.request);
+  };
+  const toPlaylist = (e: SessionEntry) => void sessionToPlaylist(e);
+
+  const block = (section: DjSection, cards: DjSetCard[]) => {
+    switch (section) {
+      case 'START': return <StartBlock cards={cards} actions={actions} onTyped={startTyped} running={motion} />;
+      case 'FOR_YOU': return <CoverRow cards={cards} actions={actions} />;
+      case 'COME_BACK': return <RowList cards={cards} actions={actions} />;
+      case 'DISCOVER': return <WideRow cards={cards} actions={actions} />;
+      case 'MOMENT': return <MomentBlock cards={cards} actions={actions} />;
+      case 'EXPLORE': return <ExploreBlock cards={cards} actions={actions} onShuffle={() => cards.forEach(actions.again)} />;
+    }
+  };
+  const quiet = 'mx-(--body-gutter) mt-8 text-[15px] text-white/80';
+
   return (
-    <div className="pb-(--bar-clearance)">
-      <PageHeader title={translateUi('dj_shelves.title')} back fallback="/home" />
-      <div className="mx-(--body-gutter) flex items-center gap-5">
-        <p className="min-w-0 flex-1 type-body-tall text-secondary">{inParty ? translateUi('dj_ui_djcard_the_dj_can_t_play') : translateUi('dj_shelves.subtitle')}</p>
-        <DjRing className="size-[92px] shrink-0" running={!covered} talking />
+    <div className="relative isolate min-h-full text-white">
+      {/* The DJ's own backdrop across the whole page, held while the window is hidden or the player covers it; the page scrolls over it. */}
+      <div className="pointer-events-none sticky top-0 -z-1 -mb-[100dvh] h-dvh w-full overflow-hidden" aria-hidden="true">
+        <DjMeshBackdrop artworkUrl={null} playing={motion} colors={colors} fadeMs={MESH_CYCLE_MS} pace={DJ_MESH_PACE} />
       </div>
-      {notice && <p className="mx-(--body-gutter) mt-2 type-callout text-secondary" role="status">{notice}</p>}
-      {!pool && <p className="mx-(--body-gutter) mt-10 type-body text-secondary" role="status">{translateUi('dj_shelves.loading')}</p>}
-      {pool && !home.length && <p className="mx-(--body-gutter) mt-10 type-body text-secondary">{translateUi('dj_shelves.empty')}</p>}
-      {home.map((section) => (
-        <Shelf key={section.section} title={translateUi(`dj_shelves.${SECTION_KEY[section.section]}`)} cards={section.cards} home={home} disabled={disabled} />
-      ))}
-      {saved.length > 0 && <Shelf title={translateUi('dj_shelves.sec_saved')} cards={saved} home={home} disabled={disabled} />}
-      {recent.length > 0 && <Shelf title={translateUi('dj_shelves.sec_recent')} cards={recent} home={home} disabled={disabled} />}
+      <div className="relative pb-(--bar-clearance)">
+        <div className="mx-(--body-gutter) pt-8">
+          <div className="flex items-center gap-3">
+            <BackButton fallback="/home" />
+            <h1 className="min-w-0 type-header-emphasized text-white">{translateUi('dj_shelves.title')}</h1>
+          </div>
+          <p className="mt-1 text-[14px] leading-[19px] text-white/75">{inParty ? translateUi('dj_ui_djcard_the_dj_can_t_play') : translateUi('dj_shelves.subtitle')}</p>
+        </div>
+        {active && <OnAir theme={theme} covered={!motion} />}
+        {notice && !active && <p className="mx-(--body-gutter) mt-3 text-[14px] text-white/85" role="status">{notice}</p>}
+        {!pool && <p className={quiet} role="status">{translateUi('dj_shelves.loading')}</p>}
+        {pool && !home.length && <p className={quiet}>{translateUi('dj_shelves.empty')}</p>}
+        {home.map((s, order) => (
+          <Section key={s.section} title={translateUi(`dj_shelves.${SECTION_KEY[s.section]}`)} order={order}>
+            {block(s.section, s.cards)}
+          </Section>
+        ))}
+        {(saved.length > 0 || recent.length > 0) && (
+          <Section title={translateUi('dj_shelves.sec_sessions')} order={7}>
+            <SessionList saved={saved} recent={recent} onStart={startEntry} onSave={(e) => useDjSets.getState().toggleSaved(e)} onPlaylist={toPlaylist} disabled={disabled} />
+          </Section>
+        )}
+      </div>
     </div>
   );
 }

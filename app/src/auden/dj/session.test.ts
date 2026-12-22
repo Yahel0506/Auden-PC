@@ -48,6 +48,7 @@ vi.mock('@/data/music/api', () => ({ fetchRadio: async () => ({ candidates: [], 
 const { usePlayer } = await import('@/state/player');
 const { startDj, stopDj, steerDj, useDj, resetDjForTests } = await import('@/auden/dj/session');
 const { useDjSettings } = await import('@/auden/dj/settings');
+const { useDjSets } = await import('@/auden/dj/savedSets');
 const { useParty } = await import('@/party/listenTogether');
 const { heldClipCount } = await import('@/playback/clips');
 const { djTrack } = await import('@/auden/dj/model');
@@ -170,6 +171,25 @@ describe('the next set', () => {
       changed = !!line && line !== first;
     }
     expect(changed).toBe(true);
+  });
+});
+
+describe('the songs a session played', () => {
+  it('are kept with the session as they start, once each, and the list starts afresh with the next one', async () => {
+    const card = { id: 'typed:x', section: 'START' as const, kind: 'FOR_YOU' as const, preview: [], covers: [], songs: 0, request: { text: 'x' }, regenerable: false };
+    useDjSets.setState({ recent: [], saved: [], current: null });
+    useDjSets.getState().started(card);
+    await startDj(async () => pool(), '', deps({ speak: async () => ({ failed: 'no_key' as const }) }));
+    await flush();
+    for (let i = 0; i < 3; i++) {
+      usePlayer.getState().next();
+      await flush();
+    }
+    const kept = useDjSets.getState().recent[0]!.tracks ?? [];
+    expect(kept.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(kept.map((t) => t.videoId)).size).toBe(kept.length);
+    useDjSets.getState().started(card);
+    expect(useDjSets.getState().recent[0]!.tracks).toEqual([]);
   });
 });
 

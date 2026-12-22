@@ -13,6 +13,7 @@ import { namesGenre } from './parser';
 import { phrasesFor } from './phrases';
 import { type Pool, djHistory } from './pool';
 import { DjPlanner, MIN_BLOCK } from './planner';
+import { useDjSets } from './savedSets';
 import { useDjSettings } from './settings';
 import { merge as mergeTaste, profile as tasteProfile, queries as tasteQueries, type Hit, type Query } from './taste';
 import { readable } from './names';
@@ -224,6 +225,9 @@ function onEntryStart(r: Run, entryId: string): void {
   } else {
     const track = r.entryTrack.get(entryId);
     if (track) djHistory.record(track.id);
+    // What the session plays is kept with it, to save it as a playlist later.
+    const played = track ? r.pool.playable.get(track.id) : undefined;
+    if (played) useDjSets.getState().playedSong(played);
     // A set with no clip shows its words when it starts; with a clip the words went with the voice.
     const caption = r.captions.get(queued.setIndex);
     const hadClip = r.ledger.clipEntryIds().some((id) => r.ledger.get(id)?.setIndex === queued.setIndex);
@@ -254,6 +258,7 @@ function finish(r: Run, opts: { tidy: boolean }): void {
     clipEnvelopes.delete(id);
   });
   useDj.setState({ phase: 'idle', voice: null, theme: null, pending: false, request: null });
+  useDjSets.setState({ current: null });
 }
 
 export type DjStartResult = { ok: true } | { ok: false; reason: 'party' | 'not_enough_music' | 'failed' | 'busy' };
@@ -362,7 +367,7 @@ export async function startDj(loadPool: DjDeps['loadPool'], text = '', deps: DjD
     const first = r.planner.next();
     if (!first) {
       run = null;
-      useDj.setState({ phase: 'idle', pending: false, request: null, notice: 'The DJ couldn’t put a set together from your music.' });
+      useDj.setState({ phase: 'idle', pending: false, request: null, notice: translateUi('dj.no_set') });
       return { ok: false, reason: 'not_enough_music' };
     }
     const { entries, line } = await renderSet(r, first, { first: true, cut: true });
@@ -398,7 +403,7 @@ export async function startDj(loadPool: DjDeps['loadPool'], text = '', deps: DjD
   } catch (error) {
     console.error('DJ: could not start', error);
     if (run && run.token === token) run = null;
-    useDj.setState({ phase: 'idle', pending: false, request: null, notice: 'The DJ couldn’t start. Try again.' });
+    useDj.setState({ phase: 'idle', pending: false, request: null, notice: translateUi('dj.start_failed') });
     return { ok: false, reason: 'failed' };
   }
 }

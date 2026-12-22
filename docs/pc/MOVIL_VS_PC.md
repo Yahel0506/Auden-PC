@@ -68,13 +68,15 @@ Sin «En este dispositivo». Las canciones locales van en Descargas, con filtro,
 ### Liquid Glass (pedido por Angel, 2026-12-22)
 
 Sutil: gran parte de la interfaz lleva solo la estética, sin refracción real.
+Donde va, el efecto es exactamente el de Android, con los mismos parámetros (Angel, 16:54). No se rebaja nada por rendimiento
+sin que él lo decida; se compara contra una referencia con recortes ampliados y el visto bueno final es suyo.
 
 | Pieza | Qué lleva | Estado |
 |---|---|---|
 | A. Barra del reproductor | Liquid glass completo, con refracción | En curso |
 | B. Menús flotantes | Estética y desenfoque de fondo, sin refracción | En curso |
-| C. Barra lateral | Despegada de los bordes, esquinas redondeadas, semitransparente según el control de opacidad, con el borde del cristal. En pantallas como la del DJ toda la app se tiñe y se nota a través de ella | Después de guardar la barra nueva |
-| D. Selector de la barra lateral | Efecto de gota del navbar del móvil al cambiar de sección | Después de C |
+| C. Barra lateral | Despegada de los bordes, esquinas redondeadas, semitransparente según el control de opacidad, con el borde del cristal. En pantallas como la del DJ toda la app se tiñe y se nota a través de ella | En curso |
+| D. Selector de la barra lateral | Efecto de gota del navbar del móvil al cambiar de sección, con su propio lente | En curso |
 
 ### Falta (reparto para la siguiente tanda de agentes)
 
