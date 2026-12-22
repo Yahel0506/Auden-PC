@@ -22,6 +22,12 @@
 | Letras con variantes, ajuste de tiempo, búsqueda por lotes | Bloque 4 |
 | Auden Connect | Bloque 2 |
 | Color de acento, swipe de portada | Bloques 7a/7b |
+| Vídeo para historias al compartir letra | 1080×1920, cada verso se ilumina al cantarse; MP4 (o WebM). Sin audio |
+| DJ sin conexión | Se descargan unas frases (Ajustes › Auden DJ) y suenan cuando la voz no responde; nombres en otros alfabetos se leen en latino (MusicBrainz) |
+| Los 16 ánimos del DJ | Palabras, nombres y hora como en el móvil |
+| Ajustes con ilustraciones; cristal o sólido y opacidad | Apariencia y Reproducción |
+| Carrusel de portadas y portada en reposo al pausar | Como el móvil |
+| Textos en español | Lo que quedaba en inglés está en los catálogos |
 
 ## No aplicable al PC
 
@@ -35,20 +41,16 @@
 
 | Función | Motivo |
 |---|---|
-| Vídeo para historias al compartir letra | El móvil lo codifica con APIs de Android; en PC hace falta otro codificador |
-| DJ sin conexión con voz descargada y búsqueda de nombres sin red | No portado. Sin conexión el DJ arma sets con lo descargado y los archivos, y muestra las frases sin voz |
-| Intérprete de peticiones con modelo y voz configurable | Necesita decidir el servicio y dónde vive la clave (nunca en el binario) |
-| Ánimos del DJ: el móvil tiene 16, el PC 4 | El planificador compartido con la web solo define 4 |
-| Reorganización de Ajustes con ilustraciones | No portado |
-| Opción vidrio/sólido y opacidad | No portado |
-| Carrusel de portada al cambiar de canción | No comprobado contra el móvil |
+| Audio en el vídeo para historias | El móvil corta el Opus de la canción; en PC habría que extraerlo sin interrumpir lo que suena |
+| Intérprete de peticiones con modelo | El cliente está hecho (`VITE_DJ_INTERPRETER_URL`), pero el servicio actual exige un secreto que no puede ir en el binario: falta un proxy que firme en el servidor (repo de Auden) |
+| Plan del intérprete completo (varios artistas, canciones por nombre, exclusiones) | El planificador compartido con la web no tiene esos campos |
 | Google Drive, Last.fm/ListenBrainz | Opcionales; decisión del dueño |
 | `.deb` y `.rpm` en esta máquina | Falta `libxcrypt-compat`; CI no ejecutado (sin push) |
 | Traducciones | Textos nuevos solo en es y en; los otros 16 idiomas caen al inglés |
 
 ## Limitación que afecta a usar el DJ
 
-La voz del DJ **no funcionará en el escritorio** hasta que el proxy de voz del repo de Auden admita el origen de escritorio y se configure `VITE_DJ_VOICE_URL`. Mientras tanto las frases se muestran en pantalla.
+La voz del DJ **no funcionará en el escritorio** hasta que el proxy de voz del repo de Auden admita el origen de escritorio y se configure `VITE_DJ_VOICE_URL`. Lo mismo la descarga de la voz sin internet, que usa ese proxy. Mientras tanto las frases se muestran en pantalla.
 
 ## Sin probar a mano
 
