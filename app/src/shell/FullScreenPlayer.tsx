@@ -1067,7 +1067,7 @@ export function FullScreenPlayer() {
         {!video && showLyrics && (
           <section
             data-fs-column
-            className="flex min-h-0 self-stretch [contain:layout_style] md:pl-6"
+            className={`flex min-h-0 self-stretch [contain:layout_style] md:pl-6${fullScreenPhase === 'open' ? ' animate-column-in motion-reduce:animate-none' : ''}`}
             aria-label="Lyrics"
           >
             {/* Mount unblurred lyrics right after the expand finishes, then enable line blur. */}
