@@ -83,14 +83,16 @@ function Backdrop({ glassy }: { glassy: boolean }) {
 export const backdropArt = { simple: <Backdrop glassy={false} />, glassy: <Backdrop glassy /> };
 
 function Material({ solid }: { solid: boolean }) {
+  // The bar's marks are dark on the clear pill and white on the solid one, so both read on a light page and a dark one.
+  const mark = solid ? '#fff' : '#48484d';
   return (
     <svg {...frame}>
       <rect width="88" height="56" rx="8" fill="#8e8e93" opacity="0.18" />
       <rect x="10" y="6" width="30" height="30" rx="6" fill="#8e8e93" opacity="0.85" />
       <circle cx="62" cy="24" r="16" fill="#8e8e93" opacity="0.55" />
-      <rect x="8" y="26" width="72" height="22" rx="11" fill={solid ? '#48484d' : '#fff'} opacity={solid ? 1 : 0.34} stroke="#fff" strokeOpacity={solid ? 0 : 0.6} />
-      <rect x="20" y="35" width="30" height="5" rx="2.5" fill="#fff" opacity="0.9" />
-      <circle cx="65" cy="37" r="4" fill="#fff" opacity="0.9" />
+      <rect x="8" y="26" width="72" height="22" rx="11" fill={solid ? '#48484d' : '#fff'} opacity={solid ? 1 : 0.55} stroke={solid ? 'none' : '#8e8e93'} />
+      <rect x="20" y="35" width="30" height="5" rx="2.5" fill={mark} opacity="0.9" />
+      <circle cx="65" cy="37" r="4" fill={mark} opacity="0.9" />
     </svg>
   );
 }
