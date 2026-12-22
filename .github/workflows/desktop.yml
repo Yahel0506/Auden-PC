@@ -69,6 +69,11 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # electron-builder's fpm calls rpmbuild for the .rpm.
+      - name: Install rpm tools
+        if: matrix.name == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm
+
       # A release ships Listen Together and addon auth, so it needs the real
       # addresses: the repository secrets VITE_PARTY_SERVER_URL and
       # BITCHORD_ADDON_AUTH_URL, the values app/.env.local holds locally.
@@ -196,6 +201,7 @@ jobs:
             desktop/release/*.dmg
             desktop/release/*.AppImage
             desktop/release/*.deb
+            desktop/release/*.rpm
           if-no-files-found: error
 
       # Only files the release doesn't have yet. Replacing one resets its
