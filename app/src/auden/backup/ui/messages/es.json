@@ -756,5 +756,8 @@
   "accent.orange": "Naranja",
   "accent.pink": "Rosa",
   "accent.magenta": "Magenta",
-  "accent.violet": "Violeta"
+  "accent.violet": "Violeta",
+  "dj_screen.loading": "Eligiendo tu set…",
+  "dj_screen.no_words": "El DJ está hablando",
+  "dj_menu.surprise_me": "Sorpréndeme"
 }

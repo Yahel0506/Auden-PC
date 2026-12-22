@@ -10,6 +10,9 @@ import { newTrack, openAudenDb, type StoredBucket, type TrackEntry, type NameEnt
 import { routes } from '@/routes';
 import { buildReplayYear, computeReplayYear, replayYearOf, type YearSlide } from '@/auden/replay/year';
 import '@/styles/global.css';
+import { applyAccent, useAccent } from '@/auden/accent/accent';
+
+applyAccent(useAccent.getState().accent);
 
 interface Song { id: string; title: string; artist: string; album: string; genre: string; year: number; seconds: number; weight: number }
 interface Album { name: string; artist: string; year: number }

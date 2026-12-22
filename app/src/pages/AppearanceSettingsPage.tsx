@@ -1,7 +1,8 @@
 ﻿import { lazy, Suspense, useEffect, useState } from 'react';
-import { AudioLines, ChevronRight, Gauge, Layers, Link2, Palette, PenTool, Quote, ShieldCheck } from 'lucide-react';
+import { AudioLines, ChevronRight, Droplet, Gauge, Layers, Link2, Palette, PenTool, Quote, ShieldCheck } from 'lucide-react';
 import { config } from '@/config';
 import { PageHeader } from '@/components/PageHeader';
+import { SegmentedPills } from '@/components/SegmentedPills';
 import { ACCENTS, useAccent, type Accent } from '@/auden/accent/accent';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useAppleSettings, type MotionQuality } from '@/data/apple/motionArt';
@@ -43,6 +44,7 @@ function AccentRow() {
   const setAccent = useAccent((s) => s.setAccent);
   return (
     <div className={`${settingsUi.row} flex-wrap gap-4`}>
+      <span className={settingsUi.rowIcon} aria-hidden="true"><Droplet size={18} /></span>
       <span className={settingsUi.rowLabel}>{translateUi('accent.title')}</span>
       <div role="radiogroup" aria-label={translateUi('accent.title')} className="flex flex-wrap gap-2">
         {(Object.keys(ACCENTS) as Accent[]).map((key) => (
@@ -59,46 +61,6 @@ function AccentRow() {
           />
         ))}
       </div>
-    </div>
-  );
-}
-
-function SegmentedPills<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: { value: T; label: string }[];
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className="inline-flex flex-none items-center gap-0.5 rounded-pill bg-quaternary p-[3px]"
-    >
-      {options.map((option) => {
-        const active = value === option.value;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            onClick={() => onChange(option.value)}
-            className={`rounded-pill px-3 py-1 type-callout-emphasized transition-[background-color,color,box-shadow] duration-150 ${
-              active
-                ? 'bg-page text-primary shadow-[0_1px_4px_rgb(0_0_0/0.22)]'
-                : 'text-secondary hover:text-primary'
-            }`}
-          >
-            {option.label}
-          </button>
-        );
-      })}
     </div>
   );
 }

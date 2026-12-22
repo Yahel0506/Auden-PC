@@ -5,10 +5,6 @@ import { usePlayer } from '@/state/player';
 import { useDj } from '../session';
 import { DjRing } from './DjRing';
 
-/** Android's dj_loading / dj_no_words. */
-export const DJ_LOADING = 'Choosing your set…';
-export const DJ_NO_WORDS = 'The DJ is speaking';
-
 /**
  * Android's DjMeshPalettes sit under the mesh's own scrim (MeshGradient.kt): 0.10 black at the top to 0.38 at the foot, so
  * white words stay legible over the pastel.
@@ -48,7 +44,7 @@ export function DjScreen() {
       <div className="mt-1.5 flex w-[min(640px,100%)] flex-col items-center text-center" role="status" aria-live="polite">
         {label && <p className="mb-2 max-w-full truncate type-[700_14px/18px] tracking-[0.6px] text-white/62">{label}</p>}
         <p className={`max-w-full line-clamp-5 type-[600_19px/26px] text-white/94${loading ? ' animate-dj-loading motion-reduce:animate-none' : ''}`}>
-          {loading ? DJ_LOADING : (line ?? DJ_NO_WORDS)}
+          {loading ? translateUi('dj_screen.loading') : (line ?? translateUi('dj_screen.no_words'))}
         </p>
         {notice && <p className="mt-2 max-w-full line-clamp-2 type-callout text-white/50">{notice}</p>}
       </div>

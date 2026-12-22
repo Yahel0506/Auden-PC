@@ -756,5 +756,8 @@
   "accent.orange": "Turuncu",
   "accent.pink": "Pembe",
   "accent.magenta": "Macenta",
-  "accent.violet": "Mor"
+  "accent.violet": "Mor",
+  "dj_screen.loading": "Çalma listen hazırlanıyor…",
+  "dj_screen.no_words": "DJ konuşuyor",
+  "dj_menu.surprise_me": "Beni şaşırt"
 }

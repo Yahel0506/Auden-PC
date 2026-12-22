@@ -784,7 +784,32 @@ export function FullScreenPlayer() {
     if (!nowPlaying && !dj) finishCloseFullScreen();
   }, [nowPlaying, dj, finishCloseFullScreen]);
 
-  if (!nowPlaying) return null;
+  if (!nowPlaying && !dj) return null;
+  // The DJ pressed with nothing queued: its screen holds the place while it chooses. The dialog keeps its place among
+  // the siblings so that the same element (and its opening flight) carries on when the first track arrives.
+  if (!nowPlaying) {
+    return (
+      <>
+        {null}
+        {null}
+        <div
+          ref={rootRef}
+          className={`fixed inset-0 z-[calc(var(--z-contextual-menus)-2)] isolate overflow-hidden text-primary [contain:strict] [transform:translate3d(0,0,0)]${fullScreenPhase === 'closing' ? ' pointer-events-none' : ''}`}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Now Playing"
+          data-full-screen
+        >
+          <DjMeshBackdrop artworkUrl={null} playing={fullScreenPhase !== 'closing'} colors={djColors} fadeMs={MESH_CYCLE_MS} pace={DJ_MESH_PACE} />
+          <div className="pointer-events-none absolute inset-0 -z-1" style={{ background: DJ_SCRIM }} aria-hidden="true" />
+          <DjScreen />
+          <button ref={close} data-fs-corner className={`absolute top-4 left-5 z-3 ${chromeButton}`} aria-label="Close" onClick={() => setFullScreen(false)}>
+            <ChevronDown size={22} />
+          </button>
+        </div>
+      </>
+    );
+  }
   const { videoId, title, artist } = nowPlaying;
   const album = track?.album ?? null;
   // When a video plays, clicking Lyrics keeps the video full-screen (theater mode)
@@ -926,7 +951,7 @@ export function FullScreenPlayer() {
           <div ref={artSlotRef} className={`w-(--art)${column ? ' max-md:hidden' : ''}${theater ? ' hidden' : ''}`}>
             <div ref={artFlyRef} className="origin-center">
               {/* Sideways swipe on the cover changes the song; the wrapper is separate from the open/close flight. */}
-              <div className="touch-pan-y select-none [&_img]:pointer-events-none" {...(theater || video ? {} : coverSwipe)}>
+              <div className="touch-pan-y overscroll-x-none select-none [&_img]:pointer-events-none" {...(theater || video ? {} : coverSwipe)}>
               {/* Shrinks a touch while paused, as Apple's does. Beside a column, a music video plays here at 16:9. */}
               <div
                 className={`relative w-(--art) rounded-[10px] shadow-[0_8px_32px_#00000040] transition-[scale] duration-450 ease-[cubic-bezier(0.34,1.3,0.64,1)] motion-reduce:transition-none${

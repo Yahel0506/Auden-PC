@@ -756,5 +756,8 @@
   "accent.orange": "橙色",
   "accent.pink": "粉色",
   "accent.magenta": "洋紅色",
-  "accent.violet": "紫羅蘭色"
+  "accent.violet": "紫羅蘭色",
+  "dj_screen.loading": "正在為你挑選歌單…",
+  "dj_screen.no_words": "DJ 正在講話",
+  "dj_menu.surprise_me": "給我驚喜"
 }

@@ -756,5 +756,8 @@
   "accent.orange": "주황",
   "accent.pink": "분홍",
   "accent.magenta": "마젠타",
-  "accent.violet": "보라"
+  "accent.violet": "보라",
+  "dj_screen.loading": "선곡 중…",
+  "dj_screen.no_words": "DJ가 말하는 중",
+  "dj_menu.surprise_me": "알아서 추천해 줘"
 }

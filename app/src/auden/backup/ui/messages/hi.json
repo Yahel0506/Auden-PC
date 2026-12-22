@@ -756,5 +756,8 @@
   "accent.orange": "नारंगी",
   "accent.pink": "गुलाबी",
   "accent.magenta": "मैजेंटा",
-  "accent.violet": "बैंगनी"
+  "accent.violet": "बैंगनी",
+  "dj_screen.loading": "आपकी प्लेलिस्ट चुनी जा रही है…",
+  "dj_screen.no_words": "DJ बोल रहा है",
+  "dj_menu.surprise_me": "कुछ नया सुनाओ"
 }

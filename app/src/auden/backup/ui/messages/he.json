@@ -756,5 +756,8 @@
   "accent.orange": "Orange",
   "accent.pink": "Pink",
   "accent.magenta": "Magenta",
-  "accent.violet": "Violet"
+  "accent.violet": "Violet",
+  "dj_screen.loading": "בוחר את המוזיקה…",
+  "dj_screen.no_words": "התקליטן מדבר",
+  "dj_menu.surprise_me": "הפתיעו אותי"
 }

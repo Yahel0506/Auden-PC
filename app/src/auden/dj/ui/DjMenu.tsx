@@ -70,6 +70,7 @@ export function DjButton({ className }: { className?: string }) {
             <button type="submit" className="type-callout-emphasized text-key">{translateUi("dj_menu.send")}</button>
           </form>
           <MenuSeparator />
+          <MenuItem onSelect={() => (close(), void steerDj(''))}>{translateUi('dj_menu.surprise_me')}</MenuItem>
           <MenuItem onSelect={() => (close(), moreOfThis())}>{translateUi("dj_menu.more_like_this")}</MenuItem>
           <MenuItem onSelect={() => (close(), lessOfThis(() => usePlayer.getState().next()))}>{translateUi("dj_menu.less_like_this")}</MenuItem>
           <MenuSeparator />

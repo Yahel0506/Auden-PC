@@ -756,5 +756,8 @@
   "accent.orange": "Оранжевый",
   "accent.pink": "Розовый",
   "accent.magenta": "Пурпурный",
-  "accent.violet": "Фиолетовый"
+  "accent.violet": "Фиолетовый",
+  "dj_screen.loading": "Подбираем ваш микс…",
+  "dj_screen.no_words": "Диджей говорит",
+  "dj_menu.surprise_me": "Удиви меня"
 }

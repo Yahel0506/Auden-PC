@@ -21,9 +21,9 @@ interface BannerProps {
 export function Banner({ title, detail, action, onDismiss, variant = 'band' }: BannerProps) {
   if (variant === 'card') {
     return (
-      <div className="relative z-(--z-banner) pr-(--body-gutter) pb-3 pl-[calc(var(--web-navigation-width)+var(--body-gutter))] max-sm:pl-4 max-sm:pr-4">
+      <div className="pointer-events-none relative pr-(--body-gutter) pb-3 pl-[calc(var(--web-navigation-width)+var(--body-gutter))] max-sm:pl-4 max-sm:pr-4">
         <div
-          className="flex min-h-[64px] items-center gap-4 rounded-[12px] bg-page py-3 pr-3 pl-5 text-primary shadow-glass max-sm:pl-4"
+          className="pointer-events-auto flex min-h-[64px] items-center gap-4 rounded-[12px] bg-page py-3 pr-3 pl-5 text-primary shadow-glass max-sm:pl-4"
           role="region"
           aria-label={title}
         >

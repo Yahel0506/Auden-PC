@@ -163,7 +163,12 @@ export function AppShell() {
         />
       )}
       <WindowControls />
-      <div ref={canvasRef} className="relative min-h-0 overflow-hidden">
+      <div
+        ref={canvasRef}
+        className="relative min-h-0 overflow-hidden"
+        // With the card up, the player bar and the pages' bottom room move above it (both are :root calc()s, so both are set).
+        style={banner ? ({ '--player-bottom-offset': '92px', '--bar-clearance': 'calc(var(--player-pill-height) + 116px)' } as React.CSSProperties) : undefined}
+      >
         <div
           ref={depthRef}
           className="absolute inset-0 origin-center overflow-hidden bg-page [contain:strict]"
@@ -194,10 +199,10 @@ export function AppShell() {
         </div>
         <PlayerBar />
         <SelectionBar />
+        {banner && <div className="pointer-events-none absolute inset-x-0 bottom-0 z-(--z-banner)">{banner}</div>}
       </div>
       <div>
         <JobBanner />
-        {banner}
       </div>
 <FullScreenHost />
       <AudioPipelineDialog />

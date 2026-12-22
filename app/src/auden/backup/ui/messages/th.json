@@ -756,5 +756,8 @@
   "accent.orange": "ส้ม",
   "accent.pink": "ชมพู",
   "accent.magenta": "แดงม่วง",
-  "accent.violet": "ม่วง"
+  "accent.violet": "ม่วง",
+  "dj_screen.loading": "กำลังเลือกเพลง…",
+  "dj_screen.no_words": "DJ กำลังพูด",
+  "dj_menu.surprise_me": "เซอร์ไพรส์ฉัน"
 }

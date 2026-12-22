@@ -756,5 +756,8 @@
   "accent.orange": "Orange",
   "accent.pink": "Pink",
   "accent.magenta": "Magenta",
-  "accent.violet": "Violet"
+  "accent.violet": "Violet",
+  "dj_screen.loading": "Memilih set Anda…",
+  "dj_screen.no_words": "DJ sedang berbicara",
+  "dj_menu.surprise_me": "Kejutkan saya"
 }

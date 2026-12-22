@@ -756,5 +756,8 @@
   "accent.orange": "Cam",
   "accent.pink": "Hồng",
   "accent.magenta": "Đỏ tươi",
-  "accent.violet": "Tím"
+  "accent.violet": "Tím",
+  "dj_screen.loading": "Đang chọn danh sách phát…",
+  "dj_screen.no_words": "DJ đang nói",
+  "dj_menu.surprise_me": "Làm tôi bất ngờ"
 }

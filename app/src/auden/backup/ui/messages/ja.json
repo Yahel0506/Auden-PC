@@ -756,5 +756,8 @@
   "accent.orange": "オレンジ",
   "accent.pink": "ピンク",
   "accent.magenta": "マゼンタ",
-  "accent.violet": "バイオレット"
+  "accent.violet": "バイオレット",
+  "dj_screen.loading": "セットを選曲中…",
+  "dj_screen.no_words": "DJが話しています",
+  "dj_menu.surprise_me": "おまかせ"
 }
