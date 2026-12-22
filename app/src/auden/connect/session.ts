@@ -337,7 +337,7 @@ function applyCommand(command: Command): void {
     }
     case 'remove': {
       const at = entryAt(command.value);
-      if (at >= 0) p.removeAt(at);
+      if (at >= 0) p.removeAt(at, true);
       break;
     }
     case 'move': {

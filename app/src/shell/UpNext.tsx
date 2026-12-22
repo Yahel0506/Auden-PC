@@ -90,7 +90,7 @@ function Row({
           <MenuItem
             onSelect={() => {
               close();
-              removeAt(at);
+              removeAt(at, true);
               playNext([track], entry.source);
             }}
           >

@@ -1031,5 +1031,8 @@
   "pc.songs_you_play_next": "Songs you play next appear here.",
   "pc.radio_note": "Similar music, from YouTube Music’s radio.",
   "pc.remove_title": "Remove {title}",
-  "pc.more_options_for": "More options for {title}"
+  "pc.more_options_for": "More options for {title}",
+  "queue_undo.removed": "Removed {title}",
+  "queue_undo.cleared": "Queue cleared",
+  "queue_undo.undo": "Undo"
 }

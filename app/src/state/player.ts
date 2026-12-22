@@ -5,6 +5,8 @@ import { extensionQueryKey } from '@/extension/useExtension';
 import { artworkAtPixels } from '@/lib/artwork';
 import { queryClient } from '@/lib/queryClient';
 import { extendStation } from '@/playback/queue/builder';
+import { removedEntries, restoredQueue, type RemovedEntry } from '@/auden/queue/restore';
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import {
   applyJump,
   asEntry,
@@ -139,7 +141,10 @@ interface PlayerState extends Settings {
   addToQueue: (tracks: Track[], source?: QueueSource | null) => void;
   /** Tapping a row in Up Next (QueueTimeline.computeJumpOrder). */
   jumpTo: (index: number) => void;
-  removeAt: (index: number) => void;
+  /** Says so with an Undo, unless [silent] (a move, or a command from another device). */
+  removeAt: (index: number, silent?: boolean) => void;
+  /** Undo of a removal or a clear. */
+  restoreEntries: (removed: RemovedEntry[]) => void;
   /** Moves an upcoming row; both indices are into [queue] and after the playing one. */
   move: (from: number, to: number) => void;
   /** "Clear": the upcoming hand-queued tracks. The album or playlist and AutoPlay stay. */
@@ -1114,12 +1119,14 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     intent();
   },
 
-  removeAt(at) {
+  removeAt(at, silent) {
     const m = mirrored();
     if (m) return m.removeAt(at);
     const { queue, index } = get();
     if (at === index || at < 0 || at >= queue.length) return;
+    const removed = removedEntries(queue, [at]);
     set({ queue: queue.filter((_, i) => i !== at), index: at < index ? index - 1 : index });
+    if (!silent) offerUndo(translateUi('queue_undo.removed', { title: removed[0]!.entry.track.title }), removed);
     void refillAutoplay();
     intent();
   },
@@ -1141,7 +1148,17 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     if (m) return m.clearUpNext();
     const { queue, index } = get();
     const drop = new Set(upcomingUserQueueIndices(queue.map((e) => e.tier), index));
+    if (!drop.size) return;
+    const removed = removedEntries(queue, [...drop]);
     set({ queue: queue.filter((_, i) => !drop.has(i)) });
+    offerUndo(translateUi('queue_undo.cleared'), removed);
+    intent();
+  },
+
+  restoreEntries(removed) {
+    const { queue, index } = get();
+    if (index < 0 || mirrored()) return;
+    set({ queue: restoredQueue(queue, index, removed) });
     intent();
   },
 
@@ -1834,6 +1851,14 @@ function refillAutoplay(force = false, anySeed = false): Promise<void> {
     }
   })();
   return refilling;
+}
+
+/** How long a removal can be undone. */
+const UNDO_MS = 6_000;
+
+function offerUndo(message: string, removed: RemovedEntry[]) {
+  if (partyHooks?.inParty()) return;
+  toast(message, { label: translateUi('queue_undo.undo'), run: () => usePlayer.getState().restoreEntries(removed) }, UNDO_MS);
 }
 
 /** How often an empty AutoPlay is asked for again while a track plays. */
