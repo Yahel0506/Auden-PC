@@ -41,6 +41,8 @@
   --animate-fade: fade 0.15s ease-out;
   --animate-zoom: zoom 0.2s ease-out;
   --animate-fade-in: fade-in 0.4s ease;
+  --animate-cover-in: cover-in 0.5s var(--spring-soft) both;
+  --animate-cover-out: cover-out 0.5s var(--spring-soft) both;
   --animate-profile-in: profile-in 0.45s var(--spring-soft) both;
   --animate-mode-in: mode-in 0.5s var(--spring-soft) backwards;
   --animate-column-in: column-in 0.56s var(--spring-soft) 0.06s backwards;
@@ -97,6 +99,19 @@
       opacity: 0;
     }
   }
+  @keyframes cover-in {
+    from {
+      transform: translateX(calc(var(--cover-dir) * 100%));
+    }
+  }
+
+  /* It drifts a little slower than the page coming over it, which reads as depth. */
+  @keyframes cover-out {
+    to {
+      transform: translateX(calc(var(--cover-dir) * -70%));
+    }
+  }
+
   @keyframes profile-in {
     from {
       opacity: 0;

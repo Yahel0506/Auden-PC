@@ -35,6 +35,7 @@ import { DjMeshBackdrop } from '@/auden/dj/ui/DjMeshBackdrop';
 import { DJ_SCRIM, DjScreen } from '@/auden/dj/ui/DjScreen';
 import { DJ_MESH_PACE, MESH_CYCLE_MS } from '@/auden/dj/ui/djScreen';
 import { useDjMeshColors, useDjScreen } from '@/auden/dj/ui/useDjScreen';
+import { useCoverSlide } from './coverSlide';
 import { useCoverSwipe } from './coverSwipe';
 import { MeshBackdrop } from './MeshBackdrop';
 import { albumPageFor } from './nowPlayingLinks';
@@ -389,6 +390,7 @@ export function FullScreenPlayer() {
   // the usual player, exactly as for any track.
   const dj = useDjScreen();
   const coverSwipe = useCoverSwipe((direction) => (direction === 'next' ? usePlayer.getState().next() : usePlayer.getState().previous()));
+  const coverSlide = useCoverSlide(usePlayer((x) => x.nowPlaying?.artworkUrl ?? null), usePlayer((x) => x.index));
   const djColors = useDjMeshColors(dj);
   const [idle, setIdle] = useState(false);
   const [volumeOpen, setVolumeOpen] = useState(false);
@@ -956,9 +958,9 @@ export function FullScreenPlayer() {
               <div className="touch-pan-y overscroll-x-none select-none [&_img]:pointer-events-none" {...(theater || video ? {} : coverSwipe)}>
               {/* Shrinks a touch while paused, as Apple's does. Beside a column, a music video plays here at 16:9. */}
               <div
-                className={`relative w-(--art) rounded-[10px] shadow-[0_8px_32px_#00000040] transition-[scale] duration-450 ease-[cubic-bezier(0.34,1.3,0.64,1)] motion-reduce:transition-none${
+                className={`relative w-(--art) rounded-[10px] shadow-[0_8px_32px_#00000040] transition-[scale,filter] duration-450 ease-(--spring-soft) motion-reduce:transition-none${
                   video ? ' aspect-video overflow-hidden bg-black' : ' aspect-square'
-                }${playing ? '' : ' scale-92'}`}
+                }${playing ? '' : ' scale-94 saturate-80'}`}
               >
                 {nowPlaying.artworkUrl && (
                   <>
@@ -973,25 +975,39 @@ export function FullScreenPlayer() {
                         onLoad={(e) => e.currentTarget.setAttribute('data-loaded', '')}
                       />
                     )}
-                    {/* Cached 34px thumbnail as base layer until the 600px cover decodes. */}
-                    <img
-                      src={sizedArtwork(nowPlaying.artworkUrl, 34)}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      className="absolute inset-0 size-full rounded-[inherit] object-cover"
-                    />
-                    <img
-                      key={nowPlaying.artworkUrl}
-                      ref={(img) => {
-                        if (img && img.complete && img.naturalWidth > 0) img.setAttribute('data-loaded', '');
-                      }}
-                      className={`${artworkLayer} data-loaded:opacity-100`}
-                      src={highestArtwork(nowPlaying.artworkUrl)}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      decoding="async"
-                      onLoad={(e) => e.currentTarget.setAttribute('data-loaded', '')}
-                    />
+                    <div className="absolute inset-0 overflow-hidden rounded-[inherit]" style={{ '--cover-dir': coverSlide.dir } as React.CSSProperties}>
+                      {coverSlide.prev && (
+                        <img
+                          key={`out-${coverSlide.prev}`}
+                          className="absolute inset-0 size-full animate-cover-out object-cover motion-reduce:hidden"
+                          src={highestArtwork(coverSlide.prev)}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          onAnimationEnd={coverSlide.done}
+                        />
+                      )}
+                      <div key={nowPlaying.artworkUrl} className={`absolute inset-0 rounded-[inherit]${coverSlide.prev ? ' animate-cover-in motion-reduce:animate-none' : ''}`}>
+                        {/* Cached 34px thumbnail as base layer until the 600px cover decodes. */}
+                        <img
+                          src={sizedArtwork(nowPlaying.artworkUrl, 34)}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          className="absolute inset-0 size-full rounded-[inherit] object-cover"
+                        />
+                        <img
+                          key={nowPlaying.artworkUrl}
+                          ref={(img) => {
+                            if (img && img.complete && img.naturalWidth > 0) img.setAttribute('data-loaded', '');
+                          }}
+                          className={`${artworkLayer} data-loaded:opacity-100`}
+                          src={highestArtwork(nowPlaying.artworkUrl)}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          decoding="async"
+                          onLoad={(e) => e.currentTarget.setAttribute('data-loaded', '')}
+                        />
+                      </div>
+                    </div>
                   </>
                 )}
                 {blurReady && !isClosing && !video && (
