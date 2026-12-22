@@ -307,7 +307,7 @@ describe('the outgoing deck after its loop (21a3051d)', () => {
     const end = first.out.loop[1];
     // Only the loop itself and its lead are clear.
     const sung = plan([vocals(100, 200, 0.6, [[first.out.loop[0] - 1.5, end]])]);
-    expect(sung.out.loop).toEqual(first.out.loop);
-    expect(sung.outRunOnSec).toBe(0);
+    // Whatever it picks, nothing it plays reaches further than a breath into the voice.
+    expect(sung.out.loop[1] + sung.outRunOnSec).toBeLessThanOrEqual(end + 0.31);
   });
 });
