@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
-import { ArchiveRestore, ChevronRight, Download, Monitor, Palette, PlayCircle, Puzzle, Search, User, Users, Video, X } from 'lucide-react';
+import { ArchiveRestore, ChevronRight, Disc3, Download, Monitor, Palette, PlayCircle, Puzzle, Search, User, Users, Video, X } from 'lucide-react';
 import { ensureAddonsLoaded, useAddons } from '@/addons/store';
 import { config } from '@/config';
 import { desktop } from '@/desktop';
@@ -66,7 +66,7 @@ export default function SettingsPage() {
     addonsMatch ||
     desktopMatch ||
     playbackMatch ||
-    ['Downloads', 'Content Preference', 'Appearance'].some((title) => match(title));
+    ['Downloads', 'Content Preference', 'Appearance', 'Auden DJ', 'DJ'].some((title) => match(title));
   const connectMatch = config.desktop && match('Play on my other devices');
   const connectEnabled = useConnectSettings((s) => s.enabled);
   const setConnectEnabled = useConnectSettings((s) => s.setEnabled);
@@ -135,6 +135,9 @@ export default function SettingsPage() {
             )}
             {playbackMatch && (
               <LinkRow to="/settings/playback" icon={<PlayCircle size={20} />} title="Playback" value="Autoplay, crossfade, Automix" />
+            )}
+            {(match('Auden DJ') || match('DJ')) && (
+              <LinkRow to="/settings/dj" icon={<Disc3 size={20} />} title={translateUi('settings_page.auden_dj')} value={translateUi('settings_page.auden_dj_subtitle')} />
             )}
             {match('Content Preference') && (
               <LinkRow to="/settings/content" icon={<Video size={20} />} title="Content Preference" value="Music-only playback" />

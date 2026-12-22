@@ -5,7 +5,8 @@ import shaka from 'shaka-player/dist/shaka-player.compiled';
 import { Constants, Utils, YT, type Innertube } from 'youtubei.js/web';
 import { timed, trackLog } from '../trackLog';
 import { resolveLocalDownload, type ResolvedLocalDownload } from '../downloadedStore';
-import { FILE_UNAVAILABLE, getLinkProbe, getLocalResolver, localRowIdOf, obtainMedium, type Medium, type MediumContext } from '@/playback/source';
+import { clipBlob } from '@/playback/clips';
+import { FILE_UNAVAILABLE, getLinkProbe, clipIdOf, getLocalResolver, localRowIdOf, obtainMedium, type Medium, type MediumContext } from '@/playback/source';
 import type { Track } from '@/data/music/types';
 import { botguard } from './botguard';
 import { config } from '@/config';
@@ -432,7 +433,7 @@ export class YouTubeEngine {
             this.clearLocalAudio();
             URL.revokeObjectURL(objectUrl);
             // A library file has no YouTube side to fall back to; a linked one plays from YouTube, as web does.
-            if (localRowIdOf(videoId) !== null) throw new UnplayableError(FILE_UNAVAILABLE);
+            if (localRowIdOf(videoId) !== null || clipIdOf(videoId) !== null) throw new UnplayableError(FILE_UNAVAILABLE);
             trackLog.w(`linked file playback failed (${describe(error)}); playing from YouTube`, videoId);
           }
         }
@@ -1415,11 +1416,11 @@ export class YouTubeEngine {
    * or a YouTube track's linked file. Null for the stream (and for a downloaded copy, which the caller tries next).
    */
   private async mediumOf(videoId: string, meta: TrackMeta | null, inParty: boolean, isVideo: boolean): Promise<Medium | null> {
-    const ownFile = localRowIdOf(videoId) !== null;
+    const ownFile = localRowIdOf(videoId) !== null || clipIdOf(videoId) !== null;
     if (videoId.startsWith('disk:') || (isVideo && !ownFile)) return null;
     const track = meta?.track;
     if (!track) return ownFile ? { kind: 'unavailable', reason: FILE_UNAVAILABLE } : null;
-    const ctx: MediumContext = { inParty, clip: () => null, local: getLocalResolver(), hasLink: getLinkProbe() };
+    const ctx: MediumContext = { inParty, clip: clipBlob, local: getLocalResolver(), hasLink: getLinkProbe() };
     const medium = await obtainMedium(track, ctx);
     if (medium.kind === 'youtube' && medium.fellBack) {
       trackLog.w(`the linked file couldn't be read (${medium.fellBack}); playing from YouTube`, videoId);

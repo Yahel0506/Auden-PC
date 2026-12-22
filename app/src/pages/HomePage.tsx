@@ -13,6 +13,7 @@ import { compose, type HomeEntry } from '@/auden/home/composer';
 import { isRecentShelf, RECENT_TITLE, withoutVideos } from '@/auden/home/filter';
 import { LOCAL_SHELF_KINDS } from '@/auden/home/shelves';
 import { useHomeSettings } from '@/auden/home/settings';
+import { DjCard } from '@/auden/dj/ui/DjCard';
 import { useLocalHome } from '@/auden/home/useLocalHome';
 import { useTopPicks } from '@/auden/home/useTopPicks';
 import { LocalShelfView } from '@/auden/home/ui/LocalShelfView';
@@ -136,6 +137,7 @@ export default function HomePage() {
   return (
     <>
       <PageHeader title={title} trailing={replayChip} />
+      <DjCard />
       {replaySeason && <ReplayYearBanner year={replaySeasonYear(now)} />}
       {picks.length > 0 && <TopPickShelf picks={picks} />}
       {entries.map((entry, i) =>

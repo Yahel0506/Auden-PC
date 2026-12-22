@@ -16,6 +16,7 @@ import {
   shuffledStartingOrder,
   shuffledUpcomingOrder,
   upcomingUserQueueIndices,
+  autoplaySectionStart,
   userQueueInsertionIndex,
   type QueueEntry,
   type QueueSource,
@@ -28,7 +29,9 @@ import { getExclusiveFallbackReason } from '@/playback/exclusiveTransport';
 import { toast } from '@/state/toast';
 import { equalPowerCrossfade } from '@/playback/equalPowerFade';
 import { hasLocalDownload } from '@/playback/downloadedStore';
-import { getLinkProbe, localRowIdOf, mixPolicy, sourceOf } from '@/playback/source';
+import { clipIdOf, getLinkProbe, localRowIdOf, mixPolicy, sourceOf } from '@/playback/source';
+import { collectClips, heldClipCount } from '@/playback/clips';
+import { djStartQueue, removeFromQueue, steerQueue, type DjEntry } from '@/auden/dj/djQueue';
 import { useKaraoke } from '@/playback/karaoke/store';
 import { trackLog } from '@/playback/trackLog';
 import type { LoadedTrack, SourceMergeResult, StreamStats, TrackMeta, YouTubeEngine } from '@/playback/youtube/engine';
@@ -185,8 +188,12 @@ function loadSettings(): Settings {
 }
 
 function saveSettings(state: Settings) {
-  const { shuffle, repeat, autoplay, volume, muted, crossfadeSec, automix, automixBars, showNerdStats, preferMusicOnly, syncSong } =
-    state;
+  // While the DJ holds shuffle, repeat and AutoPlay off, what is kept is the listener's own (djPlayer.restore's result).
+  const held = djHeld;
+  const { volume, muted, crossfadeSec, automix, automixBars, showNerdStats, preferMusicOnly, syncSong } = state;
+  const shuffle = state.shuffle || !!held?.shuffle;
+  const repeat = held && state.repeat === 'off' ? held.repeat : state.repeat;
+  const autoplay = state.autoplay || !!held?.autoplay;
   localStorage.setItem(
     SETTINGS_KEY,
     JSON.stringify({ shuffle, repeat, autoplay, volume, muted, crossfadeSec, automix, automixBars, showNerdStats, preferMusicOnly, syncSong }),
@@ -702,7 +709,7 @@ function metaOf(track: Track): TrackMeta {
  * A file on this device with no YouTube side (a library file, or a desktop download): it plays without the YouTube
  * extension, and nothing about it is looked up, converted or seeded on YouTube.
  */
-const isDeviceFile = (videoId: string) => localRowIdOf(videoId) !== null || videoId.startsWith('disk:');
+const isDeviceFile = (videoId: string) => localRowIdOf(videoId) !== null || clipIdOf(videoId) !== null || videoId.startsWith('disk:');
 
 /** Whether a YouTube track would play from a linked file now. Automix only mixes what plays from YouTube (web's playsFromFile). */
 const playsFromFile = (track: Track) => !partyHooks?.inParty() && !!getLinkProbe()?.(track);
@@ -926,6 +933,8 @@ const inParty = () => !!partyHooks?.inParty();
 let loadToken = 0;
 /** Canonical positions of the queue before shuffle, for turning it off again. */
 let canonical: Map<string, number> | null = null;
+/** What a DJ session found and turned off (djPlayer.start); null when no session holds them. */
+let djHeld: Pick<Settings, 'shuffle' | 'repeat' | 'autoplay'> | null = null;
 /** Snapshot of the queue before Start Radio replaced it, so cancelling radio restores the normal queue. */
 let radioRestore: { queue: QueueEntry[]; index: number; canonical: Map<string, number> | null } | null = null;
 let radioToken = 0;
@@ -955,6 +964,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
       m.leave();
     }
     if (remoteHooks?.playTracks(tracks, startIndex)) return;
+    leaveDj();
     radioRestore = null;
     radioToken++;
     const { queue, index, shuffle } = get();
@@ -978,6 +988,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
       m.leave();
     }
     if (remoteHooks?.playTracks([track], 0)) return;
+    leaveDj();
     radioRestore = null;
     radioToken++;
     const { queue, index } = get();
@@ -988,6 +999,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
   },
 
   async startRadio(track) {
+    leaveDj();
     const source: QueueSource = { title: `${track.title} Radio`, type: 'radio', id: `RDAMVM${track.videoId}` };
     const before = get();
     const myRadioToken = ++radioToken;
@@ -2519,6 +2531,230 @@ function updatePositionState() {
   }
 }
 
+// ---- The DJ's door (auden/dj): its own queue, with shuffle, repeat and AutoPlay held off ----
+//
+// The DJ's order is the whole point (dev/auden/dj/DjSession.kt): shuffle would
+// move its lines away from their songs, repeat would replay them, AutoPlay
+// would fill in ahead of the sets it appends. They go off for the session and
+// come back as they were when it ends: on a Stop (djPlayer.restore), or when
+// the listener plays something else (playTracks, playTrack, playVideo, a
+// party's queue), which tells the session first (onBeforeNewContext). Its
+// calls report no intent: the DJ never runs in a party.
+
+/** For the UI alone ("Playing from Auden DJ"): the DJ knows its own entries by entryId. */
+export const DJ_SOURCE: QueueSource = { title: 'Auden DJ', type: 'other', id: 'dj' };
+
+export interface DjStartOptions {
+  /** Start the opening playing (the default); false loads it paused. */
+  play?: boolean;
+}
+
+/** The queue entry each DjEntry became, for djPlayer.entryIdsOf. */
+const djEntryIds = new WeakMap<DjEntry, string>();
+const djStartListeners = new Set<(entryId: string) => void>();
+const djLeaveListeners = new Set<() => void>();
+
+function djQueueEntries(entries: readonly DjEntry[]): QueueEntry[] {
+  return entries.map((entry) => {
+    const queued = asEntry(entry.track, 'context', DJ_SOURCE);
+    djEntryIds.set(entry, queued.entryId);
+    return queued;
+  });
+}
+
+/** A new context is about to replace the DJ's queue: the session ends first, and the settings come back. */
+let djContextEpoch = 0;
+function leaveDj() {
+  // Counted even when no session holds the settings yet: a DJ that is still starting (loading its pool, rendering its
+  // opening) compares this before it takes the queue, and gives way if the listener played something meanwhile.
+  djContextEpoch++;
+  if (!djHeld) return;
+  try {
+    djLeaveListeners.forEach((listener) => listener());
+  } finally {
+    // The new context's first track tops AutoPlay up from itself: no refill seeded from the old one.
+    restoreDjSettings(false);
+  }
+}
+
+/** Puts back what the session turned off, and only if the listener hasn't set it themselves since (DjSession.close). */
+function restoreDjSettings(refill: boolean) {
+  const held = djHeld;
+  if (!held) return;
+  djHeld = null;
+  const state = usePlayer.getState();
+  const autoplay = state.autoplay || held.autoplay;
+  // Shuffle comes back as the setting: what is left of the DJ's queue plays on in its order, the next context shuffles.
+  usePlayer.setState({
+    shuffle: state.shuffle || held.shuffle,
+    repeat: state.repeat === 'off' ? held.repeat : state.repeat,
+    autoplay,
+  });
+  saveSettings(usePlayer.getState());
+  if (refill && autoplay && !state.autoplay) void refillAutoplay(true);
+}
+
+const nextEntryId = (): string | undefined => {
+  const { queue, index } = usePlayer.getState();
+  return queue[index + 1]?.entryId;
+};
+
+/** After a DJ edit: a crossfade or Automix still loading what was next would hand over to a track no longer next. */
+function djEdited(nextBefore: string | undefined) {
+  if (nextEntryId() !== nextBefore && (fade?.pending || mixLoaded)) cancelCrossfade();
+}
+
+/** The queue had run out (or failed at its end) before the DJ's next set arrived: play on from it. */
+function resumeIfStalled(hadNext: boolean, at: number) {
+  const { index, status } = usePlayer.getState();
+  if (hadNext || index < 0 || at < 0) return;
+  if (getAudio()?.ended || status === 'error') void startAt(at);
+}
+
+// Tells the DJ which entry started (DjSession.entered): once the update that moved there is done, so a
+// listener may queue the next set from it.
+usePlayer.subscribe((state, previous) => {
+  if (state.mirror || !djHeld || !djStartListeners.size || (state.index === previous.index && state.queue === previous.queue)) return;
+  const entryId = state.queue[state.index]?.entryId;
+  if (!entryId || entryId === previous.queue[previous.index]?.entryId) return;
+  queueMicrotask(() => {
+    if (djHeld) djStartListeners.forEach((listener) => listener(entryId));
+  });
+});
+
+export const djPlayer = {
+  /**
+   * Starts a DJ session's queue with [entries] (the opening clip first): shuffle, repeat and AutoPlay
+   * go off until [restore]; the listener's upcoming hand-queued songs are kept after the opening's
+   * clip and song. False, and nothing touched, in a party (hosting or joined) or with no entries.
+   */
+  start(entries: DjEntry[], { play = true }: DjStartOptions = {}): boolean {
+    if (!entries.length || partyHooks?.inParty()) return false;
+    mirrored()?.leave();
+    const state = usePlayer.getState();
+    // A restart keeps what the first start found.
+    djHeld ??= { shuffle: state.shuffle, repeat: state.repeat, autoplay: state.autoplay };
+    canonical = null;
+    usePlayer.setState({
+      shuffle: false,
+      repeat: 'off',
+      autoplay: false,
+      queue: djStartQueue(djQueueEntries(entries), state.queue, state.index),
+      index: 0,
+    });
+    saveSettings(usePlayer.getState());
+    void startAt(0, { autoplay: play });
+    return true;
+  },
+
+  /** Queues a set at the end of the DJ's queue (ahead of any AutoPlay rows). Returns the new entries' ids. */
+  append(entries: DjEntry[]): string[] {
+    if (!djHeld || !entries.length) return [];
+    const { queue, index } = usePlayer.getState();
+    const before = nextEntryId();
+    const fresh = djQueueEntries(entries);
+    const at = autoplaySectionStart(queue.map((e) => e.tier), index);
+    usePlayer.setState({ queue: [...queue.slice(0, at), ...fresh, ...queue.slice(at)] });
+    djEdited(before);
+    resumeIfStalled(before !== undefined, at);
+    return fresh.map((e) => e.entryId);
+  },
+
+  /**
+   * A steer (DjSession.steer): drops the upcoming entries among [removeEntryIds] (the playing one stays)
+   * and puts [entries] after the playing entry and the listener's songs queued after it. With [cut] the
+   * new set plays at once; listener songs it jumps over wait after its opening clip and song.
+   */
+  replaceUpcoming(removeEntryIds: Iterable<string>, entries: DjEntry[], { cut = false }: { cut?: boolean } = {}): { entryIds: string[]; dropped: string[] } {
+    if (!djHeld) return { entryIds: [], dropped: [] };
+    const { queue, index } = usePlayer.getState();
+    const before = nextEntryId();
+    const fresh = djQueueEntries(entries);
+    const plan = steerQueue(queue, index, new Set(removeEntryIds), fresh, cut);
+    usePlayer.setState({ queue: plan.queue });
+    if (plan.play !== null) void startAt(plan.play);
+    else {
+      djEdited(before);
+      resumeIfStalled(before !== undefined, fresh.length ? plan.queue.findIndex((e) => e.entryId === fresh[0]!.entryId) : -1);
+    }
+    return { entryIds: fresh.map((e) => e.entryId), dropped: plan.dropped };
+  },
+
+  /**
+   * Takes [entryIds] out of the queue (a Stop passes the DJ's clips: its songs play on). A playing one
+   * is skipped to what follows it, unless it is the last thing queued.
+   */
+  remove(entryIds: Iterable<string>): void {
+    const ids = new Set(entryIds);
+    const { queue, index, status } = usePlayer.getState();
+    if (!ids.size) return;
+    const before = nextEntryId();
+    const plan = removeFromQueue(queue, index, ids);
+    if (plan.queue.length === queue.length) return;
+    usePlayer.setState({ queue: plan.queue, index: plan.index });
+    if (plan.skip) void startAt(plan.index, { autoplay: status !== 'paused' });
+    else djEdited(before);
+  },
+
+  /** The queue entry ids [entries] were given when queued (null for one not queued by this door). */
+  entryIdsOf(entries: readonly DjEntry[]): (string | null)[] {
+    return entries.map((entry) => djEntryIds.get(entry) ?? null);
+  },
+
+  /** The playing entry's id; null when nothing is loaded. */
+  playingEntryId(): string | null {
+    const { queue, index } = usePlayer.getState();
+    return queue[index]?.entryId ?? null;
+  },
+
+  /** The ids of everything after the playing entry, in order: the session's and the listener's. */
+  upcomingEntryIds(): string[] {
+    const { queue, index } = usePlayer.getState();
+    return queue.slice(index + 1).map((e) => e.entryId);
+  },
+
+  /** Bumps each time the listener (or a party) starts a new context; a starting DJ gives way if it changed. */
+  contextEpoch(): number {
+    return djContextEpoch;
+  },
+
+  /** A session holds the settings (between start and restore). */
+  isActive(): boolean {
+    return djHeld !== null;
+  },
+
+  /** Puts shuffle, repeat and AutoPlay back as start found them (a Stop). Safe to call twice. */
+  restore(): void {
+    restoreDjSettings(true);
+  },
+
+  /** Called with each entry's id as it becomes the playing one, while a session is active (its own and the listener's). */
+  onEntryStart(listener: (entryId: string) => void): () => void {
+    djStartListeners.add(listener);
+    return () => djStartListeners.delete(listener);
+  },
+
+  /**
+   * Called synchronously when the listener plays something else (playTracks, playTrack, playVideo,
+   * a party's queue) during a session, before the new queue is built: the session stops there. The
+   * settings are restored right after, whether or not the listener calls restore.
+   */
+  onBeforeNewContext(listener: () => void): () => void {
+    djLeaveListeners.add(listener);
+    return () => djLeaveListeners.delete(listener);
+  },
+};
+
+// A clip (playback/clips.ts) is let go once it has left the queue and isn't playing.
+usePlayer.subscribe((state, previous) => {
+  // A mirrored queue is the other device's: it holds none of this computer's clips, and must not let them go.
+  if (state.mirror || !heldClipCount() || (state.queue === previous.queue && state.nowPlaying === previous.nowPlaying)) return;
+  const live = state.queue.map((e) => e.track.videoId);
+  if (state.nowPlaying) live.push(state.nowPlaying.videoId);
+  if (mixLoaded) live.push(mixLoaded.videoId);
+  collectClips(live);
+});
+
 // ---- The party's door (party/partySync.ts): moves the player, reports nothing ----------
 
 const PARTY_SOURCE: QueueSource = { title: 'Listen Together', type: 'queue' };
@@ -2526,6 +2762,8 @@ const PARTY_SOURCE: QueueSource = { title: 'Listen Together', type: 'queue' };
 export const partyPlayer = {
   /** Puts the party's running order on the player at [index], at [startSec]; starts it only when [play]. */
   load(tracks: Track[], tiers: ('user' | 'autoplay')[], index: number, startSec: number, play: boolean): Promise<void> {
+    // The party's queue replaces the DJ's, as a new context does.
+    leaveDj();
     canonical = null;
     radioRestore = null;
     radioToken++;
@@ -2651,6 +2889,7 @@ export const mirrorPlayer = {
 export const connectPlayer = {
   /** Plays [tracks] from [index] at [startSec]; starts it only when [play]. */
   load(tracks: Track[], index: number, startSec: number, play: boolean, source: QueueSource): Promise<void> {
+    leaveDj();
     canonical = null;
     usePlayer.setState({ queue: tracks.map((t) => asEntry(t, 'context', source)) });
     return startAt(index, { startSec, autoplay: play });
@@ -2676,6 +2915,7 @@ export const connectPlayer = {
     shuffle: boolean;
     source: QueueSource;
   }): void {
+    leaveDj();
     const before = usePlayer.getState();
     const sameQueue =
       before.queue.length === view.queue.length && before.queue.every((e, i) => e.track.videoId === view.queue[i]?.videoId);

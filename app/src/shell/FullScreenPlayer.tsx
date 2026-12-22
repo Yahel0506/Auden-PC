@@ -29,6 +29,12 @@ import { useHasVideo } from '@/state/video';
 import { useLyrics } from '@/lyrics/useLyrics';
 import { Credits, PageLink, pageLink } from './Lcd';
 import { LyricsPanel, preloadLyricFont } from './LyricsPanel';
+import { DjCaption } from '@/auden/dj/ui/DjCaption';
+import { DjButton } from '@/auden/dj/ui/DjMenu';
+import { DjMeshBackdrop } from '@/auden/dj/ui/DjMeshBackdrop';
+import { DJ_SCRIM, DjScreen } from '@/auden/dj/ui/DjScreen';
+import { DJ_MESH_PACE, MESH_CYCLE_MS } from '@/auden/dj/ui/djScreen';
+import { useDjMeshColors, useDjScreen } from '@/auden/dj/ui/useDjScreen';
 import { MeshBackdrop } from './MeshBackdrop';
 import { albumPageFor } from './nowPlayingLinks';
 import { UpNext } from './UpNext';
@@ -376,6 +382,10 @@ export function FullScreenPlayer() {
   const setFullScreenPhase = useUi((s) => s.setFullScreenPhase);
   const finishCloseFullScreen = useUi((s) => s.finishCloseFullScreen);
   const video = useHasVideo(nowPlaying?.videoId);
+  // The DJ's screen (its ring, its words) is up only while the DJ speaks or chooses; when a song plays it is gone and this is
+  // the usual player, exactly as for any track.
+  const dj = useDjScreen();
+  const djColors = useDjMeshColors(dj);
   const [idle, setIdle] = useState(false);
   const [volumeOpen, setVolumeOpen] = useState(false);
   const [settled, setSettled] = useState(false);
@@ -769,8 +779,8 @@ export function FullScreenPlayer() {
 
   // Nothing left to show once the queue ends.
   useEffect(() => {
-    if (!nowPlaying) finishCloseFullScreen();
-  }, [nowPlaying, finishCloseFullScreen]);
+    if (!nowPlaying && !dj) finishCloseFullScreen();
+  }, [nowPlaying, dj, finishCloseFullScreen]);
 
   if (!nowPlaying) return null;
   const { videoId, title, artist } = nowPlaying;
@@ -819,13 +829,22 @@ export function FullScreenPlayer() {
         onPointerDown={handleTopPullDown}
         onKeyDown={wake}
       >
-      <MeshBackdrop
-        artworkUrl={nowPlaying.artworkUrl}
-        playing={playing && !theater}
-        active={settled && !theater}
-        paused={isClosing}
-        variant={fullScreenTheme}
-      />
+      {dj ? (
+        <>
+          {/* The DJ's screen is the ring on its own moving mesh whatever the theme: its palettes cycle through it. */}
+          <DjMeshBackdrop artworkUrl={null} playing={!isClosing} colors={djColors} fadeMs={MESH_CYCLE_MS} pace={DJ_MESH_PACE} />
+          <div className="pointer-events-none absolute inset-0 -z-1" style={{ background: DJ_SCRIM }} aria-hidden="true" />
+        </>
+      ) : (
+        <MeshBackdrop
+          artworkUrl={nowPlaying.artworkUrl}
+          playing={playing && !theater}
+          active={settled && !theater}
+          paused={isClosing}
+          variant={fullScreenTheme}
+        />
+      )}
+      {dj ? <DjScreen /> : <DjCaption />}
       {theater && (
         <div className="pointer-events-none absolute inset-0 animate-fade-in bg-black">
           <VideoSurface fit="contain" className="size-full" />
@@ -887,7 +906,7 @@ export function FullScreenPlayer() {
         className={
           theater
             ? `absolute inset-x-0 bottom-0 flex justify-center bg-[linear-gradient(to_top,rgb(0_0_0/0.72),rgb(0_0_0/0.35)_55%,transparent)] px-6 pt-32 pb-16 transition-[opacity,padding] duration-300 ease-panel${hidden}${videoLyricsOpen ? ' sm:pe-[364px]' : ''}`
-            : `grid h-full items-center justify-center gap-x-[clamp(48px,7vw,144px)] px-[clamp(24px,9vw,144px)] py-16 max-md:px-6 max-md:pb-18 ${
+            : `grid h-full items-center justify-center gap-x-[clamp(48px,7vw,144px)] px-[clamp(24px,9vw,144px)] py-16 max-md:px-6 max-md:pb-18${dj ? ' invisible pointer-events-none' : ''} ${
                 column
                   ? 'grid-cols-[var(--art)_minmax(0,38vw)] max-md:grid-cols-[minmax(0,1fr)] max-md:grid-rows-[minmax(0,1fr)_auto] max-md:items-stretch max-md:gap-y-4'
                   : 'grid-cols-[var(--art)]'
@@ -1098,14 +1117,19 @@ export function FullScreenPlayer() {
             iconSize={18}
           />
         </div>
-        <button
-          className={`${chromeStyle} aria-pressed:text-primary`}
-          aria-label="Up Next"
-          aria-pressed={showQueue}
-          onClick={() => togglePanel('queue')}
-        >
-          <UpNextIcon size={18} />
-        </button>
+        {/* On the DJ's screen its button takes Up Next's place, as on the phone (there is no queue to show while it speaks). */}
+        {dj ? (
+          <DjButton className={`${chromeStyle} aria-expanded:text-primary`} />
+        ) : (
+          <button
+            className={`${chromeStyle} aria-pressed:text-primary`}
+            aria-label="Up Next"
+            aria-pressed={showQueue}
+            onClick={() => togglePanel('queue')}
+          >
+            <UpNextIcon size={18} />
+          </button>
+        )}
       </div>
       </div>
     </>
