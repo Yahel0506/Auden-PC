@@ -40,6 +40,7 @@ export const pages: PageRoute[] = [
   { path: '/replay/year', load: () => import('@/auden/replay/ui/year/ReplayYearPage'), skeleton: <PlainSkeleton /> },
   { path: '/spotify', load: () => import('@/pages/SpotifyPage'), skeleton: <PlainSkeleton /> },
   { path: '/spotify/playlist/:id', load: () => import('@/pages/SpotifyPlaylistPage'), skeleton: <PlaylistSkeleton /> },
+  { path: '/dj', load: () => import('@/auden/dj/ui/DjShelvesPage'), skeleton: <PlainSkeleton /> },
   { path: '/settings', load: () => import('@/pages/SettingsPage'), skeleton: <PlainSkeleton /> },
   { path: '/settings/backup', load: () => import('@/pages/BackupSettingsPage'), skeleton: <PlainSkeleton /> },
   { path: '/settings/account', load: () => import('@/pages/AccountSettingsPage'), skeleton: <PlainSkeleton /> },

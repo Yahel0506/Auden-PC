@@ -98,6 +98,35 @@ interface Candidate {
   tracks: DjTrack[];
 }
 
+/** Whether a song's words (its genre, title, album and its artist's genres) speak of [mood]. */
+export function matchesMood(t: DjTrack, mood: DjMood, artistGenres: readonly string[] = []): boolean {
+  const text = [t.genre, t.title, t.album, ...artistGenres].filter(Boolean).join(' ').toLowerCase();
+  for (const keyword of MOOD_KEYWORDS[mood]) if (text.includes(keyword)) return true;
+  return false;
+}
+
+/** How well a mood fits the hour. */
+export function moodPrior(mood: DjMood, hour: number, weekend: boolean): number {
+  const morning = hour >= 5 && hour <= 11;
+  const afternoon = hour >= 12 && hour <= 18;
+  const evening = hour >= 19 && hour <= 22;
+  switch (mood) {
+    case DjMood.ENERGY:
+      if (morning) return 1.0;
+      if (afternoon) return weekend ? 0.9 : 0.6;
+      if (evening) return weekend ? 0.9 : 0.5;
+      return 0.2;
+    case DjMood.FOCUS:
+      if (afternoon && !weekend) return 1.0;
+      if (morning && !weekend) return 0.7;
+      return 0.3;
+    case DjMood.CHILL:
+      return evening || !morning ? 1.0 : 0.5;
+    case DjMood.ACOUSTIC:
+      return evening || !morning ? 0.9 : 0.6;
+  }
+}
+
 export class DjPlanner {
   private readonly rng: () => number;
   private readonly pool: DjTrack[];
@@ -370,22 +399,7 @@ export class DjPlanner {
     const notMorning = !morning; // Kotlin's hour !in 5..11
     switch (theme.type) {
       case 'mood':
-        switch (theme.mood) {
-          case DjMood.ENERGY:
-            if (morning) return 1.0;
-            if (afternoon) return weekend ? 0.9 : 0.6;
-            if (evening) return weekend ? 0.9 : 0.5;
-            return 0.2;
-          case DjMood.FOCUS:
-            if (afternoon && !weekend) return 1.0;
-            if (morning && !weekend) return 0.7;
-            return 0.3;
-          case DjMood.CHILL:
-            return evening || notMorning ? 1.0 : 0.5;
-          case DjMood.ACOUSTIC:
-            return evening || notMorning ? 0.9 : 0.6;
-        }
-        return 0.5;
+        return moodPrior(theme.mood, hour, weekend);
       case 'favorites':
         return 0.6;
       case 'rediscover':
@@ -618,10 +632,7 @@ export class DjPlanner {
 
   /** A track's mood from its title, album, genre tag, and the artist's Last.fm genres. */
   private moodOf(t: DjTrack, mood: DjMood): boolean {
-    const parts: Array<string | null | undefined> = [t.genre, t.title, t.album, ...this.genresOf(leadArtist(t))];
-    const text = parts.filter(notNull).join(' ').toLowerCase();
-    for (const keyword of MOOD_KEYWORDS[mood]) if (text.includes(keyword)) return true;
-    return false;
+    return matchesMood(t, mood, this.genresOf(leadArtist(t)));
   }
 }
 

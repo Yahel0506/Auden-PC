@@ -315,6 +315,7 @@ window.history.replaceState(null, '', requested);
 seed(new Date()).then((fixture) => {
   window.__replayShotFixture = fixture;
   const router = createBrowserRouter(routes);
+  Object.assign(window, { __bcRouter: router, __bcQuery: queryClient });
   createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />

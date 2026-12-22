@@ -1,5 +1,6 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useEffect, useRef, useState } from 'react';
+import { PrefetchLink } from '@/components/PrefetchLink';
 import { useParty } from '@/party/listenTogether';
 import { DjMeshBackdrop } from './DjMeshBackdrop';
 import { useUi } from '@/state/ui';
@@ -73,6 +74,9 @@ export function DjCard() {
         </button>
         {/* While the DJ is on, its menu (ask, more / less like this, stop) is here too: during songs the player carries none of the DJ's
             chrome, and a DJ without a voice never shows its own screen. */}
+        <PrefetchLink to="/dj" className="ml-2 inline-flex h-10 items-center rounded-pill bg-white/20 px-5 align-bottom type-body-emphasized text-white hover:bg-white/30">
+          {translateUi('dj_shelves.see_sets')}
+        </PrefetchLink>
         {on && <DjButton className="mt-4 ml-2 inline-grid size-10 place-items-center rounded-full bg-white/20 align-top text-white hover:bg-white/30 aria-expanded:bg-white/30" />}
       </div>
       <DjRing className="size-[136px] shrink-0 max-sm:size-[116px]" running={motion} talking />

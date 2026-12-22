@@ -74,6 +74,16 @@ try {
       await open(route);
       await shot(name);
     }
+    if (wanted('dj-shelves')) {
+      // The sets need songs that can play: the fixture's listening year, with the extension said to be there.
+      await open('/replay');
+      await page.evaluate(() => {
+        window.__bcQuery.setQueryData(['extension', 'detect'], { info: { capabilities: ['yt'], version: '1.0' }, send: async () => null });
+        return window.__bcRouter.navigate('/dj');
+      });
+      await delay(1500);
+      await shot('dj-shelves');
+    }
     if (wanted('profile')) {
       await open('/home');
       await page.locator('button[aria-haspopup="dialog"]').last().click();
