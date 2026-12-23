@@ -1,9 +1,9 @@
 import { GlassRim } from '@/auden/appearance/glass/GlassRim';
 import { MAX_PINNED, usePins } from '@/auden/playlists/pins';
+import { PinMenuItem } from '@/auden/playlists/ui/PinMenuItem';
 import { useEffect, useRef, useState } from 'react';
 import { RECENTS_SHOWN, startRecording, useRecents, type RecentList } from '@/auden/library/recents';
-import { toast } from '@/state/toast';
-import { Menu, MenuItem, type MenuPoint } from '@/components/Menu';
+import { Menu, type MenuPoint } from '@/components/Menu';
 import { ArrowUpRight, CircleArrowDown, Disc3, Folder, ListMusic, Plus, Settings, Sparkles, Tags, Pin } from 'lucide-react';
 import type { CSSProperties, MouseEvent } from 'react';
 import { MdOutlineExtension } from 'react-icons/md';
@@ -170,7 +170,6 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate: () => vo
 /** The lists played lately, six at first and the rest under "Show more", expanded in place. */
 function RecentsNav({ onNavigate, entries }: { onNavigate: () => void; entries: PlaylistEntry[] }) {
   const lists = useRecents((s) => s.lists);
-  const pinnedIds = usePins((s) => s.pinned);
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState<{ anchor: HTMLElement; id: string; at: MenuPoint } | null>(null);
   if (lists.length === 0) return null;
@@ -213,14 +212,7 @@ function RecentsNav({ onNavigate, entries }: { onNavigate: () => void; entries: 
       )}
       {menu && (
         <Menu anchor={menu.anchor} at={menu.at} onClose={() => setMenu(null)} label={translateUi('sidebar.recents')}>
-          <MenuItem
-            onSelect={() => {
-              if (!usePins.getState().toggle(menu.id)) toast(translateUi('pins.limit', { count: MAX_PINNED }));
-              setMenu(null);
-            }}
-          >
-            {translateUi(pinnedIds.includes(menu.id) ? 'pins.unpin' : 'pins.pin')}
-          </MenuItem>
+          <PinMenuItem id={menu.id} onDone={() => setMenu(null)} />
         </Menu>
       )}
     </>
@@ -310,14 +302,7 @@ function LibraryNav({ onNavigate }: { onNavigate: () => void }) {
       </ul>
       {menu && (
         <Menu anchor={menu.anchor} at={menu.at} onClose={() => setMenu(null)} label={translateUi('sidebar.playlists')}>
-          <MenuItem
-            onSelect={() => {
-              if (!usePins.getState().toggle(menu.id)) toast(translateUi('pins.limit', { count: MAX_PINNED }));
-              setMenu(null);
-            }}
-          >
-            {translateUi(pinnedIds.includes(menu.id) ? 'pins.unpin' : 'pins.pin')}
-          </MenuItem>
+          <PinMenuItem id={menu.id} onDone={() => setMenu(null)} />
         </Menu>
       )}
     </>

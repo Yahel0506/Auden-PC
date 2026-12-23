@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/music/States';
 import { playList, shuffleList } from '@/components/music/play';
 import { TrackList } from '@/components/music/TrackList';
 import { Menu, MenuItem, MenuSeparator } from '@/components/Menu';
+import { PinMenuItem } from '@/auden/playlists/ui/PinMenuItem';
 import type { Track } from '@/data/music/types';
 import { downloadPlaylist, duplicate, moveInPlaylist, removeFromPlaylist, removePlaylist } from '@/auden/playlists/actions';
 import { canReviewMatches, useMatchReview } from '@/auden/playlists/matchReview';
@@ -134,6 +135,7 @@ export default function LocalPlaylistPage() {
               <MenuSeparator />
             </>
           )}
+          <PinMenuItem id={id} onDone={closeMenu} />
           {!builtIn && <MenuItem onSelect={() => (closeMenu(), setEditing(true))}>{translateUi('playlist_editor.title')}</MenuItem>}
           <MenuItem onSelect={() => (closeMenu(), void duplicate(id).then((copy) => copy && navigate(`/local/playlist/${encodeURIComponent(copy)}`)))}>{translateUi("local_playlist_page.duplicate")}</MenuItem>
           <MenuItem onSelect={() => (closeMenu(), void downloadPlaylist(id, 'M3U8'))}>{translateUi("local_playlist_page.m3u8_songs_with_files")}</MenuItem>

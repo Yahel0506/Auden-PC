@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { ListMusic, Plus } from 'lucide-react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
+import { Menu, type MenuPoint } from '@/components/Menu';
 import { PageHeader } from '@/components/PageHeader';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { Artwork } from '@/components/music/Artwork';
@@ -8,6 +10,7 @@ import { PlayingIndicator } from '@/components/music/PlayingIndicator';
 import { isQueueSourceCurrent } from '@/components/music/nowPlayingMatch';
 import { usePlayer } from '@/state/player';
 import { useCoverOf } from '@/auden/playlists/ui/cover';
+import { PinMenuItem } from '@/auden/playlists/ui/PinMenuItem';
 import { useNewPlaylistFlow } from '@/auden/playlists/ui/newPlaylistFlow';
 import { usePlaylistEntries, type PlaylistEntry } from '@/auden/library/ui/allPlaylists';
 import { seeAllGrid } from './pageStyles';
@@ -32,6 +35,7 @@ export default function AllPlaylistsPage() {
   const entries = usePlaylistEntries();
   const activeSource = usePlayer((s) => (s.nowPlaying ? (s.queue[s.index]?.source ?? null) : null));
   const playing = usePlayer((s) => s.status === 'playing' || s.status === 'buffering');
+  const [menu, setMenu] = useState<{ anchor: HTMLElement; id: string; at: MenuPoint } | null>(null);
   const action = 'inline-flex h-8 items-center gap-1 rounded-pill px-3 type-callout-emphasized text-key hover:bg-quinary';
   return (
     <>
@@ -56,7 +60,14 @@ export default function AllPlaylistsPage() {
             const current = entry.sourceType ? isQueueSourceCurrent(activeSource, entry.sourceType, entry.id) : false;
             const count = entry.local ? translateUi('group_list.song_count', { count: entry.local.count }) : null;
             return (
-              <li key={`${entry.kind}-${entry.id}`} className="min-w-0">
+              <li
+                key={`${entry.kind}-${entry.id}`}
+                className="min-w-0"
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setMenu({ anchor: e.currentTarget, id: entry.id, at: { x: e.clientX, y: e.clientY } });
+                }}
+              >
                 <PrefetchLink to={entry.to} className="group/tile block rounded-[8px] focus-visible:bg-quinary focus-visible:[&_span>span>span:first-child]:underline">
                   <Cover entry={entry} />
                   <span className="mt-2 flex min-w-0 items-center gap-1.5">
@@ -72,6 +83,11 @@ export default function AllPlaylistsPage() {
             );
           })}
         </ul>
+      )}
+      {menu && (
+        <Menu anchor={menu.anchor} at={menu.at} onClose={() => setMenu(null)} label={translateUi('pc.playlists')}>
+          <PinMenuItem id={menu.id} onDone={() => setMenu(null)} />
+        </Menu>
       )}
     </>
   );
