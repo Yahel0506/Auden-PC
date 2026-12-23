@@ -1740,6 +1740,8 @@
   "set.clear_caches_body": "Solo borra datos temporales que la app vuelve a descargar cuando los necesita. Tus canciones, listas, historial y ajustes no se tocan.",
   "set.clear_caches_confirm": "Borrar",
   "set.caches_cleared": "Cachés borradas",
+  "set.sync_downloaded_lists": "Descargar las canciones nuevas de playlists descargadas",
+  "set.sync_downloaded_lists_detail": "Cuando una playlist que descargaste gana canciones en tu biblioteca, también se descargan",
   "set.home": "Inicio",
   "set.home_value": "Secciones y tu propia música",
   "set.home_sections": "Secciones visibles",

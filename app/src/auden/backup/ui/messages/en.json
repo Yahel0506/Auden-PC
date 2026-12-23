@@ -1740,6 +1740,8 @@
   "set.clear_caches_body": "This deletes only temporary data the app downloads again when it needs it. Your songs, playlists, history and settings are not touched.",
   "set.clear_caches_confirm": "Clear",
   "set.caches_cleared": "Caches cleared",
+  "set.sync_downloaded_lists": "Download new songs in downloaded playlists",
+  "set.sync_downloaded_lists_detail": "When a playlist you downloaded gets new songs in your library, they download too",
   "set.home": "Home",
   "set.home_value": "Sections and your own music",
   "set.home_sections": "Sections shown",

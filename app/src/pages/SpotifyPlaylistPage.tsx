@@ -1,13 +1,14 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useMutation } from '@tanstack/react-query';
 import { ListPlus } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { DetailHeader, detailButton } from '@/components/music/DetailHeader';
 import { playList, shuffleList } from '@/components/music/play';
 import { EmptyState, LoadError, NeedsExtension } from '@/components/music/States';
 import { TrackList } from '@/components/music/TrackList';
 import { saveSpotifyToDevice } from '@/auden/playlists/actions';
+import { SortButton, sortList, type ListSort } from '@/auden/playlists/ui/SortMenu';
 import { SaveToDeviceButton } from '@/auden/playlists/ui/SaveToDeviceButton';
 import { createPlaylist } from '@/data/music/api';
 import { useSignedIn } from '@/data/music/queries';
@@ -33,19 +34,21 @@ export default function SpotifyPlaylistPage() {
   const info = useSpotifyPlaylistInfo(id);
   const rows = useSpotifyRows(id);
   usePageTint(useArtworkColor(info.data?.imageUrl));
+  const [sort, setSort] = useState<ListSort>('default');
+  const shown = useMemo(() => sortList(rows.rows, sort, (t) => t.title), [rows.rows, sort]);
 
-  if (extension.state === 'missing') return <NeedsExtension what="your Spotify playlists" />;
+  if (extension.state === 'missing') return <NeedsExtension what={translateUi('spotify_page.your_playlists')} />;
   if (!signedIn) return <EmptyState title={translateUi('ui.sign_in_to_spotify')} detail={translateUi('ui.open_spotify_in_the_sidebar_to_connect_y')} />;
   if (rows.status === 'error' && !rows.rows.length) return <LoadError error={rows.error} onRetry={rows.retry} />;
   if (!info.data || (rows.status === 'loading' && !rows.rows.length)) return <PlaylistSkeleton />;
 
-  const playable = rows.rows.filter((t) => !t.unavailable);
+  const playable = shown.filter((t) => !t.unavailable);
   const missing = rows.rows.filter((t) => t.unavailable === 'missing');
   const total = Math.max(rows.total, info.data.total);
   const meta = [
-    `${total} ${total === 1 ? 'song' : 'songs'}`,
-    rows.matching > 0 ? `finding on YouTube Music, ${rows.rows.length - rows.matching} of ${rows.rows.length}` : null,
-    rows.matching === 0 && missing.length > 0 ? `${missing.length} not on YouTube Music` : null,
+    translateUi('detail_meta.songs', { count: total }),
+    rows.matching > 0 ? translateUi('spotify_page.finding', { done: rows.rows.length - rows.matching, total: rows.rows.length }) : null,
+    rows.matching === 0 && missing.length > 0 ? translateUi('spotify_page.not_found_count', { count: missing.length }) : null,
   ]
     .filter(Boolean)
     .join(' • ');
@@ -69,6 +72,7 @@ export default function SpotifyPlaylistPage() {
         canPlay={playable.length > 0}
         onPlay={() => playList(playable, 0, context)}
         onShuffle={() => shuffleList(playable, context)}
+        rightActions={shown.length > 1 ? <SortButton sort={sort} onChange={setSort} label={headerInfo.title} /> : undefined}
         extra={
           <>
             <SaveToDeviceButton onSave={() => saveSpotifyToDevice(id, headerInfo.title, headerInfo.thumbnail)} />
@@ -76,7 +80,7 @@ export default function SpotifyPlaylistPage() {
           </>
         }
       />
-      <TrackList tracks={rows.rows} variant="playlist" source={context.source} />
+      <TrackList tracks={shown} variant="playlist" source={context.source} />
       <footer className={detailFooter}>
         <p>{translateUi('ui.from_spotify_songs_are_matched_to_youtub')}</p>
       </footer>

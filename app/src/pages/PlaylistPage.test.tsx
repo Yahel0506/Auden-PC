@@ -21,7 +21,12 @@ vi.mock('@/lib/artworkColor', () => ({ useArtworkColor: () => null }));
 vi.mock('@/lib/usePageTint', () => ({ usePageTint: () => {} }));
 vi.mock('@/components/music/DetailHeader', () => ({
   detailButton: { circle: 'c', pill: 'p' },
-  DetailHeader: ({ extra }: { extra: React.ReactNode }) => <div>{extra}</div>,
+  DetailHeader: ({ extra, rightActions }: { extra: React.ReactNode; rightActions?: React.ReactNode }) => (
+    <div>
+      {extra}
+      {rightActions}
+    </div>
+  ),
 }));
 vi.mock('@/auden/playlists/ui/SaveToDeviceButton', () => ({ SaveToDeviceButton: () => null }));
 vi.mock('@/auden/playlists/actions', () => ({ saveYouTubeToDevice: vi.fn() }));

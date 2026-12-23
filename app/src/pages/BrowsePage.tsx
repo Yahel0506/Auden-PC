@@ -7,6 +7,7 @@ import { EmptyState, LoadError, NeedsExtension } from '@/components/music/States
 import { TrackList } from '@/components/music/TrackList';
 import { useBrowse, useYouTubeReady } from '@/data/music/queries';
 import { PlainSkeleton } from '@/skeletons/PageSkeletons';
+import { useOnline } from '@/lib/useOnline';
 import { seeAllGrid, seeAllTracks } from './pageStyles';
 
 /** See All, moods and genres: a grid, a song list, or shelves, whichever the page is. */
@@ -14,14 +15,16 @@ export default function BrowsePage() {
   const browseId = decodeURIComponent(useParams().id ?? '');
   const [params] = useSearchParams();
   const { missing } = useYouTubeReady();
+  const online = useOnline();
   const browse = useBrowse({ browseId, params: params.get('params') });
 
   if (missing) return <NeedsExtension />;
+  if (!online && !browse.data) return <EmptyState title={translateUi('offline.title')} detail={translateUi('offline.no_network')} />;
   if (browse.isError) return <LoadError error={browse.error} onRetry={() => void browse.refetch()} />;
   if (!browse.data) return <PlainSkeleton />;
 
   const page = browse.data;
-  const title = page.title || 'Browse';
+  const title = page.title || translateUi('search.browse');
   const empty = !page.grid.length && !page.tracks.length && !page.shelves.length;
   return (
     <>

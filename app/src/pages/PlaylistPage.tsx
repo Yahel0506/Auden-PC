@@ -49,12 +49,8 @@ export default function PlaylistPage() {
         canPlay={tracks.length > 0}
         onPlay={() => playList(tracks, 0, context)}
         onShuffle={() => shuffleList(tracks, context)}
-        extra={
-          <>
-            <SaveToDeviceButton onSave={() => saveYouTubeToDevice(id, header.title, header.thumbnail)} />
-            {tracks.length > 1 && <SortButton sort={sort} onChange={setSort} label={header.title} />}
-          </>
-        }
+        extra={<SaveToDeviceButton onSave={() => saveYouTubeToDevice(id, header.title, header.thumbnail)} />}
+        rightActions={tracks.length > 1 ? <SortButton sort={sort} onChange={setSort} label={header.title} /> : undefined}
       />
       <TrackList tracks={tracks} variant="playlist" onNearEnd={onNearEnd} source={context.source} />
       {isFetchingNextPage && <div className="flex justify-center py-5 type-callout text-secondary">{translateUi('ui.loading_more_songs')}</div>}
