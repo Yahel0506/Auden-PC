@@ -182,6 +182,12 @@ describe('tray', () => {
       enabled: false,
     });
     expect(template.find((item) => item.label === 'Minimize to Tray')).toBeDefined();
+    const spanish = buildTrayMenuTemplate(
+      { ...normalizeTrayState({ hasTrack: true, title: 'A', playing: true })! },
+      { windowVisible: false, onAction, onShow: vi.fn(), onHide: vi.fn(), onQuit: vi.fn() },
+      'es-MX',
+    ).map((item) => item.label);
+    expect(spanish).toEqual(expect.arrayContaining(['Pausar', 'Siguiente', 'Repetir', 'Abrir Auden', 'Salir de Auden']));
     expect(() => resolveTrayRpc({ id: 999, ok: true })).not.toThrow();
   });
 });

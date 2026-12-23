@@ -250,10 +250,29 @@ export interface TrayMenuCallbacks {
   onQuit: () => void;
 }
 
+/** The native menu's words in Spanish, by their English text; every other language reads the English ones. */
+const SPANISH: Record<string, string> = {
+  Pause: 'Pausar',
+  Play: 'Reproducir',
+  Previous: 'Anterior',
+  Next: 'Siguiente',
+  Shuffle: 'Aleatorio',
+  Repeat: 'Repetir',
+  Off: 'Desactivado',
+  'Repeat All': 'Repetir todo',
+  'Repeat One': 'Repetir una',
+  Mute: 'Silenciar',
+  'Open Auden': 'Abrir Auden',
+  'Minimize to Tray': 'Ocultar en la bandeja',
+  'Quit Auden': 'Salir de Auden',
+};
+
 export function buildTrayMenuTemplate(
   state: TrayPlaybackState,
   callbacks: TrayMenuCallbacks,
+  locale = 'en',
 ): MenuItemConstructorOptions[] {
+  const say = (text: string) => (locale.startsWith('es') ? (SPANISH[text] ?? text) : text);
   const items: MenuItemConstructorOptions[] = [];
 
   if (state.hasTrack && state.title) {
@@ -265,31 +284,31 @@ export function buildTrayMenuTemplate(
   }
 
   items.push(
-    { label: state.playing ? 'Pause' : 'Play', enabled: state.hasTrack, click: () => callbacks.onAction('togglePlay') },
-    { label: 'Previous', enabled: state.hasTrack, click: () => callbacks.onAction('previous') },
-    { label: 'Next', enabled: state.hasNext, click: () => callbacks.onAction('next') },
+    { label: say(state.playing ? 'Pause' : 'Play'), enabled: state.hasTrack, click: () => callbacks.onAction('togglePlay') },
+    { label: say('Previous'), enabled: state.hasTrack, click: () => callbacks.onAction('previous') },
+    { label: say('Next'), enabled: state.hasNext, click: () => callbacks.onAction('next') },
     { type: 'separator' },
-    { label: 'Shuffle', type: 'checkbox', checked: state.shuffle, click: () => callbacks.onAction('toggleShuffle') },
+    { label: say('Shuffle'), type: 'checkbox', checked: state.shuffle, click: () => callbacks.onAction('toggleShuffle') },
     {
-      label: 'Repeat',
+      label: say('Repeat'),
       submenu: [
-        { label: 'Off', type: 'radio', checked: state.repeat === 'off', click: () => callbacks.onAction('repeatOff') },
-        { label: 'Repeat All', type: 'radio', checked: state.repeat === 'all', click: () => callbacks.onAction('repeatAll') },
-        { label: 'Repeat One', type: 'radio', checked: state.repeat === 'one', click: () => callbacks.onAction('repeatOne') },
+        { label: say('Off'), type: 'radio', checked: state.repeat === 'off', click: () => callbacks.onAction('repeatOff') },
+        { label: say('Repeat All'), type: 'radio', checked: state.repeat === 'all', click: () => callbacks.onAction('repeatAll') },
+        { label: say('Repeat One'), type: 'radio', checked: state.repeat === 'one', click: () => callbacks.onAction('repeatOne') },
       ],
     },
-    { label: state.muted ? 'Unmute' : 'Mute', type: 'checkbox', checked: state.muted, click: () => callbacks.onAction('toggleMute') },
+    { label: say('Mute'), type: 'checkbox', checked: state.muted, click: () => callbacks.onAction('toggleMute') },
     { type: 'separator' },
-    { label: 'Open Auden', click: callbacks.onShow },
+    { label: say('Open Auden'), click: callbacks.onShow },
   );
 
   if (callbacks.windowVisible) {
-    items.push({ label: 'Minimize to Tray', click: callbacks.onHide });
+    items.push({ label: say('Minimize to Tray'), click: callbacks.onHide });
   }
 
   items.push(
     { type: 'separator' },
-    { label: 'Quit Auden', click: callbacks.onQuit },
+    { label: say('Quit Auden'), click: callbacks.onQuit },
   );
 
   return items;
@@ -496,6 +515,18 @@ function toggleTrayPopup(): void {
 function refreshTrayMenu(): void {
   if (!tray) return;
   tray.setToolTip(formatTrayTooltip(playbackState));
+  if (process.platform === 'linux') {
+    // Linux panels open the menu themselves and never report a right click: they get the native one.
+    const window = trayWindowGetter?.() ?? null;
+    tray.setContextMenu(Menu.buildFromTemplate(buildTrayMenuTemplate(playbackState, {
+      windowVisible: isWindowVisible(window),
+      onAction: sendTrayAction,
+      onShow: () => trayWindowCreator && showWindow(trayWindowGetter?.() ?? null, trayWindowCreator),
+      onHide: () => trayWindowGetter?.()?.hide(),
+      onQuit: () => app.quit(),
+    }, app.getLocale())));
+    return;
+  }
   pushPopupState();
 }
 
@@ -505,7 +536,13 @@ function buildTray(getWindow: () => BrowserWindow | null, create: () => void): T
   const icon = new Tray(trayImage());
   tray = icon;
   refreshTrayMenu();
-  ensureTrayPopup();
+  if (process.platform === 'linux') {
+    const window = getWindow();
+    window?.on('show', refreshTrayMenu);
+    window?.on('hide', refreshTrayMenu);
+  } else {
+    ensureTrayPopup();
+  }
 
   // Left click restores Auden on Windows/Linux (or toggles the glass menu on macOS);
   // right click always opens the custom Auden glass tray menu.
@@ -517,7 +554,7 @@ function buildTray(getWindow: () => BrowserWindow | null, create: () => void): T
     if (trayPopup && !trayPopup.isDestroyed() && trayPopup.isVisible()) trayPopup.hide();
     showWindow(getWindow(), create);
   });
-  icon.on('right-click', toggleTrayPopup);
+  if (process.platform !== 'linux') icon.on('right-click', toggleTrayPopup);
   return icon;
 }
 
