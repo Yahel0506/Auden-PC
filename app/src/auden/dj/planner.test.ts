@@ -303,3 +303,19 @@ describe('asks from the DJ page', () => {
     expect(first({ text: 'discover', discover: true }).every((id) => id.startsWith('n'))).toBe(true);
   });
 });
+
+describe('replay', () => {
+  it('lets an ask with few songs be answered again and again', () => {
+    const latin = Array.from({ length: 4 }, (_, i) => djTrack({ id: `l${i}`, title: `Latin ${i}`, artist: `Artist ${i}`, plays: 1 }));
+    const planner = new DjPlanner({ pool: [...library, ...latin], now: Date.now(), seed: 1 });
+    planner.setRequest({ text: 'latin', mood: 'LATIN' });
+    for (let i = 0; i < 4; i++) {
+      let block = planner.next();
+      if (!block) {
+        planner.replay();
+        block = planner.next();
+      }
+      expect(block?.tracks).toHaveLength(4);
+    }
+  });
+});
