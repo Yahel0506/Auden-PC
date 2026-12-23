@@ -20,7 +20,7 @@ function inBlockingControl(target: EventTarget | null): boolean {
   return closestMatch(target, '[role="menu"], [role="alertdialog"]');
 }
 
-function focusSearch(navigate: ReturnType<typeof useNavigate>) {
+export function focusSearch(navigate: ReturnType<typeof useNavigate>) {
   const field = document.querySelector<HTMLInputElement>('input[type="search"]');
   if (field) return field.focus();
   navigate('/search');

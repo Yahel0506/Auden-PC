@@ -1,7 +1,7 @@
 // First: the `browser` global the extension's lib code expects.
 import { chromeUserAgent, EXTENSION_ORIGIN, extensionStorage, setTabsHost } from './browserShim';
 
-import { app, BrowserWindow, dialog, ipcMain, net, protocol, session } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, session } from 'electron';
 import { existsSync, statSync } from 'node:fs';
 import { join, normalize, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -257,6 +257,8 @@ function serveBridge(): void {
 const UI_ZOOM = 1.25;
 
 function createMainWindow(): void {
+  // The page draws its own menus. Electron's hidden default ones would answer Ctrl+0 with 100 % and Ctrl+R with a reload.
+  if (process.platform !== 'darwin' && !DEV) Menu.setApplicationMenu(null);
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 820,
@@ -485,6 +487,26 @@ app.whenReady().then(async () => {
   });
   ipcMain.on('window:close', (event) => {
     if (fromPage(event)) mainWindow?.close();
+  });
+  // The title bar's menus (app/src/shell/TitleBar.tsx): what only the main process can do.
+  ipcMain.on('window:quit', (event) => {
+    if (fromPage(event)) app.quit();
+  });
+  ipcMain.on('window:edit', (event, command: unknown) => {
+    if (!fromPage(event) || !mainWindow) return;
+    const page = mainWindow.webContents;
+    if (command === 'undo') page.undo();
+    else if (command === 'redo') page.redo();
+    else if (command === 'cut') page.cut();
+    else if (command === 'copy') page.copy();
+    else if (command === 'paste') page.paste();
+    else if (command === 'selectAll') page.selectAll();
+  });
+  ipcMain.on('window:zoom', (event, step: unknown) => {
+    if (!fromPage(event) || !mainWindow) return;
+    const page = mainWindow.webContents;
+    const next = step === 1 ? page.getZoomFactor() * 1.1 : step === -1 ? page.getZoomFactor() / 1.1 : UI_ZOOM;
+    page.setZoomFactor(Math.min(2, Math.max(0.8, next)));
   });
   ipcMain.on('bitchord-desktop:open-external', (event, url: unknown) => {
     if (fromPage(event) && typeof url === 'string') openExternally(url);

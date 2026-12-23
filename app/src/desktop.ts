@@ -106,7 +106,15 @@ interface WindowControls {
   minimize(): void;
   maximize(): void;
   close(): void;
+  /** Quits, whether or not closing goes to the tray. */
+  quit?(): void;
+  /** An editing command on the focused field. */
+  edit?(command: EditCommand): void;
+  /** One step in or out, or 0 for the app's own size. */
+  zoom?(step: 1 | -1 | 0): void;
 }
+
+export type EditCommand = 'undo' | 'redo' | 'cut' | 'copy' | 'paste' | 'selectAll';
 
 interface DesktopWindow {
   state(): Promise<{ maximized: boolean; fullscreen: boolean }>;

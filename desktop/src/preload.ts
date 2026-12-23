@@ -160,6 +160,9 @@ contextBridge.exposeInMainWorld('bitchordDesktop', {
     minimize: () => ipcRenderer.send('window:minimize'),
     maximize: () => ipcRenderer.send('window:maximize'),
     close: () => ipcRenderer.send('window:close'),
+    quit: () => ipcRenderer.send('window:quit'),
+    edit: (command: string) => ipcRenderer.send('window:edit', command),
+    zoom: (step: 1 | -1 | 0) => ipcRenderer.send('window:zoom', step),
   },
   window: {
     state: () => ipcRenderer.invoke('bitchord-window:state'),

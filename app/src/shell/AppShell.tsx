@@ -20,6 +20,7 @@ import { config } from '@/config';
 import { useExtension } from '@/extension/useExtension';
 import { isMobileBrowser } from '@/lib/platform';
 import { useUi } from '@/state/ui';
+import { desktop } from '@/desktop';
 import { startConfigSync } from '@/desktopConfigSync';
 import { useDesktopPlaybackSync } from '@/desktopPlaybackSync';
 import { useQueueClosedByDj } from '@/auden/dj/ui/useDjScreen';
@@ -31,7 +32,7 @@ import { PlayerBar } from './PlayerBar';
 import { SelectionBar } from './SelectionBar';
 import { SidePanel } from './SidePanel';
 import { Sidebar } from './Sidebar';
-import { WindowControls } from './WindowControls';
+import { TitleBar } from './TitleBar';
 import { AudioPipelineDialog } from './AudioPipelineDialog';
 import { AutomixOverviewDialog } from './AutomixOverviewDialog';
 import { SongInfoDialog } from './SongInfoDialog';
@@ -193,17 +194,17 @@ export function AppShell() {
   }, [hasBanner]);
 
   return (
-    <div className="grid h-full grid-rows-[minmax(0,1fr)_auto]">
+    <div className="grid h-full grid-rows-[auto_minmax(0,1fr)_auto]">
       <Onboarding />
-      {/* Frameless window drag region for the desktop app. It takes no clicks: the search field and the back button lie
+      {/* macOS draws its own window buttons and menus: only a strip to drag the window by. It takes no clicks: the search field and the back button lie
           under it, and global.css takes every control out of the draggable area. */}
-      {config.desktop && (
+      {desktop?.platform === 'darwin' && (
         <div
           className="pointer-events-none fixed inset-x-0 top-0 z-(--z-web-chrome) h-8"
           style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
         />
       )}
-      <WindowControls />
+      <div className="row-start-1"><TitleBar /></div>
       <div
         ref={canvasRef}
         // clip, not hidden: a hidden box can still be scrolled (by focus or scrollIntoView), and the whole window slid up.
@@ -227,7 +228,7 @@ export function AppShell() {
             ref={scrollRef}
             id="scrollable-page"
             data-grouped={isGroupedPath(location.pathname) ? '' : undefined}
-            className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain pr-(--page-inset-right) pl-(--web-navigation-width) @container/page will-change-[scroll-position] [contain:strict] [scrollbar-gutter:stable] data-grouped:bg-(--set-page) data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in max-sm:pt-(--mobile-top-bar-height) max-sm:pl-0"
+            className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain page-inset pr-(--page-inset-right) pl-(--web-navigation-width) @container/page will-change-[scroll-position] [contain:strict] [scrollbar-gutter:stable] data-grouped:bg-(--set-page) data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in max-sm:pt-(--mobile-top-bar-height) max-sm:pl-0"
           >
             <div ref={contentRef} className="min-h-full pb-[calc(var(--bar-clearance)+16px)]">
               <Outlet />
