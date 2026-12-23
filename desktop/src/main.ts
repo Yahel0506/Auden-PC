@@ -33,7 +33,8 @@ import {
   startExclusivePlayback,
   stopExclusivePlayback,
 } from './exclusiveAudio';
-import { serveDisabledUpdates } from './updates';
+import { isAudenServerUrl } from './audenServers';
+import { serveUpdates } from './updates';
 import { menuTemplate, systemChrome } from './systemChrome';
 
 
@@ -129,16 +130,9 @@ function originOf(url: string | undefined): string | null {
   }
 }
 
-/** BitChord's Listen Together and presence API, on whichever server the user picked. */
-const PARTY_PATH = /^\/(api\/(time|parties|presence|stats\/live)|ws\/parties)(\/|$)/;
-
+/** Listen Together, presence and Connect, from the app's own page. */
 function isPartyRequest(request: RequestContext): boolean {
-  if (request.own || request.initiator !== appHost()) return false;
-  try {
-    return PARTY_PATH.test(new URL(request.url).pathname);
-  } catch {
-    return false;
-  }
+  return !request.own && request.initiator === appHost() && isAudenServerUrl(request.url);
 }
 
 const LYRIC_HOSTS = new Set<string>(LYRIC_ORIGINS);
@@ -166,8 +160,8 @@ function installHeaderRules(): void {
   installEngine(session.defaultSession, {
     isAppContents: (id) => id !== undefined && mainWindow !== null && !mainWindow.isDestroyed() && mainWindow.webContents.id === id,
     appHost,
-    // The party server accepts the browser origins it lists and native
-    // clients, which send no Origin. The desktop app is the latter, as the
+    // The party and Connect servers accept the browser origins they list and
+    // native clients, which send no Origin. The desktop app is the latter, as the
     // Android app is; its replies then get the CORS headers the page needs.
     extraRequestHeaders(request, headers) {
       if (isPartyRequest(request)) deleteHeader(headers, 'origin');
@@ -394,8 +388,7 @@ app.whenReady().then(async () => {
   installHeaderRules();
   serveBridge();
   await serveDesktopSettings();
-  // No Auden desktop release feed has been verified; prevent BitChord updates.
-  serveDisabledUpdates();
+  serveUpdates(() => mainWindow, fromPage);
 
   // The app's own folder in the user's Music directory, and its JSON config.
   ipcMain.handle('bitchord-app:get-root', (event) => (fromPage(event) ? ensureAppFolders() : null));

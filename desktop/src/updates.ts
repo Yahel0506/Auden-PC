@@ -10,7 +10,7 @@ import { LATEST_RELEASE_API, RELEASES_PAGE, readRelease, type AvailableUpdate, t
 
 /**
  * Software updates, as the Android app does them (AppUpdateChecker): the
- * latest release of TeamBitChord/BitChord-PC is checked shortly after launch
+ * latest release of Yahel0506/Auden-PC is checked shortly after launch
  * and every few hours while the app stays open, and the page asks the user
  * (app/src/shell/UpdateDialog.tsx). The installer for this machine is
  * downloaded into the app's own folder, checked against the size and SHA-256
@@ -238,18 +238,4 @@ export function serveUpdates(window: () => BrowserWindow | null, fromPage: FromP
   }
   setTimeout(() => void checkForUpdate(), FIRST_CHECK_DELAY_MS);
   setInterval(() => void checkForUpdate(), CHECK_INTERVAL_MS).unref();
-}
-
-/** Auden has no verified desktop release feed yet. Keep the bridge inert until it has one. */
-export function serveDisabledUpdates(): void {
-  for (const channel of [
-    'bitchord-update:snapshot',
-    'bitchord-update:check',
-    'bitchord-update:download',
-    'bitchord-update:cancel',
-    'bitchord-update:install',
-    'bitchord-update:open-release',
-  ]) {
-    ipcMain.handle(channel, () => null);
-  }
 }

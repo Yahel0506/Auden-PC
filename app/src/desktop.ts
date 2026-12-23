@@ -301,7 +301,7 @@ interface DesktopApi {
   };
 }
 
-/** A release of TeamBitChord/BitChord-PC newer than this app (desktop/src/updateRelease.ts). */
+/** A release of Yahel0506/Auden-PC newer than this app (desktop/src/updateRelease.ts). */
 export interface AvailableUpdate {
   version: string;
   releaseUrl: string;

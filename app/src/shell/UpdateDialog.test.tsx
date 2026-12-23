@@ -42,7 +42,7 @@ const snapshot = (download: UpdateSnapshot['download'] = { state: 'idle' }, vers
   download,
   available: {
     version,
-    releaseUrl: `https://github.com/TeamBitChord/BitChord-PC/releases/tag/v${version}`,
+    releaseUrl: `https://github.com/Yahel0506/Auden-PC/releases/tag/v${version}`,
     notes: '## Fixes\n- **Bit-Perfect** works again\n- See https://example.com',
     asset: { name: `BitChord-${version}.0-win-x64.exe`, url: 'https://example.com/a.exe', size: 1, sha256: null },
   },

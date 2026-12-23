@@ -4,14 +4,15 @@
  * of its installers this machine takes. updates.ts does the fetching,
  * downloading and installing.
  *
- * Releases come from this repository only (TeamBitChord/BitChord-PC): the
- * Android app's releases in kushagrasinghx/BitChord carry their own
- * version numbers and never a desktop installer to update to.
+ * Releases come from this repository only (Yahel0506/Auden-PC), and only its
+ * own Auden installers are taken: BitChord, which this app comes from, has the
+ * same file names but for the first word, and would replace Auden.
  */
 
-export const UPDATE_REPO = 'TeamBitChord/BitChord-PC';
+export const UPDATE_REPO = 'Yahel0506/Auden-PC';
 export const LATEST_RELEASE_API = `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`;
 export const RELEASES_PAGE = `https://github.com/${UPDATE_REPO}/releases/latest`;
+const DOWNLOADS = `https://github.com/${UPDATE_REPO}/releases/download/`;
 
 /** The installer this machine takes from a release. */
 export interface UpdateAsset {
@@ -86,6 +87,7 @@ export function pickAsset(assets: unknown, kind: InstallKind, arch: string): Upd
     if (!raw || typeof raw !== 'object') return [];
     const asset = raw as Record<string, unknown>;
     if (typeof asset.name !== 'string' || typeof asset.browser_download_url !== 'string') return [];
+    if (!asset.name.startsWith('Auden-') || !asset.browser_download_url.startsWith(DOWNLOADS)) return [];
     if (asset.state !== undefined && asset.state !== 'uploaded') return [];
     const digest = typeof asset.digest === 'string' ? asset.digest.replace(/^sha256:/, '') : null;
     return [
