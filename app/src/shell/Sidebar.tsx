@@ -3,7 +3,7 @@ import { MAX_PINNED, usePins } from '@/auden/playlists/pins';
 import { useEffect, useRef, useState } from 'react';
 import { RECENTS_SHOWN, startRecording, useRecents, type RecentList } from '@/auden/library/recents';
 import { toast } from '@/state/toast';
-import { Menu, MenuItem } from '@/components/Menu';
+import { Menu, MenuItem, type MenuPoint } from '@/components/Menu';
 import { ArrowUpRight, CircleArrowDown, Disc3, Folder, ListMusic, Plus, Settings, Sparkles, Tags, Pin } from 'lucide-react';
 import type { CSSProperties, MouseEvent } from 'react';
 import { MdOutlineExtension } from 'react-icons/md';
@@ -172,7 +172,7 @@ function RecentsNav({ onNavigate, entries }: { onNavigate: () => void; entries: 
   const lists = useRecents((s) => s.lists);
   const pinnedIds = usePins((s) => s.pinned);
   const [open, setOpen] = useState(false);
-  const [menu, setMenu] = useState<{ anchor: HTMLElement; id: string } | null>(null);
+  const [menu, setMenu] = useState<{ anchor: HTMLElement; id: string; at: MenuPoint } | null>(null);
   if (lists.length === 0) return null;
   const shown = open ? lists : lists.slice(0, RECENTS_SHOWN);
   const target = (r: RecentList) =>
@@ -190,7 +190,7 @@ function RecentsNav({ onNavigate, entries }: { onNavigate: () => void; entries: 
               onContextMenu={(e) => {
                 if (!pinnable) return;
                 e.preventDefault();
-                setMenu({ anchor: e.currentTarget, id: r.id });
+                setMenu({ anchor: e.currentTarget, id: r.id, at: { x: e.clientX, y: e.clientY } });
               }}
             >
               <SectionNavLink to={target(r)} className={item} onNavigate={onNavigate}>
@@ -212,7 +212,7 @@ function RecentsNav({ onNavigate, entries }: { onNavigate: () => void; entries: 
         </button>
       )}
       {menu && (
-        <Menu anchor={menu.anchor} onClose={() => setMenu(null)} label={translateUi('sidebar.recents')}>
+        <Menu anchor={menu.anchor} at={menu.at} onClose={() => setMenu(null)} label={translateUi('sidebar.recents')}>
           <MenuItem
             onSelect={() => {
               if (!usePins.getState().toggle(menu.id)) toast(translateUi('pins.limit', { count: MAX_PINNED }));
@@ -227,7 +227,7 @@ function RecentsNav({ onNavigate, entries }: { onNavigate: () => void; entries: 
   );
 }
 
-function PlaylistRow({ entry, onNavigate, pinned, onMenu }: { entry: PlaylistEntry; onNavigate: () => void; pinned: boolean; onMenu: (anchor: HTMLElement, id: string) => void }) {
+function PlaylistRow({ entry, onNavigate, pinned, onMenu }: { entry: PlaylistEntry; onNavigate: () => void; pinned: boolean; onMenu: (anchor: HTMLElement, id: string, at: MenuPoint) => void }) {
   const activeSource = usePlayer((s) => (s.nowPlaying ? (s.queue[s.index]?.source ?? null) : null));
   const playing = usePlayer((s) => s.status === 'playing' || s.status === 'buffering');
   const isCurrent = entry.sourceType ? isQueueSourceCurrent(activeSource, entry.sourceType, entry.id) : false;
@@ -235,7 +235,7 @@ function PlaylistRow({ entry, onNavigate, pinned, onMenu }: { entry: PlaylistEnt
     <li
       onContextMenu={(e) => {
         e.preventDefault();
-        onMenu(e.currentTarget, entry.id);
+        onMenu(e.currentTarget, entry.id, { x: e.clientX, y: e.clientY });
       }}
     >
       <SectionNavLink to={entry.to} className={item} onNavigate={onNavigate}>
@@ -261,11 +261,11 @@ function LibraryNav({ onNavigate }: { onNavigate: () => void }) {
   const entries = usePlaylistEntries();
   useEffect(() => startRecording(), []);
   const pinnedIds = usePins((s) => s.pinned);
-  const [menu, setMenu] = useState<{ anchor: HTMLElement; id: string } | null>(null);
+  const [menu, setMenu] = useState<{ anchor: HTMLElement; id: string; at: MenuPoint } | null>(null);
   const byId = new Map(entries.map((e) => [e.id, e]));
   const pinned = pinnedIds.map((id) => byId.get(id)).filter((e): e is PlaylistEntry => !!e).slice(0, MAX_PINNED);
   const rest = entries.filter((e) => !pinned.includes(e));
-  const onMenu = (anchor: HTMLElement, id: string) => setMenu({ anchor, id });
+  const onMenu = (anchor: HTMLElement, id: string, at: MenuPoint) => setMenu({ anchor, id, at });
   return (
     <>
       {pinned.length > 0 && (
@@ -309,7 +309,7 @@ function LibraryNav({ onNavigate }: { onNavigate: () => void }) {
         )}
       </ul>
       {menu && (
-        <Menu anchor={menu.anchor} onClose={() => setMenu(null)} label={translateUi('sidebar.playlists')}>
+        <Menu anchor={menu.anchor} at={menu.at} onClose={() => setMenu(null)} label={translateUi('sidebar.playlists')}>
           <MenuItem
             onSelect={() => {
               if (!usePins.getState().toggle(menu.id)) toast(translateUi('pins.limit', { count: MAX_PINNED }));

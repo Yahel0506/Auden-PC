@@ -28,7 +28,7 @@ import {
   UpgradeIcon,
   VideoIcon,
 } from '@/components/icons/MenuIcons';
-import {
+import { type MenuPoint,
   Menu,
   MenuHeader,
   MenuItem,
@@ -92,6 +92,8 @@ import { convertVersion, revertToOriginal, upgradeQuality, usePlayer } from '@/s
 import { copyText, toast } from '@/state/toast';
 import { useUi } from '@/state/ui';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
+import { TRACK_MENU_OPEN } from '@/shell/useRowContextMenu';
+import { setDeviceLiked, useDeviceLiked, usesDeviceLikes } from '@/auden/library/deviceLikes';
 import { audenKey } from '@/auden/db/queries';
 import { tracks } from '@/auden/db/dao';
 import { unlinkMatch } from '@/auden/library/unlink';
@@ -381,10 +383,21 @@ function QuickActionsGroup({ track, signedIn, nowPlaying }: { track: Track; sign
   const setDisliked = useSetDisliked();
   const liked = status.data === 'LIKE';
   const disliked = status.data === 'DISLIKE';
-  const rated = signedIn && ownSong;
+  const rated = signedIn && ownSong && !usesDeviceLikes(track.videoId, signedIn);
+  // A guest, a local file or an addon song is liked on the device (the "Liked songs" playlist), never on an account.
+  const onDeviceOnly = !rated && usesDeviceLikes(track.videoId, signedIn);
+  const deviceLiked = useDeviceLiked(track.videoId).data === true;
 
   return (
     <MenuQuickActions>
+      {onDeviceOnly && (
+        <MenuQuickAction
+          icon={deviceLiked ? <LikeFilledIcon size={20} /> : <LikeIcon size={20} />}
+          label={deviceLiked ? translateUi('track_menu.liked') : translateUi('selection.like')}
+          active={deviceLiked}
+          onSelect={() => void setDeviceLiked(track, !deviceLiked)}
+        />
+      )}
       {rated && (
         <MenuQuickAction
           icon={liked ? <LikeFilledIcon size={20} /> : <LikeIcon size={20} />}
@@ -878,7 +891,21 @@ export function TrackMenu({
   clearBar?: boolean;
 }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const close = useCallback(() => setAnchor(null), []);
+  const button = useRef<HTMLButtonElement>(null);
+  const [at, setAt] = useState<MenuPoint | null>(null);
+  const close = useCallback(() => (setAnchor(null), setAt(null)), []);
+  // A right click or the Menu key on the song's row opens this menu where it happened (shell/useRowContextMenu).
+  useEffect(() => {
+    const el = button.current;
+    if (!el) return;
+    const onOpen = (event: Event) => {
+      const detail = (event as CustomEvent<{ anchor?: HTMLElement; at?: MenuPoint }>).detail;
+      setAt(detail?.at ?? null);
+      setAnchor(detail?.anchor ?? el);
+    };
+    el.addEventListener(TRACK_MENU_OPEN, onOpen);
+    return () => el.removeEventListener(TRACK_MENU_OPEN, onOpen);
+  }, []);
   useEffect(() => {
     onOpenChange?.(anchor !== null);
   }, [anchor, onOpenChange]);
@@ -886,6 +913,8 @@ export function TrackMenu({
   return (
     <>
       <button
+        ref={button}
+        data-track-menu
         className={className}
         aria-label={translateUi('track_menu.more_options', { title: track.title })}
         aria-haspopup="menu"
@@ -893,6 +922,7 @@ export function TrackMenu({
         data-open={anchor !== null || undefined}
         onClick={(event) => {
           event.stopPropagation();
+          setAt(null);
           setAnchor(anchor ? null : event.currentTarget);
         }}
         onDoubleClick={(event) => event.stopPropagation()}
@@ -901,7 +931,9 @@ export function TrackMenu({
       </button>
       {anchor && (
         <Menu
+          key={at ? `${at.x},${at.y}` : 'button'}
           anchor={anchor}
+          at={at}
           placement={placement}
           onClose={close}
           label={track.title}

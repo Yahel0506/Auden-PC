@@ -37,6 +37,8 @@ vi.mock('@/auden/lyrics/store', () => ({
 
 const { LyricsProviderDialog } = await import('./LyricsProviderDialog');
 const { useLyricsSettings } = await import('@/lyrics/settings');
+const { useReturnFocus } = await import('./useReturnFocus');
+const { createElement } = await import('react');
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -124,5 +126,45 @@ describe('LyricsProviderDialog', () => {
     });
 
     expect(setActiveProvider).toHaveBeenCalledWith('key-abc', null);
+  });
+});
+
+describe('focus after the dialog closes', () => {
+  function Opener() {
+    const [open, setOpen] = useReturnFocus();
+    return createElement(
+      QueryClientProvider,
+      { client: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
+      createElement('button', { id: 'opener', onClick: () => setOpen(true) }, 'Choose'),
+      open && createElement(LyricsProviderDialog, { videoId: 'abc', songKey: 'key-abc', track, chosen: 'lrclib', result: null, saved: false, onClose: () => setOpen(false) }),
+    );
+  }
+  const frame = () => act(async () => { await new Promise((r) => requestAnimationFrame(() => r(null))); });
+  async function openIt() {
+    await act(async () => root.render(createElement(Opener)));
+    const button = document.getElementById('opener') as HTMLButtonElement;
+    button.focus();
+    await act(async () => button.click());
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    expect(buttonsWith('BetterLyrics').length).toBeGreaterThan(0);
+    // The dialog takes focus off the button, as a real one does.
+    (document.body.querySelector('[role="dialog"] button') as HTMLElement | null)?.focus();
+    return button;
+  }
+
+  it('gives focus back to the button after Escape', async () => {
+    const button = await openIt();
+    await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
+    await frame();
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('gives focus back to the button after a provider is picked', async () => {
+    const button = await openIt();
+    await act(async () => { buttonsWith('BetterLyrics')[0]!.click(); });
+    await frame();
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.activeElement).toBe(button);
   });
 });

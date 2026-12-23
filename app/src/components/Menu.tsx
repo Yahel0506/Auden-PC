@@ -21,10 +21,18 @@ interface MenuProps {
    * edge sits 8px above its top edge instead of at the anchor's bottom, so the bar stays visible.
    */
   clearOf?: HTMLElement | null;
+  /** Where a right click landed: the menu opens there, and the anchor (the row) stays in sight. */
+  at?: MenuPoint | null;
   children: ReactNode;
 }
 
+export interface MenuPoint {
+  x: number;
+  y: number;
+}
+
 const MENU_RADIUS = 16;
+const EDGE = 8;
 
 function originFor(placement: MenuPlacement): string {
   if (placement === 'above-start') return 'bottom left';
@@ -56,8 +64,14 @@ export function Menu({
   matchWidth,
   panelClassName = 'max-w-[300px] min-w-[185px]',
   clearOf,
+  at,
   children,
 }: MenuProps) {
+  const [point] = useState(at ?? null);
+  const originRect = useCallback(
+    () => (point ? new DOMRect(point.x, point.y, 0, 0) : anchor.getBoundingClientRect()),
+    [anchor, point],
+  );
   const panel = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const closingRef = useRef(false);
@@ -67,8 +81,8 @@ export function Menu({
 
   // Anchor the menu's corner directly onto the trigger button so the circle expands out of its exact spot.
   const [position] = useState<React.CSSProperties>(() => {
-    const rect = anchor.getBoundingClientRect();
-    const pad = 8;
+    const rect = originRect();
+    const pad = EDGE;
     const width = matchWidth ? { minWidth: rect.width } : {};
     // Above the cleared element (its top edge minus the gap) when given, else above the anchor itself.
     const aboveEdge = clearOf ? clearOf.getBoundingClientRect().top - pad : rect.bottom;
@@ -80,11 +94,10 @@ export function Menu({
       const bottom = Math.max(pad, window.innerHeight - aboveEdge);
       return { right: Math.max(pad, window.innerWidth - rect.right), bottom, maxHeight: window.innerHeight - bottom - pad, ...width };
     }
-    const top = Math.max(pad, rect.top);
-    if (placement === 'below-start') {
-      return { left: Math.max(pad, rect.left), top, maxHeight: window.innerHeight - top - pad, ...width };
-    }
-    return { right: Math.max(pad, window.innerWidth - rect.right), top, maxHeight: window.innerHeight - top - pad, ...width };
+    // The layout effect below moves these up when the menu, once measured, would run past the bottom.
+    const below = { top: Math.max(pad, rect.top), maxHeight: window.innerHeight - 2 * pad, ...width };
+    if (point || placement === 'below-start') return { left: Math.max(pad, rect.left), ...below };
+    return { right: Math.max(pad, window.innerWidth - rect.right), ...below };
   });
 
   const requestClose = useCallback(
@@ -104,7 +117,7 @@ export function Menu({
       }
 
       const menuRect = el.getBoundingClientRect();
-      const anchorRect = anchor.getBoundingClientRect();
+      const anchorRect = originRect();
       const targetR = anchorRadiusPx(anchor, anchorRect);
       const offset = clearOf ? morphOffset(menuRect, anchorRect) : '';
 
@@ -144,7 +157,7 @@ export function Menu({
         if (refocus) anchor.focus();
       }, 310);
     },
-    [anchor, onClose, clearOf],
+    [anchor, onClose, clearOf, originRect],
   );
 
   useLayoutEffect(() => {
@@ -152,11 +165,21 @@ export function Menu({
     const inner = content.current;
     if (!el) return;
 
+    // Keep it whole inside the window: slide it up (and, at a pointer, left) by just what its real size needs.
+    if (point || placement.startsWith('below')) {
+      const top = Math.max(EDGE, Math.min(originRect().top, window.innerHeight - EDGE - el.offsetHeight));
+      el.style.top = `${top}px`;
+      el.style.maxHeight = `${window.innerHeight - top - EDGE}px`;
+      if (point) el.style.left = `${Math.max(EDGE, Math.min(point.x, window.innerWidth - EDGE - el.offsetWidth))}px`;
+    }
+
     const reducedMotion = prefersReducedMotion();
     const prevAnchorTransition = anchor.style.transition;
 
-    anchor.style.transition = 'none';
-    anchor.style.opacity = '0';
+    if (!point) {
+      anchor.style.transition = 'none';
+      anchor.style.opacity = '0';
+    }
 
     if (reducedMotion) {
       return () => {
@@ -176,7 +199,7 @@ export function Menu({
 
     const fullW = el.offsetWidth;
     const fullH = el.offsetHeight;
-    const anchorRect = anchor.getBoundingClientRect();
+    const anchorRect = originRect();
     const startR = anchorRadiusPx(anchor, anchorRect);
     const offset = clearOf ? morphOffset(el.getBoundingClientRect(), anchorRect) : '';
 
@@ -246,7 +269,7 @@ export function Menu({
       anchor.style.opacity = '';
       anchor.style.transition = prevAnchorTransition;
     };
-  }, [anchor, clearOf]);
+  }, [anchor, clearOf, originRect, placement, point]);
 
   useEffect(() => {
     panel.current?.querySelector<HTMLElement>('[role^="menuitem"]')?.focus({ preventScroll: true });
@@ -298,7 +321,7 @@ export function Menu({
         {/* The rim sits on the panel, which does not scroll; the items scroll inside it. */}
         <GlassRim />
         <div className="min-h-0 flex-1 overflow-y-auto rounded-[inherit] p-[6px]">
-          <div ref={content} style={{ transformOrigin: originFor(placement) }}>
+          <div ref={content} style={{ transformOrigin: originFor(point ? 'below-start' : placement) }}>
             {children}
           </div>
         </div>

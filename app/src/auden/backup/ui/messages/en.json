@@ -458,6 +458,7 @@
   "lyrics_panel.retry": "Try again",
   "track_menu.remove_from_liked": "Remove from Liked Music",
   "track_menu.sign_in_to_like": "Sign in to YouTube Music to like songs",
+  "device_likes.title": "Liked songs",
   "shell_lyricspanel_this_provider": "this provider",
   "shell_lyricspanel_save_these_lyrics": "Save these lyrics",
   "shell_lyricspanel_saved_for_this_song": "Saved for this song",

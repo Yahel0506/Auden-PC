@@ -23,6 +23,7 @@ import { useUi } from '@/state/ui';
 import { startConfigSync } from '@/desktopConfigSync';
 import { useDesktopPlaybackSync } from '@/desktopPlaybackSync';
 import { useKeyboardShortcuts } from './useKeyboardShortcuts';
+import { useRowContextMenu } from './useRowContextMenu';
 import { Banner, bannerCardButtonClass } from './Banner';
 import { MobileTopBar } from './MobileTopBar';
 import { PlayerBar } from './PlayerBar';
@@ -63,6 +64,7 @@ export function AppShell() {
   const location = useLocation();
   useEffect(() => useSelection.getState().exit(), [location.pathname, location.search]);
   useKeyboardShortcuts();
+  useRowContextMenu();
   useDiscordPresence();
   useConnectSession();
   // Listen Together: pick a party back up after a reload, and keep the player in step with it.

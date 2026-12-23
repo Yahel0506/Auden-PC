@@ -1,3 +1,4 @@
+import { LIKED_PLAYLIST_ID } from '@/auden/library/deviceLikes';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { Ellipsis } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -69,6 +70,8 @@ export default function LocalPlaylistPage() {
   if (playlist.isPending || loading) return null;
   if (!playlist.data) return <EmptyState title={translateUi("local_playlist_page.playlist_not_found")} detail={translateUi("local_playlist_page.it_may_have_been_deleted")} />;
   const title = playlist.data.title;
+  // "Liked songs" is the device's own list, as on the phone: it keeps its name and stays.
+  const builtIn = id === LIKED_PLAYLIST_ID;
   const context = { source: { title, type: 'library' as const, id } };
   const rows = items.map((item) => item.track ?? missingRow(item.entryId, item.row?.title));
   // Dragging reorders the list itself, so it only offers itself in the order the listener chose.
@@ -131,7 +134,7 @@ export default function LocalPlaylistPage() {
               <MenuSeparator />
             </>
           )}
-          <MenuItem onSelect={() => (closeMenu(), setEditing(true))}>{translateUi('playlist_editor.title')}</MenuItem>
+          {!builtIn && <MenuItem onSelect={() => (closeMenu(), setEditing(true))}>{translateUi('playlist_editor.title')}</MenuItem>}
           <MenuItem onSelect={() => (closeMenu(), void duplicate(id).then((copy) => copy && navigate(`/local/playlist/${encodeURIComponent(copy)}`)))}>{translateUi("local_playlist_page.duplicate")}</MenuItem>
           <MenuItem onSelect={() => (closeMenu(), void downloadPlaylist(id, 'M3U8'))}>{translateUi("local_playlist_page.m3u8_songs_with_files")}</MenuItem>
           <MenuItem onSelect={() => (closeMenu(), void downloadPlaylist(id, 'XSPF'))}>{translateUi("local_playlist_page.xspf")}</MenuItem>
@@ -139,16 +142,20 @@ export default function LocalPlaylistPage() {
           {canReviewMatches(playlist.data) && (
             <MenuItem onSelect={() => (closeMenu(), useMatchReview.getState().open(id))}>{translateUi('match_review.title')}</MenuItem>
           )}
-          <MenuSeparator />
-          <MenuItem
-            destructive
-            onSelect={() => {
-              closeMenu();
-              if (window.confirm(translateUi('local_playlist_page.delete_confirm', { title }))) void removePlaylist(id).then(() => navigate('/library/playlists'));
-            }}
-          >
-            {translateUi("local_playlist_page.delete")}
-          </MenuItem>
+          {!builtIn && (
+            <>
+              <MenuSeparator />
+              <MenuItem
+                destructive
+                onSelect={() => {
+                  closeMenu();
+                  if (window.confirm(translateUi('local_playlist_page.delete_confirm', { title }))) void removePlaylist(id).then(() => navigate('/library/playlists'));
+                }}
+              >
+                {translateUi("local_playlist_page.delete")}
+              </MenuItem>
+            </>
+          )}
         </Menu>
       )}
 

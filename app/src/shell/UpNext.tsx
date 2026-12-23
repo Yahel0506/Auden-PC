@@ -67,6 +67,7 @@ function Row({
 }) {
   const { jumpTo, removeAt, playNext, move } = usePlayer.getState();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [point, setPoint] = useState<{ x: number; y: number } | null>(null);
   const [over, setOver] = useState(false);
   const ref = useRef<HTMLLIElement>(null);
   const close = useCallback(() => setAnchor(null), []);
@@ -127,6 +128,7 @@ function Row({
       onKeyDown={onKeyDown}
       onContextMenu={(e) => {
         e.preventDefault();
+        setPoint({ x: e.clientX, y: e.clientY });
         setAnchor(e.currentTarget);
       }}
     >
@@ -161,14 +163,14 @@ function Row({
             aria-label={translateUi('pc.more_options_for', { title: track.title })}
             aria-haspopup="menu"
             data-open={anchor !== null || undefined}
-            onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
+            onClick={(e) => (setPoint(null), setAnchor(anchor ? null : e.currentTarget))}
           >
             <MoreHorizontal size={16} />
           </button>
         </div>
       </div>
       {anchor && (
-        <Menu anchor={anchor} onClose={close} label={track.title}>
+        <Menu key={point ? `${point.x},${point.y}` : 'button'} anchor={anchor} at={point} onClose={close} label={track.title}>
           <MenuItem onSelect={() => (close(), jumpTo(at))}>{translateUi('up_next.play_now')}</MenuItem>
           {history ? (
             <MenuItem onSelect={() => (close(), playNext([track], entry.source))}>{translateUi('up_next.play_next')}</MenuItem>

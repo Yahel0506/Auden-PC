@@ -65,6 +65,7 @@ function useEntrance(index: number): boolean {
 export function SetButton({ card, actions, index, className = '', style, children }: { card: DjSetCard; actions: SetActions; index: number; className?: string; style?: CSSProperties; children: ReactNode }) {
   const entered = useEntrance(index);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   const close = useCallback(() => setAnchor(null), []);
   const title = actions.title(card);
   const saved = actions.isSaved(card);
@@ -78,6 +79,7 @@ export function SetButton({ card, actions, index, className = '', style, childre
         onClick={() => actions.start(card)}
         onContextMenu={(e) => {
           e.preventDefault();
+          setAt({ x: e.clientX, y: e.clientY });
           setAnchor(e.currentTarget);
         }}
         className={`cursor-pointer text-start transition-[transform,opacity,scale,filter] duration-500 ease-(--spring-soft) hover:brightness-110 active:scale-95 active:duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-50 motion-reduce:transition-none ${entered ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'} ${className}`}
@@ -86,7 +88,7 @@ export function SetButton({ card, actions, index, className = '', style, childre
         {children}
       </button>
       {anchor && (
-        <Menu anchor={anchor} onClose={close} label={title}>
+        <Menu anchor={anchor} at={at} onClose={close} label={title}>
           <MenuItem onSelect={() => (close(), actions.start(card))}>{translateUi('dj_shelves.play')}</MenuItem>
           {card.regenerable && <MenuItem icon={<RotateCw size={15} />} onSelect={() => (close(), actions.again(card))}>{translateUi('dj_shelves.again')}</MenuItem>}
           {card.request && (

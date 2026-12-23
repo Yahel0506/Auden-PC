@@ -1084,6 +1084,7 @@ export function FullScreenPlayer() {
               className={actionPillStyle}
               size={18}
               alwaysShow
+              track={track}
             />
             {track && (
               <TrackMenu

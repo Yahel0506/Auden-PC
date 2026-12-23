@@ -25,6 +25,7 @@ import { LyricsSettings } from './LyricsSettings';
 import { LyricsOffsetDialog } from './LyricsOffsetDialog';
 import { LyricsShareDialog } from './LyricsShareDialog';
 import { LyricsProviderDialog } from './LyricsProviderDialog';
+import { useReturnFocus } from './useReturnFocus';
 
 type AmLyricsElement = HTMLElement & {
   currentTime: number;
@@ -829,14 +830,8 @@ export function LyricsPanel({
   const ungranted = useUngranted();
   const canvas = useCanvas();
   const fontReady = useLyricFont();
-  const [providersOpen, setProvidersState] = useState(false);
   // The provider list is a dialog: closing it hands focus back to what opened it.
-  const providersReturn = useRef<HTMLElement | null>(null);
-  const setProvidersOpen = (open: boolean) => {
-    if (open) providersReturn.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    else requestAnimationFrame(() => providersReturn.current?.focus());
-    setProvidersState(open);
-  };
+  const [providersOpen, setProvidersOpen] = useReturnFocus();
   const [mountReady, setMountReady] = useState(deferMs === 0);
   useEffect(() => {
     if (mountReady) return;
