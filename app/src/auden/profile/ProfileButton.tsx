@@ -7,7 +7,6 @@ import { useYtAuth } from '@/extension/useYtAuth';
 import { useSpotifyAuth } from '@/extension/useSpotifyAuth';
 import { useNavigate } from 'react-router';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { useNewPlaylistFlow } from '@/auden/playlists/ui/newPlaylistFlow';
 import { useNet } from '@/auden/offline/state';
 import { LiquidSwitch } from '@/components/LiquidSwitch';
 import { useParty } from '@/party/listenTogether';
@@ -172,7 +171,7 @@ function Panel({ anchor, onClose }: { anchor: HTMLElement; onClose: () => void }
         {editing && <Edit />}
       </div>
       <div className={card}>
-        <Row icon={<ArrowRightLeft size={19} />} label={translateUi('profile.transfer')} onClick={() => (onClose(), useNewPlaylistFlow.getState().open('import'))} />
+        <Row icon={<ArrowRightLeft size={19} />} label={translateUi('profile.transfer')} onClick={() => go('/transfer')} />
         <Rule />
         <Row icon={<BarChart3 size={19} />} label={translateUi('profile.statistics')} onClick={() => go('/replay')} />
         <Rule />

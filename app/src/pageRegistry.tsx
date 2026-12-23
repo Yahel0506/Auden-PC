@@ -39,6 +39,7 @@ export const pages: PageRoute[] = [
   { path: '/downloads', load: () => import('@/pages/DownloadsPage'), skeleton: <AlbumSkeleton /> },
   { path: '/replay', load: () => import('@/pages/ReplayPage'), skeleton: <PlainSkeleton /> },
   { path: '/replay/year', load: () => import('@/auden/replay/ui/year/ReplayYearPage'), skeleton: <PlainSkeleton /> },
+  { path: '/transfer', load: () => import('@/pages/TransferPage'), skeleton: <PlainSkeleton /> },
   { path: '/spotify', load: () => import('@/pages/SpotifyPage'), skeleton: <PlainSkeleton /> },
   { path: '/spotify/playlist/:id', load: () => import('@/pages/SpotifyPlaylistPage'), skeleton: <PlaylistSkeleton /> },
   { path: '/dj', load: () => import('@/auden/dj/ui/DjShelvesPage'), skeleton: <PlainSkeleton /> },

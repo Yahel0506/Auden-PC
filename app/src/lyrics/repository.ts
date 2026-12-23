@@ -1,3 +1,4 @@
+import { currentOfflinePolicy, mayLookUpLyrics } from '@/auden/offline/policy';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { isInstrumentalNotice, withBackgroundVocals, type LyricLine } from './model';
 import { lyricsGet } from './http';
@@ -174,6 +175,8 @@ export async function lookupLyrics(
     }
   }
   if (!sequence.length) return null;
+  // Offline mode's "Look up lyrics" switch: a provider picked by hand is still asked.
+  if (!only && !mayLookUpLyrics(currentOfflinePolicy())) return null;
 
   const query: providers.LyricsQuery = {
     videoId: track.videoId,

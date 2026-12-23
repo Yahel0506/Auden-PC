@@ -1,0 +1,401 @@
+import { ArrowRightLeft, Check, ChevronDown, FileMusic, Music2, RotateCcw } from 'lucide-react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { t as translateUi } from '@/auden/backup/ui/i18n';
+import { useMatchReview } from '@/auden/playlists/matchReview';
+import { support, targetsFor, unitId, type Kind, type SourceId, type TargetId, type Unit } from '@/auden/transfer/model';
+import { useTransfer } from '@/auden/transfer/session';
+import { PageHeader } from '@/components/PageHeader';
+import { useSignedIn } from '@/data/music/queries';
+import { useExtension } from '@/extension/useExtension';
+import { openSpotifySignIn, useSpotifySignedIn } from '@/extension/useSpotifyAuth';
+import { settingsUi } from './settingsStyles';
+
+/**
+ * Settings › Transfer music (TransferScreen.kt): pick where from and where to, tick what to bring, see how many items
+ * go where and confirm, then watch it, stop it, carry on with it later, and read what found no match. A write to the
+ * listener's account is only reachable through the confirmation step.
+ */
+
+const sourceName = (s: SourceId | null): string => (s === 'spotify' ? translateUi('transfer.source_spotify') : s === 'files' ? translateUi('transfer.source_files') : translateUi('transfer.source_ytmusic'));
+const targetName = (t: TargetId | null): string => (t === 'ytmusic' ? translateUi('transfer.target_ytmusic') : translateUi('transfer.target_device'));
+
+const primary = `${settingsUi.primaryButton} cursor-pointer focus-visible:ring-2 focus-visible:ring-key/60`;
+const secondary = `${settingsUi.secondaryButton} cursor-pointer focus-visible:ring-2 focus-visible:ring-key/60`;
+const note = 'type-callout text-secondary';
+
+/** A choice among a few: one pressed. Unavailable ones are plain text with the reason, never a button that does nothing. */
+function Choice({ pressed, onPick, title, detail, icon }: { pressed: boolean; onPick: () => void; title: string; detail: string; icon: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onPick}
+      className={`${settingsUi.row} w-full cursor-pointer gap-3 text-start focus-visible:ring-2 focus-visible:ring-key/60 focus-visible:ring-inset`}
+    >
+      <span className={settingsUi.rowIcon} aria-hidden="true">{icon}</span>
+      <span className={settingsUi.rowText}>
+        <span className="type-title-3-emphasized">{title}</span>
+        <span className={settingsUi.rowDetail}>{detail}</span>
+      </span>
+      <span className={`grid size-5 flex-none place-items-center rounded-full ring-1 ring-inset ${pressed ? 'bg-key-bg text-white ring-transparent' : 'ring-tertiary/60'}`} aria-hidden="true">
+        {pressed && <Check size={13} strokeWidth={3} />}
+      </span>
+    </button>
+  );
+}
+
+function Unavailable({ title, reason, icon, action }: { title: string; reason: string; icon: ReactNode; action?: ReactNode }) {
+  return (
+    <li className={`${settingsUi.row} gap-3 opacity-80`}>
+      <span className={settingsUi.rowIcon} aria-hidden="true">{icon}</span>
+      <span className={settingsUi.rowText}>
+        <span className="type-title-3-emphasized text-secondary">{title}</span>
+        <span className={settingsUi.rowDetail}>{reason}</span>
+      </span>
+      {action}
+    </li>
+  );
+}
+
+function Start() {
+  const extension = useExtension();
+  const ytSignedIn = useSignedIn();
+  const spotifySignedIn = useSpotifySignedIn();
+  const source = useTransfer((s) => s.source);
+  const target = useTransfer((s) => s.target);
+  const resumable = useTransfer((s) => s.resumable);
+  const picker = useRef<HTMLInputElement>(null);
+  const hasExtension = extension.state === 'present';
+
+  const sourceReady = (s: SourceId): boolean => (s === 'files' ? true : s === 'ytmusic' ? ytSignedIn : hasExtension && spotifySignedIn);
+  const targets = source ? targetsFor(source).filter((t) => t !== 'ytmusic' || ytSignedIn) : [];
+  const chosenTarget = target && targets.includes(target) ? target : null;
+  const set = (s: SourceId, t: TargetId) => useTransfer.getState().setRoute(s, t);
+
+  return (
+    <>
+      {resumable && (
+        <section className={`${settingsUi.group} mb-6 flex flex-wrap items-center gap-3 p-4`} role="status">
+          <span className={`${settingsUi.rowText} min-w-[220px]`}>
+            <span className="type-title-3-emphasized">{translateUi('transfer.resume_title')}</span>
+            <span className={settingsUi.rowDetail}>{translateUi('transfer.resume_detail', { done: resumable.done.length, total: resumable.units.length })}</span>
+          </span>
+          <button type="button" className={primary} onClick={() => useTransfer.getState().resume()}>{translateUi('transfer.resume')}</button>
+          <button type="button" className={secondary} onClick={() => useTransfer.getState().discardResume()}>{translateUi('transfer.discard')}</button>
+        </section>
+      )}
+
+      <h2 className={settingsUi.sectionHeaderFirst}>{translateUi('transfer.from')}</h2>
+      <ul className={settingsUi.group} aria-label={translateUi('transfer.from')}>
+        {(['ytmusic', 'spotify'] as const).map((s) =>
+          sourceReady(s) ? (
+            <li key={s}>
+              <Choice
+                pressed={source === s}
+                onPick={() => set(s, targetsFor(s)[0]!)}
+                title={sourceName(s)}
+                detail={translateUi('transfer.connected')}
+                icon={<Music2 size={18} />}
+              />
+            </li>
+          ) : (
+            <Unavailable
+              key={s}
+              title={sourceName(s)}
+              icon={<Music2 size={18} />}
+              reason={s === 'ytmusic' ? translateUi('transfer.sign_in_ytmusic') : !hasExtension ? translateUi('transfer.extension_needed') : translateUi('transfer.sign_in_spotify')}
+              action={s === 'spotify' && hasExtension ? <button type="button" className={secondary} onClick={() => openSpotifySignIn()}>{translateUi('transfer.open_spotify_sign_in')}</button> : undefined}
+            />
+          ),
+        )}
+        <li>
+          <Choice pressed={source === 'files'} onPick={() => set('files', 'device')} title={sourceName('files')} detail={translateUi('transfer.source_files_detail')} icon={<FileMusic size={18} />} />
+        </li>
+      </ul>
+
+      {source && source !== 'files' && (
+        <>
+          <h2 className={settingsUi.sectionHeader}>{translateUi('transfer.to')}</h2>
+          <ul className={settingsUi.group} aria-label={translateUi('transfer.to')}>
+            {targets.map((t) => (
+              <li key={t}>
+                <Choice
+                  pressed={chosenTarget === t}
+                  onPick={() => set(source, t)}
+                  title={targetName(t)}
+                  detail={translateUi(t === 'ytmusic' ? 'transfer.target_ytmusic_detail' : 'transfer.target_device_detail')}
+                  icon={<ArrowRightLeft size={18} />}
+                />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      <div className="mt-6 flex items-center gap-3">
+        {source === 'files' ? (
+          <>
+            <button type="button" className={primary} onClick={() => picker.current?.click()}>{translateUi('transfer.pick_files')}</button>
+            <input
+              ref={picker}
+              type="file"
+              hidden
+              multiple
+              accept=".m3u,.m3u8,.xspf,.json"
+              onChange={(e) => {
+                const files = [...(e.target.files ?? [])];
+                e.target.value = '';
+                if (files.length) useTransfer.getState().openFiles(files);
+              }}
+            />
+          </>
+        ) : (
+          <button type="button" className={primary} disabled={!source || !chosenTarget} onClick={() => void useTransfer.getState().open()}>{translateUi('transfer.see_music')}</button>
+        )}
+      </div>
+
+      <h2 className={settingsUi.sectionHeader}>{translateUi('transfer.not_applicable')}</h2>
+      <ul className={settingsUi.group}>
+        {['Apple Music', 'Tidal'].map((service) => (
+          <Unavailable key={service} title={service} icon={<Music2 size={18} />} reason={translateUi('transfer.no_signin_service')} />
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function Tick({ checked, onChange, children, label }: { checked: boolean; onChange: () => void; children: ReactNode; label: string }) {
+  return (
+    <label className={`${settingsUi.row} cursor-pointer gap-3`}>
+      <input type="checkbox" className="peer sr-only" checked={checked} onChange={onChange} aria-label={label} />
+      <span className="grid size-5 flex-none place-items-center rounded-[6px] text-transparent ring-1 ring-inset ring-tertiary/60 peer-checked:bg-key-bg peer-checked:text-white peer-checked:ring-transparent peer-focus-visible:ring-2 peer-focus-visible:ring-key" aria-hidden="true">
+        <Check size={13} strokeWidth={3} />
+      </span>
+      {children}
+    </label>
+  );
+}
+
+function Cover({ url }: { url?: string | null }) {
+  return url ? <img src={url} alt="" loading="lazy" className="size-10 flex-none rounded-[6px] object-cover" /> : <span className="size-10 flex-none rounded-[6px] bg-quaternary" aria-hidden="true" />;
+}
+
+function Section({ kind, title, units, unreadable, reason }: { kind: Kind; title: string; units: Unit[]; unreadable?: boolean; reason?: string }) {
+  const ticked = useTransfer((s) => s.ticked);
+  const all = units.length > 0 && units.every((u) => ticked.includes(u.id));
+  return (
+    <section>
+      <div className="mx-4 mt-8 mb-2 flex items-center gap-3">
+        <h2 className="type-subhead-emphasized uppercase text-secondary tracking-[0.12em] opacity-80">{title}</h2>
+        {units.length > 0 && (
+          <button type="button" className="ms-auto cursor-pointer type-callout text-key focus-visible:ring-2 focus-visible:ring-key/60" onClick={() => useTransfer.getState().toggleAll(kind)}>
+            {all ? translateUi('transfer.clear_all') : translateUi('transfer.select_all')}
+          </button>
+        )}
+      </div>
+      {reason ? (
+        <p className={`${note} mx-4`}>{reason}</p>
+      ) : unreadable ? (
+        <p className={`${note} mx-4`} role="status">{translateUi('transfer.category_unreadable', { what: title.toLowerCase() })}</p>
+      ) : units.length === 0 ? (
+        <p className={`${note} mx-4`}>{translateUi('transfer.none_here')}</p>
+      ) : (
+        <ul className={settingsUi.group}>
+          {units.map((u) => (
+            <li key={u.id}>
+              <Tick checked={ticked.includes(u.id)} onChange={() => useTransfer.getState().toggle(u.id)} label={u.title}>
+                <Cover url={u.thumbnail} />
+                <span className="min-w-0 flex-1 truncate type-title-3">{u.title}</span>
+              </Tick>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function Choosing() {
+  const offer = useTransfer((s) => s.offer);
+  const source = useTransfer((s) => s.source)!;
+  const target = useTransfer((s) => s.target)!;
+  const ticked = useTransfer((s) => s.ticked);
+  const likesId = unitId('likes', 'liked');
+  const reasonFor = (kind: Kind): string | undefined => {
+    const s = support(source, target, kind);
+    return s.ok ? undefined : translateUi(s.reason);
+  };
+  if (!offer) return null;
+  const files = source === 'files';
+  return (
+    <>
+      <p className={note}>{sourceName(source)} → {targetName(target)}</p>
+      {files ? (
+        <Section kind="file" title={translateUi('transfer.files')} units={offer.playlists} />
+      ) : (
+        <>
+          {offer.likes && (
+            <section className="mt-6">
+              <ul className={settingsUi.group}>
+                <li>
+                  <Tick checked={ticked.includes(likesId)} onChange={() => useTransfer.getState().toggle(likesId)} label={translateUi('transfer.liked_songs')}>
+                    <span className="min-w-0 flex-1">
+                      <span className="block type-title-3">{translateUi('transfer.liked_songs')}</span>
+                      <span className={settingsUi.rowDetail}>{translateUi('transfer.liked_songs_detail')}</span>
+                    </span>
+                  </Tick>
+                </li>
+              </ul>
+            </section>
+          )}
+          <Section kind="playlist" title={translateUi('transfer.playlists')} units={offer.playlists} unreadable={offer.unreadable.has('playlist')} />
+          <Section kind="album" title={translateUi('transfer.albums')} units={offer.albums} unreadable={offer.unreadable.has('album')} reason={reasonFor('album')} />
+          <Section kind="artist" title={translateUi('transfer.artists')} units={[]} reason={reasonFor('artist')} />
+        </>
+      )}
+      <div className="sticky bottom-4 mt-8 flex items-center gap-3 rounded-pill bg-quinary px-4 py-2 shadow-[0_4px_20px_rgb(0_0_0/0.25)] ring-1 ring-white/10">
+        <span className="min-w-0 flex-1 type-body">{translateUi('transfer.selected', { count: ticked.length })}</span>
+        <button type="button" className={secondary} onClick={() => useTransfer.getState().back()}>{translateUi('transfer.back')}</button>
+        <button type="button" className={primary} disabled={ticked.length === 0} onClick={() => useTransfer.getState().review()}>{translateUi('transfer.review')}</button>
+      </div>
+    </>
+  );
+}
+
+function Confirming() {
+  const summary = useTransfer((s) => s.summary)!;
+  const source = useTransfer((s) => s.source);
+  const carried = useTransfer((s) => s.carriedIds.length);
+  const what = [
+    summary.likes && translateUi('transfer.count_likes'),
+    summary.playlists > 0 && translateUi('transfer.count_playlists', { count: summary.playlists }),
+    summary.albums > 0 && translateUi('transfer.count_albums', { count: summary.albums }),
+    summary.files > 0 && translateUi('transfer.count_files', { count: summary.files }),
+  ]
+    .filter(Boolean)
+    .join(', ');
+  return (
+    <section className={`${settingsUi.group} p-5`} aria-labelledby="transfer-confirm">
+      <h2 id="transfer-confirm" className="type-title-2-emphasized">{translateUi('transfer.confirm_title')}</h2>
+      <p className="mt-1 type-callout text-secondary">{translateUi('transfer.confirm_from_to', { source: sourceName(source), target: targetName(summary.target) })}</p>
+      <p className="mt-4 type-body">{translateUi(summary.writesAccount ? 'transfer.confirm_account' : 'transfer.confirm_device', { what: what.charAt(0).toUpperCase() + what.slice(1) })}</p>
+      {carried > 0 && <p className={`${note} mt-2`}>{translateUi('transfer.already_done', { count: carried })}</p>}
+      <div className="mt-5 flex items-center gap-3">
+        <button type="button" className={secondary} onClick={() => useTransfer.getState().back()}>{translateUi('transfer.back')}</button>
+        <button type="button" className={primary} onClick={() => void useTransfer.getState().confirm()}>
+          {translateUi(summary.writesAccount ? 'transfer.confirm_button_account' : 'transfer.confirm_button_device')}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function Running() {
+  const progress = useTransfer((s) => s.progress);
+  const fraction = progress?.fraction ?? 0;
+  return (
+    <section className={`${settingsUi.group} p-5`} aria-live="polite">
+      <h2 className="type-title-2-emphasized">
+        {progress ? (progress.unit.kind === 'likes' ? translateUi('transfer.running_likes') : translateUi('transfer.running', { title: progress.unit.title })) : translateUi('transfer.preparing')}
+      </h2>
+      <div className="mt-4 h-1.5 overflow-hidden rounded-pill bg-quaternary" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fraction * 100)}>
+        <div className="h-full origin-left rounded-pill bg-key-bg transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${Math.max(0.02, fraction)})` }} />
+      </div>
+      {progress && <p className={`${note} mt-2`}>{translateUi('transfer.unit_of', { index: progress.index + 1, units: progress.units })}</p>}
+      <p className={`${note} mt-3`}>{translateUi('transfer.stop_note')}</p>
+      <div className="mt-4">
+        <button type="button" className={secondary} onClick={() => useTransfer.getState().cancel()}>{translateUi('transfer.cancel')}</button>
+      </div>
+    </section>
+  );
+}
+
+function Missing({ names }: { names: string[] }) {
+  const [open, setOpen] = useState(false);
+  const shown = useMemo(() => names.slice(0, 300), [names]);
+  return (
+    <div className="mt-2">
+      <button type="button" aria-expanded={open} className="inline-flex cursor-pointer items-center gap-1 type-callout text-key focus-visible:ring-2 focus-visible:ring-key/60" onClick={() => setOpen(!open)}>
+        {translateUi('transfer.not_found_count', { count: names.length })}
+        <ChevronDown size={14} className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <ul className="mt-2 max-h-64 overflow-y-auto rounded-[10px] bg-quaternary/60 px-3 py-2 type-callout text-secondary" aria-label={translateUi('transfer.not_found')}>
+          {shown.map((n, i) => (
+            <li key={`${i}-${n}`} className="truncate py-0.5">{n}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function Done() {
+  const results = useTransfer((s) => s.results);
+  const target = useTransfer((s) => s.target);
+  const resumable = useTransfer((s) => s.resumable);
+  const done = results.filter((r) => r.status === 'done').length;
+  return (
+    <>
+      <section className={`${settingsUi.group} p-5`}>
+        <h2 className="type-title-2-emphasized">{translateUi('transfer.done_title')}</h2>
+        <p className="mt-1 type-callout text-secondary">{translateUi('transfer.done_summary', { done, total: results.length })}</p>
+      </section>
+      <ul className={`${settingsUi.group} mt-6`}>
+        {results.map((r) => (
+          <li key={r.unit.id} className={`${settingsUi.row} items-start gap-3`}>
+            <span className={`${settingsUi.rowText} min-w-0`}>
+              <span className="truncate type-title-3-emphasized">{r.unit.kind === 'likes' ? translateUi('transfer.liked_songs') : r.unit.title}</span>
+              {r.status === 'failed' ? (
+                <span className={settingsUi.rowDetail}>{translateUi('transfer.failed_unit')}</span>
+              ) : (
+                <span className={settingsUi.rowDetail}>{r.matched > 0 ? translateUi('transfer.matched_count', { count: r.matched }) : ''}</span>
+              )}
+              {r.missing.length > 0 && <Missing names={r.missing} />}
+            </span>
+            {r.status === 'done' && r.missing.length > 0 && target === 'device' && r.playlistId && (
+              <button type="button" className={secondary} onClick={() => useMatchReview.getState().open(r.playlistId!)}>{translateUi('transfer.review_matches')}</button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-6 flex items-center gap-3">
+        {resumable && (
+          <button type="button" className={secondary} onClick={() => useTransfer.getState().resume()}>
+            <RotateCcw size={14} className="me-1.5 inline" aria-hidden="true" />
+            {translateUi('transfer.retry_failed')}
+          </button>
+        )}
+        <button type="button" className={primary} onClick={() => useTransfer.getState().reset()}>{translateUi('transfer.finish')}</button>
+      </div>
+    </>
+  );
+}
+
+export default function TransferPage() {
+  const phase = useTransfer((s) => s.phase);
+  const source = useTransfer((s) => s.source);
+  const error = useTransfer((s) => s.error);
+  return (
+    <div className={settingsUi.centered}>
+      <PageHeader title={translateUi('transfer.title')} back fallback="/home" />
+      <div className={settingsUi.body}>
+        {phase === 'idle' && <p className={`${note} mb-6`}>{translateUi('transfer.intro')}</p>}
+        {phase === 'idle' && <Start />}
+        {phase === 'loading' && <p className="type-body text-secondary" role="status">{translateUi('transfer.loading', { source: sourceName(source) })}</p>}
+        {phase === 'failed' && (
+          <section className={`${settingsUi.group} p-5`} role="alert">
+            <p className="type-body">{error === 'unreadable' ? translateUi('transfer.unreadable', { source: sourceName(source) }) : translateUi('transfer.error')}</p>
+            <div className="mt-4 flex items-center gap-3">
+              <button type="button" className={secondary} onClick={() => useTransfer.getState().back()}>{translateUi('transfer.back')}</button>
+            </div>
+          </section>
+        )}
+        {phase === 'choosing' && <Choosing />}
+        {phase === 'confirming' && <Confirming />}
+        {phase === 'running' && <Running />}
+        {phase === 'done' && <Done />}
+      </div>
+    </div>
+  );
+}

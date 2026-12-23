@@ -1,7 +1,8 @@
-import { CloudOff, Radio } from 'lucide-react';
+import { CloudOff, Mic2, Radio, Sparkles } from 'lucide-react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useDjSettings } from '@/auden/dj/settings';
 import { OfflineVoiceRow } from '@/auden/dj/ui/OfflineVoiceRow';
+import { useOfflineSettings } from '@/auden/offline/settings';
 import { useNet } from '@/auden/offline/state';
 import { PageHeader } from '@/components/PageHeader';
 import { Toggle } from './IntegrationSettings';
@@ -11,6 +12,8 @@ import { settingsUi } from './settingsStyles';
 export default function OfflineSettingsPage() {
   const manual = useNet((s) => s.manual);
   const streamWhenManual = useNet((s) => s.streamWhenManual);
+  const lyrics = useOfflineSettings((s) => s.lyricsWhenOffline);
+  const topOnly = useOfflineSettings((s) => s.topPicksOfflineOnly);
   const language = useDjSettings((s) => s.language);
   return (
     <div className={settingsUi.centered}>
@@ -30,6 +33,22 @@ export default function OfflineSettingsPage() {
             icon={<Radio size={18} />}
             checked={streamWhenManual}
             onChange={(on) => useNet.getState().setStreamWhenManual(on)}
+          />
+        </section>
+        <section className={`${settingsUi.group} mt-3`}>
+          <Toggle
+            label={translateUi('offline.lyrics_label')}
+            detail={translateUi('offline.lyrics_detail')}
+            icon={<Mic2 size={18} />}
+            checked={lyrics}
+            onChange={(on) => useOfflineSettings.getState().setLyricsWhenOffline(on)}
+          />
+          <Toggle
+            label={translateUi('offline.top_label')}
+            detail={translateUi('offline.top_detail')}
+            icon={<Sparkles size={18} />}
+            checked={topOnly}
+            onChange={(on) => useOfflineSettings.getState().setTopPicksOfflineOnly(on)}
           />
         </section>
         <h2 className={settingsUi.sectionHeader}>{translateUi('settings_page.auden_dj')}</h2>
