@@ -1,5 +1,5 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { BcGridView, BcListView, BcShuffle, MdCheck, MdChecklist, MdClose, MdDownload, MdErrorOutline, MdHeadphones, MdMoreHoriz, MdSearch, MdSync, SfFolder, SfSettings, SfTrash } from '@/components/icons/mobile';
+import { BcGridView, BcListView, BcShuffle, MdCheck, MdChecklist, MdClose, MdDownload, MdErrorOutline, MdHeadphones, MdMoreHoriz, MdSearch, MdSync, SfFolder, SfSettings, SfTrash, SfDownloadFill } from '@/components/icons/mobile';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useDisplay } from '@/auden/appearance/display';
@@ -280,48 +280,17 @@ function ArtistLinks({ artists, className }: { artists: Track['artists']; classN
   );
 }
 
-/** 2×2 collage artwork hero built from downloaded album covers, or a frosted Downloads tile. */
-function DownloadsHeroArt({
-  artworks,
-  sizeClass,
-  isCurrent,
-  isPlaying,
-}: {
-  artworks: string[];
-  sizeClass: string;
-  isCurrent: boolean;
-  isPlaying: boolean;
-}) {
-  const primary = artworks[0] ?? null;
-  const collage = artworks.slice(0, 4);
-
+/** The Downloads' own cover, the phone's (FolderCover.kt): a clear sky blue settling into a deep indigo, and its glyph. */
+function DownloadsHeroArt({ sizeClass, isCurrent, isPlaying }: { sizeClass: string; isCurrent: boolean; isPlaying: boolean }) {
   return (
     <div className={`relative self-start squircle-artwork-lg shadow-[0_12px_28px_0_var(--radiosityShadowColor)] ${sizeClass}`}>
-      {primary && (
-        <div className="pointer-events-none absolute inset-0 -z-1 scale-88 opacity-35 blur-[22px] saturate-200" aria-hidden="true">
-          <Artwork src={primary} displayWidth={80} radius="var(--radius-artwork-large)" />
-        </div>
-      )}
-      {collage.length >= 4 ? (
-        <div className="grid aspect-square w-full grid-cols-2 grid-rows-2 overflow-hidden squircle-artwork-lg bg-quinary artwork-stroke">
-          {collage.map((src, i) => (
-            <Artwork key={`${src}-${i}`} src={src} displayWidth={300} radius="0px" className="rounded-none!" eager />
-          ))}
-        </div>
-      ) : primary ? (
-        <div className="overflow-hidden squircle-artwork-lg artwork-stroke">
-          <Artwork src={primary} displayWidth={600} radius="var(--radius-artwork-large)" eager />
-        </div>
-      ) : (
-        <div
-          className="grid aspect-square w-full place-items-center overflow-hidden squircle-artwork-lg bg-[linear-gradient(145deg,color-mix(in_srgb,var(--keyColor)_24%,var(--systemQuinary)),var(--systemQuinary))] artwork-stroke"
-          aria-hidden="true"
-        >
-          <div className="grid size-22 place-items-center rounded-full border border-white/15 bg-white/10 text-primary shadow-lg backdrop-blur-md">
-            <MdDownload size={38} />
-          </div>
-        </div>
-      )}
+      <div className="pointer-events-none absolute inset-0 -z-1 scale-88 squircle-artwork-lg bg-[linear-gradient(135deg,#6CC8FF,#2F7DF6,#3D3FC9)] opacity-35 blur-[22px] saturate-200" aria-hidden="true" />
+      <div
+        className="grid aspect-square w-full place-items-center overflow-hidden squircle-artwork-lg bg-[linear-gradient(transparent_60%,rgb(0_0_0/0.12)),radial-gradient(85%_85%_at_18%_8%,rgb(255_255_255/0.22),transparent),linear-gradient(135deg,#6CC8FF,#2F7DF6,#3D3FC9)] text-white"
+        aria-hidden="true"
+      >
+        <SfDownloadFill className="size-2/5" />
+      </div>
       {isCurrent && (
         <PlayingIndicator playing={isPlaying} className="pointer-events-none absolute right-3 bottom-3 z-2" />
       )}
@@ -528,18 +497,6 @@ export default function DownloadsPage() {
   const artistGroups = useMemo(() => groupDownloadedArtists(filteredEntries), [filteredEntries]);
 
   const allAlbumGroups = useMemo(() => groupDownloadedAlbums(allEntries), [allEntries]);
-  const collageArtworks = useMemo(() => {
-    const unique: string[] = [];
-    const seen = new Set<string>();
-    for (const entry of allEntries) {
-      if (entry.track.thumbnail && !seen.has(entry.track.thumbnail)) {
-        seen.add(entry.track.thumbnail);
-        unique.push(entry.track.thumbnail);
-        if (unique.length >= 4) break;
-      }
-    }
-    return unique;
-  }, [allEntries]);
 
   const totalBytes = useMemo(() => allEntries.reduce((sum, e) => sum + e.sizeBytes, 0), [allEntries]);
   const totalDurationSec = useMemo(
@@ -589,7 +546,6 @@ export default function DownloadsPage() {
       {/* Apple Music × LocalFolder Hero Header */}
       <div className="mx-(--body-gutter) mb-9 grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[1fr_auto] gap-x-[34px] pt-10 [grid-template-areas:'artwork_headings'_'artwork_actions'] max-md:grid-cols-[1fr] max-md:grid-rows-[auto] max-md:justify-items-center max-md:pt-6 max-md:text-center max-md:[grid-template-areas:'artwork'_'headings'_'actions']">
         <DownloadsHeroArt
-          artworks={collageArtworks}
           sizeClass="w-[270px] [grid-area:artwork] max-lg:w-[220px] max-md:w-[min(270px,70vw)]"
           isCurrent={heroCurrent}
           isPlaying={heroPlaying}
