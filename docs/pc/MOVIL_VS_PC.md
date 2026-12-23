@@ -73,8 +73,8 @@ sin que él lo decida; se compara contra una referencia con recortes ampliados y
 
 | Pieza | Qué lleva | Estado |
 |---|---|---|
-| A. Barra del reproductor | Liquid glass completo, con refracción | Hecho y comparado con el teléfono; se afina el brillo del borde |
-| B. Menús flotantes | Estética y desenfoque de fondo, sin refracción | Hecho; falta verlos abiertos sobre fondos de color |
+| A. Barra del reproductor | Liquid glass completo, con refracción | Hecho y comparado con el teléfono. Única diferencia conocida: el desenfoque de 0,2 dp del borde, que CSS no permite junto con la mezcla Plus; el brillo se apaga un píxel antes |
+| B. Menús flotantes | Estética y desenfoque de fondo, sin refracción | Hecho y visto en claro y oscuro sobre fondos de color; falta ver uno más alto que la ventana |
 | C. Barra lateral | Despegada de los bordes, esquinas redondeadas, semitransparente según el control de opacidad, con el borde del cristal. En pantallas como la del DJ toda la app se tiñe y se nota a través de ella | Hecho y visto en claro, oscuro y sólido |
 | D. Selector de la barra lateral | Efecto de gota del navbar del móvil al cambiar de sección, con su propio lente | Hecho; misma secuencia que en el video del teléfono |
 
@@ -97,7 +97,7 @@ Capturas a 1440×900 y 1100×720 comparadas con el código del móvil. «Sin pro
 | Playlist propia | Cabecera distinta a las demás | Hecho y visto |
 | Editor de portada | El recorte escondía lo que quedaba fuera; sin teclado | Hecho y visto |
 | Filas de canciones | Sin flechas | Hecho: arriba, abajo y Entrar |
-| Artista | La foto terminaba junto a la barra lateral | Hecho en código; falta verlo con una foto |
+| Artista | La foto terminaba junto a la barra lateral | Hecho y visto en claro y oscuro: pasa por debajo, a la misma altura que antes |
 | Reproductor completo | Sin Me gusta junto al título; tamaños de texto | Hecho y visto |
 | Letras | Todas las líneas apagadas igual | Hecho: se atenúan por distancia con los valores del móvil; sin captura |
 | Escape en el reproductor | Cerraba todo | Hecho, con test: primero el panel, luego el reproductor |
@@ -146,11 +146,10 @@ Audio real (AutoMix, DJ con voz, Cast no aplica), Auden Connect entre dos dispos
 
 Por decisión de Angel: Opus dirige y revisa, un solo Sonnet ejecuta. Lo que quedó a medias está en la carpeta, sin commit.
 
-1. **Cristal** (en marcha): brillo del borde, menús abiertos, «•••» sobre el botón de letras, coste al redimensionar.
-   `appearance/glass/{material.ts,GlassRim.tsx}`, `Menu.tsx`, `PlayerBar.tsx`, `global.css`.
-2. **Barra lateral y artista** (a medias): menú lateral en ventana angosta con el cristal de los menús (`shell/Sidebar.tsx`,
-   `global.css`); altura de la foto del artista y verla de verdad (`pages/ArtistPage.tsx`).
-3. **Me gusta en el dispositivo** (a medias): `auden/library/deviceLikes.ts` y su test, `FavoriteButton.tsx`, `TrackMenu.tsx`,
+1. **Cristal**: hecho (`faea707`, `9e28218`).
+2. **Barra lateral y artista**: hecho (`9e28218`, `e69b44a`).
+3. **Me gusta en el dispositivo** (en marcha): `auden/library/deviceLikes.ts` y su test, `FavoriteButton.tsx`, `TrackMenu.tsx`,
    `FullScreenPlayer.tsx`. Foco al cerrar los proveedores de letras: `useReturnFocus.ts`, `LyricsPanel.tsx`,
    `LyricsProviderDialog.test.tsx`. Tamaños del transporte frente a `PlayerControls`.
+   Clic derecho en las filas de canciones: hoy solo abre el menú en la cola.
 4. **Cierre**: borrar `scripts/_cap-*.mjs`, suite completa, tipos, compilación e informe final.
