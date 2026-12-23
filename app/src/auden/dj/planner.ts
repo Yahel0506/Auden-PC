@@ -195,8 +195,9 @@ export class DjPlanner {
 
   setRequest(next: DjRequest | null): void {
     this._request = next;
-    this.scope = this.scoped(this.pool, next);
     this._relaxed = false;
+    // Says so itself when the ask had to be relaxed.
+    this.scope = this.scoped(this.pool, next);
   }
 
   /** Songs found on the radio of something the listener knows; they join the pool for surprises. */

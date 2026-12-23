@@ -30,6 +30,11 @@ describe('the DJ button', () => {
     expect(useDjMenu.getState().open).toBe(false);
   });
 
+  it('leaves the focus in its field, not on the first item', async () => {
+    await open(false);
+    expect(document.activeElement?.tagName).toBe('INPUT');
+  });
+
   it('keeps the DJ screen up while its menu is open', async () => {
     await open(true);
     expect(useDjMenu.getState().open).toBe(true);

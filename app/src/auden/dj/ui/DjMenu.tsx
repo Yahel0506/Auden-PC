@@ -67,7 +67,7 @@ export function DjButton({ className, holdScreen = false }: { className?: string
               placeholder={translateUi("dj_menu.what_do_you_want_to")}
               aria-label={translateUi("dj_menu.ask_the_dj")}
               maxLength={120}
-              className="h-8 min-w-0 flex-1 rounded-lg bg-quinary px-3 type-callout text-primary outline-none placeholder:text-tertiary"
+              className="h-8 min-w-0 flex-1 rounded-lg border-0 bg-quinary px-3 type-callout text-primary outline-none placeholder:text-tertiary"
             />
             <button type="submit" className="type-callout-emphasized text-key">{translateUi("dj_menu.send")}</button>
           </form>

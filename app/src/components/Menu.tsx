@@ -272,7 +272,10 @@ export function Menu({
   }, [anchor, clearOf, originRect, placement, point]);
 
   useEffect(() => {
-    panel.current?.querySelector<HTMLElement>('[role^="menuitem"]')?.focus({ preventScroll: true });
+    // A menu with a field of its own (autoFocus) keeps it: on an item, the first space typed would choose that item.
+    if (!panel.current?.contains(document.activeElement)) {
+      panel.current?.querySelector<HTMLElement>('[role^="menuitem"]')?.focus({ preventScroll: true });
+    }
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation();

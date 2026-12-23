@@ -107,9 +107,12 @@ function clipTrack(clipId: string, clip: Clip): Track {
 }
 
 /** The sentence for a set: the opening for the first, an introduction for the rest (and sometimes nothing). */
-function lineFor(r: Run, block: DjBlock, first: boolean): string {
+function lineFor(r: Run, block: DjBlock, { first, cut }: { first: boolean; cut: boolean }): string {
+  // A set of what was searched for is what was asked: nothing was relaxed or misread.
+  if (first && block.theme.type === 'request') return r.writer.opening(new Date(r.deps.now()).getHours(), block, null, false).trim();
   const request = r.planner.request;
-  const text = first ? r.writer.opening(new Date(r.deps.now()).getHours(), block, request, r.planner.relaxed) : r.writer.blockIntro(block, r.previous);
+  // A set the listener cut to does not follow the previous one's last song: no "that was…".
+  const text = first ? r.writer.opening(new Date(r.deps.now()).getHours(), block, request, r.planner.relaxed) : r.writer.blockIntro(block, cut ? null : r.previous);
   return text.trim();
 }
 
@@ -123,7 +126,7 @@ async function renderSet(r: Run, block: DjBlock, opts: { first: boolean; cut: bo
   const speakIt = shouldSpeak({ spokenInARow: r.spokenInARow, rand: r.deps.rand, cut: opts.cut || opts.first });
   r.spokenInARow = nextSpokenInARow(r.spokenInARow, speakIt);
   if (!speakIt) return { entries: songs, line: null };
-  let line = lineFor(r, block, opts.first);
+  let line = lineFor(r, block, opts);
   if (!line) return { entries: songs, line: null };
   r.captions.set(setIndex, line);
   let clip: DjEntry | null = null;
@@ -364,7 +367,9 @@ export async function startDj(loadPool: DjDeps['loadPool'], text = '', deps: DjD
       steers: 0,
     };
     run = r;
-    const first = r.planner.next();
+    const found = needsSearching(r, text, request) ? await searchBlock(r, text) : null;
+    if (run !== r) return { ok: false, reason: 'busy' };
+    const first = found ?? r.planner.next();
     if (!first) {
       run = null;
       useDj.setState({ phase: 'idle', pending: false, request: null, notice: translateUi('dj.no_set') });
@@ -427,8 +432,8 @@ export async function steerDj(text: string, ask?: DjRequest): Promise<DjStartRes
   // The DJ's screen is up while it chooses (and renders its voice), until the cut to the new set or the failure.
   useDj.setState({ pending: true, request: text.trim() || null });
   try {
-    let ok = await planAndQueue(r, { kind: 'steer', cut: true });
-    if (alive(r) && request && (!understood(request) || r.planner.relaxed) && !ok) ok = await searchSet(r, text);
+    // What the library has no answer for is looked for, not guessed at; only when nothing turns up does the DJ choose.
+    const ok = (needsSearching(r, text, request) && (await searchSet(r, text))) || (alive(r) && (await planAndQueue(r, { kind: 'steer', cut: true })));
     return ok ? { ok: true } : { ok: false, reason: 'failed' };
   } finally {
     if (run === r) useDj.setState({ pending: false, request: null });
@@ -439,7 +444,7 @@ export async function steerDj(text: string, ask?: DjRequest): Promise<DjStartRes
  * An ask the library cannot meet: look for it on YouTube Music, bent towards the listener's genres and artists
  * (DjTaste), and make a set of what comes back. Needs the extension (the search goes through it); without it, nothing.
  */
-export async function searchSet(r: Run, text: string): Promise<boolean> {
+async function searchBlock(r: Run, text: string): Promise<DjBlock | null> {
   try {
     const prof = tasteProfile(r.pool.tracks, () => []);
     const qs = tasteQueries(text, prof, namesGenre(text));
@@ -454,15 +459,31 @@ export async function searchSet(r: Run, text: string): Promise<boolean> {
     const known = new Set(r.pool.tracks.map((t) => leadArtist(t).toLowerCase()));
     const ids = mergeTaste(results, known, 20);
     const songs = ids.flatMap((id) => (found.get(id) ? [found.get(id)!] : []));
-    if (songs.length < MIN_BLOCK) return false;
+    if (songs.length < MIN_BLOCK) return null;
     const djTracks = songs.map((t) => djTrack({ id: t.videoId, title: t.title, artist: t.artists.map((a) => a.name).join(', '), discovery: true }));
     djTracks.forEach((d, i) => {
       r.byId.set(d.id, d);
       r.pool.playable.set(d.id, songs[i]!);
     });
-    const block: DjBlock = { theme: { type: 'request', text, taste: null }, tracks: djTracks };
+    return { theme: { type: 'request', text, taste: null }, tracks: djTracks };
+  } catch (error) {
+    console.error('DJ: the search failed', error);
+    return null;
+  }
+}
+
+/** Whether the library alone cannot answer the ask: it was not understood, or had to be relaxed. */
+const needsSearching = (r: Run, text: string, request: DjRequest | null): boolean => !!text.trim() && !!request && (!understood(request) || r.planner.relaxed);
+
+/** Cuts to a set of what [text] finds on YouTube Music; false when it finds too little, or a newer ask came in meanwhile. */
+async function searchSet(r: Run, text: string): Promise<boolean> {
+  // Supersedes whatever was being planned, as any steer does.
+  const mine = ++r.steers;
+  try {
+    const block = await searchBlock(r, text);
+    if (!block || !alive(r) || mine !== r.steers) return false;
     const { entries } = await renderSet(r, block, { first: false, cut: true });
-    if (!alive(r) || !entries.length) return false;
+    if (!alive(r) || mine !== r.steers || !entries.length) return false;
     const ids2 = djPlayer.replaceUpcoming(r.ledger.entryIds(), entries, { cut: true }).entryIds;
     r.ledger.record(entries, ids2);
     r.previous = block;

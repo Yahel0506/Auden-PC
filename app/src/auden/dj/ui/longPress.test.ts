@@ -5,6 +5,15 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe('createLongPress', () => {
+  it('calls the timers unbound, as a browser demands', () => {
+    const own = globalThis.setTimeout;
+    vi.stubGlobal('setTimeout', function (this: unknown, ...args: Parameters<typeof own>) {
+      if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation');
+      return own(...args);
+    });
+    expect(() => createLongPress(() => {}, 500).down()).not.toThrow();
+    vi.unstubAllGlobals();
+  });
   it('fires once after the hold, and its click is consumed (not also a tap)', () => {
     const onLong = vi.fn();
     const p = createLongPress(onLong, 500);
