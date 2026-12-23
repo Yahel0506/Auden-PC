@@ -135,11 +135,12 @@ const SPRING =
   ':host .lyrics-line, :host .lyrics-line-container { transition-timing-function: var(--spring-soft) !important; }';
 
 /**
- * The side panel's header strip is solid and sits over the top of the scroller (lines scroll under it and its
- * fade). The first line rests below the strip: its top padding is the strip's height plus a gap.
+ * The side panel's controls are part of the panel, over the top of the scroller: the lines fade out before they reach
+ * them, and the first one rests below, its top padding the controls' height plus a gap.
  */
 const STRIP_CLEAR =
-  ':host(:not([data-full])) .lyrics-container { padding-top: calc(var(--lyrics-strip-height, 52px) + 20px) !important; }';
+  ':host(:not([data-full])) .lyrics-container { padding-top: calc(var(--lyrics-strip-height, 52px) + 20px) !important; }' +
+  ':host(:not([data-full])) { mask-image: linear-gradient(transparent var(--lyrics-strip-height, 52px), #000 calc(var(--lyrics-strip-height, 52px) + 20px)); }';
 
 /** The phone's INACTIVE_SCALE (0.98): the lines not being sung sit a touch smaller, anchored to their start. */
 const INACTIVE_SCALE =
@@ -626,7 +627,7 @@ function LyricsHeader({
 
   const inset = flushTop ? 0 : TOP_INSET;
   const controls = (
-    <div className={full ? 'flex items-center gap-1' : 'liquid-glass pointer-events-auto relative flex items-center gap-1 rounded-pill p-1'}>
+    <div className={full ? 'flex items-center gap-1' : 'pointer-events-auto flex w-full items-center gap-1 [&>button:first-child]:me-auto [&>button:first-child]:-ms-2.5'}>
       <button
         type="button"
         className="inline-flex h-7 items-center gap-1 rounded-pill px-2.5 type-callout-emphasized text-secondary transition-colors hover:bg-quinary hover:text-primary"
@@ -701,17 +702,11 @@ function LyricsHeader({
       </div>
     );
   }
-  // The side panel's strip is always there: solid, over the top of the lines, with a short fade under it.
+  // The side panel's controls are always there, on the panel itself: no surface of their own.
   return (
     <>
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col">
-        <div
-          className="flex items-center justify-center bg-(--lyrics-strip-bg) px-4"
-          style={{ paddingTop: inset, height: inset + STRIP_HEIGHT }}
-        >
-          {controls}
-        </div>
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-(--lyrics-strip-height) h-5 bg-[linear-gradient(var(--lyrics-strip-bg),transparent)]" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center px-6" style={{ paddingTop: inset, height: inset + STRIP_HEIGHT }}>
+        {controls}
       </div>
       {dialogs}
     </>
@@ -918,9 +913,6 @@ export function LyricsPanel({
       : isDarkTheme
         ? ''
         : '[--systemPrimary:#222225] [--systemSecondary:#6e6e73] [--labelDivider:#0000001a] [--lyrics-inactive:color-mix(in_srgb,#222225_36%,transparent)]';
-  // The header strip's solid colour: the glass panel's own, as it reads on the page (light, or dark for a dark
-  // theme, a canvas or the full-screen player's dark surface).
-  const stripClass = full ? '' : isLightPanel ? '[--lyrics-strip-bg:#f8f8fa]' : '[--lyrics-strip-bg:#242426]';
   const stripStyle = full
     ? { contain: 'layout style' }
     : ({ '--lyrics-strip-height': `${(darkSurface ? 0 : TOP_INSET) + STRIP_HEIGHT}px` } as CSSProperties);
@@ -931,7 +923,7 @@ export function LyricsPanel({
 
   return (
     <div
-      className={full ? `${panel} ${fullSizes}` : `${panel} ${panelThemeClass} ${stripClass}`}
+      className={full ? `${panel} ${fullSizes}` : `${panel} ${panelThemeClass}`}
       style={stripStyle}
       data-light-lyrics={isLightPanel ? '' : undefined}
     >
