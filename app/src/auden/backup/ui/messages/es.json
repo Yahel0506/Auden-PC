@@ -627,6 +627,7 @@
   "up_next.play_now": "Reproducir ahora",
   "up_next.play_next": "Reproducir después",
   "up_next.remove": "Quitar de la cola",
+  "up_next.clear": "Vaciar",
   "up_next.playback_options": "Opciones de reproducción",
   "up_next.crossfade": "Fundido cruzado",
   "up_next.crossfade_unavailable": "Fundido cruzado · No disponible en Bit-Perfect",

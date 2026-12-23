@@ -599,17 +599,15 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
       </div>
 
       <div className="flex gap-2 px-5 pb-2">
-        {/* Beside the player bar, which has shuffle and repeat, the panel keeps to what the bar lacks. */}
-        {!sidePanel && (
-          <>
+        {/* Beside the player bar the panel keeps to what the bar lacks: shuffle and repeat only while the bar is too narrow for them. */}
+        <div className={`contents${sidePanel ? ' min-[1172px]:[&>button]:hidden' : ''}`}>
             <Mode label={translateUi('queue_modes.shuffle')} on={shuffle} panel={sidePanel} delay={0} onClick={toggleShuffle}>
-              <Shuffle size={20} />
-            </Mode>
-            <Mode label={translateUi(repeat === 'one' ? 'queue_modes.repeat_one' : 'queue_modes.repeat')} on={repeat !== 'off'} panel={sidePanel} delay={30} onClick={cycleRepeat}>
-              {repeat === 'one' ? <Repeat1 size={20} /> : <Repeat size={20} />}
-            </Mode>
-          </>
-        )}
+            <Shuffle size={20} />
+          </Mode>
+          <Mode label={translateUi(repeat === 'one' ? 'queue_modes.repeat_one' : 'queue_modes.repeat')} on={repeat !== 'off'} panel={sidePanel} delay={30} onClick={cycleRepeat}>
+            {repeat === 'one' ? <Repeat1 size={20} /> : <Repeat size={20} />}
+          </Mode>
+      </div>
         <Mode label={translateUi('pc.autoplay')} on={autoplay} panel={sidePanel} delay={60} onClick={() => (inParty ? party.setAutoplay(!autoplay) : setAutoplay(!autoplay))}>
           <InfinityIcon size={20} />
         </Mode>
@@ -645,7 +643,7 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
                   </div>
                   {n === firstUserRun && canClear && (
                     <button className="mr-2.5 mb-0.5 type-callout-emphasized text-key" onClick={clearUpNext}>
-                      {translateUi('pc.clear')}
+                      {translateUi('up_next.clear')}
                     </button>
                   )}
                 </div>

@@ -251,6 +251,7 @@ function SleepTimerChoices({ onBack, onDone }: { onBack: () => void; onDone: () 
       {running && (
         <MenuItem
           destructive
+          checked={false}
           onSelect={() => {
             cancelSleepTimer();
             toast(translateUi('track_menu.sleep_timer_off'));

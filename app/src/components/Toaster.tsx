@@ -1,13 +1,16 @@
 import { createPortal } from 'react-dom';
 import { useToast } from '@/state/toast';
+import { useUi } from '@/state/ui';
 
 /** Mounted once in AppShell: the current toast, above the player and any menu. */
 export function Toaster() {
   const current = useToast((s) => s.current);
   const dismiss = useToast((s) => s.dismiss);
+  // The full-screen player has its controls where the bar would be: there the toast sits below them.
+  const fullScreen = useUi((s) => s.fullScreen);
   if (!current) return null;
   return createPortal(
-    <div className="pointer-events-none fixed inset-x-0 bottom-[96px] z-(--z-modal) flex justify-center px-4">
+    <div className={`pointer-events-none fixed inset-x-0 z-(--z-modal) flex justify-center px-4 ${fullScreen ? 'bottom-5' : 'bottom-[96px]'}`}>
       <div
         key={current.id}
         role="status"

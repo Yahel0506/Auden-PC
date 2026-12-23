@@ -627,6 +627,7 @@
   "up_next.play_now": "Play Now",
   "up_next.play_next": "Play next",
   "up_next.remove": "Remove from queue",
+  "up_next.clear": "Clear",
   "up_next.playback_options": "Playback options",
   "up_next.crossfade": "Crossfade",
   "up_next.crossfade_unavailable": "Crossfade · Unavailable on Bit-Perfect",
