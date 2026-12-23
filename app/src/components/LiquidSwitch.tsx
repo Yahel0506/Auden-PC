@@ -13,10 +13,12 @@ interface LiquidSwitchProps {
   checked: boolean;
   onChange: (on: boolean) => void;
   disabled?: boolean;
+  /** Its accessible name, where no <label> wraps it. */
+  label?: string;
 }
 
 /** Pill toggle switch that expands into a clear glass lens while pressed or dragged. */
-export function LiquidSwitch({ checked, onChange, disabled = false }: LiquidSwitchProps) {
+export function LiquidSwitch({ checked, onChange, disabled = false, label }: LiquidSwitchProps) {
   const [holding, setHolding] = useState(false);
   const [pulsing, setPulsing] = useState(false);
   const [dragRatio, setDragRatio] = useState<number | null>(null);
@@ -113,6 +115,8 @@ export function LiquidSwitch({ checked, onChange, disabled = false }: LiquidSwit
     >
       <input
         type="checkbox"
+        role="switch"
+        aria-label={label}
         className="peer sr-only"
         checked={checked}
         disabled={disabled}

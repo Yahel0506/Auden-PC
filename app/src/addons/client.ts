@@ -150,8 +150,8 @@ export class AddonClient {
         if (error instanceof AddonNotFound) throw new AddonRejected(translateUi('ui.no_manifest_at_that_url'));
         throw error;
       }
-      if (!manifest.id) throw new AddonRejected('That URL answered, but not with an addon manifest');
-      if (!isPlayable(manifest)) throw new AddonRejected(`This addon declares ${manifest.resources.join(', ')}; Auden needs search`);
+      if (!manifest.id) throw new AddonRejected(translateUi('addon.not_a_manifest'));
+      if (!isPlayable(manifest)) throw new AddonRejected(translateUi('addon.needs_search', { resources: manifest.resources.join(', ') }));
       if (manifest.requiresBitChordAuth) this.authRequired = true;
       return manifest;
     });
@@ -226,14 +226,16 @@ export class AddonClient {
       } catch (error) {
         if (error instanceof BridgeCallError) {
           if (error.code === 'unauthenticated' || error.code === 'forbidden') throw new AddonRejected(error.message);
-          throw new AddonUnavailable(error.message);
+          // The main process says which failure it was in English, for the log.
+          trackLog.d(`addon request failed: ${error.message}`);
+          throw new AddonUnavailable(translateUi(/in time/.test(error.message) ? 'addon.timed_out' : 'addon.unreachable'));
         }
         throw error;
       }
       if (response.authed) this.authRequired = true;
       const { status } = response;
       if (status >= 200 && status < 300) {
-        if (!response.body.trim()) throw new AddonRejected('Empty response');
+        if (!response.body.trim()) throw new AddonRejected(translateUi('addon.empty'));
         try {
           return JSON.parse(response.body) as unknown;
         } catch {

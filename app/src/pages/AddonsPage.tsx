@@ -208,7 +208,7 @@ function AddAddonDialog({ onClose }: { onClose: () => void }) {
   const add = useMutation({
     mutationFn: async (raw: string) => {
       const duplicate = duplicateOf(raw);
-      if (duplicate) throw new Error(`${addonName(duplicate)} already uses this address`);
+      if (duplicate) throw new Error(translateUi('addon.duplicate', { name: addonName(duplicate) }));
       return identifyAddon(raw);
     },
     onSuccess: (source) => {

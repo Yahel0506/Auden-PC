@@ -106,7 +106,7 @@ function Setup({ onDone }: { onDone: () => void }) {
             <span className="block type-body-emphasized">{translateUi('setup.automix')}</span>
             <span className="block type-callout text-white/65">{translateUi('setup.automix_sub')}</span>
           </span>
-          <LiquidSwitch checked={automix} onChange={(on) => (on ? automixAsk.turnOn() : usePlayer.getState().setAutomix(false))} />
+          <LiquidSwitch label={translateUi('setup.automix')} checked={automix} onChange={(on) => (on ? automixAsk.turnOn() : usePlayer.getState().setAutomix(false))} />
         </div>
       ),
       footer: (

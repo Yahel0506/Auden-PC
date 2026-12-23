@@ -290,7 +290,7 @@ export async function identifyAddon(raw: string, existing?: AddonConfig): Promis
     // The manifest's failure says more than the probe's.
   }
   if (firstFailure instanceof AddonRejected || firstFailure instanceof AddonUnavailable) throw firstFailure;
-  if (firstFailure instanceof AddonNotFound) throw new AddonRejected(`Nothing at ${manifestUrl(base).replace(/\?.*$/, '')}`);
+  if (firstFailure instanceof AddonNotFound) throw new AddonRejected(translateUi('addon.nothing_at', { url: manifestUrl(base).replace(/\?.*$/, '') }));
   throw new AddonUnavailable(translateUi('ui.nothing_answered_at_that_address'));
 }
 
@@ -336,11 +336,11 @@ export async function checkHealth(source: AddonConfig): Promise<AddonHealth> {
     if (failure instanceof AddonRejected) recordPolicy(source.id, null);
     try {
       await client.probeSearch();
-      return { kind: 'ok', detail: 'no manifest, search works' };
+      return { kind: 'ok', detail: translateUi('addon.search_only') };
     } catch {
       // The manifest's failure is the one to show.
     }
-    const reason = failure instanceof Error ? failure.message : 'Couldn’t reach the addon';
+    const reason = failure instanceof Error ? failure.message : translateUi('addon.unreachable');
     return failure instanceof AddonRejected ? { kind: 'rejected', reason } : { kind: 'unreachable', reason };
   }
 }
