@@ -154,7 +154,7 @@ export function PlayerBar() {
       data-panel-open={sidePanel !== null}
     >
       {/* Untransformed wrapper so FullScreenPlayer always measures the resting pill bounds. */}
-      <div data-player-pill className="relative h-(--player-pill-height) w-[min(668px,100%)] rounded-pill">
+      <div data-player-pill className="@container relative h-(--player-pill-height) w-[min(668px,100%)] rounded-pill">
         <div
           ref={glassRef}
           data-pill-catching={catching || undefined}
@@ -187,13 +187,13 @@ export function PlayerBar() {
         >
           <GlassRim />
           <div
-            className="grid size-full grid-cols-[184px_minmax(0,427px)_auto] items-center"
+            className="grid size-full grid-cols-[auto_minmax(0,427px)_auto] items-center"
             style={{
               opacity: contentHidden ? 0 : 1,
               transition: contentHidden ? 'opacity 0.08s ease-out' : 'opacity 0.2s ease-out',
             }}
           >
-        <div data-pill-transport className="mr-2 flex items-center justify-between">
+        <div data-pill-transport className="mr-2 flex w-[176px] items-center justify-between @max-[540px]:w-auto @max-[540px]:[&>button]:hidden">
           <button
             className={toggle}
             aria-label={translateUi('ui.shuffle')}
@@ -233,7 +233,7 @@ export function PlayerBar() {
           </button>
         </div>
 
-        <div className="h-full min-w-0 overflow-hidden px-4">
+        <div className="h-full min-w-0 overflow-hidden px-4 @max-[540px]:px-2">
           <Lcd />
         </div>
 

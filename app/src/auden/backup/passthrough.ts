@@ -1,4 +1,4 @@
-import type { BackupFile, PrefValue } from './format';
+import type { BackupFile, FollowedArtist, PrefValue } from './format';
 
 /**
  * The phone's settings, kept to hand back. The web has none of Android's preferences and never applies them,
@@ -92,5 +92,46 @@ export function forgetHeldOffline(): void {
     localStorage.removeItem(OFFLINE_KEY);
   } catch {
     // Nothing to forget.
+  }
+}
+
+/**
+ * What else the phone's backup carries that has no store here: the artists followed in Auden, where its imported
+ * playlists came from and the Listen Together nickname. A file without one of them leaves the held one alone, as the
+ * phone does with its own.
+ */
+const EXTRAS_KEY = 'auden:backup:androidExtras';
+
+export interface HeldExtras {
+  followedArtists?: FollowedArtist[];
+  playlistOrigins?: Record<string, unknown>[];
+  listenTogether?: { nickname: string };
+}
+
+export function readHeldExtras(): HeldExtras {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(EXTRAS_KEY) ?? 'null') as HeldExtras | null;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function holdExtras(file: Pick<BackupFile, 'library' | 'listenTogether'>): void {
+  const { followedArtists, playlistOrigins } = file.library ?? {};
+  const { listenTogether } = file;
+  if (!followedArtists && !playlistOrigins && !listenTogether) return;
+  try {
+    localStorage.setItem(
+      EXTRAS_KEY,
+      JSON.stringify({
+        ...readHeldExtras(),
+        ...(followedArtists && { followedArtists }),
+        ...(playlistOrigins && { playlistOrigins }),
+        ...(listenTogether && { listenTogether }),
+      } satisfies HeldExtras),
+    );
+  } catch {
+    // A full store only costs these on the round trip.
   }
 }

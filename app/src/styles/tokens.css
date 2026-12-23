@@ -72,6 +72,8 @@
   --z-bubbles: 50;
   --z-gpu: 1001;
   --z-web-chrome: 9901;
+  /* Minimise, maximise and close (WindowControls), and a gap: what a bar at the very top leaves free. */
+  --window-controls-width: 148px;
   --z-contextual-menus: 9951;
   --z-modal: 10001;
 

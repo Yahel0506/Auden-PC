@@ -13,6 +13,7 @@ import { DeviceStatus, deviceButton } from '@/auden/library/ui/DeviceStatus';
 import { useLibrary, useSignedIn } from '@/data/music/queries';
 import { hrefFor } from '@/components/music/links';
 import { CoverGrid } from '@/auden/library/ui/CoverGrid';
+import { readHeldExtras } from '@/auden/backup/passthrough';
 import { mergeByTitle, type Tile } from '@/auden/library/merge';
 
 import { GroupList } from '@/auden/library/ui/GroupList';
@@ -135,7 +136,12 @@ export default function LocalLibraryPage({ tab: forced }: { tab?: string }) {
       to: null,
       onOpen: () => setParams({ group: g.key }),
     }));
-    return mergeByTitle(fromAccount, fromDevice);
+    // Those followed in Auden on the phone, brought by its backup (its Library shows them the same way).
+    const held = new Set(fromAccount.map((t) => t.title.trim().toLowerCase()));
+    const followed: Tile[] = (tab === 'artists' ? (readHeldExtras().followedArtists ?? []) : [])
+      .filter((a) => a.id.startsWith('UC') && !held.has(a.name.trim().toLowerCase()))
+      .map((a) => ({ key: `f-${a.id}`, title: a.name, subtitle: '', thumbnail: a.thumb, round: true, addedAt: a.addedAt, to: `/artist/${a.id}` }));
+    return mergeByTitle([...fromAccount, ...followed], fromDevice);
   }, [gridTab, signedIn, account.data, groups, tab, setParams]);
   const accountFailed = withAccount && signedIn && account.isError;
 

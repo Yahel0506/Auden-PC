@@ -42,6 +42,19 @@ export interface LibraryData {
   lyricsVariants: LyricsVariantRow[];
   lyricsPrefs: SongLyricsPrefRow[];
   spotifyMatches: SpotifyMatchRow[];
+  /** Where the phone's imported playlists came from. Nothing here reads them: held to hand back, row for row. */
+  playlistOrigins?: Record<string, unknown>[];
+  /** The artists followed in Auden: shown in Artists, and handed back. */
+  followedArtists?: FollowedArtist[];
+}
+
+export interface FollowedArtist {
+  id: string;
+  name: string;
+  thumb: string | null;
+  originService: string | null;
+  originId: string | null;
+  addedAt: number;
 }
 
 export interface BackupFile {
@@ -62,6 +75,8 @@ export interface BackupFile {
    * file has none, or has one that cannot be read: it is never a reason to refuse the file.
    */
   offlinePlaylists?: Record<string, PrefValue>;
+  /** The phone's Listen Together nickname: held to hand back. */
+  listenTogether?: { nickname: string };
 }
 
 export class BackupError extends Error {
@@ -295,6 +310,21 @@ function readOffline(v: unknown): Record<string, PrefValue> | undefined {
   return Object.keys(out).length ? out : undefined;
 }
 
+/** Followed artists and playlist origins: a row that cannot be read is left out, never a reason to refuse the file. */
+function readFollowed(v: unknown): FollowedArtist[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const text = (x: unknown) => (typeof x === 'string' && x ? x : null);
+  return v.filter(isObj).flatMap((o) => {
+    const id = text(o.id);
+    const name = text(o.name);
+    return id && name
+      ? [{ id, name, thumb: text(o.thumb), originService: text(o.originService), originId: text(o.originId), addedAt: typeof o.addedAt === 'number' ? o.addedAt : 0 }]
+      : [];
+  });
+}
+const readOrigins = (v: unknown): Record<string, unknown>[] | undefined =>
+  Array.isArray(v) ? v.filter(isObj).filter((o) => typeof o.playlistId === 'string') : undefined;
+
 /**
  * Reads a backup. Refuses what the phone refuses: not JSON, a missing or foreign `app`, a missing or newer
  * `version` (Android's defaults would let `{}` pass for a file that wipes the listening), a row of the wrong
@@ -324,6 +354,8 @@ export function parseBackup(text: string, now = Date.now()): BackupFile {
             lyricsVariants: arr(lib.lyricsVariants, 'the saved lyrics').map((v) => readVariant(v, now)),
             lyricsPrefs: arr(lib.lyricsPrefs, 'the lyrics choices').map(readPref),
             spotifyMatches: arr(lib.spotifyMatches, 'the Spotify matches').map((m) => readMatch(m, now)),
+            ...(readOrigins(lib.playlistOrigins) && { playlistOrigins: readOrigins(lib.playlistOrigins)! }),
+            ...(readFollowed(lib.followedArtists) && { followedArtists: readFollowed(lib.followedArtists)! }),
           }
         : fail('the library', 'is not an object');
 
@@ -338,6 +370,7 @@ export function parseBackup(text: string, now = Date.now()): BackupFile {
     ...(data.origin === 'web' && { origin: 'web' as const }),
     ...(typeof data.settingsCapturedAt === 'string' && { settingsCapturedAt: data.settingsCapturedAt }),
     ...(readOffline(data.offlinePlaylists) && { offlinePlaylists: readOffline(data.offlinePlaylists)! }),
+    ...(isObj(data.listenTogether) && typeof data.listenTogether.nickname === 'string' && { listenTogether: { nickname: data.listenTogether.nickname } }),
   };
 }
 

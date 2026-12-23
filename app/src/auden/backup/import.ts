@@ -5,7 +5,7 @@ import { openAudenDb, type AudenDb, type AudenDBSchema, type PlaylistRow, type S
 import { artKeyFromUrl } from '../library/scan/diff';
 import { discardPendingListening } from '../stats/listening';
 import { BackupError, LEGACY_APP_TAG, type BackupEntry, type BackupFile, type LibraryData } from './format';
-import { forgetHeldOffline, holdSettings } from './passthrough';
+import { forgetHeldOffline, holdExtras, holdSettings } from './passthrough';
 import { applyOfflinePlaylists } from './deviceLikesBackup';
 import { LIKED_PLAYLIST_ID } from '../library/deviceLikes';
 
@@ -370,6 +370,7 @@ export async function importBackup(file: BackupFile): Promise<ImportSummary> {
     });
     // Committed: only now may anything outside the database change.
     holdSettings(file);
+    holdExtras(file);
     // The phone's on-device likes: its streams become this device's Liked, the rest is held to hand back.
     if (file.offlinePlaylists) await applyOfflinePlaylists(file.offlinePlaylists, file.exportedAt);
     // The library (Liked with it) was replaced by a file without them: an older held store no longer matches it.

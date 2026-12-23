@@ -1,6 +1,6 @@
 import { openAudenDb, type DayStats, type NameEntry, type StoredBucket, type TrackEntry } from '../db/schema';
 import { APP_TAG, SCHEMA_VERSION, suggestedBackupName, type BackupEntry, type BackupFile, type BackupTrack, type LibraryData } from './format';
-import { readHeldOffline, readHeldSettings, type HeldOffline, type HeldSettings } from './passthrough';
+import { readHeldExtras, readHeldOffline, readHeldSettings, type HeldExtras, type HeldOffline, type HeldSettings } from './passthrough';
 import { mergeLiked, phoneSongOfRow, type PhoneSong } from './deviceLikesBackup';
 import { LIKED_PLAYLIST_ID } from '../library/deviceLikes';
 
@@ -86,7 +86,7 @@ function bucket(b: StoredBucket): StoredBucket {
 export function buildBackup(
   snapshot: Snapshot,
   held: HeldSettings | null,
-  { now = new Date(), versionName = 'web', heldOffline = null }: { now?: Date; versionName?: string; heldOffline?: HeldOffline | null } = {},
+  { now = new Date(), versionName = 'web', heldOffline = null, heldExtras = {} }: { now?: Date; versionName?: string; heldOffline?: HeldOffline | null; heldExtras?: HeldExtras } = {},
 ): { file: BackupFile; report: ExportReport } {
   // With the phone's device store held, Liked travels in it (updated) and nowhere else; with none held, writing that
   // field would REPLACE the phone's own likes and device playlists with only these, so Liked stays an ordinary playlist.
@@ -205,6 +205,9 @@ export function buildBackup(
     lyricsVariants,
     lyricsPrefs,
     spotifyMatches: snapshot.spotifyMatches.map((m) => ({ ...m, matchedAt: int0(m.matchedAt) })),
+    // Only for the playlists that travel: an origin of one deleted here points at nothing.
+    ...(heldExtras.playlistOrigins && { playlistOrigins: heldExtras.playlistOrigins.filter((o) => playlists.some((p) => p.id === o.playlistId)) }),
+    ...(heldExtras.followedArtists && { followedArtists: heldExtras.followedArtists }),
   };
   const listening = [...snapshot.listening].sort((a, b) => (a.month < b.month ? -1 : 1)).map(bucket);
 
@@ -219,6 +222,7 @@ export function buildBackup(
     origin: 'web',
     ...(held && { settingsCapturedAt: held.capturedAt }),
     ...(offlinePlaylists && { offlinePlaylists }),
+    ...(heldExtras.listenTogether && { listenTogether: heldExtras.listenTogether }),
   };
   return {
     file,
@@ -275,7 +279,7 @@ export function selfCheck(file: BackupFile): string[] {
 
 /** The backup as text, its suggested name and what it holds and leaves out. */
 export async function exportBackup(versionName = 'web'): Promise<{ text: string; name: string; report: ExportReport }> {
-  const { file, report } = buildBackup(await readSnapshot(), readHeldSettings(), { versionName, heldOffline: readHeldOffline() });
+  const { file, report } = buildBackup(await readSnapshot(), readHeldSettings(), { versionName, heldOffline: readHeldOffline(), heldExtras: readHeldExtras() });
   const problems = selfCheck(file);
   // Better no file than one the phone would refuse, or one that makes it lose a song's place in a playlist.
   if (problems.length) throw new Error(`The backup was not written: ${problems.join('; ')}.`);
