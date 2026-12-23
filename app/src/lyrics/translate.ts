@@ -10,6 +10,19 @@ const ENDPOINT = 'https://translate.googleapis.com/translate_a/single';
 const BATCH_CHARS = 1500;
 const TTML_NS = 'http://www.w3.org/ns/ttml';
 const CACHE_LIMIT = 24;
+const ITUNES_NS = 'http://music.apple.com/lyric-ttml-internal';
+/** lrc.red's own prefix for the same keys; am-lyrics reads it before the iTunes one. */
+const LRC_NS = 'http://lrc.red/lyric-ttml-internal';
+
+const ownKey = (p: Element) => p.getAttributeNS(LRC_NS, 'key') || p.getAttribute('lrc:key') || p.getAttribute('itunes:key');
+
+const bare = (text: string) => text.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+
+/** Whether the lyrics say they are already in [target], so a translation would only repeat them. */
+export function alreadyIn(ttml: string, target: string): boolean {
+  const lang = /<tt\b[^>]*\bxml:lang="([^"]+)"/.exec(ttml)?.[1];
+  return !!lang && lang.split('-')[0] === target.split('-')[0];
+}
 
 /** The code the translation endpoint takes for the app's language (the phone sends the same codes). */
 export function translationTarget(lang: string = locale): string {
@@ -61,7 +74,7 @@ export async function withTranslations(ttml: string, target: string): Promise<st
   const sources = Array.from(doc.getElementsByTagName('p'))
     .map((p, index) => ({
       p,
-      key: p.getAttribute('itunes:key') || `auden-${index}`,
+      key: ownKey(p) || `auden-${index}`,
       text: (p.textContent ?? '').replace(/\s+/g, ' ').trim(),
     }))
     .filter((s) => s.text);
@@ -75,11 +88,13 @@ export async function withTranslations(ttml: string, target: string): Promise<st
   sources.forEach((source, index) => {
     const text = translated[index]?.trim();
     if (!text) return;
-    if (!source.p.getAttribute('itunes:key')) source.p.setAttribute('itunes:key', source.key);
+    // With its namespace: a document that never declares the prefix would otherwise come out unreadable.
+    if (!ownKey(source.p)) source.p.setAttributeNS(ITUNES_NS, 'itunes:key', source.key);
     const translation = doc.createElementNS(TTML_NS, 'translation');
     const node = doc.createElementNS(TTML_NS, 'text');
     node.setAttribute('for', source.key);
-    node.textContent = text;
+    // A line that only comes back with other punctuation is the same line: am-lyrics hides an exact repeat.
+    node.textContent = bare(text) === bare(source.text) ? source.text : text;
     translation.appendChild(node);
     metadata.appendChild(translation);
   });

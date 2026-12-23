@@ -157,7 +157,7 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
                   <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="type-body-emphasized">{source.label}</span>
-                      <span className="truncate type-callout text-secondary">{sourceDetail(source)}</span>
+                      <span className="type-callout text-secondary">{sourceDetail(source)}</span>
                     </span>
                   </label>
                   <div className="flex flex-none items-center gap-3">
@@ -216,7 +216,7 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
             <button type="button" className={`${row} w-full text-left`} onClick={() => setManaging(true)}>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="type-body-emphasized">{translateUi('lyrics_manage.title')}</span>
-                <span className="truncate type-callout text-secondary">{translateUi('lyrics_manage.manage_hint')}</span>
+                <span className="type-callout text-secondary">{translateUi('lyrics_manage.manage_hint')}</span>
               </span>
               <ChevronRight size={16} className="flex-none text-secondary" />
             </button>

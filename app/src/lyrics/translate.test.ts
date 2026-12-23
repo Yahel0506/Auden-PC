@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { translatedTtml, translationTarget, withTranslations } from './translate';
+import { alreadyIn, translatedTtml, translationTarget, withTranslations } from './translate';
 
 const TTML =
   '<tt xmlns="http://www.w3.org/ns/ttml" xmlns:itunes="http://music.apple.com/lyric-ttml-internal" itunes:timing="Line">' +
@@ -33,7 +33,7 @@ describe('translation target', () => {
 
 describe('translated lyrics', () => {
   it('writes each line’s translation into the TTML, keyed to its line, for the library to show', async () => {
-    const fetch = answerWith((line) => line.toUpperCase());
+    const fetch = answerWith((line) => `de: ${line}`);
     vi.stubGlobal('fetch', fetch);
 
     const out = await withTranslations(TTML, 'de');
@@ -41,8 +41,8 @@ describe('translated lyrics', () => {
     const doc = new DOMParser().parseFromString(out, 'text/xml');
     const texts = Array.from(doc.getElementsByTagName('text')).map((n) => [n.getAttribute('for'), n.textContent]);
     expect(texts).toEqual([
-      ['L1', 'HELLO WORLD'],
-      ['auden-1', 'SECOND LINE'],
+      ['L1', 'de: Hello world'],
+      ['auden-1', 'de: Second line'],
     ]);
     // The second line had no key of its own: it now carries the one its translation points at.
     const paragraphs = Array.from(doc.getElementsByTagName('p'));
@@ -51,6 +51,25 @@ describe('translated lyrics', () => {
     expect(paragraphs[0]!.textContent).toBe('Hello world');
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(new URL(fetch.mock.calls[0]![0] as string).searchParams.get('tl')).toBe('de');
+  });
+
+  it('keys lrc.red lyrics by their own prefix, adds no unbound one, and repeats an unchanged line exactly', async () => {
+    const lrc =
+      '<tt xmlns="http://www.w3.org/ns/ttml" xmlns:lrc="http://lrc.red/lyric-ttml-internal" xml:lang="es"><head><metadata/></head><body><div>' +
+      '<p begin="0.000" end="2.000" lrc:key="L1">Hola, mundo</p><p begin="2.000" end="4.000" lrc:key="L2">Otra</p></div></body></tt>';
+    vi.stubGlobal('fetch', answerWith((line) => (line === 'Otra' ? 'Another' : 'Hola mundo.')));
+
+    const out = await withTranslations(lrc, 'en');
+
+    expect(out).not.toContain('itunes:');
+    const doc = new DOMParser().parseFromString(out, 'text/xml');
+    expect(Array.from(doc.getElementsByTagName('text')).map((n) => [n.getAttribute('for'), n.textContent])).toEqual([
+      ['L1', 'Hola, mundo'],
+      ['L2', 'Another'],
+    ]);
+    expect(alreadyIn(lrc, 'es')).toBe(true);
+    expect(alreadyIn(lrc, 'en')).toBe(false);
+    expect(alreadyIn(TTML, 'en')).toBe(false);
   });
 
   it('gives up without a translation rather than caching a failure', async () => {

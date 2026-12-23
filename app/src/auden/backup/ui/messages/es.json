@@ -435,6 +435,7 @@
   "lyrics_panel.decrease_offset": "Retrasar las letras",
   "lyrics_panel.increase_offset": "Adelantar las letras",
   "lyrics_panel.translate": "Traducir letra",
+  "lyrics_panel.same_language": "La letra ya está en tu idioma",
   "lyrics_panel.show_original": "Mostrar letra original",
   "lyrics_panel.romanize": "Romanizar letra",
   "lyrics_panel.translation_unavailable": "La traducción no está disponible ahora",

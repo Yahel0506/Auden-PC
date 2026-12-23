@@ -435,6 +435,7 @@
   "lyrics_panel.decrease_offset": "Decrease lyrics offset",
   "lyrics_panel.increase_offset": "Increase lyrics offset",
   "lyrics_panel.translate": "Translate lyrics",
+  "lyrics_panel.same_language": "These lyrics are already in your language",
   "lyrics_panel.show_original": "Show original lyrics",
   "lyrics_panel.romanize": "Romanize lyrics",
   "lyrics_panel.translation_unavailable": "Translation is unavailable right now",

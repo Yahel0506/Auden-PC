@@ -13,12 +13,13 @@ import type { LyricsResult, LyricsResultSource, LyricsTrack } from '@/lyrics/rep
 import { adjustedLyricsPositionMs, adjustedLyricsSeekTargetSec, useLyricsSettings } from '@/lyrics/settings';
 import { sourceById, sourceLabel, type LyricsSourceId } from '@/lyrics/sources';
 import { useLyrics, useLyricsUi } from '@/lyrics/useLyrics';
-import { translatedTtml, translationTarget } from '@/lyrics/translate';
+import { alreadyIn, translatedTtml, translationTarget } from '@/lyrics/translate';
 import { queryClient } from '@/lib/queryClient';
 import { useIsDarkTheme } from '@/lib/usePageTint';
 import { isWordSynced } from '@/lyrics/model';
 import { parseTtml } from '@/lyrics/parse';
 import { setKaraokeSingable, useKaraoke } from '@/playback/karaoke/store';
+import { toast } from '@/state/toast';
 import { getAudio, getAudioOutputDelaySec, getPlayhead, isRemote, usePlayer } from '@/state/player';
 import { KaraokeControl, KaraokeNote } from './KaraokeControl';
 import { LyricsSettings } from './LyricsSettings';
@@ -585,6 +586,7 @@ function LyricsHeader({
   translateOn,
   romanizeOn,
   translating,
+  sameLanguage,
   providers,
   setProviders,
 }: {
@@ -605,6 +607,8 @@ function LyricsHeader({
   translateOn: boolean;
   romanizeOn: boolean;
   translating: boolean;
+  /** The lyrics are already in the app's language: translating them shows nothing new, so the button says it. */
+  sameLanguage: boolean;
 }) {
   const [timing, setTiming] = useState(false);
   const [settings, setSettings] = useState(false);
@@ -635,7 +639,10 @@ function LyricsHeader({
         label={translateUi(translateOn ? 'lyrics_panel.show_original' : 'lyrics_panel.translate')}
         on={translateOn}
         busy={translating}
-        onClick={() => useLyricsSettings.getState().setTranslateLyrics(!translateOn)}
+        onClick={() => {
+          if (!translateOn && sameLanguage) toast(translateUi('lyrics_panel.same_language'));
+          useLyricsSettings.getState().setTranslateLyrics(!translateOn);
+        }}
       >
         <Languages size={16} />
       </HeaderDisc>
@@ -940,6 +947,7 @@ export function LyricsPanel({
         translateOn={translateOn}
         romanizeOn={romanizeOn}
         translating={translating}
+        sameLanguage={!!sourceTtml && alreadyIn(sourceTtml, target)}
         providers={providersOpen}
         setProviders={setProvidersOpen}
       />

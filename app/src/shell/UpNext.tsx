@@ -642,7 +642,7 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
                     {run.tier !== 'user' && source && <p className="mx-2.5 mb-1 truncate type-callout text-secondary">{translateUi('queue_sections.from', { source })}</p>}
                   </div>
                   {n === firstUserRun && canClear && (
-                    <button className="mr-2.5 mb-0.5 type-callout-emphasized text-key" onClick={clearUpNext}>
+                    <button className={`mr-2.5 mb-0.5 type-callout-emphasized ${sidePanel ? 'text-key' : 'text-primary'}`} onClick={clearUpNext}>
                       {translateUi('up_next.clear')}
                     </button>
                   )}
