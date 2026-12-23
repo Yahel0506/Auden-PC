@@ -21,6 +21,7 @@ import { LocalShelfView } from '@/auden/home/ui/LocalShelfView';
 import { MoodShelf } from '@/auden/home/ui/MoodShelf';
 import { TopPickShelf } from '@/auden/home/ui/TopPickShelf';
 import { GENERATED_KINDS, type TopPick } from '@/auden/home/topPicks';
+import { useHasReplay } from '@/auden/replay/ui/useReplaySummary';
 import { ReplayChip, ReplayYearBanner, replaySeasonOn, replaySeasonYear } from '@/auden/replay/ui/HomeReplay';
 import { useOnline } from '@/lib/useOnline';
 
@@ -71,8 +72,9 @@ export default function HomePage() {
   // Replay's year story is on offer in December: its banner leads the page, and the Replay chip sits in the header otherwise.
   const location = useLocation();
   const now = new Date();
-  const replaySeason = replaySeasonOn(now, location.search);
-  const replayChip = replaySeason ? null : <ReplayChip />;
+  const hasReplay = useHasReplay();
+  const replaySeason = hasReplay && replaySeasonOn(now, location.search);
+  const replayChip = replaySeason || !hasReplay ? null : <ReplayChip />;
 
   // Loads the next shelves before the bottom comes into view; after a failed
   // page it waits for Try Again rather than retrying on every scroll.

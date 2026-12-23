@@ -25,8 +25,6 @@ export const APPROACH_DAMPING = 45.6;
 /** How near the pointer, in rows, the drop counts as there. */
 export const ARRIVE_EPS = 0.12;
 export const FOLLOW_TAU = 0.05;
-/** The whole bar swells this much while a pointer holds the selection. */
-export const HELD_BAR_SCALE = 1.045;
 
 const SAMPLE_WINDOW = 0.22;
 const SENSITIVITY = 0.0001;

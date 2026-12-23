@@ -9,6 +9,8 @@ import { useYtAuth } from '@/extension/useYtAuth';
 import { useSpotifyAuth } from '@/extension/useSpotifyAuth';
 import { useNavigate } from 'react-router';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
+import { useHasReplay } from '@/auden/replay/ui/useReplaySummary';
+import { Unfold } from '@/components/Unfold';
 import { useNet } from '@/auden/offline/state';
 import { LiquidSwitch } from '@/components/LiquidSwitch';
 import { useParty } from '@/party/listenTogether';
@@ -108,6 +110,7 @@ function Panel({ anchor, onClose }: { anchor: HTMLElement; onClose: () => void }
   const name = useProfile((s) => s.name);
   const code = useParty((s) => s.code);
   const manual = useNet((s) => s.manual);
+  const hasReplay = useHasReplay();
   const [editing, setEditing] = useState(false);
   const [about, setAbout] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -166,7 +169,7 @@ function Panel({ anchor, onClose }: { anchor: HTMLElement; onClose: () => void }
       <div className="flex min-h-0 flex-col gap-2.5 overflow-y-auto rounded-inherit p-3.5 [scrollbar-width:none]">
       <div className="flex items-center gap-2 px-1.5 pt-0.5">
         <h2 className="min-w-0 flex-1 type-body-emphasized">{translateUi('profile.account')}</h2>
-        <button type="button" className="grid size-7 place-items-center rounded-full bg-(--alert-quiet) text-primary" aria-label={translateUi('profile.close')} onClick={onClose}>
+        <button type="button" className="glass-round lens-28 grid size-7 place-items-center text-primary" aria-label={translateUi('profile.close')} onClick={onClose}>
           <SfClose size={14} />
         </button>
       </div>
@@ -179,13 +182,17 @@ function Panel({ anchor, onClose }: { anchor: HTMLElement; onClose: () => void }
           </span>
           <SfChevronRight size={14} className={`text-tertiary transition-transform duration-200 ${editing ? 'rotate-90' : ''}`} aria-hidden="true" />
         </button>
-        {editing && <Edit />}
+        <Unfold open={editing}><Edit /></Unfold>
       </div>
       <div className={card}>
         <Row icon={<SfTransfer size={19} />} label={translateUi('profile.transfer')} onClick={() => go('/transfer')} />
         <Rule />
-        <Row icon={<SfShowChart size={19} />} label={translateUi('profile.statistics')} onClick={() => go('/replay')} />
-        <Rule />
+        {hasReplay && (
+          <>
+            <Row icon={<SfShowChart size={19} />} label={translateUi('profile.statistics')} onClick={() => go('/replay')} />
+            <Rule />
+          </>
+        )}
         <Row icon={<SfPartyPopper size={19} />} label={translateUi('profile.listen_together')} value={code} onClick={() => go('/settings/listen-together')} />
         <Rule />
         <Row icon={<SfSwitchAccount size={19} />} label={translateUi('pc.account_integrations')} onClick={() => go('/settings/account')} />
@@ -199,7 +206,9 @@ function Panel({ anchor, onClose }: { anchor: HTMLElement; onClose: () => void }
       </div>
       <div className={card}>
         <Row icon={<SfInfo size={19} />} label={translateUi('profile.about')} expanded={about} onClick={() => setAbout((v) => !v)} />
-        {about && <p className="px-3.5 pb-3 pl-[52px] type-callout text-secondary">{translateUi('profile.version', { version: __APP_VERSION__ })}</p>}
+        <Unfold open={about}>
+          <p className="px-3.5 pb-3 pl-[52px] type-callout text-secondary">{translateUi('profile.version', { version: __APP_VERSION__ })}</p>
+        </Unfold>
       </div>
       <div className={card}>
         <button type="button" className={`${row} text-key`} onClick={() => go('/settings')}>

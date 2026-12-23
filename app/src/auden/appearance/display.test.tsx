@@ -10,6 +10,7 @@ vi.mock('@/data/music/queries', () => ({ useSignedIn: () => false, useSetListSav
 
 import { VideoLockup } from '@/components/music/Lockups';
 import { DetailHeader } from '@/components/music/DetailHeader';
+vi.mock('@/auden/replay/ui/useReplaySummary', () => ({ useHasReplay: () => true }));
 import { LibraryStatsBanner } from '@/auden/home/ui/LibraryStatsBanner';
 import { useHomeSettings } from '@/auden/home/settings';
 import { useDisplay } from './display';

@@ -4,9 +4,9 @@ import { PinMenuItem } from '@/auden/playlists/ui/PinMenuItem';
 import { useEffect, useRef, useState } from 'react';
 import { RECENTS_SHOWN, startRecording, useRecents, type RecentList } from '@/auden/library/recents';
 import { Menu, type MenuPoint } from '@/components/Menu';
-import { BcPin, MdAdd, SfAlbum, SfChevronRight, SfDownload, SfPlaylistPlay, SfSettings, SfExtension } from '@/components/icons/mobile';
+import { BcPin, MdAdd, SfAlbum, SfChevronRight, SfDownload, SfPlaylistPlay, SfExtension } from '@/components/icons/mobile';
 import type { CSSProperties, MouseEvent } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useLocation } from 'react-router';
 import { PrefetchLink, PrefetchNavLink } from '@/components/PrefetchLink';
 import { LogoMark } from '@/components/icons/LogoMark';
 import {
@@ -38,12 +38,11 @@ import { usePlayer } from '@/state/player';
 import { useUi } from '@/state/ui';
 import { AccountButton } from './AccountButton';
 import { useSidebarDrop } from './sidebar/useSidebarDrop';
+import { useHasReplay } from '@/auden/replay/ui/useReplaySummary';
 import { ProfileButton } from '@/auden/profile/ProfileButton';
 import { openUpdateDialog, useSoftwareUpdate } from './softwareUpdate';
 import {
-  getLastNonSettingsHref,
   getLastSearchHref,
-  isSettingsPath,
   scrollPageToTop,
 } from './navigationMemory';
 
@@ -311,25 +310,22 @@ const MAC_TRAFFIC_LIGHTS = desktop?.platform === 'darwin';
 /** The left glass sidebar (report §1). */
 export function Sidebar() {
   const location = useLocation();
-  const navigate = useNavigate();
   const drawerOpen = useUi((s) => s.drawerOpen);
   const setDrawerOpen = useUi((s) => s.setDrawerOpen);
   const update = useExtensionUpdate();
   const softwareUpdate = useSoftwareUpdate();
   const close = () => setDrawerOpen(false);
-  const inSettings = isSettingsPath(location.pathname);
   const djTab = useDjSettings((s) => s.showTab);
+  const hasReplay = useHasReplay();
   const scrollRef = useRef<HTMLDivElement>(null);
   const fillRef = useRef<HTMLDivElement>(null);
   const lensRef = useRef<HTMLDivElement>(null);
-  const barRef = useRef<HTMLElement>(null);
-  useSidebarDrop(scrollRef, fillRef, lensRef, barRef, `${location.pathname}${location.search}`);
+  useSidebarDrop(scrollRef, fillRef, lensRef, `${location.pathname}${location.search}`);
 
   return (
     <>
       {/* Below 484px the sidebar is a drawer opened from the top bar's menu button. */}
       <nav
-        ref={barRef}
         className="absolute top-(--sidebar-inset) bottom-(--sidebar-inset) left-(--sidebar-inset) z-(--z-web-chrome) flex w-[calc(var(--web-navigation-width)-var(--sidebar-inset)-var(--sidebar-gap))] flex-col overflow-hidden rounded-(--sidebar-radius) squircle-exact [box-shadow:0_4px_28px_rgb(0_0_0/0.1)] [contain:layout_style] max-sm:w-[min(280px,calc(100vw-var(--sidebar-inset)*2))] max-sm:-translate-x-[calc(100%+var(--sidebar-inset)*2)] max-sm:transition-transform max-sm:duration-(--duration-panel) max-sm:ease-panel max-sm:will-change-transform max-sm:data-[open=true]:translate-none"
         data-open={drawerOpen}
         aria-label={translateUi('pc.main')}
@@ -363,7 +359,7 @@ export function Sidebar() {
         <div className="relative z-1 min-h-0 flex-1">
           <div ref={fillRef} className="pointer-events-none absolute inset-x-0 top-[calc(var(--drop-bleed)*-1)] bottom-[calc(var(--drop-bleed)*-1)] z-0 overflow-hidden" aria-hidden="true" />
           <div ref={scrollRef} className="relative z-1 size-full overflow-y-auto overscroll-contain px-3 py-1 [mask-image:linear-gradient(180deg,transparent_0%,#000_10px,#000_calc(100%-12px),transparent_100%)] [scrollbar-width:none]">
-            <NavList items={djTab ? PRIMARY : PRIMARY.filter((item) => item.to !== '/dj')} onNavigate={close} />
+            <NavList items={PRIMARY.filter((item) => (djTab || item.to !== '/dj') && (hasReplay || item.to !== '/replay'))} onNavigate={close} />
             <LibraryNav onNavigate={close} />
           </div>
           <div ref={lensRef} className="pointer-events-none absolute inset-x-0 top-[calc(var(--drop-bleed)*-1)] bottom-[calc(var(--drop-bleed)*-1)] z-2 overflow-hidden" aria-hidden="true" />
@@ -400,35 +396,14 @@ export function Sidebar() {
               </span>
             </button>
           )}
-          {!config.desktop && <ProfileButton />}
           <AccountButton />
-          <div className="flex items-center justify-between gap-2">
-            {config.desktop ? (
-              <div className="min-w-0 flex-1">
-                <ProfileButton />
-              </div>
-            ) : (
-              <a className="inline-flex items-center gap-1 ps-1 type-callout text-primary hover:underline" href={config.androidAppUrl} target="_blank" rel="noreferrer">
-                <span>{translateUi('pc.get_the_android_app')}</span>
-                <SfChevronRight size={14} className="transition-colors duration-200 [color:var(--artist-icon,currentColor)]" />
-              </a>
-            )}
-            <PrefetchNavLink
-              to="/settings"
-              className="grid size-7 flex-none place-items-center squircle-nav text-secondary hover:bg-quinary hover:text-primary aria-[current=page]:bg-quinary aria-[current=page]:text-primary"
-              aria-label={inSettings ? translateUi('pc.close_settings') : translateUi('pc.settings')}
-              title={inSettings ? translateUi('pc.back_to_previous_page') : translateUi('pc.settings')}
-              onClick={(e) => {
-                if (inSettings) {
-                  e.preventDefault();
-                  navigate(getLastNonSettingsHref(), { state: { restoreScroll: true } });
-                }
-                close();
-              }}
-            >
-              <SfSettings size={17} className="transition-colors duration-200 [color:var(--artist-icon,currentColor)]" />
-            </PrefetchNavLink>
-          </div>
+          <ProfileButton />
+          {!config.desktop && (
+            <a className="inline-flex items-center gap-1 ps-1 type-callout text-primary hover:underline" href={config.androidAppUrl} target="_blank" rel="noreferrer">
+              <span>{translateUi('pc.get_the_android_app')}</span>
+              <SfChevronRight size={14} className="transition-colors duration-200 [color:var(--artist-icon,currentColor)]" />
+            </a>
+          )}
         </div>
       </nav>
       {drawerOpen && <div className="absolute inset-0 z-[calc(var(--z-web-chrome)-1)] hidden bg-scrim max-sm:block" onClick={close} aria-hidden="true" />}

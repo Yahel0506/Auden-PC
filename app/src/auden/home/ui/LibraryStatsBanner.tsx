@@ -1,12 +1,15 @@
 import { BcChevronRight, SfBarChart } from '@/components/icons/mobile';
+import { useHasReplay } from '@/auden/replay/ui/useReplaySummary';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { useHomeSettings } from '../settings';
 
 /** The Statistics banner at the top of the Library (Settings › Home › Show statistics in Library): Replay, one click away. */
 export function LibraryStatsBanner() {
+  const hasReplay = useHasReplay();
   const on = useHomeSettings((s) => s.showLibraryStats);
-  if (!on) return null;
+  // Statistics are the Replay's: nothing to open while nothing has been played.
+  if (!on || !hasReplay) return null;
   return (
     <PrefetchLink
       to="/replay"

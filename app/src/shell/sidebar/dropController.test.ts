@@ -20,7 +20,7 @@ function mount(rows: Array<{ top: number; current: boolean; label: string }>) {
   }
   bar.append(fillRegion, scroll, lensRegion);
   document.body.append(bar);
-  return { bar, scroll, fillRegion, lensRegion, controller: new DropController({ bar, scroll, fillRegion, lensRegion }) };
+  return { bar, scroll, fillRegion, lensRegion, controller: new DropController({ scroll, fillRegion, lensRegion }) };
 }
 
 let mounted: ReturnType<typeof mount> | null = null;

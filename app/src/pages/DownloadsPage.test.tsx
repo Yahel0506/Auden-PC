@@ -179,7 +179,7 @@ describe('Sidebar Library block', () => {
       const start = links.indexOf('/downloads');
       expect(links.slice(start, start + 5)).toEqual(['/downloads', '/library/artists', '/library/albums', '/library/genres', '/library/folders']);
       expect(links).not.toContain('/local');
-      expect(links.slice(1, 5)).toEqual(['/search', '/home', '/new', '/replay']);
+      expect(links.slice(1, 5)).toEqual(['/search', '/home', '/new', '/dj']);
       act(() => root.render(<div />));
     }
   });

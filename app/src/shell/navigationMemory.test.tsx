@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, createElement, useRef, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { MemoryRouter, NavigationType, Route, Routes, useLocation } from 'react-router';
+import { Link, MemoryRouter, NavigationType, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/data/music/queries', () => ({
@@ -29,7 +29,6 @@ vi.mock('./AccountButton', () => ({
 
 import { Sidebar } from './Sidebar';
 import {
-  getLastNonSettingsHref,
   getLastSearchHref,
   getSavedRouteScroll,
   recordLocation,
@@ -51,6 +50,7 @@ function Harness() {
     'div',
     null,
     createElement(Sidebar),
+    createElement(Link, { to: '/settings', 'aria-label': 'Settings' }),
     createElement(
       'main',
       { ref: scrollRef, id: 'scrollable-page' },
@@ -113,14 +113,12 @@ function scrollPageTo(top: number) {
 }
 
 describe('navigationMemory', () => {
-  it('tracks last non-settings route and last search URL with query params', () => {
+  it('tracks the last search URL with query params', () => {
     recordLocation({ pathname: '/search', search: '?q=khalid' });
     expect(getLastSearchHref()).toBe('/search?q=khalid');
-    expect(getLastNonSettingsHref()).toBe('/search?q=khalid');
 
     recordLocation({ pathname: '/settings' });
     recordLocation({ pathname: '/settings/playback' });
-    expect(getLastNonSettingsHref()).toBe('/search?q=khalid');
     expect(getLastSearchHref()).toBe('/search?q=khalid');
   });
 
@@ -141,7 +139,7 @@ describe('navigationMemory', () => {
     ).toBe(1200);
   });
 
-  it('returns to the previous search page and scroll position when clicking Search or Settings again', () => {
+  it('returns to the previous search page and scroll position when clicking Search again', () => {
     act(() => {
       root.render(
         withQuery(createElement(MemoryRouter, { initialEntries: ['/search?q=khalid'] }, createElement(Harness))),
@@ -153,20 +151,12 @@ describe('navigationMemory', () => {
     scrollPageTo(640);
     expect(getSavedRouteScroll('/search?q=khalid')).toBe(640);
 
-    // Open Settings via sidebar gear icon.
     clickLink('a[aria-label="Settings"]');
     expect(getLocationText()).toBe('/settings');
     expect(host.querySelector<HTMLElement>('#scrollable-page')!.scrollTop).toBe(0);
 
     // Clicking Search in sidebar returns to the previous search results and scroll offset.
     clickLink('a[href="/search?q=khalid"]');
-    expect(getLocationText()).toBe('/search?q=khalid');
-    expect(host.querySelector<HTMLElement>('#scrollable-page')!.scrollTop).toBe(640);
-
-    // Open Settings again and click Settings a second time to exit back to Search.
-    clickLink('a[aria-label="Settings"]');
-    expect(getLocationText()).toBe('/settings');
-    clickLink('a[aria-label="Close Settings"]');
     expect(getLocationText()).toBe('/search?q=khalid');
     expect(host.querySelector<HTMLElement>('#scrollable-page')!.scrollTop).toBe(640);
   });
@@ -185,13 +175,6 @@ describe('navigationMemory', () => {
 
     // Exit Settings via Home link -> restores Home at y = 1180.
     clickLink('a[href="/home"]:not([aria-label="BitChord, Home"])');
-    expect(getLocationText()).toBe('/home');
-    expect(host.querySelector<HTMLElement>('#scrollable-page')!.scrollTop).toBe(1180);
-
-    // Clicking Settings then clicking Settings again also returns to Home at y = 1180.
-    clickLink('a[aria-label="Settings"]');
-    expect(getLocationText()).toBe('/settings');
-    clickLink('a[aria-label="Close Settings"]');
     expect(getLocationText()).toBe('/home');
     expect(host.querySelector<HTMLElement>('#scrollable-page')!.scrollTop).toBe(1180);
   });

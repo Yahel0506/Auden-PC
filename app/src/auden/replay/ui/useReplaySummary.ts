@@ -9,6 +9,11 @@ export function useListeningMonths() {
   return useQuery({ queryKey: audenKey('listening'), queryFn: listeningMonths });
 }
 
+/** Whether anything has been listened to on this device. Until the store answers, no: Replay is not offered and then taken away. */
+export function useHasReplay(): boolean {
+  return useListeningMonths().data?.some((month) => month.tracks.length > 0) ?? false;
+}
+
 export interface ReplayState {
   summary: ReplaySummary | null;
   /** The first day with any listening, or null when there is none: how far back the period row goes. */

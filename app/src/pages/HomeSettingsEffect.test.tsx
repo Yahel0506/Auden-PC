@@ -31,6 +31,7 @@ vi.mock('@/auden/home/useLocalHome', () => ({
 }));
 vi.mock('@/auden/home/useTopPicks', () => ({ useTopPicks: () => ({ picks: [{ kind: 'x' }], loading: false }) }));
 vi.mock('@/auden/dj/ui/DjCard', () => ({ DjCard: () => null }));
+vi.mock('@/auden/replay/ui/useReplaySummary', () => ({ useHasReplay: () => true }));
 vi.mock('@/auden/replay/ui/HomeReplay', () => ({ ReplayChip: () => null, ReplayYearBanner: () => null, replaySeasonOn: () => false, replaySeasonYear: () => 2026 }));
 vi.mock('@/auden/home/ui/MoodShelf', () => ({ MoodShelf: () => <i data-t="mood" /> }));
 vi.mock('@/auden/home/ui/TopPickShelf', () => ({ TopPickShelf: () => <i data-t="picks" /> }));

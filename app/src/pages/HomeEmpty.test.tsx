@@ -17,6 +17,7 @@ vi.mock('@/lib/useOnline', () => ({ useOnline: () => true }));
 vi.mock('@/auden/home/useLocalHome', () => ({ useLocalHome: () => ({ loading: false, shelves: [], tracks: [] }) }));
 vi.mock('@/auden/home/useTopPicks', () => ({ useTopPicks: () => ({ picks: [] }) }));
 vi.mock('@/auden/dj/ui/DjCard', () => ({ DjCard: () => null }));
+vi.mock('@/auden/replay/ui/useReplaySummary', () => ({ useHasReplay: () => true }));
 vi.mock('@/auden/replay/ui/HomeReplay', () => ({
   ReplayChip: () => null,
   ReplayYearBanner: () => null,

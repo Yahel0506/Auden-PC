@@ -121,7 +121,7 @@ export function SelectionBar() {
   return (
     <div
       data-panel-open={sidePanel !== null}
-      className="@container/selection pointer-events-none absolute right-(--page-inset-right) bottom-[calc(var(--player-bottom-offset)+var(--player-pill-height)+12px)] left-(--web-navigation-width) z-[calc(var(--z-web-chrome)-1)] flex justify-center px-5 duration-(--duration-panel) ease-panel min-[1280px]:transition-transform min-[1280px]:will-change-transform min-[1280px]:max-[1379px]:data-[panel-open=true]:-translate-x-[calc(var(--side-panel-width)/2)] max-sm:hidden"
+      className="page-inset @container/selection pointer-events-none absolute right-(--page-inset-right) bottom-[calc(var(--player-bottom-offset)+var(--player-pill-height)+12px)] left-(--web-navigation-width) z-[calc(var(--z-web-chrome)-1)] flex justify-center px-5 duration-(--duration-panel) ease-panel min-[1280px]:max-[1379px]:transition-transform min-[1280px]:will-change-transform min-[1280px]:max-[1379px]:data-[panel-open=true]:-translate-x-[calc(var(--side-panel-width)/2)] max-sm:hidden"
     >
       <div
         role="toolbar"

@@ -11,7 +11,6 @@ const MAX_SCROLL_ENTRIES = 100;
 const RESTORE_TIMEOUT_MS = 600;
 const SCROLL_EPSILON_PX = 2;
 
-let lastNonSettingsHref = '/home';
 let lastSearchHref = '/search';
 const savedScrollByKey = new Map<string, number>();
 
@@ -32,19 +31,12 @@ export function scrollKey(location: Pick<RouteLocationLike, 'pathname' | 'search
   return `${location.pathname}${location.search ?? ''}`;
 }
 
-/** Remembers the latest non-settings route and Search URL+query across tab/settings switches. */
+/** Remembers the latest Search URL+query across tab/settings switches. */
 export function recordLocation(location: RouteLocationLike): void {
   const href = toHref(location);
-  if (!isSettingsPath(location.pathname)) {
-    lastNonSettingsHref = href;
-  }
   if (location.pathname === '/search') {
     lastSearchHref = href;
   }
-}
-
-export function getLastNonSettingsHref(): string {
-  return lastNonSettingsHref;
 }
 
 export function getLastSearchHref(): string {
@@ -88,13 +80,12 @@ export function scrollPageToTop(): void {
 
 /** Reset helper for unit tests. */
 export function resetNavigationMemory(): void {
-  lastNonSettingsHref = '/home';
   lastSearchHref = '/search';
   savedScrollByKey.clear();
 }
 
 /**
- * Syncs route memory (`lastNonSettingsHref`, `lastSearchHref`) and preserves/restores
+ * Syncs route memory (`lastSearchHref`) and preserves/restores
  * scroll position for `#scrollable-page` across route switches without letting short pages
  * like Settings clamp another page's saved offset.
  */

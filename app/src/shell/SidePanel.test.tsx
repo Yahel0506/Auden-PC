@@ -38,3 +38,11 @@ it('keeps the page narrowed under the full-screen player, where the panel itself
   expect(host.querySelector('aside')).toBeNull();
   expect(marked()).toBe(true);
 });
+
+it('stays while it slides out, out of reach, with the page already opening up', async () => {
+  await act(async () => useUi.getState().toggleSidePanel('up-next'));
+  await act(async () => useUi.getState().closeSidePanel());
+  expect(host.querySelector('aside')!.hasAttribute('inert')).toBe(true);
+  await act(async () => new Promise((r) => setTimeout(r, 350)));
+  expect(host.querySelector('aside')).toBeNull();
+});

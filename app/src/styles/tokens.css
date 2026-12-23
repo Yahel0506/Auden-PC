@@ -75,8 +75,6 @@
   --z-bubbles: 50;
   --z-gpu: 1001;
   --z-web-chrome: 9901;
-  /* Minimise, maximise and close (WindowControls), and a gap: what a bar at the very top leaves free. */
-  --window-controls-width: 148px;
   --z-contextual-menus: 9951;
   --z-modal: 10001;
 
@@ -173,7 +171,7 @@
  * them. Under it the panel lies over the page. These are page pixels, so the zoom counts like a smaller window.
  */
 @media (min-width: 1380px) {
-  :root[data-side-panel] {
+  :root[data-side-panel] .page-inset {
     --page-inset-right: var(--side-panel-width);
   }
 }

@@ -16,15 +16,13 @@ import { acquireLensFilter, type LensFilterHandle } from '@/auden/appearance/gla
 import { CORNER_SMOOTHING, PILL_SMOOTHING, squirclePath, squircleRing } from '@/auden/appearance/shape/squircle';
 import { RIM_WIDTH_PX } from '@/auden/appearance/glass/material';
 import { prefersReducedMotion, reducedMotionMedia } from '@/lib/reduceMotion';
-import { DropMotion, HELD_BAR_SCALE, rimOf, springStep, stepLift } from './dropMotion';
+import { DropMotion, rimOf } from './dropMotion';
 
 /** The phone's drop: LENS_HEIGHT 22 dp, LENS_AMOUNT 12 dp, chromaticStrength 0.4, BAR_GLASS_BOOST 0.4 (1 dp = 1 px). */
 export const LENS_HEIGHT = 22;
 export const LENS_AMOUNT = 12;
 export const CHROMATIC_STRENGTH = 0.4;
 export const BAR_GLASS_BOOST = 0.4;
-/** The held bar's bloom: radius 1.6 x the bar's height (58 dp on the phone). */
-export const GLOW_RADIUS = 93;
 /**
  * The lifted drop's size over its row: the phone's pill stands taller than the bar by padding plus 7 dp but hardly wider
  * (about +29 dp by +6 dp measured on its video), so it overhangs its lane along the axis and stays inside it across.
@@ -46,8 +44,6 @@ export interface DropElements {
   lensRegion: HTMLElement;
   /** The scrolling list. */
   scroll: HTMLElement;
-  /** The whole bar, which swells while a pointer holds the selection. */
-  bar: HTMLElement;
 }
 
 interface Target {
@@ -74,11 +70,6 @@ export class DropController {
   private lens = document.createElement('div');
   private shadow = document.createElement('div');
   private rim = document.createElement('div');
-  private glow = document.createElement('div');
-  private swellPos = 1;
-  private swellVel = 0;
-  private glowPos = 0;
-  private glowVel = 0;
   private tint: SVGSVGElement;
   private flood: SVGElement;
 
@@ -103,7 +94,7 @@ export class DropController {
     const r = row.getBoundingClientRect();
     const s = scroll.getBoundingClientRect();
     const t = this.target;
-    return t ? (r.top - s.top + scroll.scrollTop) / t.pitch : null;
+    return t ? ((r.top - s.top) / this.drawnScale(s) + scroll.scrollTop) / t.pitch : null;
   }
   private pressed: Element | null = null;
   private onDown = (e: PointerEvent) => {
@@ -147,8 +138,7 @@ export class DropController {
     this.rim.className = 'sidebar-drop-rim glass-rim';
     this.ghostWrap.append(this.boost, this.ghost);
     this.group.append(this.shadow, this.ghostWrap, this.lens, this.rim);
-    this.glow.className = 'sidebar-drop-glow';
-    lensRegion.append(this.glow, this.group);
+    lensRegion.append(this.group);
 
     // Every glyph of the ghost takes the accent: the phone tints the row's layer with SrcIn.
     this.tint = document.createElementNS(NS, 'svg') as SVGSVGElement;
@@ -193,6 +183,12 @@ export class DropController {
     this.syncRaf = requestAnimationFrame(() => { this.syncRaf = 0; this.sync(); });
   }
 
+  /** The list may be measured while it is drawn smaller (the page steps back under a dialog): the drop is drawn in it, so its sizes are the list's own. */
+  private drawnScale(drawn: DOMRect): number {
+    const own = this.els.scroll.offsetWidth;
+    return own > 0 && drawn.width > 0 ? drawn.width / own : 1;
+  }
+
   private measure(): Target | null {
     const { scroll } = this.els;
     const row = scroll.querySelector<HTMLElement>('a[aria-current="page"]');
@@ -201,7 +197,9 @@ export class DropController {
     const r = row.getBoundingClientRect();
     if (r.height === 0) return null;
     const mb = parseFloat(getComputedStyle(row).marginBottom) || 0;
-    return { el: row, top: r.top - s.top + scroll.scrollTop, left: r.left - s.left, width: r.width, height: r.height, pitch: r.height + mb };
+    const k = this.drawnScale(s);
+    const height = r.height / k;
+    return { el: row, top: (r.top - s.top) / k + scroll.scrollTop, left: (r.left - s.left) / k, width: r.width / k, height, pitch: height + mb };
   }
 
   /** Reads where the active row is and sends the drop there: a shift when the rows moved, a travel when the page changed. */
@@ -292,21 +290,9 @@ export class DropController {
   }
 
   private kick(): void {
-    if (this.raf || (this.motion.isFlat && this.barSettled())) return;
+    if (this.raf || this.motion.isFlat) return;
     this.last = -1;
     this.raf = requestAnimationFrame(this.loop);
-  }
-
-  private barSettled(): boolean {
-    return this.swellPos === 1 && this.glowPos === 0 && !this.motion.held;
-  }
-
-  /** The bar's swell and the pointer's light: springs of the app's one curve (critically damped), stepped with the drop. */
-  private stepBar(dt: number): void {
-    const held = this.motion.held && !this.reduce;
-    [this.swellPos, this.swellVel] = stepLift(this.swellPos, this.swellVel, held ? HELD_BAR_SCALE : 1, dt, 300, 34.64);
-    [this.glowPos, this.glowVel] = stepLift(this.glowPos, this.glowVel, held ? 1 : 0, dt, 300, 34.64);
-    this.els.bar.style.scale = this.swellPos === 1 ? '' : String(this.swellPos);
   }
 
   private loop = (ms: number): void => {
@@ -316,11 +302,9 @@ export class DropController {
     const dt = this.last < 0 ? 0 : Math.min(now - this.last, 0.1);
     this.last = now;
     const moving = this.motion.tick(dt, now);
-    this.stepBar(dt);
     this.render();
-    const running = moving || !this.barSettled();
-    if (running && !document.hidden) this.raf = requestAnimationFrame(this.loop);
-    else if (running) this.last = -1;
+    if (moving && !document.hidden) this.raf = requestAnimationFrame(this.loop);
+    else if (moving) this.last = -1;
   };
 
   /** Writes the current frame. */
@@ -348,9 +332,6 @@ export class DropController {
     this.fill.style.transform = at;
     this.fill.style.clipPath = outline;
     this.fill.style.opacity = this.shown ? String(1 - m.material) : '0';
-    // The light the pointer carries: a soft bloom round the drop, brightest at its centre.
-    this.glow.style.transform = `translate3d(${(cx - GLOW_RADIUS).toFixed(2)}px,${(cy - GLOW_RADIUS).toFixed(2)}px,0)`;
-    this.glow.style.opacity = String(this.glowPos);
     if (m.isFlat) {
       this.group.style.visibility = 'hidden';
       return;
@@ -387,8 +368,6 @@ export class DropController {
     this.els.scroll.removeEventListener('pointerdown', this.onDown, true);
     window.removeEventListener('pointerup', this.onUp, true);
     window.removeEventListener('pointercancel', this.onUp, true);
-    this.els.bar.style.scale = '';
-    this.glow.remove();
     this.mq.removeEventListener('change', this.onMq);
     this.lensHandle?.release();
     this.fill.remove();
