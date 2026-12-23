@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom';
 import { GlassRim } from '@/auden/appearance/glass/GlassRim';
 import { DIALOG_MOTION, enterPopup, leavePopup } from './popup';
 
-/** ALERT_WIDTH: a question and its answers. A card with more in it says how wide it is. */
-export const ALERT_WIDTH = 270;
+/** A question and its answers. A card with more in it says how wide it is. */
+export const ALERT_WIDTH = 380;
 
 interface ModalProps extends Omit<HTMLAttributes<HTMLElement>, 'onSubmit'> {
   onClose: () => void;
@@ -18,7 +18,7 @@ interface ModalProps extends Omit<HTMLAttributes<HTMLElement>, 'onSubmit'> {
 }
 
 /**
- * The frame of every dialog (AlertScaffold on the phone): the scrim, and a card of glass with 34 px continuous corners.
+ * The frame of every dialog : the scrim, and a card of glass.
  * The scrim is beside the card, not around it, so the card's glass sees the page. Escape is the caller's.
  */
 export function Modal({ onClose, width = ALERT_WIDTH, dark, onSubmit, cardRef, className = '', style, children, ...card }: ModalProps) {

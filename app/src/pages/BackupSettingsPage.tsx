@@ -1,6 +1,6 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { BackupSection } from '@/auden/backup/ui/BackupSection';
-import { SettingsPageFrame } from './settingsKit';
+import { SettingsPageFrame } from './SettingsFrame';
 
 /** Settings › Your data (SettingsCategory.YOUR_DATA): a copy of everything, and the way back from one. */
 export default function BackupSettingsPage() {

@@ -1,7 +1,8 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useHomeSettings } from '@/auden/home/settings';
 import { LOCAL_SHELF_KINDS, type LocalShelfKind } from '@/auden/home/shelves';
-import { SettingsGroup, SettingsPageFrame, SettingsRow, SliderRow, Toggle } from './settingsKit';
+import { SettingsPageFrame } from './SettingsFrame';
+import { SettingsGroup, SettingsRow, SliderRow, Toggle } from './settingsKit';
 
 const SHELF_LABEL: Record<LocalShelfKind, string> = {
   LOOP: 'set.shelf_loop',

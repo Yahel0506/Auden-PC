@@ -1,7 +1,5 @@
-import type { CSSProperties } from 'react';
-
 /*
- * Apple's continuous corner, as the phone cuts every surface (ContinuousCornerShape.kt, SquirclePillShape.kt): the
+ * Apple's continuous corner, as the phone cuts its glass (ContinuousCornerShape.kt, SquirclePillShape.kt): the
  * curvature ramps in over a cubic either side of a shorter arc (Figma's corner smoothing) instead of jumping from none
  * to a circle's. Each corner smooths into each of its two edges as far as that edge has straight run to spare, so a
  * pill keeps round ends while its long edges ease into them, and a circle stays a circle.
@@ -11,29 +9,6 @@ import type { CSSProperties } from 'react';
 export const CORNER_SMOOTHING = 0.607;
 /** SQUIRCLE_PILL_SMOOTHING: pills, and the glass of menus and alerts. */
 export const PILL_SMOOTHING = 0.82;
-
-/**
- * The same corner as CSS draws it without measuring anything, for rounded rectangles: a corner box (1 + smoothing)
- * times the radius, filled with the superellipse closest to the curve (1.1 % of the radius off at most: 0.3 px at 28).
- */
-export const CSS_REACH = 1 + CORNER_SMOOTHING;
-export const CSS_CORNER_SHAPE = 'superellipse(1.824)';
-
-/** Inline style of a squircle of [radius]; a percentage (a circle) is left as it is. */
-export function squircleStyle(radius: CSSProperties['borderRadius']): CSSProperties {
-  if (radius === undefined) return {};
-  const value = typeof radius === 'number' ? `${radius}px` : radius;
-  if (value.includes('%') || value === '0' || value === '0px') return { borderRadius: radius };
-  return { borderRadius: `min(calc(${value} * ${CSS_REACH}), 50%)`, cornerShape: CSS_CORNER_SHAPE } as CSSProperties;
-}
-
-/** The radius a corner was asked for, whether it is drawn round or as a CSS squircle. */
-export function cornerRadiusOf(el: Element): number {
-  const style = getComputedStyle(el);
-  const drawn = parseFloat(style.borderTopLeftRadius) || 0;
-  const shape = style.getPropertyValue('corner-top-left-shape');
-  return shape && shape !== 'round' ? drawn / CSS_REACH : drawn;
-}
 
 function edgeSmoothing(smoothing: number, radius: number, otherRadius: number, length: number): number {
   if (radius <= 0) return 0;

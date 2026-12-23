@@ -433,8 +433,8 @@ function AudioPipelineModal() {
       aria-labelledby="audio-pipeline-title"
       aria-describedby="audio-pipeline-subtitle"
     >
-        <div className="px-5 pt-4 pb-3 text-center">
-          <h2 id="audio-pipeline-title" className="text-[17px] leading-[22px] font-bold tracking-[-0.01em] text-white">
+        <div className="px-6 pt-5 pb-3">
+          <h2 id="audio-pipeline-title" className="text-[15px] leading-5 font-semibold text-white">
             {translateUi('ui.audio_pipeline')}
           </h2>
           <p id="audio-pipeline-subtitle" className="mt-1 truncate text-[13px] leading-[18px] text-white/75">
@@ -457,7 +457,7 @@ function AudioPipelineModal() {
         >
           <div
             ref={scrollRef}
-            className="max-h-[min(430px,calc(100vh-190px))] overflow-x-hidden overflow-y-auto overscroll-contain pt-2 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="max-h-[min(430px,calc(100vh-190px))] overflow-x-hidden overflow-y-auto overscroll-contain pt-2 pb-3"
           >
             <div ref={hostRef} className="relative overflow-hidden">
               <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute top-0 left-0 z-0" />
@@ -591,7 +591,7 @@ function AudioPipelineModal() {
           )}
         </div>
 
-        <div className="shrink-0 px-3.5 pt-2 pb-3.5">
+        <div className="flex shrink-0 justify-end px-5 pt-2 pb-5">
           <DialogButton tone="primary" onClick={close} autoFocus>
             {translateUi('ui.done')}
           </DialogButton>

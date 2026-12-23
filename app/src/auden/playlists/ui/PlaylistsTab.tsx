@@ -29,7 +29,7 @@ function Card({ summary }: { summary: PlaylistSummary }) {
   const to = `/local/playlist/${encodeURIComponent(playlist.id)}`;
   return (
     <li className="flex min-w-0 flex-col [contain:layout_style]">
-      <div className="group/art relative squircle-artwork-md">
+      <div className="group/art relative rounded-artwork-md">
         <Artwork src={cover} displayWidth={280} aspect={1} radius="var(--radius-artwork-medium)" />
         {/* Hover and keyboard focus scrim, as on the other lockups. */}
         <div className="pointer-events-none absolute inset-0 z-2 rounded-inherit bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-hover/art:opacity-100 group-has-[:focus-visible]/art:opacity-100" />
@@ -58,7 +58,7 @@ export function PlaylistsTab() {
   };
   return (
     <div
-      className="squircle-[12px] data-dropping:outline-2 data-dropping:outline-dashed data-dropping:outline-key"
+      className="rounded-[12px] data-dropping:outline-2 data-dropping:outline-dashed data-dropping:outline-key"
       data-dropping={dropping || undefined}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes('Files')) {

@@ -82,7 +82,7 @@ function Setup({ onDone }: { onDone: () => void }) {
             onKeyDown={(e) => e.key === 'Enter' && shown && setStep(1)}
             placeholder={translateUi('setup.name_hint')}
             aria-label={translateUi('setup.name_hint')}
-            className="w-full squircle-[14px] border-0 bg-white/10 px-4 py-3 text-center type-title-3 text-white outline-none placeholder:text-white/45 focus:bg-white/16"
+            className="w-full rounded-[14px] border-0 bg-white/10 px-4 py-3 text-center type-title-3 text-white outline-none placeholder:text-white/45 focus:bg-white/16"
           />
         </div>
       ),
@@ -101,7 +101,7 @@ function Setup({ onDone }: { onDone: () => void }) {
       title: translateUi('setup.preferences_title'),
       body: translateUi('setup.preferences_body'),
       content: (
-        <div className="flex items-center gap-4 squircle-[18px] bg-white/10 px-4 py-3.5 text-left">
+        <div className="flex items-center gap-4 rounded-[18px] bg-white/10 px-4 py-3.5 text-left">
           <span className="min-w-0 flex-1">
             <span className="block type-body-emphasized">{translateUi('setup.automix')}</span>
             <span className="block type-callout text-white/65">{translateUi('setup.automix_sub')}</span>

@@ -1,17 +1,15 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
-import { MdCheck, SfCheck, SfChevronRight } from '@/components/icons/mobile';
-import { Dialog, DialogButton } from '@/components/Dialog';
+import { createContext, useContext, type ReactNode } from 'react';
+import { SfChevronRight } from '@/components/icons/mobile';
 import { LiquidSwitch } from '@/components/LiquidSwitch';
-import { PageHeader } from '@/components/PageHeader';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { SegmentedPills } from '@/components/SegmentedPills';
+import { Select, type SelectOption } from '@/components/Select';
 import { Slider } from '@/components/Slider';
-import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { settingsUi } from './settingsStyles';
 
 /*
- * The rows of the phone's Settings (SettingsSheet.kt), measure for measure: SettingsGroup, SettingsRow, SettingsSubRow,
- * SliderRow, DestructiveRow and the choice pages. While something is searched for, a row that doesn't answer isn't
+ * The rows of the phone's Settings (SettingsSheet.kt), each in the phone's place and drawn as a computer's (settingsStyles):
+ * SettingsGroup, SettingsRow, SliderRow, ActionRow and the choices. While something is searched for, a row that doesn't answer isn't
  * drawn and a card left without rows goes with it, so the main page can lay out every page's rows at once.
  */
 
@@ -30,24 +28,14 @@ function useAnswers(...texts: (string | null | undefined)[]): boolean {
   return !query || all || texts.some((text) => !!text && plain(text).includes(query));
 }
 
-/** One page: its large title and its cards. */
-export function SettingsPageFrame({ title, fallback = '/settings', children }: { title: string; fallback?: string; children: ReactNode }) {
-  return (
-    <div className={settingsUi.centered}>
-      <PageHeader title={title} back fallback={fallback} />
-      <div className={settingsUi.body}>{children}</div>
-    </div>
-  );
-}
-
 /** A card with its heading over it and its explanation under it. `top`: the room above a card without a heading. */
-export function SettingsGroup({ header, footer, top = 26, disabled, children }: { header?: string; footer?: ReactNode; top?: number; disabled?: boolean; children: ReactNode }) {
+export function SettingsGroup({ header, footer, top = 20, disabled, children }: { header?: string; footer?: ReactNode; top?: number; disabled?: boolean; children: ReactNode }) {
   const search = useContext(Search);
   const all = !!search.query && !!header && plain(header).includes(search.query);
   return (
     <Search.Provider value={{ query: search.query, all }}>
       <div
-        className={`first:mt-0! ${search.query ? '[&:not(:has(.settings-row))]:hidden' : ''} ${disabled ? 'pointer-events-none opacity-45' : ''}`}
+        className={`first:mt-0! ${search.query ? '[&:not(:has(.settings-row,.settings-action))]:hidden' : ''} ${disabled ? 'pointer-events-none opacity-45' : ''}`}
         style={{ marginTop: top }}
       >
         {header && <h2 className={settingsUi.sectionHeaderFirst}>{header}</h2>}
@@ -61,7 +49,7 @@ export function SettingsGroup({ header, footer, top = 26, disabled, children }: 
 export interface SettingsRowProps {
   title: string;
   detail?: ReactNode;
-  /** 22px glyph; most of the phone's rows have none. */
+  /** 18px glyph; most of the phone's rows have none. */
   icon?: ReactNode;
   /** The value at the end, before what trails. */
   value?: ReactNode;
@@ -83,13 +71,13 @@ export interface SettingsRowProps {
 
 export function SettingsRow({ title, detail, icon, value, trailing, chevron, to, onClick, sub, disabled, under, keywords, control }: SettingsRowProps) {
   if (!useAnswers(title, typeof detail === 'string' ? detail : null, keywords)) return null;
-  const line = `flex w-full items-center px-4 text-start text-[16px] leading-5 tracking-[0.2px] text-(--set-ink) ${sub ? 'pb-2.5' : 'min-h-[52px] py-3'} ${
+  const line = `flex w-full items-center px-4 text-start text-[13px] leading-[18px] text-(--set-ink) ${sub ? 'pb-2' : 'min-h-9 py-[7px]'} ${
     to || onClick || control ? 'cursor-pointer hover:bg-(--set-hover)' : ''
   } ${disabled ? 'cursor-not-allowed opacity-45' : ''}`;
   const inside = (
     <>
       {icon && (
-        <span data-row-icon="" aria-hidden="true" className="me-3.5 grid size-[22px] flex-none place-items-center">
+        <span data-row-icon="" aria-hidden="true" className="me-3 grid size-[18px] flex-none place-items-center [&_svg]:size-[18px]">
           {icon}
         </span>
       )}
@@ -98,10 +86,10 @@ export function SettingsRow({ title, detail, icon, value, trailing, chevron, to,
         {detail && <span className={settingsUi.rowDetail}>{detail}</span>}
       </span>
       {(value != null || trailing || chevron || to) && (
-        <span className="ms-3 flex max-w-[55%] flex-none items-center gap-2 text-(--set-muted)">
+        <span className="ms-6 flex max-w-[75%] flex-none items-center gap-2 text-(--set-muted)">
           {value != null && <span className="min-w-0 truncate">{value}</span>}
           {trailing}
-          {(chevron || to) && <SfChevronRight size={20} className={settingsUi.chevron} />}
+          {(chevron || to) && <SfChevronRight size={13} className={settingsUi.chevron} />}
         </span>
       )}
     </>
@@ -136,7 +124,7 @@ export function Toggle({
   return <SettingsRow title={label} disabled={disabled} control trailing={<LiquidSwitch checked={checked} disabled={disabled} onChange={onChange} />} {...row} />;
 }
 
-/** A name and its value on one line, the slider under them. */
+/** A name, its slider and its value, on one line. */
 export function SliderRow({
   title,
   detail,
@@ -163,137 +151,68 @@ export function SliderRow({
   disabled?: boolean;
   sub?: boolean;
 }) {
-  if (!useAnswers(title, detail)) return null;
   return (
-    <div className={`settings-row relative px-4 pt-3 pb-1 text-[16px] leading-5 tracking-[0.2px] ${disabled ? 'pointer-events-none opacity-45' : ''}`} data-sub={sub ? '' : undefined}>
-      <div className="flex items-center">
-        {icon && (
-          <span data-row-icon="" aria-hidden="true" className="me-3.5 grid size-[22px] flex-none place-items-center">
-            {icon}
+    <SettingsRow
+      title={title}
+      detail={detail}
+      icon={icon}
+      sub={sub}
+      disabled={disabled}
+      trailing={
+        <span className={`flex items-center gap-3 ${disabled ? 'pointer-events-none' : ''}`}>
+          <span className="w-[180px]">
+            <Slider min={min} max={max} step={step} value={value} onChange={onChange} label={title} valueText={text} />
           </span>
-        )}
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span>{title}</span>
-          {detail && <span className={settingsUi.rowDetail}>{detail}</span>}
+          <span className="min-w-11 text-end tabular-nums">{text}</span>
         </span>
-        <span className="ms-3 text-(--set-muted) tabular-nums">{text}</span>
-      </div>
-      <div className={icon ? 'ps-9' : ''}>
-        <Slider min={min} max={max} step={step} value={value} onChange={onChange} label={title} valueText={text} />
-      </div>
-    </div>
+      }
+    />
   );
 }
 
-/** The segmented choice under the row it belongs to. */
+/** The segmented choice at the end of the row it belongs to. */
 export function RowPills<T extends string>(props: { label: string; value: T; options: { value: T; label: string }[]; onChange: (value: T) => void }) {
   return (
-    <div className="px-4 pb-3.5">
-      <SegmentedPills wide {...props} />
-    </div>
+    <span className="text-(--set-ink)">
+      <SegmentedPills {...props} />
+    </span>
   );
 }
 
-/** An action with nothing but its name, centred: red when it takes something away. */
-export function ActionRow({ label, note, onClick, disabled, red }: { label: string; note?: string; onClick: () => void; disabled?: boolean; red?: boolean }) {
+/** Actions with nothing but their names, in a row under what they act on. */
+export function SettingsActions({ children }: { children: ReactNode }) {
+  return <div className="mt-2.5 flex flex-wrap gap-2 empty:hidden">{children}</div>;
+}
+
+/** One of them: red when it takes something away. */
+export function ActionRow({ label, onClick, disabled, red }: { label: string; onClick: () => void; disabled?: boolean; red?: boolean }) {
   if (!useAnswers(label)) return null;
   return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      className={`settings-row relative block w-full px-4 py-[15px] text-center text-[16px] leading-5 tracking-[0.2px] enabled:hover:bg-(--set-hover) disabled:*:opacity-45 ${red ? 'text-destructive' : 'text-(--set-ink)'}`}
-    >
-      <span className="block">{label}</span>
-      {note && (
-        <span role="status" className={`mt-0.5 block ${settingsUi.rowDetail}`}>
-          {note}
-        </span>
-      )}
+    <button type="button" disabled={disabled} onClick={onClick} className={`settings-action ${settingsUi.secondaryButton} ${red ? 'text-destructive!' : ''}`}>
+      {label}
     </button>
   );
 }
 
-export interface Choice<T> {
-  value: T;
-  label: string;
-  detail?: string;
-  /** Before the name: an accent's dot. */
-  leading?: ReactNode;
-}
-
-/** A question with its options in an alert (ChoiceAlert): a pick is saved at once and closes it. */
-export function ChoiceDialog<T extends string | number>({ title, message, options, value, onChange, onClose }: { title: string; message?: string; options: readonly Choice<T>[]; value: T; onChange: (value: T) => void; onClose: () => void }) {
-  return (
-    <Dialog title={title} description={message} onClose={onClose} width={300} actions={<DialogButton onClick={onClose}>{translateUi('ui.cancel')}</DialogButton>}>
-      <div role="radiogroup" aria-label={title} className="-mx-4 -mb-3">
-        {options.map((option) => (
-          <button
-            key={String(option.value)}
-            type="button"
-            role="radio"
-            aria-checked={option.value === value}
-            onClick={() => {
-              onClose();
-              if (option.value !== value) onChange(option.value);
-            }}
-            className="flex min-h-[46px] w-full items-center border-t-[0.5px] border-divider px-4 py-[9px] text-start text-primary hover:bg-(--alert-quiet) active:bg-(--alert-quiet)"
-          >
-            {option.leading && <span className="me-3 flex-none">{option.leading}</span>}
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-[15px] leading-5">{option.label}</span>
-              {option.detail && <span className="text-[12px] leading-[15px] opacity-55">{option.detail}</span>}
-            </span>
-            {option.value === value && <MdCheck size={19} className="ms-2.5 flex-none" />}
-          </button>
-        ))}
-      </div>
-    </Dialog>
-  );
-}
-
-/** A row whose value is picked in an alert. */
+/** A row whose value is picked from a pop-up button. */
 export function ChoiceRow<T extends string | number>({
   options,
   value,
   onChange,
-  message,
   trailing,
+  disabled,
   ...row
-}: Pick<SettingsRowProps, 'title' | 'detail' | 'icon' | 'disabled' | 'sub' | 'keywords' | 'under'> & { options: readonly Choice<T>[]; value: T; onChange: (value: T) => void; message?: string; trailing?: ReactNode }) {
-  const [open, setOpen] = useState(false);
+}: Pick<SettingsRowProps, 'title' | 'detail' | 'icon' | 'disabled' | 'sub' | 'keywords' | 'under'> & { options: readonly SelectOption<T>[]; value: T; onChange: (value: T) => void; trailing?: ReactNode }) {
   return (
-    <>
-      <SettingsRow {...row} value={options.find((o) => o.value === value)?.label ?? ''} trailing={trailing} chevron onClick={() => setOpen(true)} />
-      {open && <ChoiceDialog title={row.title} message={message} options={options} value={value} onChange={onChange} onClose={() => setOpen(false)} />}
-    </>
-  );
-}
-
-/** A choice's own page (SettingsChoicePage): its options in a card, the one in force ticked. */
-export function ChoicePage<T extends string>({ title, options, value, onChange, footer, fallback }: { title: string; options: readonly Choice<T>[]; value: T; onChange: (value: T) => void; footer?: string; fallback: string }) {
-  return (
-    <SettingsPageFrame title={title} fallback={fallback}>
-      <SettingsGroup footer={footer}>
-        <div role="radiogroup" aria-label={title}>
-          {options.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={option.value === value}
-              onClick={() => onChange(option.value)}
-              className="settings-row relative flex min-h-[52px] w-full items-center px-4 py-3 text-start text-[16px] leading-5 tracking-[0.2px] hover:bg-(--set-hover)"
-            >
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span>{option.label}</span>
-                {option.detail && <span className={settingsUi.rowDetail}>{option.detail}</span>}
-              </span>
-              {option.value === value && <SfCheck size={20} className="ms-3 flex-none" />}
-            </button>
-          ))}
-        </div>
-      </SettingsGroup>
-    </SettingsPageFrame>
+    <SettingsRow
+      {...row}
+      disabled={disabled}
+      trailing={
+        <>
+          {trailing}
+          <Select label={row.title} options={options} value={value} disabled={disabled} onChange={onChange} />
+        </>
+      }
+    />
   );
 }

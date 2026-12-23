@@ -29,12 +29,12 @@ import { warmMeshBackdrop } from './MeshBackdrop';
 import { fadeForVolume, VOLUME_LEAVE_GRACE_MS, VolumeControl } from './VolumeControl';
 import { useVersionSwitching } from './VersionSheen';
 
-const control = 'grid place-items-center squircle-[6px] transition-colors disabled:opacity-40';
+const control = 'grid place-items-center rounded-[6px] transition-colors disabled:opacity-40';
 // Shuffle and repeat: secondary, and white/primary when active (never red key colour).
 const toggle = `${control} size-7 text-secondary hover:text-primary aria-pressed:bg-quinary aria-pressed:text-primary`;
 const transport = `${control} size-7 text-primary`;
 const actionBase =
-  'grid h-7 w-6 place-items-center squircle-[6px] text-secondary transition-colors hover:text-primary aria-pressed:text-primary';
+  'grid h-7 w-6 place-items-center rounded-[6px] text-secondary transition-colors hover:text-primary aria-pressed:text-primary';
 const action = `${actionBase} aria-pressed:bg-quinary`;
 // The actions the volume level slides in over: they fade out while it's open.
 const fading = `${action} ${fadeForVolume}`;

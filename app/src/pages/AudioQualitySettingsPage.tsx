@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 import { ensureAddonsLoaded, useAddons } from '@/addons/store';
-import { LoudnessArt, SkipSilenceArt } from '@/auden/appearance/PreviewTiles';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { MdCompress, MdEqualizer, SfAutoAwesome, SfVolumeOff } from '@/components/icons/mobile';
 import { useSignedIn } from '@/data/music/queries';
@@ -10,7 +9,8 @@ import { useYoutubePremium } from '@/playback/youtube/premium';
 import { useAudioDsp } from '@/state/audioDsp';
 import { BitPerfectSettings } from './BitPerfectSettings';
 import EqualizerSettingsPage from './EqualizerSettingsPage';
-import { ChoiceRow, SettingsGroup, SettingsPageFrame, SettingsRow, Toggle } from './settingsKit';
+import { SettingsPageFrame } from './SettingsFrame';
+import { ChoiceRow, SettingsGroup, SettingsRow, Toggle } from './settingsKit';
 
 const QUALITIES: { value: DownloadQuality; label: string; detail: string }[] = [
   { value: 'auto', label: translateUi('pc.auto'), detail: translateUi('ui.uses_a_download_capable_addon_when_avail') },
@@ -71,7 +71,6 @@ export function AudioQualityRows() {
           icon={<MdCompress size={22} />}
           checked={dsp.loudnessNormalization}
           onChange={(on) => dsp.set({ loudnessNormalization: on })}
-          under={<LoudnessArt on={dsp.loudnessNormalization} />}
         />
         <Toggle
           label={translateUi('audio.skip_silence')}
@@ -79,7 +78,6 @@ export function AudioQualityRows() {
           icon={<SfVolumeOff size={22} />}
           checked={dsp.skipSilence}
           onChange={(on) => dsp.set({ skipSilence: on })}
-          under={<SkipSilenceArt on={dsp.skipSilence} />}
         />
       </SettingsGroup>
     </>

@@ -49,7 +49,7 @@ const topGrid =
 // The card is a relative box and the play/link layer fills it: a playable
 // item's track menu is a sibling over the card's bottom-right corner, because a
 // button can't be nested inside the card's own link or button.
-const topCard = 'group/top relative squircle-[8px] bg-quinary hover:bg-quaternary';
+const topCard = 'group/top relative rounded-[8px] bg-quinary hover:bg-quaternary';
 const top =
   'grid min-h-[118px] w-full grid-cols-[90px_minmax(0,1fr)] items-center gap-x-3.5 px-3 py-3.5 text-left';
 const topMenu =
@@ -285,7 +285,7 @@ function AddonResults({ query }: { query: string }) {
 }
 
 const scopeButton =
-  'squircle-[7px] px-3 py-[3px] type-callout-emphasized text-secondary aria-pressed:bg-segmented-selected aria-pressed:text-primary aria-pressed:shadow-[0_1px_3px_rgb(0_0_0/0.12)]';
+  'rounded-[7px] px-3 py-[3px] type-callout-emphasized text-secondary aria-pressed:bg-segmented-selected aria-pressed:text-primary aria-pressed:shadow-[0_1px_3px_rgb(0_0_0/0.12)]';
 
 /** YouTube Music or your addons, under the field (the phone's search source chips). Desktop, with an addon on. */
 function ScopePicker({ scope, onChange }: { scope: 'music' | 'addons'; onChange: (scope: 'music' | 'addons') => void }) {
@@ -294,7 +294,7 @@ function ScopePicker({ scope, onChange }: { scope: 'music' | 'addons'; onChange:
   if (!config.desktop || !anyAddon) return null;
   return (
     <div className="mx-(--body-gutter) mt-1 flex">
-      <div className="inline-flex gap-0.5 squircle-[9px] bg-segmented p-0.5" role="group" aria-label={translateUi('ui.search_in')}>
+      <div className="inline-flex gap-0.5 rounded-[9px] bg-segmented p-0.5" role="group" aria-label={translateUi('ui.search_in')}>
         <button className={scopeButton} aria-pressed={scope === 'music'} onClick={() => onChange('music')}>
           YouTube Music
         </button>

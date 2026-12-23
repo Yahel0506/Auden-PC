@@ -17,7 +17,7 @@ import { useParty } from '@/party/listenTogether';
 import { MAX_NAME, photoDataUrl, useProfile } from './store';
 
 const row = 'flex w-full items-center gap-3.5 px-3.5 py-3 text-start type-body text-primary hover:bg-quaternary focus-visible:bg-quaternary ';
-const card = 'shrink-0 overflow-hidden squircle-[20px] bg-(--alert-field)';
+const card = 'shrink-0 overflow-hidden rounded-[20px] bg-(--alert-field)';
 
 function Picture({ size }: { size: number }) {
   const photo = useProfile((s) => s.photo);
@@ -65,7 +65,7 @@ function Edit() {
       <label className="flex flex-col gap-1 type-callout text-secondary">
         {translateUi('profile.name')}
         <input
-          className="squircle-[8px] border-0 bg-page px-2.5 py-2 type-body text-primary"
+          className="rounded-[8px] border-0 bg-page px-2.5 py-2 type-body text-primary"
           value={draft}
           maxLength={MAX_NAME}
           placeholder={translateUi('profile.default_name')}
@@ -201,7 +201,7 @@ function Panel({ anchor, onClose }: { anchor: HTMLElement; onClose: () => void }
         <div className="flex items-center gap-3.5 px-3.5 py-2.5">
           <span className="grid w-[22px] place-items-center" aria-hidden="true"><SfCloudOff size={19} /></span>
           <span className="min-w-0 flex-1 truncate type-body">{translateUi('offline.mode')}</span>
-          <LiquidSwitch label={translateUi('offline.mode')} checked={manual} onChange={(on) => useNet.getState().setManual(on)} />
+          <LiquidSwitch large label={translateUi('offline.mode')} checked={manual} onChange={(on) => useNet.getState().setManual(on)} />
         </div>
       </div>
       <div className={card}>
@@ -230,7 +230,7 @@ export function ProfileButton() {
     <>
       <button
         type="button"
-        className="flex w-full min-w-0 items-center gap-2 squircle-nav px-1 py-1.5 text-start type-body-reduced text-primary hover:bg-quinary aria-expanded:bg-quinary"
+        className="flex w-full min-w-0 items-center gap-2 rounded-nav px-1 py-1.5 text-start type-body-reduced text-primary hover:bg-quinary aria-expanded:bg-quinary"
         aria-haspopup="dialog"
         aria-expanded={anchor !== null}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}

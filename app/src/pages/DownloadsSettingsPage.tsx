@@ -19,7 +19,8 @@ import {
 } from '@/playback/download';
 import { useDownloads } from '@/playback/downloadedStore';
 import { toast } from '@/state/toast';
-import { ActionRow, ChoiceRow, RowPills, SettingsGroup, SettingsPageFrame, SettingsRow, Toggle } from './settingsKit';
+import { SettingsPageFrame } from './SettingsFrame';
+import { ActionRow, ChoiceRow, RowPills, SettingsActions, SettingsGroup, SettingsRow, Toggle } from './settingsKit';
 import { settingsUi } from './settingsStyles';
 import { StorageOverview } from './StorageOverview';
 
@@ -54,12 +55,12 @@ function DownloadsStorageCards() {
   return (
     <>
       {bridge?.storage && <StorageOverview usage={storage} />}
-      <SettingsGroup top={14}>
+      <SettingsActions>
         <ActionRow label={translateUi('phone.storage_remove_downloads')} red disabled={!ids.length} onClick={() => setAsking('downloads')} />
         {bridge?.clearCaches && <ActionRow label={translateUi('phone.storage_clear_caches')} red onClick={() => setAsking('caches')} />}
         <ActionRow label={translateUi('set.manage_downloads')} disabled={!ids.length} onClick={() => void navigate('/downloads')} />
         {desktop?.downloads && <ActionRow label={translateUi('set.open_folder')} onClick={() => void desktop?.downloads?.reveal(null)} />}
-      </SettingsGroup>
+      </SettingsActions>
       {asking === 'caches' && (
         <ConfirmDialog
           title={translateUi('set.clear_caches_title')}
@@ -123,7 +124,7 @@ export function DownloadsRows() {
         <SettingsRow
           title={translateUi('set.dl_concurrency')}
           detail={translateUi('set.dl_concurrency_detail')}
-          under={
+          trailing={
             <RowPills
               label={translateUi('set.dl_concurrency')}
               value={String(concurrency)}
@@ -147,7 +148,7 @@ export function DownloadsRows() {
             }}
             under={
               customOpen && (
-                <div className="flex items-start gap-3 px-4 pb-3.5">
+                <div className="flex items-start gap-2 px-4 pb-2.5">
                   <span className={settingsUi.rowText}>
                     <input
                       aria-label={translateUi('set.layout_custom')}

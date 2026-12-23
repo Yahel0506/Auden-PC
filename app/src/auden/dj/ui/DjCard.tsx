@@ -99,7 +99,7 @@ export function DjCard() {
         <button
           ref={card}
           type="button"
-          className="relative isolate block h-[196px] w-full cursor-pointer overflow-hidden squircle-[28px] bg-[#343438] text-left text-white transition-transform duration-500 ease-(--spring-soft) active:scale-98 disabled:cursor-default"
+          className="relative isolate block h-[196px] w-full cursor-pointer overflow-hidden rounded-[28px] bg-[#343438] text-left text-white transition-transform duration-500 ease-(--spring-soft) active:scale-98 disabled:cursor-default"
           aria-label={translateUi('dj_ui_listen')}
           disabled={inParty}
           onClick={start}
@@ -109,7 +109,7 @@ export function DjCard() {
             <DjRing className="absolute top-[-34px] left-1/2 size-[210px] -translate-x-1/2" running={motion} talking />
           </span>
           <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,transparent_45%,rgb(0_0_0/0.32)_100%)]" aria-hidden="true" />
-          <span className="absolute top-4 left-4 squircle-[8px] bg-black/28 px-[9px] py-1 text-[12px] leading-4 font-bold">{translateUi('dj_card.auden_dj')}</span>
+          <span className="absolute top-4 left-4 rounded-[8px] bg-black/28 px-[9px] py-1 text-[12px] leading-4 font-bold">{translateUi('dj_card.auden_dj')}</span>
           <DjLine running={motion} />
           <span className="absolute right-[18px] bottom-[18px] grid size-[58px] place-items-center rounded-full bg-white text-black" aria-hidden="true">
             <MdPlayArrow size={34} />

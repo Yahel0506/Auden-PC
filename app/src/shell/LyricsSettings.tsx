@@ -14,7 +14,7 @@ import { LyricsManage } from './LyricsManage';
 
 const section = 'mx-1 mt-5 mb-1.5 type-subhead-emphasized uppercase tracking-[0.06em] text-secondary';
 const note = 'mx-1 mb-2.5 type-callout text-secondary';
-const group = 'overflow-hidden squircle-[14px] bg-(--alert-field)';
+const group = 'overflow-hidden rounded-[14px] bg-(--alert-field)';
 const row = 'flex items-center justify-between gap-4 px-4 py-3 transition-colors duration-150 hover:bg-white/[0.03]';
 const moveButton =
   'grid size-7 flex-none place-items-center rounded-full text-secondary transition-colors duration-100 enabled:hover:bg-quaternary enabled:hover:text-primary disabled:opacity-30';
@@ -79,7 +79,7 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
         {/* The two pages side by side in a window: the main one slides out to the left, Manage in from the right. */}
         <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
           <div
-            className={`min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-5 transition-transform duration-500 ease-(--spring-soft) motion-reduce:transition-none ${
+            className={`min-h-0 flex-1 slim-scroll overflow-y-auto px-5 pt-4 pb-5 transition-transform duration-500 ease-(--spring-soft) motion-reduce:transition-none ${
               managing ? '-translate-x-full' : 'translate-x-0'
             }`}
             aria-hidden={managing || undefined}
@@ -172,7 +172,7 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
           </div>
 
           <div
-            className={`absolute inset-0 overflow-y-auto bg-page px-5 pt-4 pb-5 transition-transform duration-500 ease-(--spring-soft) motion-reduce:transition-none ${
+            className={`absolute inset-0 slim-scroll overflow-y-auto bg-page px-5 pt-4 pb-5 transition-transform duration-500 ease-(--spring-soft) motion-reduce:transition-none ${
               managing ? 'translate-x-0' : 'translate-x-full'
             }`}
             aria-hidden={!managing || undefined}

@@ -88,10 +88,10 @@ export function EditPlaylistDialog({ playlist, cover, songCount, onClose }: Edit
         <div className="flex flex-col gap-2">
           <h3 className="type-callout-emphasized text-secondary">{translateUi('playlist_editor.cover')}</h3>
           <div className="flex items-center gap-4">
-            <div className="grid size-[120px] shrink-0 place-items-center overflow-hidden squircle-[14px] bg-quinary">
+            <div className="grid size-[120px] shrink-0 place-items-center overflow-hidden rounded-[14px] bg-quinary">
               {cover ? <img src={cover} alt="" className="size-full object-cover" /> : <MdPhotoLibrary size={32} className="text-tertiary" aria-hidden="true" />}
             </div>
-            <div className="flex min-w-0 flex-1 flex-col overflow-hidden squircle-[12px] bg-quinary">
+            <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[12px] bg-quinary">
               <CoverRow icon={<MdPhotoLibrary size={18} />} label={translateUi('playlist_editor.choose_photo')} onClick={() => picker.current?.click()} />
               <CoverRow icon={<MdAutoAwesome size={18} />} label={translateUi('playlist_editor.create_cover')} onClick={() => void openCreator()} divided />
               {ownCover && (

@@ -101,8 +101,8 @@ const row = [
 ].join(' ');
 
 const rowVariant: Record<Variant, string> = {
-  album: 'h-[46px] grid-cols-[minmax(0,1fr)_auto] squircle-row [content-visibility:auto] [contain-intrinsic-size:auto_46px]',
-  playlist: `h-[54px] ${playlistColumns} squircle-[12px] [content-visibility:auto] [contain-intrinsic-size:auto_54px] max-md:grid-cols-[minmax(0,1fr)_auto]`,
+  album: 'h-[46px] grid-cols-[minmax(0,1fr)_auto] rounded-row [content-visibility:auto] [contain-intrinsic-size:auto_46px]',
+  playlist: `h-[54px] ${playlistColumns} rounded-[12px] [content-visibility:auto] [contain-intrinsic-size:auto_54px] max-md:grid-cols-[minmax(0,1fr)_auto]`,
 };
 
 function Artists({ artists }: { artists: ArtistRef[] }) {
@@ -228,7 +228,7 @@ function Row({ track, variant, position, fallbackArtwork, fallbackArtists, sourc
                 </span>
               )}
               <button
-                className={`absolute inset-0 grid place-items-center squircle-artwork-sm opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 group-data-unavailable/row:hidden ${
+                className={`absolute inset-0 grid place-items-center rounded-artwork-sm opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 group-data-unavailable/row:hidden ${
                   variant === 'playlist' ? 'bg-lockup-hover text-white' : 'text-primary'
                 }`}
                 aria-label={playing ? translateUi('pc.pause_title', { title: track.title }) : translateUi('pc.play_title', { title: track.title })}

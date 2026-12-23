@@ -1,5 +1,5 @@
-import { SfCheck } from '@/components/icons/mobile';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { SfCheck, SfChevronRight } from '@/components/icons/mobile';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { GlassRim } from '@/auden/appearance/glass/GlassRim';
 import { enterPopup, leavePopup, menuMotion } from './popup';
@@ -31,8 +31,15 @@ export interface MenuPoint {
   y: number;
 }
 
-/** IosMenuPopover keeps this far from the window's edges. */
+/** How far a menu stays from the window's edges, and from the button it drops from. */
 const EDGE = 8;
+const GAP = 4;
+
+/** Where a menu's submenus are drawn: beside it, over the same page. */
+const MenuRoot = createContext<HTMLElement | null>(null);
+
+const PANEL = 'glass-menu fixed flex w-max min-w-44 max-w-80 flex-col rounded-[33px]';
+const SCROLLER = 'min-h-0 flex-1 slim-scroll overflow-y-auto rounded-inherit p-2';
 
 function originFor(placement: MenuPlacement): string {
   if (placement === 'above-start') return 'bottom left';
@@ -42,8 +49,8 @@ function originFor(placement: MenuPlacement): string {
 }
 
 /**
- * The app's menu (IosMenuPopover on the phone): a 256 px panel of glass over the button, or the pointer, that opened it,
- * growing from that corner.
+ * The app's menu, as a computer's: compact rows as wide as their words, under the button that opened it (over it, when
+ * there is no room below) or at the pointer. The page behind keeps its light; the first click outside only closes it.
  */
 export function Menu({
   anchor,
@@ -64,6 +71,8 @@ export function Menu({
   const panel = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const [layer, setLayer] = useState<HTMLElement | null>(null);
   const origin = originFor(point ? 'below-start' : placement);
 
   const [position] = useState<React.CSSProperties>(() => {
@@ -71,7 +80,7 @@ export function Menu({
     const pad = EDGE;
     const width = matchWidth ? { minWidth: rect.width } : {};
     // Above the cleared element (its top edge minus the gap) when given, else above the anchor itself.
-    const aboveEdge = clearOf ? clearOf.getBoundingClientRect().top - pad : rect.bottom;
+    const aboveEdge = clearOf ? clearOf.getBoundingClientRect().top - pad : rect.top - GAP;
     if (placement === 'above-start') {
       const bottom = Math.max(pad, window.innerHeight - aboveEdge);
       return { left: Math.max(pad, rect.left), bottom, maxHeight: window.innerHeight - bottom - pad, ...width };
@@ -81,7 +90,7 @@ export function Menu({
       return { right: Math.max(pad, window.innerWidth - rect.right), bottom, maxHeight: window.innerHeight - bottom - pad, ...width };
     }
     // The layout effect below moves these up when the menu, once measured, would run past the bottom.
-    const below = { top: Math.max(pad, rect.top), maxHeight: window.innerHeight - 2 * pad, ...width };
+    const below = { top: Math.max(pad, rect.bottom + (point ? 0 : GAP)), maxHeight: window.innerHeight - 2 * pad, ...width };
     if (point || placement === 'below-start') return { left: Math.max(pad, rect.left), ...below };
     return { right: Math.max(pad, window.innerWidth - rect.right), ...below };
   });
@@ -98,21 +107,43 @@ export function Menu({
     const el = panel.current;
     if (!el) return;
     // Keep it whole inside the window: slide it up (and, at a pointer, left) by just what its real size needs.
-    if (point || placement.startsWith('below')) {
-      const top = Math.max(EDGE, Math.min(originRect().top, window.innerHeight - EDGE - el.offsetHeight));
-      el.style.top = `${top}px`;
-      el.style.maxHeight = `${window.innerHeight - top - EDGE}px`;
-    }
-    const left = el.offsetLeft;
-    const inside = Math.max(EDGE, Math.min(left, window.innerWidth - EDGE - el.offsetWidth));
-    if (inside !== left) {
-      el.style.right = 'auto';
-      el.style.left = `${inside}px`;
-    }
-  }, [originRect, placement, point]);
+    const place = () => {
+      if (point || placement.startsWith('below')) {
+        const from = originRect();
+        el.style.maxHeight = `${window.innerHeight - 2 * EDGE}px`;
+        const under = from.bottom + (point ? 0 : GAP);
+        const over = from.top - GAP - el.offsetHeight;
+        const fits = under + el.offsetHeight <= window.innerHeight - EDGE;
+        // No room under the button: over it, if it fits there; else slid up to the window's edge.
+        const top = fits ? under : !point && over >= EDGE ? over : Math.max(EDGE, window.innerHeight - EDGE - el.offsetHeight);
+        el.style.top = `${top}px`;
+        el.style.maxHeight = `${window.innerHeight - top - EDGE}px`;
+      }
+      if (!point && placement.startsWith('above')) {
+        // Taller than the room over the button: down past it, by what is missing and no more.
+        const bottom = parseFloat(String(position.bottom));
+        const room = window.innerHeight - 2 * EDGE;
+        el.style.maxHeight = `${room}px`;
+        const lowered = Math.max(EDGE, Math.min(bottom, window.innerHeight - EDGE - el.offsetHeight));
+        el.style.bottom = `${lowered}px`;
+      }
+      const left = el.offsetLeft;
+      const inside = Math.max(EDGE, Math.min(left, window.innerWidth - EDGE - el.offsetWidth));
+      if (inside !== left) {
+        el.style.right = 'auto';
+        el.style.left = `${inside}px`;
+      }
+    };
+    place();
+    // Rows that arrive once it is open (a like, a link to the album) make it taller.
+    const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null;
+    if (content.current) sizes?.observe(content.current);
+    return () => sizes?.disconnect();
+  }, [originRect, placement, point, position]);
 
   useLayoutEffect(() => {
     const layer = root.current!;
+    setLayer(layer);
     const motion = menuMotion(origin);
     enterPopup(panel.current!, scrim.current, motion);
     return () => leavePopup(layer, motion);
@@ -121,7 +152,8 @@ export function Menu({
   useEffect(() => {
     // A menu with a field of its own (autoFocus) keeps it: on an item, the first space typed would choose that item.
     if (!panel.current?.contains(document.activeElement)) {
-      panel.current?.querySelector<HTMLElement>('[role^="menuitem"]')?.focus({ preventScroll: true });
+      // The choice in use, where there is one.
+      (panel.current?.querySelector<HTMLElement>('[aria-checked="true"]') ?? panel.current?.querySelector<HTMLElement>('[role^="menuitem"]'))?.focus({ preventScroll: true });
     }
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -129,17 +161,19 @@ export function Menu({
         requestClose(true);
       } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
-        const items = [...(panel.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]:not(:disabled)') ?? [])];
+        // Within the panel that holds the focus: the menu's own, or a submenu's.
+        const within = document.activeElement?.closest('[role="menu"]') ?? panel.current;
+        const items = [...(within?.querySelectorAll<HTMLElement>('[role^="menuitem"]:not(:disabled)') ?? [])];
         const index = items.indexOf(document.activeElement as HTMLElement);
         const next = event.key === 'ArrowDown' ? index + 1 : index - 1;
         items[(next + items.length) % items.length]?.focus();
       }
     };
     const onPointerDown = (event: PointerEvent) => {
-      if (!panel.current?.contains(event.target as Node)) requestClose();
+      if (scrim.current?.contains(event.target as Node) || !root.current?.contains(event.target as Node)) requestClose();
     };
     const onScroll = (event: Event) => {
-      if (!panel.current?.contains(event.target as Node)) requestClose();
+      if (!root.current?.contains(event.target as Node)) requestClose();
     };
     const onResize = () => requestClose();
     document.addEventListener('keydown', onKey, true);
@@ -156,18 +190,22 @@ export function Menu({
 
   return createPortal(
     <div ref={root} className="fixed inset-0 z-(--z-contextual-menus)">
-      <div ref={scrim} data-popup-scrim="" className="absolute inset-0 bg-black/14 in-data-[theme=dark]:bg-black/30" onPointerDown={() => requestClose()} aria-hidden="true" />
+      <div ref={scrim} data-popup-scrim="" className="absolute inset-0" onPointerDown={() => requestClose()} aria-hidden="true" />
       <div
         ref={panel}
         data-popup-card=""
-        className={`glass-menu fixed flex w-64 flex-col rounded-[33px] ${panelClassName}`}
+        className={`${PANEL} ${panelClassName}`}
         style={position}
         role="menu"
         aria-label={label}
       >
         {/* The rim sits on the panel, which does not scroll; the items scroll inside it. */}
         <GlassRim />
-        <div className="min-h-0 flex-1 overflow-y-auto rounded-inherit py-2 [scrollbar-width:none]">{children}</div>
+        <MenuRoot.Provider value={layer}>
+          <div className={SCROLLER}>
+            <div ref={content}>{children}</div>
+          </div>
+        </MenuRoot.Provider>
       </div>
     </div>,
     document.body,
@@ -177,7 +215,7 @@ export function Menu({
 interface MenuItemProps {
   onSelect: () => void;
   icon?: ReactNode;
-  /** Optional subtitle below the label (Android's IosMenuRow description). */
+  /** Optional subtitle below the label. */
   description?: string | null;
   /** Shows a checkmark (a radio-style choice); null leaves the space empty. */
   checked?: boolean | null;
@@ -190,76 +228,152 @@ interface MenuItemProps {
   children: ReactNode;
 }
 
-export function MenuItem({
-  onSelect,
-  icon,
-  description,
-  checked,
-  destructive,
-  active,
-  disabled,
-  trailing,
-  children,
-}: MenuItemProps) {
-  const check = checked ? <SfCheck size={21} className="text-key" /> : null;
+const ITEM =
+  'flex min-h-7 w-full items-center rounded-[17px] px-3 py-1 text-start text-[13px] leading-[17px] text-(--menu-label) enabled:hover:bg-(--menu-pressed) focus-visible:bg-(--menu-pressed) aria-expanded:bg-(--menu-pressed) disabled:opacity-40 data-destructive:text-destructive';
+const ICON = 'me-2 inline-grid w-4 flex-none place-items-center [&_svg]:size-4';
+
+export function MenuItem({ onSelect, icon, description, checked, destructive, active, disabled, trailing, children }: MenuItemProps) {
+  const check = checked ? <SfCheck size={14} className="text-key" /> : null;
+  // A choice keeps the tick's place; a plain row with no icon starts at the edge.
+  const leading = icon || checked !== undefined;
   return (
     <button
-      className="mx-2 flex min-h-11 w-[calc(100%-16px)] items-center squircle-[17px] py-[11px] ps-3 pe-3.5 text-start text-(--menu-label) enabled:hover:bg-(--menu-pressed) focus-visible:bg-(--menu-pressed) disabled:opacity-40 data-destructive:text-destructive"
+      className={ITEM}
       role={checked === undefined ? 'menuitem' : 'menuitemradio'}
       aria-checked={checked === undefined ? undefined : !!checked}
       data-destructive={destructive || undefined}
       disabled={disabled}
       onClick={onSelect}
     >
-      <span className="me-2.5 inline-grid w-7 flex-none place-items-center [&_svg]:size-[21px]">{icon ?? check}</span>
-      <span className="flex min-w-0 flex-1 flex-col gap-px">
-        <span className={`line-clamp-3 text-[17px] leading-[21px] tracking-[-0.3px]${active ? ' text-key' : ''}`}>{children}</span>
-        {description && <span className="truncate text-[14px] leading-[17px] text-(--menu-secondary)">{description}</span>}
+      {leading && <span className={ICON}>{icon ?? check}</span>}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className={`truncate${active ? ' text-key' : ''}`}>{children}</span>
+        {description && <span className="truncate text-[11px] leading-[14px] text-(--menu-secondary)">{description}</span>}
       </span>
-      {trailing && <span className="ms-2.5 flex-none text-[15px] text-(--menu-secondary)">{trailing}</span>}
-      {icon && check && <span className="ms-2.5 flex-none">{check}</span>}
+      {trailing && <span className="ms-6 flex-none text-[12px] text-(--menu-secondary)">{trailing}</span>}
+      {icon && check && <span className="ms-3 flex-none">{check}</span>}
     </button>
+  );
+}
+
+/** How long the pointer rests on a row before its submenu opens, and may be off both before it closes. */
+const SUBMENU_OPEN_MS = 120;
+const SUBMENU_CLOSE_MS = 220;
+
+/** A row that opens a menu of its own beside it: by resting on it, a click, or the right arrow; the left one goes back. */
+export function MenuSub({ icon, label, description, children }: { icon?: ReactNode; label: string; description?: string | null; children: ReactNode }) {
+  const layer = useContext(MenuRoot);
+  const row = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const focusInside = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const later = (on: boolean) => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setOpen(on), on ? SUBMENU_OPEN_MS : SUBMENU_CLOSE_MS);
+  };
+  const show = (focus: boolean) => {
+    clearTimeout(timer.current);
+    focusInside.current = focus;
+    setOpen(true);
+    if (focus) panel.current?.querySelector<HTMLElement>('[role^="menuitem"]:not(:disabled)')?.focus({ preventScroll: true });
+  };
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!open || !el) return;
+    const place = () => {
+      const menu = row.current!.closest('[role="menu"]')!.getBoundingClientRect();
+      const right = menu.right - 2;
+      const left = right + el.offsetWidth <= window.innerWidth - EDGE ? right : Math.max(EDGE, menu.left - el.offsetWidth + 2);
+      const top = Math.max(EDGE, Math.min(row.current!.getBoundingClientRect().top - 8, window.innerHeight - EDGE - el.offsetHeight));
+      Object.assign(el.style, { left: `${left}px`, top: `${top}px`, maxHeight: `${window.innerHeight - 2 * EDGE}px` });
+    };
+    place();
+    // Lists that arrive later make it taller.
+    const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null;
+    sizes?.observe(el);
+    enterPopup(el, null, menuMotion('top left'));
+    if (focusInside.current) el.querySelector<HTMLElement>('[role^="menuitem"]:not(:disabled)')?.focus({ preventScroll: true });
+    return () => sizes?.disconnect();
+  }, [open]);
+
+  return (
+    <>
+      <button
+        ref={row}
+        type="button"
+        role="menuitem"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className={ITEM}
+        onClick={() => show(true)}
+        onPointerEnter={() => later(true)}
+        onPointerLeave={() => later(false)}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowRight') event.preventDefault(), show(true);
+        }}
+      >
+        {icon && <span className={ICON}>{icon}</span>}
+        <span className="min-w-0 flex-1 truncate">{label}</span>
+        {description && <span className="ms-6 flex-none text-[12px] text-(--menu-secondary)">{description}</span>}
+        <SfChevronRight size={12} className={`${description ? 'ms-1.5' : 'ms-6'} flex-none text-(--menu-secondary)`} />
+      </button>
+      {open &&
+        layer &&
+        createPortal(
+          <div
+            ref={panel}
+            role="menu"
+            aria-label={label}
+            data-popup-card=""
+            className={PANEL}
+            onPointerEnter={() => clearTimeout(timer.current)}
+            onPointerLeave={() => later(false)}
+            onKeyDown={(event) => {
+              if (event.key !== 'ArrowLeft' || event.target instanceof HTMLInputElement) return;
+              event.preventDefault();
+              event.stopPropagation();
+              setOpen(false);
+              row.current?.focus();
+            }}
+          >
+            <GlassRim />
+            <div className={SCROLLER}>{children}</div>
+          </div>,
+          layer,
+        )}
+    </>
   );
 }
 
 /** Side-by-side quick action tiles across the top of a track menu (Android's IosMenuQuickActions). */
 export function MenuQuickActions({ children }: { children: ReactNode }) {
-  return <div className="grid auto-cols-fr grid-flow-col gap-1 px-2.5">{children}</div>;
+  return <div className="grid auto-cols-fr grid-flow-col gap-1">{children}</div>;
 }
 
 /** One tile of MenuQuickActions: icon stacked over a short centered label. */
-export function MenuQuickAction({
-  icon,
-  label,
-  active = false,
-  disabled = false,
-  onSelect,
-}: {
-  icon: ReactNode;
-  label: string;
-  active?: boolean;
-  disabled?: boolean;
-  onSelect: () => void;
-}) {
+export function MenuQuickAction({ icon, label, active = false, disabled = false, onSelect }: { icon: ReactNode; label: string; active?: boolean; disabled?: boolean; onSelect: () => void }) {
   return (
     <button
       type="button"
       role="menuitem"
       disabled={disabled}
       onClick={onSelect}
-      className="flex h-[66px] min-w-0 flex-col items-center justify-center gap-1.5 squircle-[19px] px-1 py-2 text-center text-(--menu-label) enabled:hover:bg-(--menu-pressed) focus-visible:bg-(--menu-pressed) disabled:opacity-40"
+      className="flex h-[50px] min-w-0 flex-col items-center justify-center gap-1 rounded-[19px] px-1 text-center text-(--menu-label) enabled:hover:bg-(--menu-pressed) focus-visible:bg-(--menu-pressed) disabled:opacity-40"
     >
-      <span className={`[&_svg]:size-[23px] ${active ? 'text-key' : ''}`}>{icon}</span>
-      <span className="max-w-full truncate text-[12px] leading-[15px] font-medium">{label}</span>
+      <span className={`[&_svg]:size-[18px] ${active ? 'text-key' : ''}`}>{icon}</span>
+      <span className="max-w-full truncate text-[11px] leading-[14px] font-medium">{label}</span>
     </button>
   );
 }
 
 export function MenuSeparator() {
-  return <div className="mx-[18px] my-2 h-px shrink-0 bg-(--menu-separator)" role="separator" />;
+  return <div className="mx-3 my-1 h-px shrink-0 bg-(--menu-separator)" role="separator" />;
 }
 
 /** A non-interactive heading inside a menu. */
 export function MenuHeader({ children }: { children: ReactNode }) {
-  return <div className="px-5 pt-1.5 pb-1 text-[14px] leading-[17px] text-(--menu-secondary)">{children}</div>;
+  return <div className="px-3 pt-1.5 pb-1 text-[11px] leading-[14px] font-medium text-(--menu-secondary)">{children}</div>;
 }

@@ -109,7 +109,7 @@ export function UpdateDialog({ snapshot, onClose }: { snapshot: UpdateSnapshot; 
       {update.notes && (
         <div className="flex flex-col gap-1.5 border-t border-quinary pt-3">
           <h3 className="type-subhead-emphasized text-secondary">{translateUi('ui.what_s_new')}</h3>
-          <div className="max-h-[220px] overflow-y-auto overscroll-contain pe-1">
+          <div className="max-h-[220px] slim-scroll overflow-y-auto overscroll-contain pe-1">
             <ReleaseNotes markdown={update.notes} />
           </div>
         </div>

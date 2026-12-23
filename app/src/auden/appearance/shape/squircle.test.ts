@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { shapeElement } from './observe';
-import { CORNER_SMOOTHING, PILL_SMOOTHING, squirclePath, squircleRing, squircleStyle } from './squircle';
+import { CORNER_SMOOTHING, PILL_SMOOTHING, squirclePath, squircleRing } from './squircle';
 
 const numbers = (d: string) => d.match(/-?[\d.]+/g)!.map(Number);
 
@@ -28,12 +28,6 @@ describe('squirclePath', () => {
     expect(squirclePath(40, 20, 500, 0)).toContain('A10 10');
     expect(squircleRing(100, 40, 20, PILL_SMOOTHING, 1).match(/Z/g)).toHaveLength(2);
   });
-});
-
-it('squircleStyle reaches further in than a round corner, and leaves circles alone', () => {
-  expect(squircleStyle(8)).toMatchObject({ borderRadius: 'min(calc(8px * 1.607), 50%)' });
-  expect(squircleStyle('50%')).toEqual({ borderRadius: '50%' });
-  expect(squircleStyle(undefined)).toEqual({});
 });
 
 it('gives a pill its outline, and glass its layers', () => {

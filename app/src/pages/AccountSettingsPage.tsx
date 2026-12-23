@@ -7,7 +7,8 @@ import { useExtension } from '@/extension/useExtension';
 import { openYouTubeSignIn, useYtAuth } from '@/extension/useYtAuth';
 import { useHistorySettings } from '@/playback/historyReporting';
 import { CanvasToggle, SpotifyIntegration } from './IntegrationSettings';
-import { SettingsGroup, SettingsPageFrame, SettingsRow, Toggle } from './settingsKit';
+import { SettingsPageFrame } from './SettingsFrame';
+import { SettingsGroup, SettingsRow, Toggle } from './settingsKit';
 import { settingsUi } from './settingsStyles';
 
 function youtubeText(auth: ReturnType<typeof useYtAuth>): string {
@@ -37,7 +38,7 @@ function YouTubeIntegration() {
 /** The accounts Auden is joined to (AccountScreen on the phone), and what it tells them. Reached from the profile panel. */
 export default function AccountSettingsPage() {
   return (
-    <SettingsPageFrame title={translateUi('pc.account_integrations')}>
+    <SettingsPageFrame title={translateUi('pc.account_integrations')} deep>
       <AccountRows />
     </SettingsPageFrame>
   );

@@ -1,7 +1,8 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useOfflineSettings } from '@/auden/offline/settings';
 import { useNet } from '@/auden/offline/state';
-import { SettingsGroup, SettingsPageFrame, Toggle } from './settingsKit';
+import { SettingsPageFrame } from './SettingsFrame';
+import { SettingsGroup, Toggle } from './settingsKit';
 
 /** Settings › Offline mode, as on the phone: the switch by itself, then what it may still stream, then what is kept for it. */
 export default function OfflineSettingsPage() {
@@ -22,7 +23,7 @@ export function OfflineRows() {
       <SettingsGroup>
         <Toggle label={translateUi('offline.mode')} detail={translateUi('settings_group.offline_detail')} checked={manual} onChange={(on) => useNet.getState().setManual(on)} />
       </SettingsGroup>
-      <SettingsGroup top={56}>
+      <SettingsGroup>
         <Toggle label={translateUi('offline.stream_label')} detail={translateUi('offline.stream_detail')} checked={streamWhenManual} onChange={(on) => useNet.getState().setStreamWhenManual(on)} />
       </SettingsGroup>
       <SettingsGroup>

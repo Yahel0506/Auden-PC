@@ -11,7 +11,7 @@ import { ReviewSheet } from './ReviewSheet';
 
 
 export const deviceButton = 'type-callout-emphasized text-key hover:underline disabled:opacity-50';
-export const deviceCard = 'mx-(--body-gutter) mb-3 flex items-center gap-3 squircle-[12px] bg-quinary px-4 py-3 type-callout';
+export const deviceCard = 'mx-(--body-gutter) mb-3 flex items-center gap-3 rounded-[12px] bg-quinary px-4 py-3 type-callout';
 
 let scanned = false;
 

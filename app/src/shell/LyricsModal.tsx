@@ -43,7 +43,7 @@ export function LyricsModal({
   return (
     <Modal role="dialog" aria-label={label} width={wide ? 540 : 420} onClose={onClose}>
       <LyricsDialogHeader title={title} description={description} onBack={onBack} onClose={onClose} />
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-5">{children}</div>
+      <div className="min-h-0 flex-1 slim-scroll overflow-y-auto px-6 pt-2 pb-6">{children}</div>
     </Modal>
   );
 }
@@ -64,7 +64,7 @@ export function LyricsDialogHeader({
   onClose: () => void;
 }) {
   return (
-    <header className="flex shrink-0 items-center justify-between gap-4 px-5 pt-[19px] pb-2">
+    <header className="flex shrink-0 items-center justify-between gap-4 px-6 pt-5 pb-1.5">
       <div className="flex min-w-0 items-center gap-2">
         {onBack && (
           <button
@@ -77,13 +77,13 @@ export function LyricsDialogHeader({
           </button>
         )}
         <div className="min-w-0">
-          <h2 className="type-title-2-emphasized">{title}</h2>
+          <h2 className="type-[600_15px/20px]">{title}</h2>
           {description && <p className="mt-0.5 type-callout text-secondary">{description}</p>}
         </div>
       </div>
       <button
         type="button"
-        className="glass-round lens-30 grid size-[30px] flex-none place-items-center text-primary"
+        className="grid size-7 flex-none place-items-center rounded-full text-secondary hover:bg-(--alert-quiet) hover:text-primary"
         aria-label={translateUi('lyrics_manage.close')}
         onClick={onClose}
       >

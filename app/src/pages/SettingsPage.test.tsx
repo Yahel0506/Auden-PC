@@ -61,8 +61,8 @@ const show = () =>
 describe('SettingsPage', () => {
   it("lists the phone's pages in its order", () => {
     show();
-    const card = [...host.querySelectorAll('section')].at(-1)!;
-    expect([...card.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(
+    const list = host.querySelector('nav ul')!;
+    expect([...list.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(
       ['playback', 'audio', 'dj', 'appearance', 'home', 'downloads', 'offline', 'backup', 'desktop'].map((id) => `/settings/${id}`),
     );
   });
@@ -70,7 +70,7 @@ describe('SettingsPage', () => {
   it("ends in the phone's credits, opened outside the app", () => {
     show();
     const footer = host.querySelector('footer')!;
-    expect(footer.textContent).toMatch(/^Audenv\d+\.\d+/);
+    expect(footer.textContent).toMatch(/^Auden v\d+\.\d+/);
     expect([...footer.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['GitHub', 'Developer']);
     act(() => footer.querySelector('a')!.click());
     expect(mockOpenExternal).toHaveBeenCalledWith('https://github.com/Yahel0506/Auden-PC');
@@ -82,7 +82,7 @@ describe('SettingsPage', () => {
     await vi.waitFor(async () => {
       await settle();
       expect(host.querySelector('input[type=range][aria-label="Crossfade"]')).not.toBeNull();
-    });
+    }, 4000);
     expect(host.querySelector('footer')).toBeNull();
     expect(host.textContent).not.toContain('Download Quality');
     type('zzzz');

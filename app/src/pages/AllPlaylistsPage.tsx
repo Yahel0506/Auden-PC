@@ -24,7 +24,7 @@ function Cover({ entry }: { entry: PlaylistEntry }) {
   return src ? (
     <Artwork src={src} displayWidth={280} radius="var(--radius-artwork-medium)" />
   ) : (
-    <span className="grid aspect-square w-full place-items-center squircle-artwork-md bg-quinary text-secondary">
+    <span className="grid aspect-square w-full place-items-center rounded-artwork-md bg-quinary text-secondary">
       <SfPlaylistPlay size={34} />
     </span>
   );
@@ -68,7 +68,7 @@ export default function AllPlaylistsPage() {
                   setMenu({ anchor: e.currentTarget, id: entry.id, at: { x: e.clientX, y: e.clientY } });
                 }}
               >
-                <PrefetchLink to={entry.to} className="group/tile block squircle-[8px] focus-visible:bg-quinary focus-visible:[&_span>span>span:first-child]:underline">
+                <PrefetchLink to={entry.to} className="group/tile block rounded-[8px] focus-visible:bg-quinary focus-visible:[&_span>span>span:first-child]:underline">
                   <Cover entry={entry} />
                   <span className="mt-2 flex min-w-0 items-center gap-1.5">
                     <span className="min-w-0 flex-1">

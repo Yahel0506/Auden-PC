@@ -1,12 +1,12 @@
 import { useRef } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { PageHeader } from '@/components/PageHeader';
 import { Select } from '@/components/Select';
 import { Slider } from '@/components/Slider';
 import { SegmentedPills } from '@/components/SegmentedPills';
 import { MANUAL_BANDS_HZ, MANUAL_RANGE_DB, PRESETS, PRESET_NAMES, TONE_STEPS, type EqPresetName } from '@/playback/equalizer/curve';
 import { equalizerPresetOf, useAudioDsp, type EqualizerMode } from '@/state/audioDsp';
 import { Toggle } from './settingsKit';
+import { SettingsPageFrame } from './SettingsFrame';
 import { settingsUi } from './settingsStyles';
 
 const presetLabel = (name: EqPresetName) => translateUi(`audio.eq_preset_${name.toLowerCase()}`);
@@ -19,9 +19,7 @@ export default function EqualizerSettingsPage() {
   const presetOptions = [...PRESET_NAMES, 'CUSTOM' as const].map((value) => ({ value, label: presetLabel(value) }));
 
   return (
-    <div className={settingsUi.centered}>
-      <PageHeader title={translateUi('audio.equalizer')} back fallback="/settings/audio" />
-      <div className={settingsUi.body}>
+    <SettingsPageFrame title={translateUi('audio.equalizer')} page="audio" deep fallback="/settings/audio">
         <section className={settingsUi.group}>
           <Toggle
             label={translateUi('audio.equalizer_enable')}
@@ -116,8 +114,7 @@ export default function EqualizerSettingsPage() {
           <p className={settingsUi.footer}>{translateUi('audio.equalizer_balance_footer')}</p>
         </div>
         <p className={settingsUi.footer}>{translateUi('audio.bit_perfect_note')}</p>
-      </div>
-    </div>
+    </SettingsPageFrame>
   );
 }
 
@@ -163,7 +160,7 @@ function TonePad({ x, y, onChange }: { x: number; y: number; onChange: (x: numbe
         aria-valuemax={TONE_STEPS}
         aria-valuenow={x}
         aria-valuetext={`${translateUi('audio.equalizer_tilt')} ${x}, ${translateUi('audio.equalizer_contour')} ${y}`}
-        className="relative mx-auto aspect-[2/1] w-full max-w-[420px] cursor-pointer touch-none squircle-[18px] bg-(--segmentTrack)"
+        className="relative mx-auto aspect-[2/1] w-full max-w-[420px] cursor-pointer touch-none rounded-[18px] bg-(--segmentTrack)"
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           place(e.clientX, e.clientY);

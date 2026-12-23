@@ -179,7 +179,7 @@ function CreatorSession({ playlistTitle, songCount, initialDesign, images: initi
           </p>
         )}
         {/* On a wide screen the body is as tall as the square cover (480px) so the dialog ends right under it. */}
-        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pb-5 md:grow-0 md:basis-[500px] md:flex-row">
+        <div className="flex min-h-0 flex-1 flex-col gap-5 slim-scroll overflow-y-auto px-5 pb-5 md:grow-0 md:basis-[500px] md:flex-row">
           <div
             className="flex shrink-0 flex-col items-center md:w-[480px]"
             // A press outside the square (not on a control) lets go of the selection.
@@ -197,7 +197,7 @@ function CreatorSession({ playlistTitle, songCount, initialDesign, images: initi
           </div>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
             {/* Columns sized to their labels, spread across the row: "Background" is not cut to "Backgr..." in a fifth of the width. */}
-            <div role="group" aria-label={t('cover_creator.title')} className="grid shrink-0 grid-cols-[repeat(5,auto)] justify-between gap-1 squircle-[14px] bg-(--alert-field) p-1">
+            <div role="group" aria-label={t('cover_creator.title')} className="grid shrink-0 grid-cols-[repeat(5,auto)] justify-between gap-1 rounded-[14px] bg-(--alert-field) p-1">
               {TABS.map(({ id, icon: Icon, label }) => {
                 const on = state.tab === id;
                 return (
@@ -206,7 +206,7 @@ function CreatorSession({ playlistTitle, songCount, initialDesign, images: initi
                     type="button"
                     aria-pressed={on}
                     onClick={() => dispatch({ type: 'tab', tab: id })}
-                    className={`flex flex-col items-center gap-1 squircle-[10px] px-1 py-2 transition-colors ${
+                    className={`flex flex-col items-center gap-1 rounded-[10px] px-1 py-2 transition-colors ${
                       on ? 'bg-(--alert-quiet) text-key' : 'text-secondary hover:text-primary'
                     }`}
                   >
@@ -216,7 +216,7 @@ function CreatorSession({ playlistTitle, songCount, initialDesign, images: initi
                 );
               })}
             </div>
-            <div className="-mx-1 -mt-1 min-h-0 flex-1 overflow-y-auto px-1 pt-1">
+            <div className="-mx-1 -mt-1 min-h-0 flex-1 slim-scroll overflow-y-auto px-1 pt-1">
               <CreatorPanel
                 state={state}
                 dispatch={dispatch}

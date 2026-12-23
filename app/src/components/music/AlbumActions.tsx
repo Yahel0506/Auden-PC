@@ -1,6 +1,6 @@
 import { BcSearch, MdClose, MdMoreHoriz, SfChevronRight } from '@/components/icons/mobile';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Menu, MenuItem, MenuSeparator } from '@/components/Menu';
+import { Menu, MenuItem, MenuSeparator, MenuSub } from '@/components/Menu';
 import {
   AddToPlaylistIcon,
   DownloadIcon,
@@ -155,7 +155,6 @@ function AlbumMenuItems({
   context: ListContext;
   onClose: () => void;
 }) {
-  const [view, setView] = useState<'main' | 'playlists'>('main');
   const signedIn = useSignedIn();
 
   const addableIds = useMemo(
@@ -163,33 +162,21 @@ function AlbumMenuItems({
     [playableTracks],
   );
 
-  if (view === 'playlists') {
-    return (
-      <>
-        <DevicePlaylistChoices tracks={playableTracks} onDone={onClose} onBack={() => setView('main')} />
-        {signedIn && addableIds.length > 0 && (
-          <>
-            <MenuSeparator />
-            <PlaylistChoices videoId={addableIds} onDone={onClose} />
-          </>
-        )}
-      </>
-    );
-  }
-
   const { playNext, addToQueue } = usePlayer.getState();
 
   return (
     <>
       {playableTracks.length > 0 && (
         <>
-          <MenuItem
-            icon={<AddToPlaylistIcon size={17} />}
-            trailing={<SfChevronRight size={14} />}
-            onSelect={() => setView('playlists')}
-          >
-            {translateUi('selection.add_to_playlist')}
-          </MenuItem>
+          <MenuSub icon={<AddToPlaylistIcon size={17} />} label={translateUi('selection.add_to_playlist')}>
+            <DevicePlaylistChoices tracks={playableTracks} onDone={onClose} />
+            {signedIn && addableIds.length > 0 && (
+              <>
+                <MenuSeparator />
+                <PlaylistChoices videoId={addableIds} onDone={onClose} />
+              </>
+            )}
+          </MenuSub>
           <MenuSeparator />
         </>
       )}

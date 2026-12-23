@@ -96,24 +96,24 @@ function SongInfoCard({ track }: { track: Track }) {
   ];
 
   return (
-    <Modal role="dialog" aria-labelledby="song-info-title" width={340} onClose={close}>
-      <div className="px-5 pt-4 pb-3.5 text-center">
-        <h2 id="song-info-title" className="text-[17px] leading-[22px] font-bold tracking-[-0.01em]">
+    <Modal role="dialog" aria-labelledby="song-info-title" width={440} onClose={close}>
+      <div className="px-6 pt-5 pb-3">
+        <h2 id="song-info-title" className="text-[15px] leading-5 font-semibold">
           {translateUi('ui.song_info')}
         </h2>
         <p className="mt-1 line-clamp-2 text-[13px] leading-[17px] font-medium text-primary">{track.title}</p>
         {artists && <p className="truncate text-[13px] leading-[17px] text-secondary">{artists}</p>}
       </div>
 
-      <dl className="min-h-0 max-h-[460px] overflow-y-auto border-t border-(--menu-separator) px-5 pb-2 [scrollbar-width:none]">
+      <dl className="min-h-0 max-h-[460px] slim-scroll overflow-y-auto border-t border-(--menu-separator) px-6 pb-2">
         {standardRows.map(([label, value]) => (
-          <div key={label} className="flex items-baseline justify-between gap-4 border-t border-(--menu-separator) py-2.5 first:border-t-0">
-            <dt className="w-[116px] shrink-0 text-[13px] leading-[18px] text-secondary">{label}</dt>
-            <dd className="min-w-0 flex-1 text-right text-[13px] leading-[18px] break-words select-text">
+          <div key={label} className="flex items-baseline justify-between gap-4 border-t border-(--menu-separator) py-1.5 first:border-t-0">
+            <dt className="w-[140px] shrink-0 text-[13px] leading-[18px] text-secondary">{label}</dt>
+            <dd className="min-w-0 flex-1 text-[13px] leading-[18px] break-words select-text">
               {value ? (
                 <span className="text-primary">{value}</span>
               ) : loading ? (
-                <Spinner size={14} className="ml-auto inline-block align-[-2px] text-secondary" aria-label={`${translateUi('ui.loading')} ${label}`} />
+                <Spinner size={14} className="inline-block align-[-2px] text-secondary" aria-label={`${translateUi('ui.loading')} ${label}`} />
               ) : (
                 <span className="text-tertiary">{translateUi('ui.unavailable')}</span>
               )}
@@ -124,11 +124,11 @@ function SongInfoCard({ track }: { track: Track }) {
         {extraRows
           .filter(([, value]) => value)
           .map(([label, value, copyable]) => (
-            <div key={label} className="flex items-baseline justify-between gap-4 border-t border-(--menu-separator) py-2.5">
-              <dt className="w-[116px] shrink-0 text-[13px] leading-[18px] text-secondary">{label}</dt>
-              <dd className="min-w-0 flex-1 text-right text-[13px] leading-[18px] break-words text-primary select-text">
+            <div key={label} className="flex items-baseline justify-between gap-4 border-t border-(--menu-separator) py-1.5">
+              <dt className="w-[140px] shrink-0 text-[13px] leading-[18px] text-secondary">{label}</dt>
+              <dd className="min-w-0 flex-1 text-[13px] leading-[18px] break-words text-primary select-text">
                 {copyable ? (
-                  <span className="inline-flex max-w-full items-center justify-end gap-1.5">
+                  <span className="inline-flex max-w-full flex-row-reverse items-center gap-1.5">
                     <button
                       className="shrink-0 rounded-full p-1 text-secondary transition-colors hover:bg-(--menu-pressed) hover:text-primary"
                       aria-label={`${translateUi('ui.copy')} ${label}`}
@@ -146,9 +146,9 @@ function SongInfoCard({ track }: { track: Track }) {
           ))}
 
         {info?.credits.map((credit) => (
-          <div key={`${credit.role}-${credit.text}`} className="flex items-baseline justify-between gap-4 border-t border-(--menu-separator) py-2.5">
-            <dt className="w-[116px] shrink-0 text-[13px] leading-[18px] text-secondary">{credit.role}</dt>
-            <dd className="min-w-0 flex-1 text-right text-[13px] leading-[18px] break-words text-primary select-text">
+          <div key={`${credit.role}-${credit.text}`} className="flex items-baseline justify-between gap-4 border-t border-(--menu-separator) py-1.5">
+            <dt className="w-[140px] shrink-0 text-[13px] leading-[18px] text-secondary">{credit.role}</dt>
+            <dd className="min-w-0 flex-1 text-[13px] leading-[18px] break-words text-primary select-text">
               {credit.text}
             </dd>
           </div>
@@ -159,7 +159,7 @@ function SongInfoCard({ track }: { track: Track }) {
         )}
       </dl>
 
-      <div className="flex shrink-0 flex-col gap-1.5 px-3.5 pt-3.5 pb-3.5">
+      <div className="flex shrink-0 justify-end gap-2 px-5 pt-3 pb-5">
         {info?.failed && <DialogButton onClick={() => void query.refetch()}>{translateUi('ui.retry')}</DialogButton>}
         <DialogButton tone="primary" onClick={close}>
           {translateUi('ui.done')}

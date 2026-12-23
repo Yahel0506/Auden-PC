@@ -91,7 +91,7 @@ export function LyricsShareDialog({ lines, starts = [], ends = [], offsetMs = 0,
   return (
     <LyricsModal title={translateUi('lyrics_share.title')} label={translateUi('lyrics_share.title')} onClose={onClose} wide>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,240px)] gap-4">
-        <ul className="flex max-h-[46vh] flex-col gap-1 overflow-y-auto pr-1">
+        <ul className="flex max-h-[46vh] flex-col gap-1 slim-scroll overflow-y-auto pr-1">
           {lines.map((text, i) =>
             text.trim() ? (
               <li key={i}>
@@ -99,7 +99,7 @@ export function LyricsShareDialog({ lines, starts = [], ends = [], offsetMs = 0,
                   type="button"
                   aria-pressed={picked.has(i)}
                   onClick={() => toggle(i)}
-                  className={`w-full squircle-[10px] px-3 py-1.5 text-left type-body transition-colors ${
+                  className={`w-full rounded-[10px] px-3 py-1.5 text-left type-body transition-colors ${
                     picked.has(i) ? 'bg-key text-white' : 'text-secondary hover:bg-quinary hover:text-primary'
                   }`}
                 >
@@ -111,7 +111,7 @@ export function LyricsShareDialog({ lines, starts = [], ends = [], offsetMs = 0,
         </ul>
         <div className="flex min-h-0 flex-col items-center gap-3">
           {picked.size ? (
-            <canvas ref={canvas} className="max-h-[38vh] max-w-full squircle-[14px] shadow-glass" aria-label={translateUi('lyrics_share.preview')} />
+            <canvas ref={canvas} className="max-h-[38vh] max-w-full rounded-[14px] shadow-glass" aria-label={translateUi('lyrics_share.preview')} />
           ) : (
             <p className="grid min-h-40 place-items-center text-center type-callout text-secondary">{translateUi('lyrics_share.pick')}</p>
           )}

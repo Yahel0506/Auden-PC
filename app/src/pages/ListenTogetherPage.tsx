@@ -3,7 +3,6 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { MdCheck, MdContentCopy, MdRemoveCircleOutline, SfLogout } from '@/components/icons/mobile';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { PageHeader } from '@/components/PageHeader';
 import { useSignedIn } from '@/data/music/queries';
 import { cleanCode, inviteUrl } from '@/party/invite';
 import {
@@ -22,14 +21,15 @@ import {
 } from '@/party/listenTogether';
 import { usePlayer } from '@/state/player';
 import { Toggle } from './settingsKit';
+import { SettingsPageFrame } from './SettingsFrame';
 import { settingsUi } from './settingsStyles';
 
-const lede = 'mx-1 mb-4 text-[14px] leading-[18px] tracking-[0.3px] text-(--set-muted)';
+const lede = 'mx-4 mb-4 text-[12px] leading-4 text-(--set-muted)';
 const error = 'mx-4 mt-3 type-callout text-red';
-const primary = 'flex-none rounded-pill bg-key-bg px-4 py-1.5 type-body-emphasized text-white disabled:opacity-45';
+const primary = settingsUi.primaryButton;
 // The code, large, as the phone shows it.
-const invite = 'flex flex-col items-center gap-2.5 squircle-[10px] bg-quinary px-4 py-7 text-center';
-const inviteCode = 'type-[700_40px/48px] tracking-[0.18em]';
+const invite = 'flex flex-col items-center gap-1.5 rounded-[24px] bg-quinary px-4 py-4 text-center';
+const inviteCode = 'type-[700_28px/34px] tracking-[0.18em]';
 
 /**
  * Listen Together (ListenTogetherScreen on the phone): start a party or join
@@ -47,9 +47,7 @@ export default function ListenTogetherPage() {
   const signedIn = useSignedIn();
 
   return (
-    <div className={settingsUi.centered}>
-      <PageHeader title={translateUi('pc.listen_together')} back fallback="/settings" />
-      <div className={settingsUi.body}>
+    <SettingsPageFrame title={translateUi('pc.listen_together')} deep>
         {state.code ? (
           <InParty />
         ) : inviteCode ? (
@@ -58,8 +56,7 @@ export default function ListenTogetherPage() {
           <StartOrJoin signedIn={signedIn} />
         )}
         {state.error && <p className={error}>{state.error}</p>}
-      </div>
-    </div>
+    </SettingsPageFrame>
   );
 }
 
@@ -109,7 +106,7 @@ function StartOrJoin({ signedIn }: { signedIn: boolean }) {
           <span>{translateUi('pc.join_with_a_code')}</span>
           <span className="flex gap-2">
             <input
-              className="w-[110px] flex-none squircle-[8px] border-0 bg-quaternary px-2.5 py-[5px] text-center type-body tracking-[0.12em] text-primary uppercase"
+              className="w-[110px] flex-none h-7 rounded-[11px] border-0 bg-(--segmentTrack) px-2.5 text-center text-[13px] tracking-[0.12em] text-primary uppercase"
               value={code}
               maxLength={7}
               placeholder="ABC123"
@@ -175,7 +172,7 @@ function InviteCard({ code, server, signedIn }: { code: string; server: string |
       )}
       {!signedIn && <SignInFirst />}
       <button
-        className="mt-1.5 flex-none rounded-pill bg-key-bg px-7 py-2.5 type-title-3-emphasized text-white disabled:opacity-45"
+        className="mt-1.5 h-8 flex-none rounded-pill bg-key-bg px-5 text-[13px] font-medium text-white disabled:opacity-45"
         disabled={!signedIn || join.isPending || data?.isFull || preview.isError}
         onClick={() => join.mutate()}
       >

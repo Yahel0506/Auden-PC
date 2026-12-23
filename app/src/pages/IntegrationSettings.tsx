@@ -166,7 +166,7 @@ function DiscordPreview() {
       </p>
       {np ? (
         <div className="flex items-center gap-3">
-          {np.artworkUrl ? <img src={np.artworkUrl} alt="" className="size-16 flex-none squircle-[8px] object-cover" /> : <span className="size-16 flex-none squircle-[8px] bg-quaternary" />}
+          {np.artworkUrl ? <img src={np.artworkUrl} alt="" className="size-16 flex-none rounded-[8px] object-cover" /> : <span className="size-16 flex-none rounded-[8px] bg-quaternary" />}
           <div className="min-w-0">
             <p className="truncate type-body-emphasized">{options.useDetails ? np.artist : np.title}</p>
             <p className="truncate type-body text-secondary">{options.useDetails ? np.title : np.artist}</p>

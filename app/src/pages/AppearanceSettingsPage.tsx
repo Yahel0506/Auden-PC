@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
 import { ACCENTS, useAccent, type Accent } from '@/auden/accent/accent';
-import { CoverModeArt, PreviewTiles, backdropArt, themeArt } from '@/auden/appearance/PreviewTiles';
+import { PreviewTiles, backdropArt, themeArt } from '@/auden/appearance/PreviewTiles';
 import { useDisplay, type AppFont } from '@/auden/appearance/display';
 import { OPACITY_MAX, OPACITY_MIN, OPACITY_STEP, opacityPercent, useGlass } from '@/auden/appearance/glass';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
@@ -19,7 +18,8 @@ import { queryClient } from '@/lib/queryClient';
 import { useLyricsSettings } from '@/lyrics/settings';
 import { useUi, type FullScreenTheme, type ThemePreference } from '@/state/ui';
 import { LyricSourcesAccess } from './IntegrationSettings';
-import { ChoicePage, ChoiceRow, RowPills, SettingsGroup, SettingsPageFrame, SettingsRow, SliderRow, Toggle } from './settingsKit';
+import { SettingsPageFrame } from './SettingsFrame';
+import { ChoiceRow, RowPills, SettingsGroup, SettingsRow, SliderRow, Toggle } from './settingsKit';
 import { settingsUi } from './settingsStyles';
 
 const LyricsSettings = lazy(() => import('@/shell/LyricsSettings').then((m) => ({ default: m.LyricsSettings })));
@@ -47,14 +47,11 @@ const FONTS: { value: AppFont; label: string; detail: string }[] = [
   { value: 'system', label: translateUi('set.font_system'), detail: translateUi('set.font_system_detail') },
 ];
 
-const Dot = ({ color }: { color: string }) => <span aria-hidden="true" className="block size-5 rounded-full" style={{ backgroundColor: color }} />;
+const Dot = ({ color }: { color: string }) => <span aria-hidden="true" className="block size-3 flex-none rounded-full" style={{ backgroundColor: color }} />;
 const ACCENT_OPTIONS = (Object.keys(ACCENTS) as Accent[]).map((value) => ({ value, label: translateUi(`accent.${value}`), leading: <Dot color={ACCENTS[value]} /> }));
 
-/** Settings › Appearance, card for card as on the phone; `?font` is the typeface's own page. */
+/** Settings › Appearance, card for card as on the phone. */
 export default function AppearanceSettingsPage() {
-  const [params] = useSearchParams();
-  const display = useDisplay();
-  if (params.has('font')) return <ChoicePage<AppFont> title={translateUi('set.font')} options={FONTS} value={display.font} onChange={display.setFont} fallback="/settings/appearance" />;
   return (
     <SettingsPageFrame title={translateUi('pc.appearance')}>
       <AppearanceRows />
@@ -83,14 +80,14 @@ export function AppearanceRows() {
       <SettingsGroup header={translateUi('phone.settings_block_style')}>
         <SettingsRow
           title={translateUi('pc.theme')}
-          under={<PreviewTiles label={translateUi('pc.theme')} value={theme} options={THEMES.map((o) => ({ ...o, art: themeArt[o.value] }))} onChange={setTheme} />}
+          trailing={<PreviewTiles label={translateUi('pc.theme')} value={theme} options={THEMES.map((o) => ({ ...o, art: themeArt[o.value] }))} onChange={setTheme} />}
         />
-        <ChoiceRow title={translateUi('accent.title')} options={ACCENT_OPTIONS} value={accent} onChange={setAccent} trailing={<Dot color={ACCENTS[accent]} />} />
-        <SettingsRow title={translateUi('set.font')} value={FONTS.find((f) => f.value === display.font)?.label} to="/settings/appearance?font" />
+        <ChoiceRow title={translateUi('accent.title')} options={ACCENT_OPTIONS} value={accent} onChange={setAccent} />
+        <ChoiceRow title={translateUi('set.font')} options={FONTS} value={display.font} onChange={display.setFont} />
         <SettingsRow
           title={translateUi('glass.material')}
           detail={translateUi('phone.glass_material_subtitle')}
-          under={
+          trailing={
             <RowPills
               label={translateUi('glass.material')}
               value={glass.solid ? 'solid' : 'glass'}
@@ -119,14 +116,14 @@ export function AppearanceRows() {
       <SettingsGroup header={translateUi('phone.edit_player')}>
         <SettingsRow
           title={translateUi('pc.full_screen_theme')}
-          under={<PreviewTiles label={translateUi('pc.full_screen_theme')} value={playerTheme} options={PLAYER_THEMES.map((o) => ({ ...o, art: backdropArt[o.value] }))} onChange={setPlayerTheme} />}
+          trailing={<PreviewTiles label={translateUi('pc.full_screen_theme')} value={playerTheme} options={PLAYER_THEMES.map((o) => ({ ...o, art: backdropArt[o.value] }))} onChange={setPlayerTheme} />}
         />
         <Toggle label={translateUi('pc.animated_artwork')} detail={translateUi('pc.apple_music_s_moving_covers_in')} checked={motion} onChange={setMotion} />
         {motion && (
           <SettingsRow
             title={translateUi('pc.animated_artwork_quality')}
             detail={translateUi('pc.auto_adjusts_to_your_connection_speed')}
-            under={<RowPills label={translateUi('pc.animated_artwork_quality')} value={motionQuality} options={MOTION_QUALITIES} onChange={setMotionQuality} />}
+            trailing={<RowPills label={translateUi('pc.animated_artwork_quality')} value={motionQuality} options={MOTION_QUALITIES} onChange={setMotionQuality} />}
           />
         )}
         <Toggle label={translateUi('set.square_videos')} detail={translateUi('set.square_videos_detail')} checked={squareVideos} onChange={setSquareVideos} />
@@ -143,7 +140,6 @@ export function AppearanceRows() {
           detail={translateUi('set.full_bleed_detail_detail')}
           checked={display.fullBleedDetail}
           onChange={display.setFullBleedDetail}
-          under={<CoverModeArt fullBleed={display.fullBleedDetail} />}
         />
         <Toggle label={translateUi('pc.artist_art')} detail={translateUi('pc.artist_pages_take_apple_music_s')} checked={artistArt} onChange={setArtistArt} />
         <ArtistSignatures />
@@ -209,7 +205,7 @@ function ArtistSignatures() {
       onChange={setEnabled}
       under={
         enabled && (
-          <div className="flex flex-col gap-2 px-4 pb-3.5">
+          <div className="flex flex-col gap-1.5 px-4 pb-2.5">
             <div className="flex items-center gap-2">
               <input
                 type="url"
@@ -237,7 +233,7 @@ function ArtistSignatures() {
                 </button>
               )}
             </div>
-            {status && <p className={`text-[14px] leading-[18px] ${status.ok ? 'text-green' : 'text-destructive'}`}>{status.text}</p>}
+            {status && <p className={`text-[12px] leading-4 ${status.ok ? 'text-green' : 'text-destructive'}`}>{status.text}</p>}
           </div>
         )
       }

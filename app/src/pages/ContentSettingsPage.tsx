@@ -1,7 +1,7 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { PageHeader } from '@/components/PageHeader';
 import { usePlayer } from '@/state/player';
 import { Toggle } from './settingsKit';
+import { SettingsPageFrame } from './SettingsFrame';
 import { settingsUi } from './settingsStyles';
 
 /** Content preference: music-only playback. */
@@ -10,9 +10,7 @@ export default function ContentSettingsPage() {
   const setPreferMusicOnly = usePlayer.getState().setPreferMusicOnly;
 
   return (
-    <div className={settingsUi.centered}>
-      <PageHeader title={translateUi('pc.content_preference')} back fallback="/settings" />
-      <div className={settingsUi.body}>
+    <SettingsPageFrame title={translateUi('pc.content_preference')} page="playback" deep>
         <section className={settingsUi.group}>
           <Toggle
             label={translateUi('pc.prefer_music_only')}
@@ -21,7 +19,6 @@ export default function ContentSettingsPage() {
             onChange={setPreferMusicOnly}
           />
         </section>
-      </div>
-    </div>
+    </SettingsPageFrame>
   );
 }

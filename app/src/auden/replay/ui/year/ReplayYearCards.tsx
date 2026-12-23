@@ -143,7 +143,7 @@ function WallRow({ covers, index }: { covers: string[]; index: number }) {
       style={{ '--ry-loop': `${34 + index * 7}s`, '--ry-travel': '-50%', animationDirection: index % 2 ? 'reverse' : 'normal' } as CSSProperties}
     >
       {shown.map((url, i) => (
-        <Cover key={i} url={url} label="" size={96} round="squircle-[10px]" />
+        <Cover key={i} url={url} label="" size={96} round="rounded-[10px]" />
       ))}
     </div>
   );
@@ -241,7 +241,7 @@ function BusiestSong({ ctx, reveal }: { ctx: CardCtx; reveal: number }) {
       <Kicker at={200}>{tr('busiest_song_start')}</Kicker>
       <div className="h-6" />
       <Appear at={reveal - 400} dur={900} y={0} scale={1.1}>
-        <Cover url={song.thumbnailUrl} label={song.title} size={280} round="squircle-[16px]" alt={song.title} />
+        <Cover url={song.thumbnailUrl} label={song.title} size={280} round="rounded-[16px]" alt={song.title} />
       </Appear>
       <div className="h-6" />
       <Big at={reveal + 300} size={30}>
@@ -399,7 +399,7 @@ function AlbumPlace({ ctx, slide }: { ctx: CardCtx; slide: YearSlide }) {
           <Vinyl label={row.artworkUrl} size={side * 0.96} />
         </div>
         <div className="ry-cover-in absolute inset-0" style={{ '--ry-at': `${open}ms`, '--ry-dur': '700ms' } as CSSProperties}>
-          <Cover url={row.artworkUrl} label={row.title} size={side} round="squircle-[4px]" className="shadow-[0_18px_50px_rgba(0,0,0,0.55)]" />
+          <Cover url={row.artworkUrl} label={row.title} size={side} round="rounded-[4px]" className="shadow-[0_18px_50px_rgba(0,0,0,0.55)]" />
         </div>
       </div>
       <div className="h-[26px]" />
@@ -434,7 +434,7 @@ function SongPlace({ ctx, slide }: { ctx: CardCtx; slide: YearSlide }) {
         {columns.map((col, c) => (
           <div key={c} className="ry-marquee-y flex w-[32%] flex-col gap-2" style={{ '--ry-loop': `${18 + c * 5}s`, '--ry-travel': '-50%', animationDirection: c % 2 ? 'reverse' : 'normal' } as CSSProperties}>
             {[...col, ...col].map((url, i) => (
-              <Cover key={i} url={url} label="" size={130} round="squircle-[6px]" />
+              <Cover key={i} url={url} label="" size={130} round="rounded-[6px]" />
             ))}
           </div>
         ))}
@@ -491,7 +491,7 @@ function Ranking({ title, rows, circular = false, accent }: { title: string; row
               <span className="w-9 text-[20px] font-bold" style={{ color: lead ? accent : 'rgba(255,255,255,0.6)' }}>
                 {row.rank}
               </span>
-              <Cover url={row.artworkUrl} label={row.title} size={art} round={circular ? 'rounded-full' : 'squircle-[8px]'} />
+              <Cover url={row.artworkUrl} label={row.title} size={art} round={circular ? 'rounded-full' : 'rounded-[8px]'} />
               <div className="ml-3.5 min-w-0 flex-1">
                 {/* The lead row is larger than its line: a taller line keeps the descenders inside the truncating box. */}
                 <div className="truncate text-[18px] font-extrabold leading-[1.3]" style={{ color: lead ? accent : '#fff', fontSize: lead ? 22 : 18 }}>

@@ -68,7 +68,7 @@ function Painted({ paint, deps, ratio = 1 }: { paint: (c: CanvasRenderingContext
     if (c) paint(c, canvas.width, canvas.height);
     // The painter is re-made each render; its inputs are the deps.
   }, deps);
-  return <canvas ref={ref} aria-hidden="true" className="block w-full squircle-[10px] bg-quinary" style={{ aspectRatio: String(ratio) }} />;
+  return <canvas ref={ref} aria-hidden="true" className="block w-full rounded-[10px] bg-quinary" style={{ aspectRatio: String(ratio) }} />;
 }
 
 function Tile({ selected, label, testId, onClick, children }: {
@@ -81,7 +81,7 @@ function Tile({ selected, label, testId, onClick, children }: {
       aria-label={label}
       aria-pressed={selected}
       onClick={onClick}
-      className={`flex min-w-0 flex-col gap-1.5 squircle-[12px] p-1 text-left outline-none transition-colors ${
+      className={`flex min-w-0 flex-col gap-1.5 rounded-[12px] p-1 text-left outline-none transition-colors ${
         selected ? 'ring-2 ring-key' : 'hover:bg-quinary'
       }`}
     >
@@ -93,14 +93,14 @@ function Tile({ selected, label, testId, onClick, children }: {
 
 function Segments<T extends string>({ options, value, onChange }: { options: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div role="group" className="flex gap-1 squircle-[10px] bg-quinary p-1">
+    <div role="group" className="flex gap-1 rounded-[10px] bg-quinary p-1">
       {options.map((o) => (
         <button
           key={o.id}
           type="button"
           aria-pressed={o.id === value}
           onClick={() => onChange(o.id)}
-          className={`min-w-0 flex-1 truncate squircle-[8px] px-2 py-1.5 type-callout-emphasized transition-colors ${
+          className={`min-w-0 flex-1 truncate rounded-[8px] px-2 py-1.5 type-callout-emphasized transition-colors ${
             o.id === value ? 'bg-page text-primary shadow-glass' : 'text-secondary hover:text-primary'
           }`}
         >
@@ -370,7 +370,7 @@ function TextPanel({ layer, dispatch, textFocus, onAddText }: PanelProps & { lay
         rows={2}
         onChange={(e) => set({ text: e.target.value })}
         onBlur={() => dispatch({ type: 'finishText', id: layer.id })}
-        className="w-full resize-none squircle-[10px] border-0 bg-quinary px-3 py-2 type-body text-primary shadow-[inset_0_1px_2px_rgb(0_0_0/0.12)] outline-none placeholder:text-tertiary "
+        className="w-full resize-none rounded-[10px] border-0 bg-quinary px-3 py-2 type-body text-primary shadow-[inset_0_1px_2px_rgb(0_0_0/0.12)] outline-none placeholder:text-tertiary "
       />
       <Segments
         options={[
@@ -389,7 +389,7 @@ function TextPanel({ layer, dispatch, textFocus, onAddText }: PanelProps & { lay
             <Tile key={font} label={t(TEXT_FONT_KEY[font])} selected={font === layer.font} onClick={() => set({ font })}>
               <span
                 aria-hidden="true"
-                className="grid aspect-[1.25] w-full place-items-center squircle-[10px] bg-quinary text-[30px] leading-none text-primary"
+                className="grid aspect-[1.25] w-full place-items-center rounded-[10px] bg-quinary text-[30px] leading-none text-primary"
                 style={{ fontFamily: FONT_STACK[font], fontWeight: 700 }}
               >
                 Aa

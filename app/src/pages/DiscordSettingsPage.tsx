@@ -1,17 +1,15 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { config } from '@/config';
-import { PageHeader } from '@/components/PageHeader';
 import { useDiscord } from '@/extension/useDiscord';
 import { DiscordIntegration, DiscordSettings } from './IntegrationSettings';
+import { SettingsPageFrame } from './SettingsFrame';
 import { settingsUi } from './settingsStyles';
 
 /** Discord rich presence (DiscordScreen on the phone): the account, then how the card reads. */
 export default function DiscordSettingsPage() {
   const status = useDiscord();
   return (
-    <div className={settingsUi.centered}>
-      <PageHeader title="Discord" back fallback="/settings" />
-      <div className={settingsUi.body}>
+    <SettingsPageFrame title="Discord" deep>
         <section className={settingsUi.group}>
           <div className={settingsUi.integrationPlain}>
             <span className={settingsUi.integrationName}>{translateUi('pc.account')}</span>
@@ -32,7 +30,6 @@ export default function DiscordSettingsPage() {
             <DiscordSettings />
           </>
         )}
-      </div>
-    </div>
+    </SettingsPageFrame>
   );
 }

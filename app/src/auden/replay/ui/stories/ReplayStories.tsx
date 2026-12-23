@@ -204,7 +204,7 @@ export function ReplayStories({ summary, start, onClose, onShare, paused = false
         onPointerUp={(e) => release(e, false)}
         onPointerCancel={(e) => release(e, true)}
         onPointerLeave={(e) => press.current && release(e, true)}
-        className="relative aspect-[9/16] flex-none cursor-pointer select-none overflow-hidden squircle-[28px] bg-[#17171A] shadow-[0_24px_80px_rgba(0,0,0,.6)] [container-type:size]"
+        className="relative aspect-[9/16] flex-none cursor-pointer select-none overflow-hidden rounded-[28px] bg-[#17171A] shadow-[0_24px_80px_rgba(0,0,0,.6)] [container-type:size]"
         style={{ height: 'min(calc(100vh - 56px), calc((100vw - 192px) * 16 / 9))' }}
       >
         {pages.map((p) => (
@@ -287,7 +287,7 @@ function Chrome({ label, count, index, running, reduce, userPaused, onTogglePaus
             onClick={() => onGo(i)}
             className="group/seg flex-1 cursor-pointer py-[6px] outline-none"
           >
-            <span className="relative block overflow-hidden squircle-[2px] bg-white/28" style={{ height: 'max(2px, 0.7cqw)' }}>
+            <span className="relative block overflow-hidden rounded-[2px] bg-white/28" style={{ height: 'max(2px, 0.7cqw)' }}>
               {i < index || (i === index && reduce) ? (
                 <span className="absolute inset-0 bg-white" />
               ) : i === index ? (

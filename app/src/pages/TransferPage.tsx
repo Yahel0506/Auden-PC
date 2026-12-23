@@ -5,7 +5,7 @@ import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useMatchReview } from '@/auden/playlists/matchReview';
 import { support, targetsFor, unitId, type Kind, type SourceId, type TargetId, type Unit } from '@/auden/transfer/model';
 import { useTransfer } from '@/auden/transfer/session';
-import { PageHeader } from '@/components/PageHeader';
+import { BackButton } from '@/components/BackButton';
 import { useSignedIn } from '@/data/music/queries';
 import { useExtension } from '@/extension/useExtension';
 import { openSpotifySignIn, useSpotifySignedIn } from '@/extension/useSpotifyAuth';
@@ -83,7 +83,7 @@ function Start() {
       {resumable && (
         <section className={`${settingsUi.group} mb-6 flex flex-wrap items-center gap-3 p-4`} role="status">
           <span className={`${settingsUi.rowText} min-w-[220px]`}>
-            <span className="type-title-3-emphasized">{translateUi('transfer.resume_title')}</span>
+            <span className="text-[13px] leading-[18px] font-semibold">{translateUi('transfer.resume_title')}</span>
             <span className={settingsUi.rowDetail}>{translateUi('transfer.resume_detail', { done: resumable.done.length, total: resumable.units.length })}</span>
           </span>
           <button type="button" className={primary} onClick={() => useTransfer.getState().resume()}>{translateUi('transfer.resume')}</button>
@@ -174,7 +174,7 @@ function Tick({ checked, onChange, children, label }: { checked: boolean; onChan
   return (
     <label className={`${settingsUi.row} cursor-pointer gap-3`}>
       <input type="checkbox" className="peer sr-only" checked={checked} onChange={onChange} aria-label={label} />
-      <span className="grid size-5 flex-none place-items-center squircle-[6px] text-transparent ring-1 ring-inset ring-tertiary/60 peer-checked:bg-key-bg peer-checked:text-white peer-checked:ring-transparent " aria-hidden="true">
+      <span className="grid size-5 flex-none place-items-center rounded-[6px] text-transparent ring-1 ring-inset ring-tertiary/60 peer-checked:bg-key-bg peer-checked:text-white peer-checked:ring-transparent " aria-hidden="true">
         <MdCheck size={13} />
       </span>
       {children}
@@ -183,7 +183,7 @@ function Tick({ checked, onChange, children, label }: { checked: boolean; onChan
 }
 
 function Cover({ url }: { url?: string | null }) {
-  return url ? <img src={url} alt="" loading="lazy" className="size-10 flex-none squircle-[6px] object-cover" /> : <span className="size-10 flex-none squircle-[6px] bg-quaternary" aria-hidden="true" />;
+  return url ? <img src={url} alt="" loading="lazy" className="size-10 flex-none rounded-[6px] object-cover" /> : <span className="size-10 flex-none rounded-[6px] bg-quaternary" aria-hidden="true" />;
 }
 
 function Section({ kind, title, units, unreadable, reason }: { kind: Kind; title: string; units: Unit[]; unreadable?: boolean; reason?: string }) {
@@ -211,7 +211,7 @@ function Section({ kind, title, units, unreadable, reason }: { kind: Kind; title
             <li key={u.id}>
               <Tick checked={ticked.includes(u.id)} onChange={() => useTransfer.getState().toggle(u.id)} label={u.title}>
                 <Cover url={u.thumbnail} />
-                <span className="min-w-0 flex-1 truncate type-title-3">{u.title}</span>
+                <span className="min-w-0 flex-1 truncate text-[13px] leading-[18px]">{u.title}</span>
               </Tick>
             </li>
           ))}
@@ -246,7 +246,7 @@ function Choosing() {
                 <li>
                   <Tick checked={ticked.includes(likesId)} onChange={() => useTransfer.getState().toggle(likesId)} label={translateUi('transfer.liked_songs')}>
                     <span className="min-w-0 flex-1">
-                      <span className="block type-title-3">{translateUi('transfer.liked_songs')}</span>
+                      <span className="block text-[13px] leading-[18px]">{translateUi('transfer.liked_songs')}</span>
                       <span className={settingsUi.rowDetail}>{translateUi('transfer.liked_songs_detail')}</span>
                     </span>
                   </Tick>
@@ -282,7 +282,7 @@ function Confirming() {
     .join(', ');
   return (
     <section className={`${settingsUi.group} p-5`} aria-labelledby="transfer-confirm">
-      <h2 id="transfer-confirm" className="type-title-2-emphasized">{translateUi('transfer.confirm_title')}</h2>
+      <h2 id="transfer-confirm" className="text-[15px] leading-5 font-semibold">{translateUi('transfer.confirm_title')}</h2>
       <p className="mt-1 type-callout text-secondary">{translateUi('transfer.confirm_from_to', { source: sourceName(source), target: targetName(summary.target) })}</p>
       <p className="mt-4 type-body">{translateUi(summary.writesAccount ? 'transfer.confirm_account' : 'transfer.confirm_device', { what: what.charAt(0).toUpperCase() + what.slice(1) })}</p>
       {carried > 0 && <p className={`${note} mt-2`}>{translateUi('transfer.already_done', { count: carried })}</p>}
@@ -301,7 +301,7 @@ function Running() {
   const fraction = progress?.fraction ?? 0;
   return (
     <section className={`${settingsUi.group} p-5`} aria-live="polite">
-      <h2 className="type-title-2-emphasized">
+      <h2 className="text-[15px] leading-5 font-semibold">
         {progress ? (progress.unit.kind === 'likes' ? translateUi('transfer.running_likes') : translateUi('transfer.running', { title: progress.unit.title })) : translateUi('transfer.preparing')}
       </h2>
       <div className="mt-4 h-1.5 overflow-hidden rounded-pill bg-quaternary" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fraction * 100)}>
@@ -326,7 +326,7 @@ function Missing({ names }: { names: string[] }) {
         <MdKeyboardArrowDown size={14} className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {open && (
-        <ul className="mt-2 max-h-64 overflow-y-auto squircle-[10px] bg-quaternary/60 px-3 py-2 type-callout text-secondary" aria-label={translateUi('transfer.not_found')}>
+        <ul className="mt-2 max-h-64 slim-scroll overflow-y-auto rounded-[10px] bg-quaternary/60 px-3 py-2 type-callout text-secondary" aria-label={translateUi('transfer.not_found')}>
           {shown.map((n, i) => (
             <li key={`${i}-${n}`} className="truncate py-0.5">{n}</li>
           ))}
@@ -344,14 +344,14 @@ function Done() {
   return (
     <>
       <section className={`${settingsUi.group} p-5`}>
-        <h2 className="type-title-2-emphasized">{translateUi('transfer.done_title')}</h2>
+        <h2 className="text-[15px] leading-5 font-semibold">{translateUi('transfer.done_title')}</h2>
         <p className="mt-1 type-callout text-secondary">{translateUi('transfer.done_summary', { done, total: results.length })}</p>
       </section>
       <ul className={`${settingsUi.group} mt-6`}>
         {results.map((r) => (
           <li key={r.unit.id} className={`${settingsUi.row} items-start gap-3`}>
             <span className={`${settingsUi.rowText} min-w-0`}>
-              <span className="truncate type-title-3-emphasized">{r.unit.kind === 'likes' ? translateUi('transfer.liked_songs') : r.unit.title}</span>
+              <span className="truncate text-[13px] leading-[18px] font-semibold">{r.unit.kind === 'likes' ? translateUi('transfer.liked_songs') : r.unit.title}</span>
               {r.status === 'failed' ? (
                 <span className={settingsUi.rowDetail}>{translateUi('transfer.failed_unit')}</span>
               ) : (
@@ -383,9 +383,12 @@ export default function TransferPage() {
   const source = useTransfer((s) => s.source);
   const error = useTransfer((s) => s.error);
   return (
-    <div className={settingsUi.centered}>
-      <PageHeader title={translateUi('transfer.title')} back fallback="/home" />
-      <div className={settingsUi.body}>
+    <div className="mx-auto w-full max-w-[760px] pb-[60px] text-(--set-ink)">
+      <div className="mx-(--body-gutter) flex min-h-7 items-center gap-2 pt-7">
+        <BackButton small fallback="/home" />
+        <h1 className="min-w-0 text-[20px] leading-6 font-semibold">{translateUi('transfer.title')}</h1>
+      </div>
+      <div className="mx-(--body-gutter) mt-4">
         {phase === 'idle' && <p className={`${note} mb-6`}>{translateUi('transfer.intro')}</p>}
         {phase === 'idle' && <Start />}
         {phase === 'loading' && <p className="type-body text-secondary" role="status">{translateUi('transfer.loading', { source: sourceName(source) })}</p>}

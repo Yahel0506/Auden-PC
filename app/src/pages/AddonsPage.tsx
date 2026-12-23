@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Dialog, DialogButton, dialogField } from '@/components/Dialog';
 import { toast } from '@/state/toast';
-import { PageHeader } from '@/components/PageHeader';
 import { LiquidSwitch } from '@/components/LiquidSwitch';
 import { Select } from '@/components/Select';
 import { config } from '@/config';
@@ -25,6 +24,7 @@ import {
   type AddonHealth,
 } from '@/addons/store';
 import { Toggle } from './settingsKit';
+import { SettingsPageFrame } from './SettingsFrame';
 import { settingsUi } from './settingsStyles';
 
 /** The phone's "Track length tolerance" slider, as a menu: 0 to 10 seconds. */
@@ -48,17 +48,14 @@ export default function AddonsPage() {
 
   if (!config.desktop) {
     return (
-      <div className={settingsUi.centered}>
-        <PageHeader title={translateUi('pc.addons')} back fallback="/settings" />
-        <p className={`${settingsUi.footer} mt-5`}>{translateUi('pc.addons_are_available_in_auden_for')}</p>
-      </div>
+      <SettingsPageFrame title={translateUi('pc.addons')} deep>
+        <p className={settingsUi.footer}>{translateUi('pc.addons_are_available_in_auden_for')}</p>
+      </SettingsPageFrame>
     );
   }
 
   return (
-    <div className={settingsUi.centered}>
-      <PageHeader title={translateUi('pc.addons')} back fallback="/settings" />
-      <div className={settingsUi.body}>
+    <SettingsPageFrame title={translateUi('pc.addons')} deep>
         <section className={settingsUi.group}>
           <Toggle
             label={translateUi('pc.play_from_addons')}
@@ -100,8 +97,7 @@ export default function AddonsPage() {
         <p className={settingsUi.footer}>
           {translateUi('pc.an_addon_is_a_server_you')}
         </p>
-      </div>
-    </div>
+    </SettingsPageFrame>
   );
 }
 

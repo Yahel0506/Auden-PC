@@ -248,8 +248,8 @@ function Transport() {
 const chromeButton =
   'grid size-8 place-items-center rounded-full text-secondary transition-[background-color,color] duration-100 ease-in hover:bg-quinary hover:text-primary';
 const glassChromeButton = 'glass-round lens-32 grid size-8 place-items-center text-secondary transition-[color] duration-100 ease-in hover:text-primary';
-/** The song's star and menu, circles in every theme. */
-const actionButton = 'glass-round lens-32 grid size-8 flex-none place-items-center text-primary';
+/** The song's star and menu: flat circles in every theme, never glass. */
+const actionButton = 'grid size-8 flex-none place-items-center rounded-full bg-quinary text-primary transition-[background-color] duration-100 ease-in hover:bg-quaternary';
 const chrome = `absolute z-1 ${chromeButton}`;
 const artworkLayer = 'absolute inset-0 size-full rounded-inherit object-cover opacity-0 transition-opacity duration-300 ease-in';
 
@@ -977,7 +977,7 @@ export function FullScreenPlayer() {
               <div className="touch-pan-y overscroll-x-none select-none [&_img]:pointer-events-none" {...(theater || video ? {} : coverSwipe)}>
               {/* Shrinks a touch while paused, as Apple's does. Beside a column, a music video plays here at 16:9. */}
               <div
-                className={`relative w-(--art) squircle-[10px] shadow-[0_8px_32px_#00000040] transition-[scale,filter] duration-450 ease-(--spring-soft) motion-reduce:transition-none${
+                className={`relative w-(--art) rounded-[10px] shadow-[0_8px_32px_#00000040] transition-[scale,filter] duration-450 ease-(--spring-soft) motion-reduce:transition-none${
                   video ? ' aspect-video overflow-hidden bg-black' : ' aspect-square'
                 }${playing ? '' : ' scale-94 saturate-80'}`}
               >

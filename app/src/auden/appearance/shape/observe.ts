@@ -2,7 +2,7 @@ import { PILL_SMOOTHING, squirclePath, squircleRing } from './squircle';
 import { EDGE_TINT_INSET, RIM_WIDTH_PX } from '../glass/material';
 
 /*
- * Pills and glass are cut to the exact outline, which depends on their size: one ResizeObserver for all of them writes
+ * Glass is cut to the exact outline, which depends on their size: one ResizeObserver for all of them writes
  * it as a variable whenever they change (before paint, so a menu that grows is right in every frame). Until then, and
  * where `border-shape` is unknown, the plain round corner stands.
  *
@@ -14,7 +14,7 @@ export const PILL = 'rounded-pill';
 const GLASS = ['glass-bar', 'glass-layer', 'glass-menu', 'glass-alert'];
 /** A big rounded surface whose shadow and content are cut to the exact outline too (the bar on the left). */
 const EXACT = 'squircle-exact';
-const SELECTOR = [PILL, EXACT, ...GLASS].map((c) => `.${c}`).join(',');
+const SELECTOR = [EXACT, ...GLASS].map((c) => `.${c}`).join(',');
 
 export function shapeElement(el: HTMLElement, width: number, height: number): void {
   if (width <= 0 || height <= 0) return;
@@ -29,7 +29,7 @@ export function shapeElement(el: HTMLElement, width: number, height: number): vo
   el.style.setProperty('--glass-edge', `path(evenodd, "${squircleRing(width, height, radius, PILL_SMOOTHING, EDGE_TINT_INSET)}")`);
 }
 
-/** Watches the page for pills and glass. Returns how to stop. */
+/** Watches the page for glass. Returns how to stop. */
 export function observeShapes(root: HTMLElement = document.body): () => void {
   if (typeof ResizeObserver === 'undefined' || typeof CSS === 'undefined' || !CSS.supports('border-shape', 'path("M0 0L1 0L1 1Z")')) return () => {};
   const sizes = new ResizeObserver((entries) => {

@@ -1,7 +1,8 @@
 import { chosenLanguage, LANGUAGES, locale, setLanguage, t as translateUi } from '@/auden/backup/ui/i18n';
 import { setReduceAnimation, useReduceAnimationSetting } from '@/lib/reduceMotion';
 import { usePlayer } from '@/state/player';
-import { ChoiceRow, SettingsGroup, SettingsPageFrame, Toggle } from './settingsKit';
+import { SettingsPageFrame } from './SettingsFrame';
+import { ChoiceRow, SettingsGroup, Toggle } from './settingsKit';
 
 const names = new Intl.DisplayNames([locale], { type: 'language' });
 const LANGUAGE_OPTIONS = [

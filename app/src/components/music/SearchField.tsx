@@ -142,7 +142,7 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
         <GlassRim />
         <ul
           id={listId}
-          className="max-h-[min(700px,70vh)] overflow-y-auto rounded-inherit px-2 py-2 [scrollbar-width:none]"
+          className="max-h-[min(700px,70vh)] slim-scroll overflow-y-auto rounded-inherit px-2 py-2"
           role="listbox"
           aria-label={typing ? translateUi('ui.search') : translateUi('search.recent_searches')}
         >
@@ -233,7 +233,7 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
 }
 
 // A suggestion row; hover or keyboard selection paints it in the key colour, white text.
-const optionRow = 'group/option mx-1.5 cursor-default squircle-[3px] data-active:bg-key-bg data-active:text-white';
+const optionRow = 'group/option mx-1.5 cursor-default rounded-[3px] data-active:bg-key-bg data-active:text-white';
 const hint = `${optionRow} grid grid-cols-[16px_minmax(0,1fr)_auto] items-center gap-x-1 p-1 type-body text-secondary`;
 const lockup = `${optionRow} mt-1.5 grid items-center gap-x-2.5 p-1.5`;
 const lockupCols = 'grid-cols-[46px_minmax(0,1fr)]';

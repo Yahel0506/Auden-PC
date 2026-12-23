@@ -1,14 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 
-// The phone's own measures (IosSwitch).
-const TRACK_W = 64;
-const TRACK_H = 28;
-const REST_W = 40;
-const REST_H = 24;
-const GLASS_W = 50;
-const GLASS_H = 34;
+// The phone's own measures (IosSwitch), and its proportions at a size for a pointer.
+const LARGE = { TRACK_W: 64, TRACK_H: 28, REST_W: 40, REST_H: 24, GLASS_W: 50, GLASS_H: 34 };
+const COMPACT = { TRACK_W: 44, TRACK_H: 20, REST_W: 27, REST_H: 16, GLASS_W: 34, GLASS_H: 23 };
 const REST_PAD = 2;
-const REST_TRAVEL = TRACK_W - REST_W - REST_PAD * 2; // 20px
 
 interface LiquidSwitchProps {
   checked: boolean;
@@ -16,10 +11,14 @@ interface LiquidSwitchProps {
   disabled?: boolean;
   /** Its accessible name, where no <label> wraps it. */
   label?: string;
+  /** The phone's size, for the account panel. */
+  large?: boolean;
 }
 
 /** Pill toggle switch that expands into a clear glass lens while pressed or dragged. */
-export function LiquidSwitch({ checked, onChange, disabled = false, label }: LiquidSwitchProps) {
+export function LiquidSwitch({ checked, onChange, disabled = false, label, large = false }: LiquidSwitchProps) {
+  const { TRACK_W, TRACK_H, REST_W, REST_H, GLASS_W, GLASS_H } = large ? LARGE : COMPACT;
+  const REST_TRAVEL = TRACK_W - REST_W - REST_PAD * 2;
   const [holding, setHolding] = useState(false);
   const [pulsing, setPulsing] = useState(false);
   const [dragRatio, setDragRatio] = useState<number | null>(null);

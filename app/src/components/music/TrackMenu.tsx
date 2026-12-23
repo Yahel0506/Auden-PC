@@ -35,6 +35,7 @@ import { type MenuPoint,
   MenuQuickAction,
   MenuQuickActions,
   MenuSeparator,
+  MenuSub,
   type MenuPlacement,
 } from '@/components/Menu';
 import {
@@ -111,12 +112,9 @@ const shareUrl = (videoId: string) => `https://music.youtube.com/watch?v=${video
 export function PlaylistChoices({
   videoId,
   onDone,
-  onBack,
 }: {
   videoId: string | string[];
   onDone: () => void;
-  /** Left out when the choices follow others that already have a way back. */
-  onBack?: () => void;
 }) {
   const firstId = Array.isArray(videoId) ? (videoId[0] ?? '') : videoId;
   const options = usePlaylistOptions(firstId, Boolean(firstId));
@@ -124,14 +122,6 @@ export function PlaylistChoices({
   const count = Array.isArray(videoId) ? videoId.length : 1;
   return (
     <>
-      {onBack && (
-        <>
-          <MenuItem icon={<SfArrowBack size={14} />} onSelect={onBack}>
-            {translateUi('device_playlist_choices.back')}
-          </MenuItem>
-          <MenuSeparator />
-        </>
-      )}
       <MenuHeader>{translateUi('selection.add_to_playlist')}</MenuHeader>
       {options.isPending && (
         <MenuItem disabled onSelect={() => {}}>
@@ -183,7 +173,7 @@ function useSleepRemaining(): number | null {
 }
 
 /** Android's SleepTimerPicker: presets, After this song, Custom, Fade out, and Turn off while one runs. */
-function SleepTimerChoices({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
+function SleepTimerChoices({ onDone }: { onDone: () => void }) {
   const afterTrack = useSleepTimer((s) => s.afterTrack);
   const fadeOut = useSleepTimer((s) => s.fadeOut);
   const customMinutes = useSleepTimer((s) => s.customMinutes);
@@ -197,10 +187,6 @@ function SleepTimerChoices({ onBack, onDone }: { onBack: () => void; onDone: () 
 
   return (
     <>
-      <MenuItem icon={<SfArrowBack size={14} />} onSelect={onBack}>
-        {translateUi('device_playlist_choices.back')}
-      </MenuItem>
-      <MenuSeparator />
       <MenuHeader>
         {remaining !== null ? translateUi('track_menu.sleep_timer_left', { time: formatCountdown(remaining) }) : afterTrack ? translateUi('track_menu.sleep_timer_after_song') : translateUi('track_menu.sleep_timer')}
       </MenuHeader>
@@ -219,10 +205,10 @@ function SleepTimerChoices({ onBack, onDone }: { onBack: () => void; onDone: () 
           {sleepDuration(minutes)}
         </MenuItem>
       ))}
-      <div className="flex items-center gap-2 squircle-[9px] px-2 py-1">
-        <span className="inline-grid w-3.5 flex-none" />
+      <div className="flex min-h-7 items-center gap-1 rounded-[17px] px-3">
+        <span className="me-1 inline-grid w-4 flex-none" />
         <button
-          className="min-w-0 flex-1 truncate squircle-[7px] py-0.5 text-start type-body text-primary hover:bg-quinary"
+          className="min-w-0 flex-1 truncate rounded-[6px] py-0.5 text-start text-[13px] leading-[17px] text-(--menu-label) hover:bg-(--menu-pressed)"
           onClick={() => choose(customMinutes)}
         >
           {translateUi('track_menu.sleep_custom', { duration: sleepDuration(customMinutes) })}
@@ -265,8 +251,8 @@ function SleepTimerChoices({ onBack, onDone }: { onBack: () => void; onDone: () 
   );
 }
 
-/** Android's LyricsOffsetSheet as a subpage of the player's three-dot menu. */
-function LyricsOffsetChoices({ onBack }: { onBack: () => void }) {
+/** Android's LyricsOffsetSheet as a submenu of the player's three-dot menu. */
+function LyricsOffsetChoices() {
   const offsetMs = useLyricsSettings((s) => s.lyricsOffsetMs);
   const setOffsetMs = useLyricsSettings((s) => s.setLyricsOffsetMs);
   const [dragging, setDragging] = useState(false);
@@ -283,19 +269,15 @@ function LyricsOffsetChoices({ onBack }: { onBack: () => void }) {
 
   return (
     <>
-      <MenuItem icon={<SfArrowBack size={14} />} onSelect={onBack}>
-        {translateUi('device_playlist_choices.back')}
-      </MenuItem>
-      <MenuSeparator />
-      <div className="px-2.5 pt-1 pb-2">
-        <div className="type-[700_15px/19px] text-primary">{translateUi('lyrics_panel.offset')}</div>
+      <div className="w-60 px-3 py-1.5">
+        <div className="text-[13px] leading-[17px] font-semibold text-primary">{translateUi('lyrics_panel.offset')}</div>
         <p className="mt-0.5 type-caption-1 text-secondary">{translateUi('track_menu.lyrics_offset_hint')}</p>
 
-        <div className="mt-3 squircle-[14px] bg-quinary px-2.5 py-3 text-center">
-          <div className="type-[600_21px/26px] tabular-nums text-primary" data-testid="lyrics-offset-readout">
+        <div className="mt-2 rounded-[14px] bg-quinary px-2 py-2 text-center">
+          <div className="text-[15px] leading-5 font-semibold tabular-nums text-primary" data-testid="lyrics-offset-readout">
             {formatLyricsOffset(offsetMs)}
           </div>
-          <div className="mt-2.5 flex items-center gap-1.5">
+          <div className="mt-1 flex items-center gap-1.5">
             <button
               type="button"
               className="grid size-7 flex-none place-items-center rounded-full text-primary/85 transition-colors hover:bg-quaternary disabled:opacity-25"
@@ -683,7 +665,6 @@ function TrackMenuItems({
   source?: QueueSource | null;
   onClose: () => void;
 }) {
-  const [view, setView] = useState<'main' | 'playlists' | 'sleep-timer' | 'lyrics-offset'>('main');
   const signedIn = useSignedIn();
   const automix = usePlayer((s) => s.automix);
   const lyricsOffsetMs = useLyricsSettings((s) => s.lyricsOffsetMs);
@@ -693,25 +674,6 @@ function TrackMenuItems({
   const removeFromPlaylist = useRemoveFromPlaylist();
   const removeFromHistory = useRemoveFromHistory();
 
-  if (view === 'playlists') {
-    return (
-      <>
-        <DevicePlaylistChoices tracks={[track]} onDone={onClose} onBack={() => setView('main')} />
-        {signedIn && !isAddonKey(track.videoId) && (
-          <>
-            <MenuSeparator />
-            <PlaylistChoices videoId={track.videoId} onDone={onClose} />
-          </>
-        )}
-      </>
-    );
-  }
-  if (view === 'sleep-timer') {
-    return <SleepTimerChoices onBack={() => setView('main')} onDone={onClose} />;
-  }
-  if (view === 'lyrics-offset') {
-    return <LyricsOffsetChoices onBack={() => setView('main')} />;
-  }
   // A Spotify row with no YouTube Music song yet has nothing to queue, like or look lyrics up for: only its match can be fixed.
   if (track.spotifyId && track.unavailable) {
     return (
@@ -754,9 +716,15 @@ function TrackMenuItems({
       {nowPlaying && <NowPlayingItems track={track} onClose={onClose} />}
 
       <MenuSeparator />
-      <MenuItem icon={<AddToPlaylistIcon size={17} />} trailing={<SfChevronRight size={14} />} onSelect={() => setView('playlists')}>
-        {translateUi('selection.add_to_playlist')}
-      </MenuItem>
+      <MenuSub icon={<AddToPlaylistIcon size={17} />} label={translateUi('selection.add_to_playlist')}>
+        <DevicePlaylistChoices tracks={[track]} onDone={onClose} />
+        {signedIn && !isAddonTrack && (
+          <>
+            <MenuSeparator />
+            <PlaylistChoices videoId={track.videoId} onDone={onClose} />
+          </>
+        )}
+      </MenuSub>
       {removal && (
         <MenuItem
           icon={<RemoveFromPlaylistIcon size={17} />}
@@ -841,22 +809,16 @@ function TrackMenuItems({
       {nowPlaying && (
         <>
           <MenuSeparator />
-          <MenuItem
-            icon={<SlidersIcon size={17} />}
-            description={lyricsOffsetMs !== 0 ? formatLyricsOffset(lyricsOffsetMs) : null}
-            trailing={<SfChevronRight size={14} />}
-            onSelect={() => setView('lyrics-offset')}
-          >
-            {translateUi('lyrics_panel.offset')}
-          </MenuItem>
-          <MenuItem
+          <MenuSub icon={<SlidersIcon size={17} />} label={translateUi('lyrics_panel.offset')} description={lyricsOffsetMs !== 0 ? formatLyricsOffset(lyricsOffsetMs) : null}>
+            <LyricsOffsetChoices />
+          </MenuSub>
+          <MenuSub
             icon={<SleepTimerIcon size={17} />}
+            label={translateUi('track_menu.sleep_timer')}
             description={sleepEndsAt !== null ? translateUi('track_menu.on') : sleepAfterTrack ? translateUi('track_menu.after_this_song') : null}
-            trailing={<SfChevronRight size={14} />}
-            onSelect={() => setView('sleep-timer')}
           >
-            {translateUi('track_menu.sleep_timer')}
-          </MenuItem>
+            <SleepTimerChoices onDone={onClose} />
+          </MenuSub>
           {automix && (
             <MenuItem icon={<AutomixIcon size={17} />} onSelect={() => (onClose(), useUi.getState().setAutomixOverviewOpen(true))}>
               {translateUi('track_menu.automix_overview')}

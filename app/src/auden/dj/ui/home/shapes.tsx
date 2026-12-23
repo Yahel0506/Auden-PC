@@ -65,7 +65,7 @@ function TallCover({ card, actions, index, covered }: { card: DjSetCard; actions
   useBreathing(art, index, covered);
   return (
     <div className="relative aspect-[176/236] w-[176px] max-w-[232px] flex-[1_0_176px]" data-shape="cover">
-      <SetButton card={card} actions={actions} index={index} className={`absolute inset-0 block overflow-hidden squircle-[31px] ${RIM} text-start`}>
+      <SetButton card={card} actions={actions} index={index} className={`absolute inset-0 block overflow-hidden rounded-[31px] ${RIM} text-start`}>
         <span ref={art} className="absolute inset-0 block will-change-transform">
           <Mosaic covers={card.covers} className="size-full" />
         </span>
@@ -101,8 +101,8 @@ export function RowList({ cards, actions }: ShapeProps) {
       <ul className="grid grid-cols-1 gap-3 @[760px]:grid-cols-2" data-shape="rows">
         {cards.map((card, i) => (
           <li key={card.id} className="relative min-w-0 @[760px]:odd:last:col-span-2">
-            <SetButton card={card} actions={actions} index={i} className={`flex w-full items-center gap-3.5 squircle-[26px] ${GLASS} ${RIM} p-2.5 pe-[88px] text-start`}>
-              <span className="block size-[68px] flex-none overflow-hidden squircle-[19px]">
+            <SetButton card={card} actions={actions} index={i} className={`flex w-full items-center gap-3.5 rounded-[26px] ${GLASS} ${RIM} p-2.5 pe-[88px] text-start`}>
+              <span className="block size-[68px] flex-none overflow-hidden rounded-[19px]">
                 <Mosaic covers={card.covers} className="size-full" />
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
@@ -127,14 +127,14 @@ function WideCard({ card, actions, index }: { card: DjSetCard; actions: SetActio
         card={card}
         actions={actions}
         index={index}
-        className={`absolute inset-0 block overflow-hidden squircle-[34px] ${RIM} text-start`}
+        className={`absolute inset-0 block overflow-hidden rounded-[34px] ${RIM} text-start`}
         style={{ background: `linear-gradient(to bottom right, ${tintOf(card.id, 0.5)}, rgb(255 255 255 / 0.1))` }}
       >
         <span className="absolute inset-y-0 end-3.5 flex items-center" aria-hidden="true">
           {card.covers.slice(0, 3).map((src, i) => (
             <span
               key={src + i}
-              className="block size-[84px] overflow-hidden squircle-[19px] border border-white/35"
+              className="block size-[84px] overflow-hidden rounded-[19px] border border-white/35"
               style={{ marginInlineStart: i ? -50 : 0, transform: `translateY(${(i - 1) * 6}px) rotate(${(i - 1) * 7}deg)`, zIndex: 3 - i }}
             >
               <Mosaic covers={[src]} className="size-full" />
@@ -171,7 +171,7 @@ function MomentTile({ card, actions, featured, index }: { card: DjSetCard; actio
       card={card}
       actions={actions}
       index={index}
-      className={`relative block overflow-hidden ${RIM} text-start ${featured ? 'h-[156px] w-[min(520px,100%)] flex-none squircle-[30px]' : 'h-[112px] w-[150px] flex-none squircle-[24px]'}`}
+      className={`relative block overflow-hidden ${RIM} text-start ${featured ? 'h-[156px] w-[min(520px,100%)] flex-none rounded-[30px]' : 'h-[112px] w-[150px] flex-none rounded-[24px]'}`}
       style={{ background: `linear-gradient(to bottom right, color-mix(in srgb, ${color} 70%, transparent), color-mix(in srgb, ${color} 18%, transparent))` }}
     >
       {card.covers[0] && <img src={card.covers[0]} alt="" draggable={false} className="absolute inset-0 size-full object-cover opacity-[0.22]" loading="lazy" referrerPolicy="no-referrer" />}
@@ -232,7 +232,7 @@ export function ExploreBlock({ cards, actions, onShuffle }: ShapeProps & { onShu
         <HScroll label={translateUi('dj_shelves.sec_explore')} className="gap-3">
           {albums.map((card, i) => (
             <SetButton key={card.id} card={card} actions={actions} index={i + artists.length} className="flex w-[124px] flex-none flex-col gap-1.5 text-start">
-              <span className={`block size-[124px] overflow-hidden squircle-[22px] border ${actions.isSaved(card) ? 'border-2 border-white' : 'border-white/22'}`}>
+              <span className={`block size-[124px] overflow-hidden rounded-[22px] border ${actions.isSaved(card) ? 'border-2 border-white' : 'border-white/22'}`}>
                 <Mosaic covers={card.covers.slice(0, 1)} className="size-full" />
               </span>
               <span className="w-full">

@@ -43,29 +43,14 @@ const RIM_TURN_MS = 7000;
 /** Sixty a second is smooth for a turn this slow: a faster screen is not drawn for twice as often. */
 const RIM_FRAME_MS = 1000 / 60;
 
-/** The card's corner (squircle-[26px] in global.css): its radius, and superellipse(1.824) as an exponent. */
-const CORNER = 26 * 1.607;
-const CORNER_POWER = 2 ** 1.824;
-const CORNER_STEPS = 16;
+/** The card's corner. */
+const CORNER = 26;
 
 /** What lies within [edge] of a w × h card's outline, all in canvas pixels: the card less the same shape that much smaller. */
 function rimPath(w: number, h: number, ratio: number, edge: number): Path2D {
-  const radius = Math.max(0, Math.min(CORNER * ratio, w / 2, h / 2) - edge);
   const path = new Path2D();
   path.rect(0, 0, w, h);
-  // Clockwise from the top right corner; each corner's curve starts where the straight side ends.
-  for (const [sx, sy, swap] of [[1, -1, false], [1, 1, true], [-1, 1, false], [-1, -1, true]] as const) {
-    for (let i = 0; i <= CORNER_STEPS; i++) {
-      const angle = ((swap ? CORNER_STEPS - i : i) / CORNER_STEPS) * (Math.PI / 2);
-      const along = Math.sin(angle) ** (2 / CORNER_POWER);
-      const down = Math.cos(angle) ** (2 / CORNER_POWER);
-      const x = w / 2 + sx * (w / 2 - edge - radius + radius * along);
-      const y = h / 2 + sy * (h / 2 - edge - radius + radius * down);
-      if (sx === 1 && sy === -1 && i === 0) path.moveTo(x, y);
-      else path.lineTo(x, y);
-    }
-  }
-  path.closePath();
+  path.roundRect(edge, edge, w - 2 * edge, h - 2 * edge, Math.max(0, CORNER * ratio - edge));
   return path;
 }
 
@@ -126,7 +111,7 @@ function Rim({ moving }: { moving: boolean }) {
       observer?.disconnect();
     };
   }, [moving]);
-  return <canvas ref={canvas} aria-hidden="true" className="replay-rim pointer-events-none absolute inset-0 size-full squircle-[26px]" />;
+  return <canvas ref={canvas} aria-hidden="true" className="replay-rim pointer-events-none absolute inset-0 size-full rounded-[26px]" />;
 }
 
 /**
@@ -149,7 +134,7 @@ export function ReplayYearBanner({ year }: { year: number }) {
       aria-label={`${title} ${year}`}
       className="mx-(--body-gutter) block py-2 text-white transition-transform duration-200 ease-panel active:scale-[0.98]"
     >
-      <div ref={card} data-moving={moving ? '' : undefined} className="@container relative isolate h-44 overflow-hidden squircle-[26px] bg-black">
+      <div ref={card} data-moving={moving ? '' : undefined} className="@container relative isolate h-44 overflow-hidden rounded-[26px] bg-black">
         {/* A square as wide as the card, centred on it: the card is a window on its middle. */}
         <video
           ref={video}
@@ -163,7 +148,7 @@ export function ReplayYearBanner({ year }: { year: number }) {
           tabIndex={-1}
           className="pointer-events-none absolute top-1/2 left-0 aspect-square w-full max-w-none -translate-y-1/2 object-cover"
         />
-        <span aria-hidden="true" className="replay-edge squircle-[26px]" />
+        <span aria-hidden="true" className="replay-edge rounded-[26px]" />
         <div className="absolute inset-0 flex translate-y-[19px] flex-col items-center justify-center">
           <span className="text-[15px] leading-5 font-black tracking-[2px]">REPLAY</span>
           <span className="translate-y-[-0.13em] leading-none font-black tracking-[-3px] [font-size:min(132px,35cqw)]">{year}</span>

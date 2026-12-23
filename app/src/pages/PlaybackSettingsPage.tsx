@@ -1,5 +1,3 @@
-import { useSearchParams } from 'react-router';
-import { TransitionArt } from '@/auden/appearance/PreviewTiles';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useConnectSettings } from '@/auden/connect/store';
 import { MdMultipleStop, SfTune, SfWaves } from '@/components/icons/mobile';
@@ -11,7 +9,8 @@ import { useTurnOnAutomix } from '@/shell/AutomixWarning';
 import { useAudioDsp, type AutomixPerformance } from '@/state/audioDsp';
 import { usePlayer } from '@/state/player';
 import { useMixerBypassed } from './BitPerfectSettings';
-import { ChoicePage, ChoiceRow, SettingsGroup, SettingsPageFrame, SettingsRow, SliderRow, Toggle } from './settingsKit';
+import { SettingsPageFrame } from './SettingsFrame';
+import { ChoiceRow, SettingsGroup, SliderRow, Toggle } from './settingsKit';
 
 const PERFORMANCE = (['EFFICIENT', 'BALANCED', 'PERFORMANCE'] as const).map((value) => ({
   value,
@@ -19,22 +18,8 @@ const PERFORMANCE = (['EFFICIENT', 'BALANCED', 'PERFORMANCE'] as const).map((val
   detail: translateUi(`audio.mode_${value.toLowerCase()}_detail`),
 }));
 
-/** Settings › Playback, card for card as on the phone; `?automix` is Automix performance's own page. */
+/** Settings › Playback, card for card as on the phone. */
 export default function PlaybackSettingsPage() {
-  const [params] = useSearchParams();
-  const dsp = useAudioDsp();
-  if (params.has('automix')) {
-    return (
-      <ChoicePage<AutomixPerformance>
-        title={translateUi('audio.automix_performance')}
-        options={PERFORMANCE}
-        value={dsp.automixPerformance}
-        onChange={(automixPerformance) => dsp.set({ automixPerformance })}
-        footer={translateUi('phone.automix_performance_warning')}
-        fallback="/settings/playback"
-      />
-    );
-  }
   return (
     <SettingsPageFrame title={translateUi('pc.playback')}>
       <PlaybackRows />
@@ -65,7 +50,7 @@ export function PlaybackRows() {
 
   return (
     <>
-      <SettingsGroup header={translateUi('phone.settings_block_transitions')}>
+      <SettingsGroup header={translateUi('phone.settings_block_transitions')} footer={automix && translateUi('pc.automix_finds_each_song_s_tempo')}>
         {/* Automix decides the overlap by itself, so the slider goes while it is on. */}
         {!automix && (
           <SliderRow
@@ -87,21 +72,20 @@ export function PlaybackRows() {
           checked={automix}
           disabled={held}
           onChange={(on) => (on ? automixWarning.turnOn() : setAutomix(false))}
-          under={<TransitionArt seconds={crossfadeSec} smart={automix} />}
         />
         {automix && (
-          <SettingsRow
+          <ChoiceRow<AutomixPerformance>
             title={translateUi('audio.automix_performance')}
-            detail={translateUi('audio.automix_performance_subtitle')}
+            detail={translateUi('phone.automix_performance_warning')}
             icon={<SfTune size={22} />}
-            value={translateUi(`audio.automix_mode_${dsp.automixPerformance.toLowerCase()}`)}
-            to="/settings/playback?automix"
+            options={PERFORMANCE}
+            value={dsp.automixPerformance}
+            onChange={(automixPerformance) => dsp.set({ automixPerformance })}
           />
         )}
         {automix && (
           <ChoiceRow
             title={translateUi('pc.blend_length')}
-            message={translateUi('pc.automix_finds_each_song_s_tempo')}
             options={AUTOMIX_BARS.map((bars) => ({ value: bars, label: translateUi('pc.up_to_bars_bars', { bars }) }))}
             value={automixBars}
             disabled={held}

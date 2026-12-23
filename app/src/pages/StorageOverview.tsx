@@ -23,7 +23,7 @@ export function percentOf(part: number, total: number): string {
 
 function UsageBar({ parts, total }: { parts: { color: string; bytes: number }[]; total: number }) {
   return (
-    <div className="flex h-2.5 overflow-hidden rounded-pill bg-[color-mix(in_srgb,var(--set-line)_50%,transparent)]" aria-hidden="true">
+    <div className="flex h-2 overflow-hidden rounded-pill bg-[color-mix(in_srgb,var(--set-line)_50%,transparent)]" aria-hidden="true">
       {parts.map((part) => (
         <span
           key={part.color}
@@ -35,7 +35,7 @@ function UsageBar({ parts, total }: { parts: { color: string; bytes: number }[];
   );
 }
 
-const Swatch = ({ color }: { color: string }) => <span aria-hidden="true" className="size-[18px] flex-none squircle-[5px]" style={{ backgroundColor: color }} />;
+const Swatch = ({ color }: { color: string }) => <span aria-hidden="true" className="size-3 flex-none rounded-[3px]" style={{ backgroundColor: color }} />;
 
 export function StorageOverview({ usage }: { usage: DownloadsStorage | null }) {
   const downloads = usage ? usage.songs + usage.lyrics + usage.animatedCovers : 0;
@@ -51,8 +51,8 @@ export function StorageOverview({ usage }: { usage: DownloadsStorage | null }) {
   return (
     <>
       <SettingsGroup>
-        <div className="flex flex-col gap-3.5 px-5 py-[18px] text-[16px] leading-5">
-          <h2 className="text-[16px] leading-5 font-medium">{translateUi('phone.storage_overall')}</h2>
+        <div className="flex flex-col gap-2.5 px-4 py-3.5 text-[13px] leading-[18px]">
+          <h2 className="text-[13px] leading-[18px] font-medium">{translateUi('phone.storage_overall')}</h2>
           <UsageBar
             parts={[
               { color: INK, bytes: app },
@@ -67,22 +67,22 @@ export function StorageOverview({ usage }: { usage: DownloadsStorage | null }) {
               <Swatch color={MUTED} />
             </span>
             <span className="min-w-0 flex-1 truncate">{translateUi('phone.storage_legend_other')}</span>
-            {!!usage?.diskTotal && <span className="text-[14px] text-(--set-muted)">{translateUi('phone.storage_free', { a: formatBytes(usage.diskFree) })}</span>}
+            {!!usage?.diskTotal && <span className="text-[12px] text-(--set-muted)">{translateUi('phone.storage_free', { a: formatBytes(usage.diskFree) })}</span>}
           </div>
         </div>
       </SettingsGroup>
-      <SettingsGroup top={14} footer={nearlyFull ? translateUi('phone.storage_hint_full') : undefined}>
-        <div className="flex flex-col gap-3.5 px-5 py-[18px] text-[16px] leading-5">
-          <h2 className="text-[16px] leading-5 font-medium">
+      <SettingsGroup top={10} footer={nearlyFull ? translateUi('phone.storage_hint_full') : undefined}>
+        <div className="flex flex-col gap-2.5 px-4 py-3.5 text-[13px] leading-[18px]">
+          <h2 className="text-[13px] leading-[18px] font-medium">
             {usage ? translateUi('phone.storage_uses', { a: percentOf(app, usage.diskTotal), b: formatBytes(app) }) : translateUi('phone.storage_measuring')}
           </h2>
           <UsageBar parts={parts} total={app} />
-          <ul className="mt-0.5 flex flex-col gap-2.5">
+          <ul className="flex flex-wrap gap-x-6 gap-y-1.5">
             {parts.map((part) => (
-              <li key={part.color} className="flex items-center gap-2.5">
+              <li key={part.color} className="flex items-center gap-2">
                 <Swatch color={part.color} />
-                <span className="min-w-0 flex-1">{part.label}</span>
-                <span className="text-[14px] text-(--set-muted) tabular-nums">{usage ? formatBytes(part.bytes) : ''}</span>
+                <span>{part.label}</span>
+                <span className="text-[12px] text-(--set-muted) tabular-nums">{usage ? formatBytes(part.bytes) : ''}</span>
               </li>
             ))}
           </ul>

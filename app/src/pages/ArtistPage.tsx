@@ -235,7 +235,7 @@ function LatestReleaseCard({ item }: { item: MusicItem }) {
         <h2 className="type-title-2-emphasized">{translateUi('ui.latest_release')}</h2>
       </div>
       <div className="inline-flex max-w-full items-center gap-4">
-        <div className="group/art relative aspect-square size-[180px] sm:size-[196px] shrink-0 overflow-hidden squircle-artwork-lg shadow-[0_8px_24px_-6px_#00000066]">
+        <div className="group/art relative aspect-square size-[180px] sm:size-[196px] shrink-0 overflow-hidden rounded-artwork-lg shadow-[0_8px_24px_-6px_#00000066]">
           <Artwork src={item.thumbnail} displayWidth={400} aspect={1} radius="var(--radius-artwork-large)" />
           {href ? (
             <PrefetchLink to={href} className="absolute inset-0 z-1 rounded-inherit" aria-label={item.title} />

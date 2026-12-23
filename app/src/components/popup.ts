@@ -1,8 +1,8 @@
 import { prefersReducedMotion } from '@/lib/reduceMotion';
 
 /*
- * How a menu or a dialog comes and goes, as on the phone (IosMenu.kt, PopupMotion.kt): it grows on a spring from a corner
- * or its centre, and shrinks away faster than it came. The surface itself is only scaled: opacity on it would hide the
+ * How a menu or a dialog comes and goes: it settles into place on the app's own critically damped spring, from almost its
+ * size, and leaves faster than it came. (The phone's grow out of the finger; under a pointer that is a long way.) The surface itself is only scaled: opacity on it would hide the
  * page from its own glass (a backdrop root), so each layer inside fades instead.
  */
 
@@ -16,10 +16,8 @@ export interface PopupMotionSpec {
   leaveMs: number;
 }
 
-/** GlassAlertDialog, AlertScaffold: spring(0.82, StiffnessMedium) from 0.88; out in 150 ms. */
-export const DIALOG_MOTION: PopupMotionSpec = { from: 0.88, origin: 'center', damping: 0.82, stiffness: 1500, leaveMs: 150 };
-/** IosMenuPopover: spring(1, 600) from 0.3 at the corner by the button; out in 170 ms. */
-export const menuMotion = (origin: string): PopupMotionSpec => ({ from: 0.3, origin, damping: 1, stiffness: 600, leaveMs: 170 });
+export const DIALOG_MOTION: PopupMotionSpec = { from: 0.96, origin: 'center', damping: 1, stiffness: 900, leaveMs: 110 };
+export const menuMotion = (origin: string): PopupMotionSpec => ({ from: 0.94, origin, damping: 1, stiffness: 1200, leaveMs: 90 });
 
 /** Where a unit spring is at [t] seconds, from 0 to 1. */
 export function springAt(t: number, damping: number, stiffness: number): number {

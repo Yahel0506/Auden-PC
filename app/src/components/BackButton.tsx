@@ -2,7 +2,8 @@ import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { SfArrowBack } from '@/components/icons/mobile';
 import { useNavigate } from 'react-router';
 
-const base = 'glass-round lens-36 inline-grid size-9 flex-none place-items-center';
+const round = 'glass-round inline-grid flex-none place-items-center';
+const base = `${round} lens-36 size-9`;
 
 const variants = {
   default: 'text-primary',
@@ -23,17 +24,20 @@ export function BackButton({
   fallback = '/home',
   label = translateUi('setup.back'),
   variant = 'default',
+  small = false,
 }: {
   className?: string;
   fallback?: string;
   label?: string;
   variant?: keyof typeof variants;
+  /** Beside a settings page's title. */
+  small?: boolean;
 }) {
   const navigate = useNavigate();
   return (
     <button
       type="button"
-      className={`${base} ${variants[variant]} ${className}`}
+      className={`${small ? `${round} lens-28 size-7` : base} ${variants[variant]} ${className}`}
       aria-label={label}
       title={label}
       onClick={() => {
@@ -42,7 +46,7 @@ export function BackButton({
         else navigate(fallback);
       }}
     >
-      <SfArrowBack size={20} />
+      <SfArrowBack size={small ? 16 : 20} />
     </button>
   );
 }

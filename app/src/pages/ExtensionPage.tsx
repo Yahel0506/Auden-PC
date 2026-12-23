@@ -4,13 +4,13 @@ import { useState, type ComponentType } from 'react';
 import { FaChrome, FaFirefoxBrowser } from 'react-icons/fa';
 import { DiscordMark, SpotifyMark, YtMusicMark } from '@/components/icons/brands';
 import type { Capability } from '@bitchord/shared/bridge';
-import { PageHeader } from '@/components/PageHeader';
 import { config } from '@/config';
 import { useExtension, type ExtensionStatus } from '@/extension/useExtension';
 import { downloadUrl, useExtensionUpdate, usePublishedExtension, type PublishedExtension } from '@/extension/useExtensionUpdate';
 import { useYtAuth, type YtAuthStatus } from '@/extension/useYtAuth';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { DiscordIntegration, SpotifyIntegration } from './IntegrationSettings';
+import { SettingsPageFrame } from './SettingsFrame';
 import { settingsUi } from './settingsStyles';
 
 type Browser = 'chrome' | 'firefox';
@@ -120,9 +120,7 @@ export default function ExtensionPage() {
   const steps = DOWNLOADS.find((d) => d.browser === chosen)?.steps;
 
   return (
-    <div className={settingsUi.centered}>
-      <PageHeader title={translateUi('ui.auden_extension')} back fallback="/settings" />
-      <div className={settingsUi.body}>
+    <SettingsPageFrame title={translateUi('ui.auden_extension')} deep>
         <section className={settingsUi.group} aria-live="polite">
           <div className={settingsUi.row}>
             <span>{translateUi('pc.status')}</span>
@@ -250,7 +248,6 @@ export default function ExtensionPage() {
           </PrefetchLink>
           .
         </p>
-      </div>
-    </div>
+    </SettingsPageFrame>
   );
 }

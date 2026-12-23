@@ -48,7 +48,7 @@ function MoodTile({ mood, busy, onPlay }: { mood: Mood; busy: boolean; onPlay: (
   return (
     <button type="button" className="group/square flex w-full min-w-0 flex-col gap-2.5 text-left" aria-busy={busy || undefined} onClick={() => onPlay(mood)}>
       <span
-        className={`relative isolate block aspect-square w-full overflow-hidden squircle-[12px] artwork-stroke transition-[opacity,scale] duration-150 group-focus-visible/square:scale-[1.02] ${busy ? 'opacity-60' : ''}`}
+        className={`relative isolate block aspect-square w-full overflow-hidden rounded-[12px] artwork-stroke transition-[opacity,scale] duration-150 group-focus-visible/square:scale-[1.02] ${busy ? 'opacity-60' : ''}`}
         style={{ backgroundColor: mood.colour }}
       >
         <MoodEmblem mood={mood} />

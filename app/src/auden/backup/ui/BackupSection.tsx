@@ -8,7 +8,7 @@ import { BackupError, MAX_BACKUP_BYTES, parseBackup, type BackupFile } from '../
 import { importBackup, isRestoring, previewImport, type ImportPreview, type ImportSummary } from '../import';
 import { readHeldSettings } from '../passthrough';
 
-const note = 'px-4 pb-3 text-[14px] leading-[18px] tracking-[0.3px] text-(--set-muted)';
+const note = 'px-4 pb-2.5 text-[12px] leading-4 text-(--set-muted)';
 
 const count = (n: number, key: 'songs' | 'playlists' | 'months' | 'lyrics' | 'entries' | 'folders' | 'settings' | 'items') =>
   translateUi(`backup_section.count_${key}`, { count: n });

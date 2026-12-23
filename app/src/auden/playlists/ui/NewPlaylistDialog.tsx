@@ -283,14 +283,14 @@ function FlowBody() {
           {playlists.length > 0 && (
             <>
               <p className="pt-2 type-callout-emphasized uppercase text-secondary">{translateUi('new_playlist_flow.or_yours')}</p>
-              <ul className="max-h-[240px] overflow-y-auto">
+              <ul className="max-h-[240px] slim-scroll overflow-y-auto">
                 {playlists.map((item) => (
                   <li key={item.id}>
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => void importYouTube(item.id, item.title, item.thumbnail)}
-                      className="flex w-full items-center gap-3 squircle-[10px] px-2 py-2 text-left hover:bg-quinary disabled:opacity-50"
+                      className="flex w-full items-center gap-3 rounded-[10px] px-2 py-2 text-left hover:bg-quinary disabled:opacity-50"
                     >
                       <span className="w-10 shrink-0">
                         <Artwork src={item.thumbnail} displayWidth={40} radius="var(--radius-artwork-small)" />
@@ -321,7 +321,7 @@ function FlowBody() {
       body = result && result.missing.length > 0 && (
         <div className="flex flex-col gap-2">
           <p className="type-callout-emphasized text-secondary">{translateUi('spotify_import.not_found_heading')}</p>
-          <ul className="max-h-[200px] overflow-y-auto squircle-[10px] bg-quinary px-3 py-2">
+          <ul className="max-h-[200px] slim-scroll overflow-y-auto rounded-[10px] bg-quinary px-3 py-2">
             {result.missing.map((label, i) => (
               <li key={i} className="truncate py-0.5 type-callout text-primary">{label}</li>
             ))}
@@ -392,7 +392,7 @@ function Choice({
       {selected ? <MdCheck size={18} className="shrink-0 text-key" aria-hidden /> : onSelect && <SfChevronRight size={14} className="shrink-0 text-tertiary" aria-hidden />}
     </>
   );
-  const row = 'flex w-full items-center gap-3 squircle-[10px] px-3 py-2.5 text-left';
+  const row = '-mx-3 flex w-[calc(100%+24px)] items-center gap-3 rounded-[10px] px-3 py-2.5 text-left';
   return onSelect ? (
     <button type="button" onClick={onSelect} className={`${row} hover:bg-quinary`}>
       {content}

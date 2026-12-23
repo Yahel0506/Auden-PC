@@ -181,7 +181,7 @@ function SiteFavicon({ host }: { host: string }) {
       src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=32`}
       alt=""
       referrerPolicy="no-referrer"
-      className="size-3.5 shrink-0 squircle-[3px] object-contain"
+      className="size-3.5 shrink-0 rounded-[3px] object-contain"
       onError={() => setFailed(true)}
     />
   );

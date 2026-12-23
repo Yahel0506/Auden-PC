@@ -1,4 +1,4 @@
-/** The phone's segmented choice (PillSegmentedControl): a grey pill track, and a raised one that slides to the choice. */
+/** A segmented choice: a grey track, and a raised piece that slides to the choice. */
 export function SegmentedPills<T extends string>({
   label,
   value,
@@ -28,13 +28,13 @@ export function SegmentedPills<T extends string>({
         // By place, not by aria-checked: a choice kept in the address is only marked after the navigation.
         event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[index]?.focus();
       }}
-      className={`relative ${wide ? 'grid w-full' : 'inline-grid flex-none'} auto-cols-fr grid-flow-col rounded-pill bg-(--segmentTrack) p-1`}
+      className={`relative ${wide ? 'grid w-full' : 'inline-grid flex-none'} auto-cols-fr grid-flow-col rounded-pill bg-(--segmentTrack) p-0.5`}
     >
       {at >= 0 && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-1 left-1 rounded-pill bg-(--segmentPill) transition-transform duration-[450ms] ease-(--spring-hero) motion-reduce:transition-none"
-          style={{ width: `calc((100% - 8px) / ${options.length})`, transform: `translateX(${at * 100}%)` }}
+          className="pointer-events-none absolute inset-y-0.5 left-0.5 rounded-pill bg-(--segmentPill) transition-transform duration-[450ms] ease-(--spring-hero) motion-reduce:transition-none"
+          style={{ width: `calc((100% - 4px) / ${options.length})`, transform: `translateX(${at * 100}%)` }}
         />
       )}
       {options.map((option) => {
@@ -54,7 +54,7 @@ export function SegmentedPills<T extends string>({
                 onChange(option.value);
               }
             }}
-            className="relative rounded-pill px-[18px] py-[9px] text-center text-[12px] leading-[14px] font-medium tracking-[0.25px] whitespace-nowrap text-primary"
+            className="relative rounded-pill px-3 py-[5px] text-center text-[12px] leading-4 font-medium whitespace-nowrap text-primary"
           >
             {option.label}
           </button>

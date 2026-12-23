@@ -244,7 +244,7 @@ function Bar({ controls }: { controls: NonNullable<NonNullable<typeof desktop>['
             role="menuitem"
             aria-haspopup="menu"
             aria-expanded={open === name}
-            className="h-7 squircle-[8px] px-2.5 type-callout text-secondary hover:bg-quinary hover:text-primary aria-expanded:bg-quaternary aria-expanded:text-primary"
+            className="h-7 rounded-[8px] px-2.5 type-callout text-secondary hover:bg-quinary hover:text-primary aria-expanded:bg-quaternary aria-expanded:text-primary"
             // The field being typed in keeps the focus until the menu has noted it.
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => show(name)}
@@ -256,7 +256,7 @@ function Bar({ controls }: { controls: NonNullable<NonNullable<typeof desktop>['
       <div className="flex-1" />
       {(chrome?.right ?? USUAL_BUTTONS).map((name) => windowButtons[name]())}
       {open && at && (
-        <Menu key={open} anchor={buttons.current[open]!} at={{ x: at.left, y: at.bottom + 4 }} label={t(`menu.${open}`)} panelClassName="w-80" onClose={() => setOpen(null)}>
+        <Menu key={open} anchor={buttons.current[open]!} at={{ x: at.left, y: at.bottom + 4 }} label={t(`menu.${open}`)} panelClassName="min-w-60" onClose={() => setOpen(null)}>
           {menus[open].map((item, i) =>
             item ? (
               <MenuItem key={item.id} checked={item.checked} disabled={item.disabled} trailing={item.keys} onSelect={() => { setOpen(null); item.run(); }}>{item.label}</MenuItem>

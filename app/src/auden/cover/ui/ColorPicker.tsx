@@ -71,7 +71,7 @@ export function ColorPicker({ current, onPick }: { current: number; onPick: (arg
             aria-label={t('cover_creator.custom')}
             value={hex}
             onChange={(e) => onPick((0xff000000 | parseInt(e.target.value.slice(1), 16)) >>> 0)}
-            className="h-8 w-12 cursor-pointer squircle-[8px] border-0 bg-transparent p-0"
+            className="h-8 w-12 cursor-pointer rounded-[8px] border-0 bg-transparent p-0"
           />
         </label>
       ) : (

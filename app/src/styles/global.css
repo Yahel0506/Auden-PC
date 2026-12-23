@@ -446,24 +446,16 @@
 }
 
 /*
- * Corners (auden/appearance/shape/squircle.ts): every rounded rectangle is Apple's continuous corner, as on the phone.
- *  - squircle-[14px], squircle-artwork-md: a rectangle of that radius, drawn by CSS alone.
- *  - rounded-pill, squircle-exact, glass-*: the exact outline for their size, written by shape/observe.ts in --sq.
- *  - rounded-full: a circle (a square box only: anything wider is a pill).
+ * Corners: Apple's continuous corner (auden/appearance/shape/squircle.ts) is glass's alone; everything else is round.
+ *  - glass-*, squircle-exact: the exact outline for their size, written by shape/observe.ts in --sq.
+ *  - rounded-[8px], rounded-artwork-md, rounded-pill: a plain round corner.
  *  - rounded-inherit: a layer that fills its parent, whatever the parent's shape.
  */
 @property --sq {
   syntax: '*';
   inherits: false;
 }
-@utility squircle-* {
-  border-radius: min(calc(--value(--radius-*, [length]) * 1.607), 50%);
-  corner-shape: superellipse(1.824);
-}
 @utility squircle-exact {
-  border-shape: var(--sq, none);
-}
-@utility rounded-pill {
   border-shape: var(--sq, none);
 }
 @utility rounded-inherit {
@@ -738,6 +730,34 @@
   --glass-show: 1;
   --glass-filter: initial;
 }
+/* A floating surface's own scroll bar: a slim round thumb in its ink, no track or arrows, clear of the card's corners. */
+@utility slim-scroll {
+  scrollbar-width: auto;
+  &::-webkit-scrollbar {
+    display: block;
+    width: 10px;
+  }
+  &::-webkit-scrollbar-button,
+  &::-webkit-scrollbar-corner {
+    display: none;
+  }
+  &::-webkit-scrollbar-track {
+    margin-block: 8px;
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    min-height: 32px;
+    border: 3px solid transparent;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--systemPrimary) 26%, transparent) padding-box;
+  }
+  &::-webkit-scrollbar-thumb:hover,
+  &::-webkit-scrollbar-thumb:active {
+    border-width: 2px;
+    background-color: color-mix(in srgb, var(--systemPrimary) 48%, transparent);
+  }
+}
+
 /* A pill that blurs what is behind it by itself: round for the blur too (see glass-round). */
 @utility blur-pill {
   border-radius: 1000px;
@@ -796,10 +816,7 @@
   border-top: 0.5px solid var(--set-line);
 }
 .settings-row + .settings-row:has([data-row-icon])::before {
-  left: 52px;
-}
-.settings-row + .settings-row:has([data-page-icon])::before {
-  left: 60px;
+  left: 46px;
 }
 .settings-row + .settings-row[data-sub]::before {
   content: none;

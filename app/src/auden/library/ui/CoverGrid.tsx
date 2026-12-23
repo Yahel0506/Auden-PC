@@ -20,9 +20,9 @@ export function CoverGrid({ tiles, label }: { tiles: Tile[]; label: string }) {
         return (
           <li key={t.key} className="min-w-0">
             {t.to ? (
-              <PrefetchLink to={t.to} className="group/tile block squircle-[8px] outline-none focus-visible:bg-quinary focus-visible:[&_span>span:first-child]:underline">{body}</PrefetchLink>
+              <PrefetchLink to={t.to} className="group/tile block rounded-[8px] outline-none focus-visible:bg-quinary focus-visible:[&_span>span:first-child]:underline">{body}</PrefetchLink>
             ) : (
-              <button type="button" onClick={t.onOpen} className="group/tile block w-full squircle-[8px] text-start focus-visible:bg-quinary focus-visible:[&_span>span:first-child]:underline">{body}</button>
+              <button type="button" onClick={t.onOpen} className="group/tile block w-full rounded-[8px] text-start focus-visible:bg-quinary focus-visible:[&_span>span:first-child]:underline">{body}</button>
             )}
           </li>
         );

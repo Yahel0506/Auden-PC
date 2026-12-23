@@ -1,16 +1,13 @@
-/**
- * The phone's slider (Material's, as SliderRow colours it): a thick track in the page's ink, a slim upright thumb with a
- * gap either side, no ticks. A native range underneath serves keys and readers.
- */
+/** A thin track in the page's ink and a round thumb. A native range underneath serves the pointer, keys and readers. */
 export function Slider({ min, max, step = 1, value, onChange, label, valueText }: { min: number; max: number; step?: number; value: number; onChange: (value: number) => void; label: string; valueText?: string }) {
   const fraction = Math.min(1, Math.max(0, (value - min) / (max - min)));
-  const thumb = `calc((100% - 4px) * ${fraction})`;
+  const thumb = `calc((100% - 14px) * ${fraction})`;
   return (
-    <div className="group/slider relative h-11 w-full">
+    <div className="group/slider relative h-5 w-full">
       <div aria-hidden="true">
-        <span className="absolute top-3.5 left-0 h-4 rounded-s-[8px] rounded-e-[2px] bg-(--set-ink,var(--systemPrimary))" style={{ width: `max(0px, ${thumb} - 6px)` }} />
-        <span className="absolute top-3.5 right-0 h-4 rounded-s-[2px] rounded-e-[8px] bg-(--set-line,var(--systemQuaternary))" style={{ left: `min(100%, ${thumb} + 10px)` }} />
-        <span className="absolute inset-y-0 w-1 [corner-shape:round] rounded-[2px] bg-(--set-ink,var(--systemPrimary)) transition-[scale] duration-150 group-active/slider:scale-x-50" style={{ left: thumb }} />
+        <span className="absolute inset-x-0 top-2 h-1 rounded-pill bg-(--set-line,var(--systemQuaternary))" />
+        <span className="absolute top-2 left-0 h-1 rounded-pill bg-(--set-ink,var(--systemPrimary))" style={{ width: `calc(${thumb} + 7px)` }} />
+        <span className="absolute top-[3px] size-3.5 rounded-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.4)] transition-[scale] duration-150 group-hover/slider:scale-110" style={{ left: thumb }} />
       </div>
       <input
         type="range"

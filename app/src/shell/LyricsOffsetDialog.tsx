@@ -22,7 +22,7 @@ export function LyricsOffsetDialog({ songKey, onClose }: { songKey: string | nul
   // The value this sheet edits: the song's own while "This song" is on, else the global one.
   const value = offset.perSong ? (offset.own ?? 0) : offset.global;
   const scopeButton = (active: boolean) =>
-    `flex-1 squircle-[8px] py-1.5 type-callout-emphasized transition-colors ${
+    `flex-1 rounded-[8px] py-1.5 type-callout-emphasized transition-colors ${
       active ? 'bg-page text-primary shadow-glass' : 'text-secondary hover:text-primary'
     } disabled:opacity-40`;
 
@@ -33,7 +33,7 @@ export function LyricsOffsetDialog({ songKey, onClose }: { songKey: string | nul
       label={translateUi('lyrics_panel.offset')}
       onClose={onClose}
     >
-      <div role="tablist" className="mb-4 flex gap-1 squircle-[10px] bg-quinary p-1">
+      <div role="tablist" className="mb-4 flex gap-1 rounded-[10px] bg-quinary p-1">
         <button
           type="button"
           role="tab"

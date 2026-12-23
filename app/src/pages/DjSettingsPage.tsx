@@ -1,7 +1,8 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { BLOCK_SIZE, useDjSettings } from '@/auden/dj/settings';
 import { OfflineVoice } from '@/auden/dj/ui/OfflineVoice';
-import { SettingsGroup, SettingsPageFrame, SettingsRow, SliderRow, Toggle } from './settingsKit';
+import { SettingsPageFrame } from './SettingsFrame';
+import { ChoiceRow, SettingsGroup, SliderRow, Toggle } from './settingsKit';
 
 /** Settings › Auden DJ, card for card as on the phone (SettingsCategory.DJ). */
 export default function DjSettingsPage() {
@@ -24,10 +25,14 @@ export function DjRows() {
       </SettingsGroup>
       <SettingsGroup header={translateUi('phone.settings_block_dj_voice')}>
         <Toggle label={translateUi('phone.dj_setting_voice')} detail={translateUi('settings_page.the_dj_speaks_between_sets')} checked={dj.voice} onChange={(voice) => dj.set({ voice })} />
-        <SettingsRow
+        <ChoiceRow<'es' | 'en'>
           title={translateUi('phone.dj_setting_language')}
-          value={translateUi(dj.language === 'es' ? 'settings_page.spanish' : 'settings_page.english')}
-          onClick={() => dj.set({ language: dj.language === 'es' ? 'en' : 'es' })}
+          options={[
+            { value: 'es', label: translateUi('settings_page.spanish') },
+            { value: 'en', label: translateUi('settings_page.english') },
+          ]}
+          value={dj.language}
+          onChange={(language) => dj.set({ language })}
         />
       </SettingsGroup>
       <SettingsGroup header={translateUi('phone.settings_block_dj_sets')}>

@@ -4,8 +4,8 @@ import { SfArrowBack } from '@/components/icons/mobile';
 import { ALERT_WIDTH, Modal } from './Modal';
 
 /**
- * The app's alert (GlassAlertDialog on the phone): a centred title and text, the
- * content, and each answer its own capsule, stacked, the action on top. ConfirmDialog (the
+ * The app's dialog: the title and text at the start, the content, and the
+ * answers in a row at the end, the action last. ConfirmDialog (the
  * Automix warning, removing an addon) is one; so is anything that asks for
  * input (adding an addon). The frame is Modal.
  *
@@ -27,7 +27,7 @@ export interface DialogProps {
   /** Given, a back arrow sits to the left of the title and calls this. */
   onBack?: () => void;
   backLabel?: string;
-  /** 270 for a question, 400 for a task, unless its content needs another. */
+  /** 380 for a question, 440 for a task, unless its content needs another. */
   width?: number;
 }
 
@@ -56,45 +56,44 @@ export function Dialog({
   return (
     <Modal
       role={role}
-      width={width ?? (role === 'alertdialog' ? ALERT_WIDTH : 400)}
+      width={width ?? (role === 'alertdialog' ? ALERT_WIDTH : 440)}
       onClose={onClose}
       onSubmit={onSubmit}
       aria-labelledby={`${id}-title`}
       aria-describedby={description ? `${id}-body` : undefined}
     >
-      <div className="relative shrink-0 px-4 pt-[19px] text-center">
+      <div className="flex shrink-0 items-center gap-2 px-6 pt-5">
         {onBack && (
           <button
             type="button"
             aria-label={backLabel}
             onClick={onBack}
-            className="absolute top-3.5 left-3.5 glass-round lens-32 grid size-8 place-items-center text-primary"
+            className="-ms-1.5 grid size-7 flex-none place-items-center rounded-full text-secondary hover:bg-(--alert-quiet) hover:text-primary"
           >
-            <SfArrowBack size={18} aria-hidden />
+            <SfArrowBack size={16} aria-hidden />
           </button>
         )}
-        <h2 id={`${id}-title`} className={`type-[600_17px/22px] ${onBack ? 'px-9' : ''}`}>
+        <h2 id={`${id}-title`} className="min-w-0 type-[600_15px/20px]">
           {title}
         </h2>
       </div>
-      <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pt-1.5 pb-[19px]">
+      <div className="flex min-h-0 flex-col gap-3 slim-scroll overflow-y-auto px-6 pt-1.5 pb-4">
         {description && (
-          <div id={`${id}-body`} className="flex flex-col gap-2 text-center type-[400_13px/17px] text-primary">
+          <div id={`${id}-body`} className="flex flex-col gap-2 type-[400_13px/18px] text-secondary">
             {description}
           </div>
         )}
         {children}
       </div>
-      {/* Written Cancel first; drawn as the phone stacks them, the answer on top. */}
-      {actions && <div className="flex shrink-0 flex-col-reverse gap-1.5 px-3.5 pt-[3px] pb-3.5">{actions}</div>}
+      {actions && <div className="flex shrink-0 flex-wrap justify-end gap-2 px-5 pb-5">{actions}</div>}
     </Modal>
   );
 }
 
 const BUTTON_TONES = {
-  primary: 'bg-key font-semibold text-white',
+  primary: 'bg-key font-medium text-white',
   secondary: 'bg-(--alert-quiet) font-medium text-primary',
-  destructive: 'bg-destructive font-semibold text-white',
+  destructive: 'bg-destructive font-medium text-white',
 } as const;
 
 /** A dialog's button: Cancel is `secondary`, the action `primary` (or `destructive`). */
@@ -107,12 +106,12 @@ export function DialogButton({
   return (
     <button
       type={type}
-      className={`relative h-[46px] w-full shrink-0 rounded-pill px-4 text-[17px] tracking-[-0.01em] enabled:hover:brightness-110 enabled:active:brightness-90 disabled:opacity-40 ${BUTTON_TONES[tone]} ${className}`}
+      className={`relative h-8 min-w-20 shrink-0 rounded-pill px-4 text-[13px] whitespace-nowrap enabled:hover:brightness-110 enabled:active:brightness-90 disabled:opacity-40 ${BUTTON_TONES[tone]} ${className}`}
       {...props}
     />
   );
 }
 
-/** A text field inside a dialog (PillTextField on the phone). */
+/** A text field inside a dialog. */
 export const dialogField =
-  'w-full min-h-10 squircle-[11px] border-0 bg-(--alert-field) px-3 py-2.5 [font-family:inherit] text-[15px] leading-5 text-primary outline-none placeholder:text-secondary ';
+  'w-full min-h-8 rounded-[11px] border-0 bg-(--alert-field) px-2.5 py-1.5 [font-family:inherit] text-[13px] leading-5 text-primary outline-none placeholder:text-secondary ';

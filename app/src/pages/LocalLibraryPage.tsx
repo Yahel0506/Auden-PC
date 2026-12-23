@@ -34,7 +34,7 @@ export const isDeviceTab = (id: string): id is DeviceTab => TABS.some((t) => t.i
 const tabLabel = (tab: DeviceTab) => translateUi(TABS.find((item) => item.id === tab)!.key);
 
 const button = deviceButton;
-const card = 'mx-(--body-gutter) mb-3 flex items-center gap-3 squircle-[12px] bg-quinary px-4 py-3 type-callout';
+const card = 'mx-(--body-gutter) mb-3 flex items-center gap-3 rounded-[12px] bg-quinary px-4 py-3 type-callout';
 
 const accessText = (access: RootAccess) => translateUi(({
   granted: 'local_library_page.access_connected',
@@ -247,7 +247,7 @@ export default function LocalLibraryPage({ tab: forced }: { tab?: string }) {
       )}
       {tab === 'folders' && <DeviceStatus />}
       {tab === 'folders' && roots.length > 0 && !openGroup && (
-        <ul className="mx-(--body-gutter) mb-4 divide-y divide-divider squircle-[12px] bg-quinary px-4" aria-label={translateUi('local_library_page.your_folders')}>
+        <ul className="mx-(--body-gutter) mb-4 divide-y divide-divider rounded-[12px] bg-quinary px-4" aria-label={translateUi('local_library_page.your_folders')}>
           {roots.map((r) => (
             <FolderRow
               key={r.id}

@@ -52,7 +52,7 @@ export function DjButton({ className, holdScreen = false }: { className?: string
         <MdGraphicEq size={18} />
       </button>
       {anchor && (
-        <Menu anchor={anchor} placement="above-end" onClose={close} label={translateUi("dj_menu.auden_dj")} panelClassName="w-[280px]!">
+        <Menu anchor={anchor} placement="above-end" onClose={close} label={translateUi("dj_menu.auden_dj")}>
           <form
             className="mx-3.5 my-1.5 flex items-center rounded-pill bg-(--menu-pressed) py-1.5 ps-3.5 pe-1.5"
             onSubmit={(e) => {
