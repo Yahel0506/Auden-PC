@@ -12,7 +12,7 @@ let listProps: { tracks: Track[]; reorder?: unknown; rowActions?: (i: number) =>
 
 vi.mock('@/auden/playlists/store', () => ({
   useLocalPlaylist: () => ({ isPending: false, data: { id: 'p1', title: 'Mine', note: null, sourceId: null } }),
-  useLocalPlaylists: () => ({ data: [] }),
+  useLocalLists: () => ({ data: [] }),
   usePlaylistEntries: () => ({ loading: false, items: [{ entryId: 1, track: track('b'), row: null }, { entryId: 2, track: track('a'), row: null }] }),
 }));
 vi.mock('@/auden/playlists/ui/cover', () => ({ useCoverOf: () => null }));

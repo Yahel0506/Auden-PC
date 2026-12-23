@@ -8,11 +8,13 @@ import { TrackList } from '@/components/music/TrackList';
 import { albumsOf, artistsOf, foldersOf, genresOf } from '@/auden/library/groups';
 import { adoptPickedFiles, addFolder, fsaSupported, reconnect, removeFolder, useRoots, type RootAccess } from '@/auden/library/roots';
 import { scanRoot, useScan } from '@/auden/library/scan/indexer';
-import { useLocalItems } from '@/auden/library/ui/data';
+import { useLocalArt, useLocalItems } from '@/auden/library/ui/data';
 import { DeviceStatus, deviceButton } from '@/auden/library/ui/DeviceStatus';
 import { useLibrary, useSignedIn } from '@/data/music/queries';
 import { hrefFor } from '@/components/music/links';
 import { CoverGrid } from '@/auden/library/ui/CoverGrid';
+import { artKeyFromUrl } from '@/auden/library/scan/diff';
+import { useLocalAlbums } from '@/auden/playlists/store';
 import { readHeldExtras } from '@/auden/backup/passthrough';
 import { mergeByTitle, type Tile } from '@/auden/library/merge';
 
@@ -116,6 +118,9 @@ export default function LocalLibraryPage({ tab: forced }: { tab?: string }) {
   useEffect(() => {
     if (withAccount && account.hasNextPage && !account.isFetchingNextPage && !account.isFetchNextPageError) void account.fetchNextPage();
   }, [withAccount, account]);
+  // The albums saved to the library, from here or by the phone's backup: they are here, never among the playlists.
+  const savedAlbums = useLocalAlbums().data;
+  const art = useLocalArt();
   const tiles = useMemo<Tile[]>(() => {
     if (!gridTab) return [];
     const fromAccount: Tile[] = (signedIn && withAccount ? (account.data?.pages.flatMap((p) => p.data.grid) ?? []) : []).map((item, i) => ({
@@ -141,8 +146,22 @@ export default function LocalLibraryPage({ tab: forced }: { tab?: string }) {
     const followed: Tile[] = (tab === 'artists' ? (readHeldExtras().followedArtists ?? []) : [])
       .filter((a) => a.id.startsWith('UC') && !held.has(a.name.trim().toLowerCase()))
       .map((a) => ({ key: `f-${a.id}`, title: a.name, subtitle: '', thumbnail: a.thumb, round: true, addedAt: a.addedAt, to: `/artist/${a.id}` }));
-    return mergeByTitle([...fromAccount, ...followed], fromDevice);
-  }, [gridTab, signedIn, account.data, groups, tab, setParams]);
+    const saved: Tile[] = (tab === 'albums' ? (savedAlbums ?? []) : [])
+      .filter((s) => !held.has(s.playlist.title.trim().toLowerCase()))
+      .map((s) => {
+        const url = s.playlist.coverUrl ?? s.thumbnails[0] ?? null;
+        const key = artKeyFromUrl(url);
+        return {
+          key: `s-${s.playlist.id}`,
+          title: s.playlist.title,
+          subtitle: s.artist ?? '',
+          thumbnail: key ? (art.get(key) ?? null) : url,
+          addedAt: s.playlist.createdAt,
+          to: `/local/playlist/${encodeURIComponent(s.playlist.id)}`,
+        };
+      });
+    return mergeByTitle([...fromAccount, ...followed, ...saved], fromDevice);
+  }, [gridTab, signedIn, account.data, groups, tab, setParams, savedAlbums, art]);
   const accountFailed = withAccount && signedIn && account.isError;
 
   const onAdd = async () => {

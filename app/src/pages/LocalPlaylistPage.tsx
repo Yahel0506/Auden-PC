@@ -1,4 +1,5 @@
 import { LIKED_PLAYLIST_ID } from '@/auden/library/deviceLikes';
+import { isAlbumList } from '@/auden/library/listKind';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { Ellipsis } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -15,7 +16,7 @@ import { PinMenuItem } from '@/auden/playlists/ui/PinMenuItem';
 import type { Track } from '@/data/music/types';
 import { downloadPlaylist, duplicate, moveInPlaylist, removeFromPlaylist, removePlaylist } from '@/auden/playlists/actions';
 import { canReviewMatches, useMatchReview } from '@/auden/playlists/matchReview';
-import { useLocalPlaylist, useLocalPlaylists, usePlaylistEntries } from '@/auden/playlists/store';
+import { useLocalPlaylist, useLocalLists, usePlaylistEntries } from '@/auden/playlists/store';
 import { SortButton, sortList, type ListSort } from '@/auden/playlists/ui/SortMenu';
 import { useCoverOf } from '@/auden/playlists/ui/cover';
 import { EditPlaylistDialog } from '@/auden/playlists/ui/EditPlaylistDialog';
@@ -43,7 +44,7 @@ export default function LocalPlaylistPage() {
   const id = useParams().id;
   const navigate = useNavigate();
   const playlist = useLocalPlaylist(id);
-  const summaries = useLocalPlaylists();
+  const summaries = useLocalLists();
   const { items, loading } = usePlaylistEntries(id);
   const summary = summaries.data?.find((s) => s.playlist.id === id);
   const cover = useCoverOf(summary);
@@ -79,10 +80,15 @@ export default function LocalPlaylistPage() {
   const title = playlist.data.title;
   // "Liked songs" is the device's own list, as on the phone: it keeps its name and stays.
   const builtIn = id === LIKED_PLAYLIST_ID;
+  // A saved album is not a list to edit: its songs are numbered, in the record's own order, and it says who made it.
+  const album = isAlbumList(playlist.data);
   const context = { source: { title, type: 'library' as const, id } };
-  const rows = items.map((item) => item.track ?? missingRow(item.entryId, item.row?.title));
+  const rows = items.map((item, i) => {
+    const row = item.track ?? missingRow(item.entryId, item.row?.title);
+    return album ? { ...row, index: i + 1 } : row;
+  });
   // Dragging reorders the list itself, so it only offers itself in the order the listener chose.
-  const ordered = sort === 'default' && !query.trim();
+  const ordered = !album && sort === 'default' && !query.trim();
   const shown = searchList(sortList(rows, sort, (r) => r.title), query);
   const playable = shown.filter((r) => !r.unavailable);
 
@@ -103,8 +109,8 @@ export default function LocalPlaylistPage() {
       <DetailHeader
         info={{
           title,
-          subtitle: translateUi('local_playlist_page.playlist_on_this_device'),
-          meta: meta + (playlist.data.sourceId ? translateUi('pages_localplaylistpage_saved_copy_new_songs_from') : ''),
+          subtitle: album ? (summary?.artist ?? '') : translateUi('local_playlist_page.playlist_on_this_device'),
+          meta: meta + (playlist.data.sourceId && !album ? translateUi('pages_localplaylistpage_saved_copy_new_songs_from') : ''),
           description: playlist.data.note?.trim() ? playlist.data.note : null,
           thumbnail: cover,
           artists: [],
@@ -143,7 +149,7 @@ export default function LocalPlaylistPage() {
             </>
           )}
           <PinMenuItem id={id} onDone={closeMenu} />
-          {!builtIn && <MenuItem onSelect={() => (closeMenu(), setEditing(true))}>{translateUi('playlist_editor.title')}</MenuItem>}
+          {!builtIn && !album && <MenuItem onSelect={() => (closeMenu(), setEditing(true))}>{translateUi('playlist_editor.title')}</MenuItem>}
           <MenuItem onSelect={() => (closeMenu(), void duplicate(id).then((copy) => copy && navigate(`/local/playlist/${encodeURIComponent(copy)}`)))}>{translateUi("local_playlist_page.duplicate")}</MenuItem>
           <MenuItem onSelect={() => (closeMenu(), void downloadPlaylist(id, 'M3U8'))}>{translateUi("local_playlist_page.m3u8_songs_with_files")}</MenuItem>
           <MenuItem onSelect={() => (closeMenu(), void downloadPlaylist(id, 'XSPF'))}>{translateUi("local_playlist_page.xspf")}</MenuItem>
@@ -169,7 +175,7 @@ export default function LocalPlaylistPage() {
         <ConfirmDialog
           title={translateUi('local_playlist_page.delete')}
           confirmLabel={translateUi('local_playlist_page.delete')}
-          onConfirm={() => (setDeleting(false), void removePlaylist(id).then(() => navigate('/library/playlists')))}
+          onConfirm={() => (setDeleting(false), void removePlaylist(id).then(() => navigate(album ? '/library/albums' : '/library/playlists')))}
           onCancel={() => setDeleting(false)}
         >
           {translateUi('local_playlist_page.delete_confirm', { title })}
@@ -188,7 +194,7 @@ export default function LocalPlaylistPage() {
         <div>
           <TrackList
             tracks={shown}
-            variant="playlist"
+            variant={album ? 'album' : 'playlist'}
             source={context.source}
             reorder={ordered ? {
               entryIds: items.map((i) => i.entryId),

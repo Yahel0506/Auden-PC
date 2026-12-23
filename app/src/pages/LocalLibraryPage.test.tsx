@@ -16,7 +16,11 @@ const song = (id: number, artist: string) => ({
 });
 
 vi.mock('@/data/music/queries', () => ({ useSignedIn: () => true, useLibrary: () => account }));
-vi.mock('@/auden/library/ui/data', () => ({ useLocalItems: () => ({ items: [song(1, 'Device Artist')], loading: false }) }));
+vi.mock('@/auden/playlists/store', async (original) => ({
+  ...(await original<typeof import('@/auden/playlists/store')>()),
+  useLocalAlbums: () => ({ data: [{ playlist: { id: 'local:playlist:roy', title: 'ROY', createdAt: 1, coverUrl: 'https://x/roy.jpg', sourceId: 'MPREb_x' }, count: 9, thumbnails: [], artist: 'Mora' }] }),
+}));
+vi.mock('@/auden/library/ui/data', () => ({ useLocalArt: () => new Map(), useLocalItems: () => ({ items: [song(1, 'Device Artist')], loading: false }) }));
 vi.mock('@/auden/library/roots', () => {
   const state = { roots: [{ id: 'r', name: 'Music' }], access: {}, loaded: true };
   return { useRoots: (select: (s: typeof state) => unknown) => select(state), adoptPickedFiles: vi.fn(), addFolder: vi.fn(), fsaSupported: () => false, reconnect: vi.fn(), removeFolder: vi.fn() };
@@ -41,10 +45,10 @@ afterEach(() => {
   host.remove();
 });
 
-const render = () =>
+const render = (section = 'artists') =>
   act(() => {
     root.render(
-      <MemoryRouter initialEntries={['/library/artists']}>
+      <MemoryRouter initialEntries={[`/library/${section}`]}>
         <Routes>
           <Route path="/library/:section" element={<LocalLibraryPage />} />
         </Routes>
@@ -70,5 +74,13 @@ describe('Artists when the account cannot be read', () => {
     render();
     expect(host.querySelector('[role="alert"]')).toBeNull();
     expect(host.textContent).toContain('Device Artist');
+  });
+});
+
+describe('Albums', () => {
+  it('holds the albums saved to the library, each opening its own page', () => {
+    render('albums');
+    const saved = host.querySelector('a[href="/local/playlist/local%3Aplaylist%3Aroy"]');
+    expect(saved?.textContent).toBe('ROYMora');
   });
 });

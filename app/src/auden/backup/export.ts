@@ -1,3 +1,4 @@
+import { kindOf } from '../library/listKind';
 import { openAudenDb, type DayStats, type NameEntry, type StoredBucket, type TrackEntry } from '../db/schema';
 import { APP_TAG, SCHEMA_VERSION, suggestedBackupName, type BackupEntry, type BackupFile, type BackupTrack, type LibraryData } from './format';
 import { readHeldExtras, readHeldOffline, readHeldSettings, type HeldExtras, type HeldOffline, type HeldSettings } from './passthrough';
@@ -51,7 +52,6 @@ const int0 = (n: number | null | undefined): number => int(n) ?? 0;
 export const phonePlaylistId = (id: string): string => (id.startsWith(LOCAL_PREFIX) ? PHONE_PREFIX + id.slice(LOCAL_PREFIX.length) : id);
 
 /** What the phone reads off a source id (LibraryKind.of): an album page or the playlist behind one, or a service's album. */
-export const kindOf = (sourceId: string | null): 'ALBUM' | 'PLAYLIST' => (/^(VL)?(MPREb|OLAK5uy)|^(spotify|apple|tidal|deezer):album:./.test(sourceId?.trim() ?? '') ? 'ALBUM' : 'PLAYLIST');
 
 const days = (d: Record<string, DayStats> | null): Record<string, DayStats> | null =>
   d && Object.fromEntries(Object.entries(d).map(([k, v]) => [k, { ms: int0(v.ms), plays: int0(v.plays) }]));

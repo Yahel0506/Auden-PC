@@ -18,6 +18,7 @@ import {
   type StoreName,
   type TrackRow,
 } from '../db/schema';
+import { isAlbumList } from '../library/listKind';
 import { splitArtists } from '../library/artistSplit';
 import { parseDurationText, sameSong, type IdentitySong } from '../library/identity';
 import { artKeyFromUrl, artUrlOf } from '../library/scan/diff';
@@ -80,6 +81,8 @@ export interface PlaylistSummary {
   count: number;
   /** Up to four distinct stored thumbnails of the first songs (may be `auden-art://` keys: map them with useLocalArt). */
   thumbnails: string[];
+  /** The first song's artist: who an album is by. */
+  artist?: string;
 }
 
 // ---- Transactions -------------------------------------------------------------------------------------------
@@ -789,7 +792,7 @@ export async function getPlaylist(id: string): Promise<PlaylistRow | undefined> 
   return (await openAudenDb()).get('playlist', id);
 }
 
-/** Every playlist, pinned first then newest first (Android's order), with its size and first thumbnails. */
+/** Every saved list, albums included (realPlaylists and albumLists tell them apart), pinned first then newest first (Android's order), with its size and first thumbnails. */
 export async function listPlaylists(): Promise<PlaylistSummary[]> {
   return read(async (tx) => {
     const playlists = await tx.objectStore('playlist').getAll();
@@ -797,12 +800,15 @@ export async function listPlaylists(): Promise<PlaylistSummary[]> {
     for (const playlist of playlists) {
       const entries = await entriesIn(tx, playlist.id);
       const thumbnails: string[] = [];
+      let artist: string | undefined;
       for (const e of entries.slice(0, 40)) {
-        const thumb = (await tx.objectStore('track').get(e.trackId))?.thumbnailUrl;
+        const row = await tx.objectStore('track').get(e.trackId);
+        artist ??= row?.artist;
+        const thumb = row?.thumbnailUrl;
         if (thumb && !thumbnails.includes(thumb)) thumbnails.push(thumb);
         if (thumbnails.length === 4) break;
       }
-      out.push({ playlist, count: entries.length, thumbnails });
+      out.push({ playlist, count: entries.length, thumbnails, artist });
     }
     // Liked is always first, as on the phone.
     const liked = (p: PlaylistSummary) => Number(p.playlist.id === LIKED_PLAYLIST_ID);
@@ -876,8 +882,24 @@ export async function membership(track: Track): Promise<Set<string>> {
 
 // ---- Query hooks (kept fresh by startAudenQuerySync: entries also refetch when tracks change) -----------------
 
+export const realPlaylists = (lists: PlaylistSummary[]): PlaylistSummary[] => lists.filter((s) => !isAlbumList(s.playlist));
+export const albumLists = (lists: PlaylistSummary[]): PlaylistSummary[] => lists.filter((s) => isAlbumList(s.playlist));
+
+const listsQuery = { queryKey: audenKey('playlist', 'list'), queryFn: listPlaylists, staleTime: Infinity };
+
+/** The playlists: what songs can be added to. Saved albums are not among them (LocalPlaylistStore.realPlaylists). */
 export function useLocalPlaylists() {
-  return useQuery({ queryKey: audenKey('playlist', 'list'), queryFn: listPlaylists, staleTime: Infinity });
+  return useQuery({ ...listsQuery, select: realPlaylists });
+}
+
+/** The albums saved to the library, which live in its Albums section. */
+export function useLocalAlbums() {
+  return useQuery({ ...listsQuery, select: albumLists });
+}
+
+/** Both: for a page that shows one list, whichever it is. */
+export function useLocalLists() {
+  return useQuery(listsQuery);
 }
 
 export function useLocalPlaylist(id: string | undefined) {

@@ -8,7 +8,7 @@ import { audenKey } from '../db/queries';
 import { openAudenDb } from '../db/schema';
 import { hasLink, useLinkVersion } from '../library/linkIndex';
 import { useLocalArt } from '../library/ui/data';
-import { listPlaylists } from '../playlists/store';
+import { listPlaylists, realPlaylists } from '../playlists/store';
 import { listeningMonths } from '../stats/listening';
 import { loadHomeInputs, resolveArt } from './data';
 import { buildLocalShelves, textFor, type LocalShelf } from './shelves';
@@ -59,7 +59,7 @@ export function useLocalHome(): LocalHome {
           months: listeningMonths,
           rows: async () => (await openAudenDb()).getAll('track'),
           playlists: async () =>
-            (await listPlaylists()).map((s) => ({
+            realPlaylists(await listPlaylists()).map((s) => ({
               id: s.playlist.id,
               title: s.playlist.title,
               count: s.count,
