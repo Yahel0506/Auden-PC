@@ -253,12 +253,16 @@ function serveBridge(): void {
 
 // ---- The window ------------------------------------------------------------------
 
+/** The whole interface at 125 %: at 100 % it is too small and spread out on a large monitor. */
+const UI_ZOOM = 1.25;
+
 function createMainWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 820,
-    minWidth: 760,
-    minHeight: 560,
+    // The smallest layout is 760 x 560 page pixels, which take more of the screen when zoomed.
+    minWidth: 760 * UI_ZOOM,
+    minHeight: 560 * UI_ZOOM,
     title: 'Auden',
     show: false,
     backgroundColor: '#000000',
@@ -272,6 +276,7 @@ function createMainWindow(): void {
     icon: join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: {
       preload: join(__dirname, 'preload.cjs'),
+      zoomFactor: UI_ZOOM,
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
