@@ -24,7 +24,6 @@ class FakeNode {
 }
 class FakeGain extends FakeNode { gain = new FakeParam(); }
 class FakeBiquad extends FakeNode { type = ''; frequency = new FakeParam(); gain = new FakeParam(); Q = new FakeParam(); }
-class FakePan extends FakeNode { pan = new FakeParam(); }
 class FakeComp extends FakeNode { threshold = new FakeParam(); knee = new FakeParam(); ratio = new FakeParam(); attack = new FakeParam(); release = new FakeParam(); }
 const fakeCtx = () => {
   const made = { gain: 0, biquad: 0 };
@@ -32,7 +31,8 @@ const fakeCtx = () => {
     currentTime: 0,
     createGain: () => (made.gain++, new FakeGain()),
     createBiquadFilter: () => (made.biquad++, new FakeBiquad()),
-    createStereoPanner: () => new FakePan(),
+    createChannelSplitter: () => new FakeNode(),
+    createChannelMerger: () => new FakeNode(),
     createDynamicsCompressor: () => new FakeComp(),
   };
   return { ctx: ctx as unknown as BaseAudioContext, made };
@@ -70,7 +70,10 @@ describe('EqualizerStage', () => {
     expect(filters[0]!.type).toBe('lowshelf');
     expect(filters[3]!.type).toBe('peaking');
     expect(filters[6]!.type).toBe('highshelf');
-    expect(([...node.out][0] as FakePan).pan.value).toBe(0.5);
+    // Towards the right: the left ear is turned down and the right is left as it was.
+    const [left, right] = [...[...node.out][0]!.out] as FakeGain[];
+    expect(left!.gain.value).toBe(0.5);
+    expect(right!.gain.value).toBe(1);
   });
 
   it('off again puts the straight wire back and leaves the chain unreachable', () => {

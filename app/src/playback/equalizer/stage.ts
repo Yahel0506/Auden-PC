@@ -10,7 +10,7 @@ import { FLAT_CURVE, LAYOUT, SLOTS, type EqCurve } from './curve';
  */
 export class EqualizerStage {
   private on = false;
-  private nodes: { preamp: GainNode; filters: BiquadFilterNode[]; pan: StereoPannerNode; limiter: DynamicsCompressorNode } | null = null;
+  private nodes: { preamp: GainNode; filters: BiquadFilterNode[]; left: GainNode; right: GainNode; limiter: DynamicsCompressorNode } | null = null;
 
   constructor(
     private readonly ctx: BaseAudioContext,
@@ -37,13 +37,18 @@ export class EqualizerStage {
       n.filters[i]!.Q.setTargetAtTime(Math.max(curve.qs[i]!, 0.05), t, 0.02);
     }
     n.preamp.gain.setTargetAtTime(10 ** (curve.preampDb / 20), t, 0.02);
-    n.pan.pan.setTargetAtTime(Math.min(Math.max(balance, -1), 1), t, 0.02);
+    // One ear is turned down, the other left as it is (the phone's trim). A panner would fold one side into the other.
+    n.left.gain.setTargetAtTime(Math.min(1, Math.max(0, 1 - balance)), t, 0.02);
+    n.right.gain.setTargetAtTime(Math.min(1, Math.max(0, 1 + balance)), t, 0.02);
     if (!this.on) this.route(true);
   }
 
   private build() {
     const c = this.ctx;
     const preamp = c.createGain();
+    // Always two channels, so a mono song reaches both ears past the splitter.
+    preamp.channelCount = 2;
+    preamp.channelCountMode = 'explicit';
     const filters = LAYOUT.map((slot) => {
       const f = c.createBiquadFilter();
       f.type = slot.kind === 'bell' ? 'peaking' : slot.kind === 'lowShelf' ? 'lowshelf' : 'highshelf';
@@ -51,7 +56,10 @@ export class EqualizerStage {
       f.gain.value = 0;
       return f;
     });
-    const pan = c.createStereoPanner();
+    const split = c.createChannelSplitter(2);
+    const left = c.createGain();
+    const right = c.createGain();
+    const merge = c.createChannelMerger(2);
     // A safety net for the boosts the preamp does not cover: a hard-knee limiter just under full scale.
     const limiter = c.createDynamicsCompressor();
     limiter.threshold.value = -1;
@@ -61,8 +69,11 @@ export class EqualizerStage {
     limiter.release.value = 0.08;
     let prev: AudioNode = preamp;
     for (const f of filters) prev = prev.connect(f);
-    prev.connect(pan).connect(limiter).connect(this.output);
-    return { preamp, filters, pan, limiter };
+    prev.connect(split);
+    split.connect(left, 0).connect(merge, 0, 0);
+    split.connect(right, 1).connect(merge, 0, 1);
+    merge.connect(limiter).connect(this.output);
+    return { preamp, filters, left, right, limiter };
   }
 
   private route(enabled: boolean): void {
