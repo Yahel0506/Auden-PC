@@ -174,6 +174,7 @@ function readPlaylist(v: unknown, now: number): PlaylistRow {
     pinned: bool(o, 'pinned', w, false),
     sourceId: optStr(o, 'sourceId', w),
     coverUrl: optStr(o, 'coverUrl', w),
+    ...(o.kind === 'ALBUM' || o.kind === 'PLAYLIST' ? { kind: o.kind } : {}),
     // Web-only fields (the phone keeps notes elsewhere); kept so a web backup round-trips them.
     ...(optStr(o, 'note', w) ? { note: optStr(o, 'note', w)! } : {}),
     ...(optStr(o, 'coverDesign', w) ? { coverDesign: optStr(o, 'coverDesign', w)! } : {}),

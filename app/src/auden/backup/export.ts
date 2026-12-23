@@ -50,6 +50,9 @@ const int0 = (n: number | null | undefined): number => int(n) ?? 0;
 /** The id the phone knows a playlist by: its own `sp_local_` form (its lookups strip `local:playlist:`, so the web's would miss). */
 export const phonePlaylistId = (id: string): string => (id.startsWith(LOCAL_PREFIX) ? PHONE_PREFIX + id.slice(LOCAL_PREFIX.length) : id);
 
+/** What the phone reads off a source id (LibraryKind.of): an album page or the playlist behind one, or a service's album. */
+export const kindOf = (sourceId: string | null): 'ALBUM' | 'PLAYLIST' => (/^(VL)?(MPREb|OLAK5uy)|^(spotify|apple|tidal|deezer):album:./.test(sourceId?.trim() ?? '') ? 'ALBUM' : 'PLAYLIST');
+
 const days = (d: Record<string, DayStats> | null): Record<string, DayStats> | null =>
   d && Object.fromEntries(Object.entries(d).map(([k, v]) => [k, { ms: int0(v.ms), plays: int0(v.plays) }]));
 
@@ -163,6 +166,8 @@ export function buildBackup(
       updatedAt: int0(p.updatedAt),
       pinned: p.pinned === true,
       coverUrl: p.coverUrl?.startsWith(WEB_ART) ? null : p.coverUrl,
+      // Without it the phone takes the default and an album copy comes back as a playlist.
+      kind: p.kind ?? kindOf(p.sourceId),
     };
   });
 

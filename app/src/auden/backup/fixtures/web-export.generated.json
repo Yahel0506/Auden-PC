@@ -393,7 +393,8 @@
         "updatedAt": 1730000900000,
         "pinned": true,
         "sourceId": null,
-        "coverUrl": null
+        "coverUrl": null,
+        "kind": "PLAYLIST"
       },
       {
         "id": "sp_local_1730000600000",
@@ -402,7 +403,8 @@
         "updatedAt": 1730000600000,
         "pinned": false,
         "sourceId": "spotify:playlist:abc",
-        "coverUrl": "http://i.scdn.co/image/ab67616d0000b273abc123"
+        "coverUrl": "http://i.scdn.co/image/ab67616d0000b273abc123",
+        "kind": "PLAYLIST"
       }
     ],
     "entries": [

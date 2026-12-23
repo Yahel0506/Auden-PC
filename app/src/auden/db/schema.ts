@@ -68,6 +68,8 @@ export interface PlaylistRow {
   pinned: boolean;
   sourceId: string | null;
   coverUrl: string | null;
+  /** 'ALBUM' or 'PLAYLIST', as the phone's backup says it; nothing here reads it. Absent for a list made here. */
+  kind?: string;
   /**
    * What the listener wrote about the playlist (Android: PlaylistNotes, kept beside the playlist by its id). Not
    * indexed, so it needs no schema version. Absent when the listener wrote nothing.
