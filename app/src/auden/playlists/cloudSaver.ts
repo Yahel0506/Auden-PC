@@ -1,5 +1,5 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import type { Track } from '@/data/music/types';
+import type { ArtistRef, Track } from '@/data/music/types';
 import { EmptySourceError, saveFromSource, type SaveResult } from './store';
 
 /**
@@ -13,11 +13,12 @@ export const SPOTIFY_SOURCE = 'spotify:playlist:';
 export const youtubeSourceId = (browseId: string): string => browseId.replace(/^VL/, '');
 export const spotifySourceId = (playlistId: string): string => `${SPOTIFY_SOURCE}${playlistId}`;
 export const isSpotifySource = (sourceId: string): boolean => sourceId.startsWith(SPOTIFY_SOURCE);
-const isAlbumId = (id: string): boolean => id.startsWith('MPREb') || id.startsWith('OLAK');
+const isAlbumPage = (id: string): boolean => id.startsWith('MPREb');
+const isAlbumId = (id: string): boolean => isAlbumPage(id) || id.startsWith('OLAK');
 
 export interface CloudDeps<S extends { id: string } = { id: string }> {
-  /** A playlist's songs (all pages) with its title and cover; an album's too. */
-  youtube: (browseId: string) => Promise<{ title: string; thumbnail: string | null; tracks: Track[] }>;
+  /** A playlist's songs (all pages) with its title and cover; an album's too, with who it is by. */
+  youtube: (browseId: string) => Promise<{ title: string; thumbnail: string | null; tracks: Track[]; artists?: ArtistRef[] }>;
   spotify: {
     /** Every track of the playlist, how many the original lists, and whether the read reached the end. */
     tracks: (playlistId: string) => Promise<{ items: S[]; complete: boolean; cover?: string | null }>;
@@ -53,7 +54,16 @@ export async function saveYouTubeList(deps: Pick<CloudDeps, 'youtube'>, browseId
   try {
     const list = await deps.youtube(browseId);
     const album = isAlbumId(youtubeSourceId(browseId));
-    const tracks = list.tracks.map((t) => ({ ...t, album: t.album ?? (album ? { name: list.title, id: null } : null) }));
+    // An album's rows leave out what its header says (artist, cover). Without the artist a song already in the copy
+    // is not recognised when YouTube answers with its other video id, and the sync would add it twice.
+    const tracks = !album
+      ? list.tracks
+      : list.tracks.map((t) => ({
+          ...t,
+          album: t.album ?? { name: list.title, id: isAlbumPage(youtubeSourceId(browseId)) ? youtubeSourceId(browseId) : null },
+          artists: t.artists.length ? t.artists : (list.artists ?? []),
+          thumbnail: t.thumbnail ?? list.thumbnail,
+        }));
     const r = await saveFromSource({
       sourceId: youtubeSourceId(browseId),
       title: hint?.title || list.title,

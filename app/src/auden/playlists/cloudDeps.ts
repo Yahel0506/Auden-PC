@@ -11,7 +11,7 @@ export const cloudDeps: CloudDeps<SpotifyTrackLike> = {
   async youtube(browseId) {
     if (/^(MPREb|OLAK)/.test(browseId.replace(/^VL/, ''))) {
       const album = await fetchAlbum(browseId.replace(/^VL/, ''));
-      return { title: album.title, thumbnail: album.thumbnail, tracks: album.tracks };
+      return { title: album.title, thumbnail: album.thumbnail, tracks: album.tracks, artists: album.artists };
     }
     const { page, more } = await fetchPlaylist(browseId);
     const tracks: Track[] = [...page.tracks];

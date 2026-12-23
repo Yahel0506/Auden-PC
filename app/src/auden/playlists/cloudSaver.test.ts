@@ -41,6 +41,21 @@ describe('YouTube copies', () => {
     expect(second).toMatchObject({ created: false, added: 1, removed: 0 });
     expect(await titles(copy.id)).toEqual([a, b, c]);
   });
+  it('an album whose rows leave out the artist gets it from the header, and its other video ids are not new songs', async () => {
+    const [a, b, c] = ids(3) as [string, string, string];
+    const bare = (videoId: string, title: string): Track => ({ ...song(videoId, title), artists: [], thumbnail: null });
+    let tracks = [bare(a, 'Vuelve')];
+    const d: CloudDeps = {
+      ...deps(() => [], () => ({ items: [], complete: true }), {}),
+      youtube: async () => ({ title: 'MIRADA', thumbnail: 'https://cover/x', tracks, artists: [{ name: 'Ivan Cornejo', id: 'UC1' }] }),
+    };
+    expect(await saveYouTubeList(d, 'MPREb_1')).toMatchObject({ created: true, added: 1 });
+    const copy = (await bySource('MPREb_1'))!;
+    expect((await entriesOf(copy.id))[0]!.row).toMatchObject({ artist: 'Ivan Cornejo', album: 'MIRADA', albumId: 'MPREb_1', thumbnailUrl: 'https://cover/x' });
+    tracks = [bare(b, 'Vuelve'), bare(c, 'Outro')];
+    expect(await saveYouTubeList(d, 'MPREb_1')).toMatchObject({ created: false, added: 1 });
+    expect(await titles(copy.id)).toEqual([a, c]);
+  });
   it('an empty read changes nothing and says so', async () => {
     const d = deps(() => [], () => ({ items: [], complete: true }), {});
     expect(await saveYouTubeList(d, 'VLPL9')).toEqual({ failed: 'There was nothing to save.' });

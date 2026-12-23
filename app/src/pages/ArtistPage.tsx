@@ -66,7 +66,7 @@ function luminance(color: string): number {
   return rgb ? rgbLuminance(rgb) : 0;
 }
 
-function fitContrast(color: string, onDarkSurface: boolean, minDarkLuminance = 0.22): string {
+function fitContrast(color: string, onDarkSurface: boolean, minDarkLuminance = 0.22, maxLightLuminance = 0.34): string {
   const rgb = parseRgb(color);
   if (!rgb) return color;
   let lum = rgbLuminance(rgb);
@@ -83,7 +83,7 @@ function fitContrast(color: string, onDarkSurface: boolean, minDarkLuminance = 0
       lum = rgbLuminance(cur);
       if (lum >= minDarkLuminance) break;
     }
-  } else if (!onDarkSurface && lum > 0.38) {
+  } else if (!onDarkSurface && lum > maxLightLuminance) {
     for (let t = 0.15; t <= 1; t += 0.1) {
       cur = [
         Math.round(rgb[0] * (1 - t)),
@@ -91,7 +91,7 @@ function fitContrast(color: string, onDarkSurface: boolean, minDarkLuminance = 0
         Math.round(rgb[2] * (1 - t)),
       ];
       lum = rgbLuminance(cur);
-      if (lum <= 0.34) break;
+      if (lum <= maxLightLuminance) break;
     }
   }
   return `#${cur.map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('')}`;
@@ -105,14 +105,15 @@ function pickRawArtistColor(apple: AppleArtistArt | null, heroAccent: string | n
   return heroAccent ?? null;
 }
 
-function pickArtistIconColor(
+export function pickArtistIconColor(
   rawColor: string | null,
   isDarkTheme: boolean,
 ): string | null {
   if (!rawColor) return null;
   const lum = luminance(rawColor);
   if (isDarkTheme && lum < 0.08) return fitContrast(rawColor, true);
-  if (!isDarkTheme && lum > 0.65) return fitContrast(rawColor, false);
+  // The light sidebar is glass: over a dark photograph it turns mid grey, where a pale colour cannot be read.
+  if (!isDarkTheme && lum > 0.3) return fitContrast(rawColor, false, undefined, 0.1);
   return rawColor;
 }
 
@@ -381,9 +382,10 @@ function ArtistName({
             }
             src={imageSrc}
             alt={imageShown ? name : ''}
-            hidden={!imageShown}
             referrerPolicy="no-referrer"
+            // Not the `hidden` attribute: the `block` class would win over it and show the half-loaded logo next to the name.
             style={{
+              ...(imageShown ? {} : { display: 'none' }),
               aspectRatio: String(aspect),
               ...(svgFilter ? { filter: svgFilter } : {}),
             }}
