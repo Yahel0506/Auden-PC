@@ -11,11 +11,12 @@ import {
   type Vec3,
 } from '@/lib/meshPalette';
 
+import { reducedMotionMedia } from '@/lib/reduceMotion';
 const FRAME_MS = 1000 / 30;
 const FADE_MS = 1400;
 const MAX_BACKING_DIM = 1440;
 
-const reducedMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+const reducedMotion = reducedMotionMedia;
 function useReducedMotion(): boolean {
   return useSyncExternalStore(
     (onChange) => {

@@ -7,6 +7,8 @@ import { routes } from '@/routes';
 import '@/styles/global.css';
 import { applyAccent, useAccent } from '@/auden/accent/accent';
 import { applyGlass, useGlass } from '@/auden/appearance/glass';
+import '@/auden/appearance/display';
+import '@/lib/reduceMotion';
 
 const router = createBrowserRouter(routes);
 

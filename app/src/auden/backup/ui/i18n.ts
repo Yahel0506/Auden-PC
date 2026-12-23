@@ -6,7 +6,33 @@ const catalogs = import.meta.glob<{ default: Record<string, string> }>('./messag
   eager: true,
 });
 /** The app's language: the message catalogue it reads, and what dates and numbers follow. */
+const LANGUAGE_KEY = 'auden:language';
+/** Every language the app has messages for. */
+export const LANGUAGES: string[] = Object.keys(catalogs)
+  .map((path) => /\.\/messages\/(.+)\.json$/.exec(path)?.[1] ?? '')
+  .filter(Boolean)
+  .sort();
+/** The language the listener chose in Settings › General, or null for the system's. */
+export const chosenLanguage: string | null = (() => {
+  try {
+    const saved = localStorage.getItem(LANGUAGE_KEY);
+    return saved && LANGUAGES.includes(saved) ? saved : null;
+  } catch {
+    return null;
+  }
+})();
+/** Keeps the choice (null: follow the system) and reloads, which is when the catalogue is read. */
+export function setLanguage(code: string | null): void {
+  try {
+    if (code) localStorage.setItem(LANGUAGE_KEY, code);
+    else localStorage.removeItem(LANGUAGE_KEY);
+  } catch {
+    // Storage unavailable: nothing to keep.
+  }
+  location.reload();
+}
 export const locale = (() => {
+  if (chosenLanguage) return chosenLanguage;
   const language = typeof navigator === 'undefined' ? 'en' : navigator.languages?.[0] ?? navigator.language;
   try {
     const canonical = Intl.getCanonicalLocales(language)[0] ?? 'en';

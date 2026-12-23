@@ -18,6 +18,7 @@ import {
   voiceTarget,
 } from './ringShape';
 
+import { prefersReducedMotion } from '@/lib/reduceMotion';
 /**
  * The DJ's ring (Android DjVisuals.kt, DjRing): one thick, clean loop that wobbles as the voice rises, with three echoes
  * of itself trailing in other colours, lit by a sweep of pastel turning round it, on the moving mesh. At rest it
@@ -46,7 +47,7 @@ export function DjRing({ className, running = true, talking = false }: { classNa
       if (el && ctx) drawStill(el, ctx, talking, clock.t);
       return;
     }
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduce = prefersReducedMotion();
     let raf = 0;
     let last = 0;
     let active = false;

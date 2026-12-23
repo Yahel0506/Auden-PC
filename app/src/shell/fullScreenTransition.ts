@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from '@/lib/reduceMotion';
 /**
  * Apple-style miniplayer <-> full-screen player spring transition.
  *
@@ -116,7 +117,7 @@ export function startFullScreenTransition({
   previous,
   onFinish,
 }: TransitionParams): TransitionHandle {
-  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced = prefersReducedMotion();
   const miniArtEl = document.querySelector<HTMLElement>('[data-mini-art]');
   const miniInfoEl = document.querySelector<HTMLElement>('[data-mini-info]');
   const miniTransportEl = document.querySelector<HTMLElement>('[data-mini-transport]');

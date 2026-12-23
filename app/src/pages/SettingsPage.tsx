@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
-import { ArchiveRestore, AudioLines, ChevronRight, CloudOff, Disc3, Download, Palette, PlayCircle, Puzzle, Search, Settings, User, Users, X } from 'lucide-react';
+import { ArchiveRestore, AudioLines, ChevronRight, CloudOff, Disc3, Download, Home, Palette, PlayCircle, Puzzle, Search, Settings, User, Users, X } from 'lucide-react';
 import { ensureAddonsLoaded, useAddons } from '@/addons/store';
 import { config } from '@/config';
 import { desktop } from '@/desktop';
@@ -64,12 +64,11 @@ export default function SettingsPage() {
       : []),
     { to: '/settings/dj', icon: <Glyph Icon={Disc3} color="#bf5af2" />, title: translateUi('settings_page.auden_dj'), value: translateUi('settings_page.auden_dj_subtitle'), also: ['DJ'] },
     { to: '/settings/appearance', icon: <Glyph Icon={Palette} color="#0a84ff" />, title: translateUi('pc.appearance'), value: translateUi('pc.theme_and_artwork'), also: [] },
+    { to: '/settings/home', icon: <Glyph Icon={Home} color="#ff6482" />, title: translateUi('set.home'), value: translateUi('set.home_value'), also: [translateUi('set.hide_recents'), translateUi('set.hide_videos'), translateUi('set.home_mix'), translateUi('set.home_shelves')] },
     { to: '/settings/downloads', icon: <Glyph Icon={Download} color="#30d158" />, title: translateUi('pc.downloads'), value: translateUi('pc.offline_playback'), also: [] },
     { to: '/settings/offline', icon: <Glyph Icon={CloudOff} color="#64d2ff" />, title: translateUi('offline.mode'), value: translateUi('settings_group.offline_value'), also: [] },
     { to: '/settings/backup', icon: <Glyph Icon={ArchiveRestore} color="#ac8e68" />, title: translateUi('pc.your_data'), value: translateUi('pc.backup_restore'), also: [translateUi('pc.backup'), translateUi('pc.restore')] },
-    ...(config.desktop
-      ? [{ to: '/settings/desktop', icon: <Glyph Icon={Settings} color="#8e8e93" />, title: translateUi('settings_group.general'), value: DESKTOP_DETAIL, also: [translateUi('pc.desktop'), translateUi('pc.tray'), translateUi('pc.menu_bar')] }]
-      : []),
+    { to: '/settings/desktop', icon: <Glyph Icon={Settings} color="#8e8e93" />, title: translateUi('settings_group.general'), value: config.desktop ? DESKTOP_DETAIL : translateUi('set.general_value'), also: [translateUi('set.language'), translateUi('set.reduce_animation'), translateUi('pc.desktop'), translateUi('pc.tray'), translateUi('pc.menu_bar')] },
   ].filter((page) => [page.title, ...page.also].some(match));
   const anyMatch = accountMatch || listenTogetherMatch || pages.length > 0;
 

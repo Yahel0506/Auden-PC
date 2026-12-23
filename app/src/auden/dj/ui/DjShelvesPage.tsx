@@ -20,10 +20,11 @@ import { sessionToPlaylist } from './home/toPlaylist';
 import { GLASS, type SetActions } from './home/parts';
 import { useDjMeshColors } from './useDjScreen';
 
+import { prefersReducedMotion } from '@/lib/reduceMotion';
 const SECTION_KEY: Record<DjSection, string> = { START: 'sec_start', FOR_YOU: 'sec_for_you', COME_BACK: 'sec_come_back', DISCOVER: 'sec_discover', MOMENT: 'sec_moment', EXPLORE: 'sec_explore' };
 
 const playing = () => useDj.getState().phase;
-const prefersReduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const prefersReduced = () => prefersReducedMotion();
 
 /** Whether the window is shown: the mesh and the ring hold still while it is hidden. */
 function useWindowVisible(): boolean {

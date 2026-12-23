@@ -1,23 +1,7 @@
 import { useEffect, useState } from 'react';
 
-const REDUCE_QUERY = '(prefers-reduced-motion: reduce)';
-
-function mediaMatches(query: string): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
-}
-
-/** The system's reduced-motion setting, followed as it changes. */
-export function useReducedMotion(): boolean {
-  const [reduce, setReduce] = useState(() => mediaMatches(REDUCE_QUERY));
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const query = window.matchMedia(REDUCE_QUERY);
-    const onChange = () => setReduce(query.matches);
-    query.addEventListener('change', onChange);
-    return () => query.removeEventListener('change', onChange);
-  }, []);
-  return reduce;
-}
+/** The app's reduce-animation switch or the system's setting, followed as it changes. */
+export { useReducedMotion } from '@/lib/reduceMotion';
 
 /** Whether the document is visible (not in a background tab), followed as it changes. */
 export function useDocumentVisible(): boolean {

@@ -6,6 +6,7 @@ import { useDj } from '../session';
 import { useDjMenu } from './menuState';
 import { MESH_CYCLE_MS, isDjScreen, paletteAt, paletteCells } from './djScreen';
 
+import { reducedMotionMedia } from '@/lib/reduceMotion';
 /** Whether the DJ's own screen is up now (see isDjScreen): the one answer the player, its mesh and its chrome all follow. */
 export function useDjScreen(): boolean {
   const phase = useDj((s) => s.phase);
@@ -15,7 +16,7 @@ export function useDjScreen(): boolean {
   return isDjScreen({ phase, pending, clipPlaying, menuOpen });
 }
 
-const reduced = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+const reduced = reducedMotionMedia;
 function useReducedMotion(): boolean {
   return useSyncExternalStore(
     (onChange) => {

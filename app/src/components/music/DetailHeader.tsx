@@ -11,6 +11,7 @@ import { useUi } from '@/state/ui';
 import type { AppleMotion } from '@/data/apple/motionArt';
 import type { HeaderInfo } from '@/data/music/types';
 import { HIGHEST_SQUARE_SIZE } from '@/lib/artwork';
+import { useDisplay } from '@/auden/appearance/display';
 import { Artwork } from './Artwork';
 import { DescriptionText } from './DescriptionText';
 import { ExplicitBadge } from './ExplicitBadge';
@@ -48,6 +49,7 @@ export const detailButton = {
  */
 export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightActions, motion, source }: DetailHeaderProps) {
   const [expanded, setExpanded] = useState(false);
+  const fullBleed = useDisplay((s) => s.fullBleedDetail);
   const signedIn = useSignedIn();
   const setSaved = useSetListSaved();
   const library = signedIn ? info.library : null;
@@ -60,7 +62,17 @@ export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightAct
   });
   const isPlaying = usePlayer((s) => isCurrent && (s.status === 'playing' || s.status === 'buffering'));
   return (
-    <>
+    <div className="relative">
+      {/* Settings › Appearance › Full-bleed cover: the sleeve runs off the top edge and dissolves into the page. */}
+      {fullBleed && info.thumbnail && (
+        <div
+          data-full-bleed
+          className="pointer-events-none absolute inset-x-0 top-0 -z-1 h-[460px] overflow-hidden opacity-60 [mask-image:linear-gradient(to_bottom,#000_30%,transparent)]"
+          aria-hidden="true"
+        >
+          <Artwork src={info.thumbnail} displayWidth={HIGHEST_SQUARE_SIZE} radius="0" />
+        </div>
+      )}
       <div className="mx-(--body-gutter) pt-5 max-md:pt-4">
         <BackButton />
       </div>
@@ -149,6 +161,6 @@ export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightAct
           {rightActions && <div className="flex items-center gap-2.5 md:ml-auto">{rightActions}</div>}
         </div>
       </div>
-    </>
+    </div>
   );
 }

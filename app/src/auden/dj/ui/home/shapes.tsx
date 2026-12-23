@@ -8,6 +8,7 @@ import type { DjSetCard } from '../../shelves';
 import { moodColor } from './moodColor';
 import { GLASS, HScroll, Mosaic, SetButton, SmallActions, type SetActions } from './parts';
 
+import { prefersReducedMotion } from '@/lib/reduceMotion';
 export interface ShapeProps {
   cards: DjSetCard[];
   actions: SetActions;
@@ -32,7 +33,7 @@ function useBreathing(ref: RefObject<HTMLElement | null>, index: number, covered
     const el = ref.current;
     if (!el || typeof el.animate !== 'function' || covered) return;
     let anim: Animation;
-    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (prefersReducedMotion()) return;
     try {
       anim = el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.07)' }], {
       duration: 7000 + index * 900,

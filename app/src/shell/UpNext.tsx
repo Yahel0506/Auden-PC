@@ -12,6 +12,7 @@ import { autoplaySectionStart, upcomingUserQueueIndices, type QueueEntry } from 
 import { useTurnOnAutomix } from '@/shell/AutomixWarning';
 import { CROSSFADE_CHOICES, usePlayer } from '@/state/player';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
+import { prefersReducedMotion } from '@/lib/reduceMotion';
 
 // The full screen's circles; the panel's use the theme's surfaces.
 const circleButton =
@@ -23,7 +24,7 @@ const EDGE_PX = 40;
 const EDGE_PX_PER_SEC = 340;
 const HISTORY_MAX = 25;
 
-const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reducedMotion = () => prefersReducedMotion();
 
 /** The row fades out to the side, then the list closes over it; at once with reduced motion. */
 function leaveThen(row: HTMLElement | null, done: () => void) {

@@ -5,6 +5,7 @@
 // All fill with currentColor.
 
 import { useState, type SVGProps } from 'react';
+import { prefersReducedMotion } from '@/lib/reduceMotion';
 
 type IconProps = Omit<SVGProps<SVGSVGElement>, 'children'> & { size?: number };
 export type AnimatedIconProps = IconProps & { pulse?: number };
@@ -81,7 +82,7 @@ export function PlayPauseIcon({
 }
 
 const reducedMotion = () =>
-  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  prefersReducedMotion();
 
 /**
  * Skip Next: conveyor belt of 3 triangles when `pulse` changes. Once the belt

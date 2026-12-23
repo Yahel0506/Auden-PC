@@ -11,6 +11,7 @@ import { useLibrary, useSignedIn, useYouTubeReady } from '@/data/music/queries';
 import { useYtAuth } from '@/extension/useYtAuth';
 import { PlainSkeleton } from '@/skeletons/PageSkeletons';
 import { seeAllGrid, seeAllTracks } from './pageStyles';
+import { LibraryStatsBanner } from '@/auden/home/ui/LibraryStatsBanner';
 
 /** Asks for the next page when [target] scrolls into view. */
 function useLoadMore(onVisible: (() => void) | null) {
@@ -65,6 +66,7 @@ export default function LibraryPage() {
   return (
     <>
       <PageHeader title={title} />
+      <LibraryStatsBanner />
       {!grid.length && !tracks.length && <EmptyState title={translateUi('ui.nothing_here_yet')} />}
       {grid.length > 0 && (
         <ul className={seeAllGrid} data-wide={grid.every((i) => i.wide) || undefined}>

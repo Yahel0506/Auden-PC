@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { cancelFrame, requestFrame } from '@/lib/frames';
 import { GRID, meshPalette, type Rgb } from '@/lib/meshPalette';
 
+import { reducedMotionMedia } from '@/lib/reduceMotion';
 /*
  * The 2D fallback's banding is broken up by a still film of grain (bg-grain).
  * The WebGL mesh dithers itself, finer and per frame, so it goes without.
@@ -14,7 +15,7 @@ const FADE_MS = 1200;
 /** Before the artwork is read, and when it can't be: a neutral dark grey. */
 const FALLBACK: Rgb[] = Array.from({ length: GRID * GRID }, () => [52, 52, 56]);
 
-const reducedMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+const reducedMotion = reducedMotionMedia;
 function useReducedMotion(): boolean {
   return useSyncExternalStore(
     (onChange) => {

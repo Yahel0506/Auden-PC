@@ -8,6 +8,7 @@ import { desktop } from '@/desktop';
 import { getAudioPipelineRuntime, usePlayer } from '@/state/player';
 import { useUi } from '@/state/ui';
 import { buildAudioPipeline, calculateStageActivation, type PipelineStageId } from './audioPipeline';
+import { prefersReducedMotion } from '@/lib/reduceMotion';
 
 const CYCLE_MS = 2400;
 const NODE_RADIUS = 11.5;
@@ -300,7 +301,7 @@ function AudioPipelineModal() {
     const canvas = canvasRef.current;
     if (!host || !canvas) return;
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reducedMotion = prefersReducedMotion();
 
     let centersY: number[] = [];
     let hostW = 0;

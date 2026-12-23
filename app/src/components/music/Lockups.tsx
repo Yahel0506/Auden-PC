@@ -1,3 +1,4 @@
+import { useHomeSettings } from '@/auden/home/settings';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { PauseIcon, PlayIcon } from '@/components/icons/Transport';
@@ -129,9 +130,11 @@ export function SquareLockup({ item, width = 220 }: { item: MusicItem; width?: n
 
 /** 16:9 video lockup (report §2, type C). */
 export function VideoLockup({ item, width = 300 }: { item: MusicItem; width?: number }) {
+  // Settings › Appearance › Square video thumbnails: the shelf's cards read like the songs'.
+  const square = useHomeSettings((s) => s.squareVideoThumbnails);
   return (
     <div className={lockup}>
-      <LockupArtwork item={item} width={width} aspect={16 / 9} />
+      <LockupArtwork item={item} width={square ? 200 : width} aspect={square ? 1 : 16 / 9} />
       <div className={caption}>
         <div className={title}>
           <span>{item.title}</span>

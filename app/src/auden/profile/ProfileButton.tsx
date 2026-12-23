@@ -1,6 +1,10 @@
 import { ArrowRightLeft, BarChart3, ChevronRight, CloudOff, Info, PartyPopper, Settings, UserRound, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { config } from '@/config';
+import { useConnectSettings } from '@/auden/connect/store';
+import { useYtAuth } from '@/extension/useYtAuth';
+import { useSpotifyAuth } from '@/extension/useSpotifyAuth';
 import { useNavigate } from 'react-router';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useNewPlaylistFlow } from '@/auden/playlists/ui/newPlaylistFlow';
@@ -10,7 +14,7 @@ import { useParty } from '@/party/listenTogether';
 import { MAX_NAME, photoDataUrl, useProfile } from './store';
 
 const row = 'flex w-full items-center gap-3.5 px-3.5 py-3 text-start type-body text-primary hover:bg-quaternary focus-visible:bg-quaternary focus-visible:outline-none';
-const card = 'overflow-hidden rounded-[14px] bg-quinary';
+const card = 'shrink-0 overflow-hidden rounded-[14px] bg-quinary';
 
 function Picture({ size }: { size: number }) {
   const photo = useProfile((s) => s.photo);
@@ -46,12 +50,19 @@ function Edit() {
   const { name, photo, setName, setPhoto } = useProfile();
   const [draft, setDraft] = useState(name);
   const file = useRef<HTMLInputElement>(null);
+  const [failed, setFailed] = useState(false);
+  // Renaming moves the local Connect room of someone with no account (useConnectSession): say so, only then.
+  const connectOn = useConnectSettings((c) => c.enabled);
+  const yt = useYtAuth();
+  const spotify = useSpotifyAuth();
+  const noAccount = yt.state === 'ready' && !yt.auth.active && spotify.state === 'ready' && !spotify.auth.signedIn;
+  const movesRoom = Boolean(config.connectUrl) && connectOn && noAccount;
   return (
     <div className="flex flex-col gap-2.5 px-3.5 pt-1 pb-3.5">
       <label className="flex flex-col gap-1 type-callout text-secondary">
         {translateUi('profile.name')}
         <input
-          className="rounded-[8px] bg-page px-2.5 py-2 type-body text-primary focus-visible:outline-2 focus-visible:outline-key"
+          className="rounded-[8px] bg-page px-2.5 py-2 type-body text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-key"
           value={draft}
           maxLength={MAX_NAME}
           placeholder={translateUi('profile.default_name')}
@@ -60,6 +71,7 @@ function Edit() {
           onKeyDown={(e) => e.key === 'Enter' && setName(draft)}
         />
       </label>
+      <p className="type-caption-1 text-secondary">{translateUi(movesRoom ? 'profile.name_footer_room' : 'profile.name_footer')}</p>
       <div className="flex gap-3">
         <button type="button" className="type-callout-emphasized text-key" onClick={() => file.current?.click()}>
           {translateUi('profile.change_photo')}
@@ -70,6 +82,8 @@ function Edit() {
           </button>
         )}
       </div>
+      {!photo && !failed && <p className="type-caption-1 text-secondary">{translateUi('profile.photo_none')}</p>}
+      {failed && <p role="alert" className="type-caption-1 text-destructive">{translateUi('profile.photo_error')}</p>}
       <input
         ref={file}
         type="file"
@@ -79,7 +93,8 @@ function Edit() {
         onChange={(e) => {
           const picked = e.currentTarget.files?.[0];
           e.currentTarget.value = '';
-          if (picked) void photoDataUrl(picked).then(setPhoto, () => undefined);
+          setFailed(false);
+          if (picked) void photoDataUrl(picked).then(setPhoto, () => setFailed(true));
         }}
       />
     </div>
@@ -137,7 +152,7 @@ function Panel({ anchor, onClose }: { anchor: HTMLElement; onClose: () => void }
       role="dialog"
       aria-label={translateUi('profile.account')}
       className="fixed z-(--z-contextual-menus) flex max-h-[calc(100dvh-90px)] w-[320px] origin-bottom-left animate-profile-in flex-col gap-2.5 overflow-y-auto rounded-[22px] border border-quaternary bg-page p-2.5 text-primary shadow-glass outline-none motion-reduce:animate-none"
-      style={at}
+      style={{ ...at, maxHeight: `calc(100dvh - ${at.bottom}px - 12px)` }}
     >
       <div className="flex items-center gap-2 px-1.5 pt-0.5">
         <h2 className="min-w-0 flex-1 type-body-emphasized">{translateUi('profile.account')}</h2>

@@ -6,12 +6,13 @@ import { useSpotifySignedIn } from '@/extension/useSpotifyAuth';
 import { usePlayer } from '@/state/player';
 import { fetchCanvas } from './api';
 
+import { reducedMotionMedia } from '@/lib/reduceMotion';
 /** Spotify settings kept by this page: whether to show Canvas at all. */
 export const useSpotifySettings = create<{ canvas: boolean; setCanvas: (on: boolean) => void }>()(
   persist((set) => ({ canvas: true, setCanvas: (canvas) => set({ canvas }) }), { name: 'bitchord:spotify', version: 1 }),
 );
 
-const reducedMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+const reducedMotion = reducedMotionMedia;
 export function useReducedMotion(): boolean {
   return useSyncExternalStore(
     (onChange) => {

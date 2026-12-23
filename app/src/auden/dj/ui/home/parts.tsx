@@ -4,6 +4,7 @@ import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { Menu, MenuItem } from '@/components/Menu';
 import type { DjSetCard } from '../../shelves';
 
+import { prefersReducedMotion } from '@/lib/reduceMotion';
 // The pieces every shape of the DJ's page is built from (DjScreen.kt: Mosaic, rememberEntrance, pressScale, SmallActions).
 
 /** What a set can do, handed down to every shape it is drawn in. */
@@ -20,7 +21,7 @@ export interface SetActions {
 /** DjScreen.kt Glass and GlassRim: white 14% with a white 22% rim. */
 export const GLASS = 'bg-white/14 border border-white/22';
 
-const prefersReduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const prefersReduced = () => prefersReducedMotion();
 
 /** Up to four covers as one picture: one whole, two side by side, one large and two small, or a grid. */
 export function Mosaic({ covers, className = '' }: { covers: readonly string[]; className?: string }) {
