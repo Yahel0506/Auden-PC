@@ -1,6 +1,7 @@
 import type { Track } from '@/data/music/types';
 import { notifyStores } from '../db/notify';
 import type { TrackRow } from '../db/schema';
+import { isPhoneArt } from '../stats/phoneArt';
 import { parseDurationText } from '../library/identity';
 import { replaceDeviceLiked } from '../library/deviceLikes';
 import type { PrefValue } from './format';
@@ -56,7 +57,8 @@ export function trackOfPhoneSong(s: PhoneSong): Track | null {
     album: albumName ? { name: albumName, id: text(s.albumId) } : null,
     durationSec: parseDurationText(text(s.durationText)),
     explicit: false,
-    thumbnail: text(s.thumbnailUrl),
+    // A downloaded song's cover is a file of the phone: YouTube's own picture stands in for it.
+    thumbnail: isPhoneArt(text(s.thumbnailUrl)) ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : text(s.thumbnailUrl),
     index: null,
     plays: null,
   };

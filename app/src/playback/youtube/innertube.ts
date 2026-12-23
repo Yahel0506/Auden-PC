@@ -1,3 +1,4 @@
+import { locale } from '@/auden/backup/ui/i18n';
 import type { Innertube, Types } from 'youtubei.js/web';
 import { getBridge } from '@/extension/bridge';
 import { ensureYtAuth, identityOf, noteMusicIdentity } from '@/extension/useYtAuth';
@@ -205,6 +206,8 @@ async function create(fetch: typeof globalThis.fetch = simpleRequestFetch): Prom
       cache: new UniversalCache(true),
       fetch,
       retrieve_player: true,
+      // Shelf titles, moods and counts in the app's own language, as on the phone; the country stays the listener's.
+      lang: locale,
     });
     const client = yt.session.context.client;
     trackLog.i(

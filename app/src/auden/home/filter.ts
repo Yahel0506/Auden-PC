@@ -3,7 +3,10 @@ import type { MusicItem, Shelf } from '@/data/music/types';
 /** The title YouTube Music gives its own Recently Played shelf (and the one Home builds from the history). */
 export const RECENT_TITLE = 'Recently Played';
 
-export const isRecentShelf = (shelf: Shelf): boolean => shelf.title.trim().toLowerCase() === RECENT_TITLE.toLowerCase();
+/** The same shelf as YouTube words it in Spanish, now that its answers follow the app's language. */
+const RECENT_TITLES = [RECENT_TITLE.toLowerCase(), 'reproducido recientemente', 'reproducidos recientemente', 'reproducciones recientes'];
+
+export const isRecentShelf = (shelf: Shelf): boolean => RECENT_TITLES.includes(shelf.title.trim().toLowerCase());
 
 const isVideoItem = (item: MusicItem): boolean => item.kind === 'video';
 

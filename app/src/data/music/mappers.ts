@@ -188,7 +188,7 @@ export function mapTrack(node: unknown): Track | null {
   const index = Number.parseInt(text(n.index), 10);
   const plays = n.flex_columns
     ?.map((c) => text(c.title))
-    .find((t) => /\b(plays|views)$/i.test(t));
+    .find((t) => /\d.*\b(plays|views|reproducciones|visualizaciones|vistas)$/i.test(t));
   return {
     videoId: n.id,
     title: n.title ?? '',
@@ -231,7 +231,7 @@ function menuActions(menu: unknown): Pick<Track, 'removal' | 'historyToken'> {
         }
       }
     }
-    const history = underHistory || /history/i.test(label(o));
+    const history = underHistory || /histor(y|ial)/i.test(label(o));
     if (typeof o.feedbackToken === 'string') {
       anyToken ??= o.feedbackToken;
       if (history) labelled ??= o.feedbackToken;
@@ -395,7 +395,7 @@ export function mapSearch(search: { contents?: readonly unknown[] | null }): Sea
       const id = link?.browseId ?? videoId;
       if (id) {
         const subtitle = text(card.subtitle);
-        const kind = kindOf(/^Artist/i.test(subtitle) ? 'artist' : /^Album|^Single|^EP/i.test(subtitle) ? 'album' : /^Playlist/i.test(subtitle) ? 'playlist' : videoId ? (/^Video/i.test(subtitle) ? 'video' : 'song') : undefined, id);
+        const kind = kindOf(/^Artista?\b/i.test(subtitle) ? 'artist' : /^([ÁA]lbum|Single|Sencillo|EP)\b/i.test(subtitle) ? 'album' : /^Playlist/i.test(subtitle) ? 'playlist' : videoId ? (/^V[ií]deo/i.test(subtitle) ? 'video' : 'song') : undefined, id);
         const item: MusicItem = {
           kind,
           id,

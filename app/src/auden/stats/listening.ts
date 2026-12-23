@@ -1,5 +1,6 @@
 import { notifyStores } from '../db/notify';
 import { openAudenDb, type StoredBucket } from '../db/schema';
+import { hasPhoneArt, withShowableArt } from './phoneArt';
 import { mergeBucket, type Pending } from './bucket';
 
 /** The listening store: one StoredBucket per month. */
@@ -54,5 +55,7 @@ export async function flushListening(pending: Pending, takenIn: number = generat
 const KEEP_MONTHS = 36;
 
 export async function listeningMonths(): Promise<StoredBucket[]> {
-  return (await openAudenDb()).getAll('listening');
+  const db = await openAudenDb();
+  const months = await db.getAll('listening');
+  return hasPhoneArt(months) ? withShowableArt(months, await db.getAll('track')) : months;
 }
