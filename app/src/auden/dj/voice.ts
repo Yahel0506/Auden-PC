@@ -53,6 +53,18 @@ export function wavBlob(samples: Float32Array, sampleRate: number = SAMPLE_RATE)
   return new Blob([buf], { type: 'audio/wav' });
 }
 
+const SILENT_RATE = 8_000;
+const READ_MS_PER_WORD = 340;
+
+/** How long [line] stays up when nobody says it: the time it takes to read, never a flash nor a long wait. */
+export const readingMs = (line: string): number => Math.min(14_000, Math.max(4_000, 1_500 + line.trim().split(/\s+/).length * READ_MS_PER_WORD));
+
+/** A clip with no sound that lasts as long as [line] takes to read. */
+export function silentClip(line: string): Clip {
+  const durationMs = readingMs(line);
+  return { blob: wavBlob(new Float32Array(Math.round((durationMs / 1000) * SILENT_RATE)), SILENT_RATE), durationMs, envelope: new Float32Array(ENVELOPE_BINS) };
+}
+
 /** Loudness shape: RMS per bin, scaled so the loudest bin is 1, then square-rooted so quiet syllables still show. */
 export function envelope(samples: Float32Array, bins: number = ENVELOPE_BINS): Float32Array {
   const out = new Float32Array(bins);

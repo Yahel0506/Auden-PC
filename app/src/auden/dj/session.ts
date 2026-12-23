@@ -18,7 +18,7 @@ import { useDjSettings } from './settings';
 import { merge as mergeTaste, profile as tasteProfile, queries as tasteQueries, type Hit, type Query } from './taste';
 import { readable } from './names';
 import { offlineClip } from './offlineVoice';
-import { type Clip, speak } from './voice';
+import { silentClip, type Clip, speak } from './voice';
 import { DjWriter } from './writer';
 
 /**
@@ -47,11 +47,9 @@ export interface DjState {
   pending: boolean;
   /** What the listener asked for while it is pending, shown in place of the last set's theme (Android: request.ifBlank { null }). */
   request: string | null;
-  /** The line has no voice (a set without a clip, or a voice that did not come through): it is shown over the usual player. */
-  wordsOnly: boolean;
 }
 
-export const useDj = create<DjState>(() => ({ phase: 'idle', line: null, voice: null, notice: null, theme: null, pending: false, request: null, wordsOnly: false }));
+export const useDj = create<DjState>(() => ({ phase: 'idle', line: null, voice: null, notice: null, theme: null, pending: false, request: null }));
 
 // For browser-driven checks, next to __bcPlayer (the DJ's screen follows this state).
 if (import.meta.env.DEV && typeof window !== 'undefined') Object.assign(window, { __bcDj: useDj });
@@ -85,7 +83,7 @@ interface Run {
   nextSet: number;
   spokenInARow: number;
   entryTrack: Map<string, DjTrack>;
-  /** Words shown when the first entry of a set starts (a set with no clip). */
+  /** The words of each set, shown on the DJ's screen while its clip plays. */
   captions: Map<number, string>;
   /** What each queued set is about, named when it starts. */
   labels: Map<number, string>;
@@ -172,7 +170,17 @@ async function renderSet(r: Run, block: DjBlock, opts: { first: boolean; cut: bo
     }
   }
   count(!!clip);
-  return { entries: clip ? [clip, ...songs] : songs, line };
+  // With no voice the words still get the DJ's own screen: a silent clip, as long as they take to read, holds the player
+  // there before the set's first song. They are never drawn over a song.
+  if (!clip) {
+    const silent = silentClip(line);
+    const clipId = `dj-${r.token}-${++clipSeq}`;
+    registerClip(clipId, silent.blob);
+    r.registered.add(clipId);
+    clipEnvelopes.set(clipId, silent);
+    clip = { track: clipTrack(clipId, silent), clipId, setIndex };
+  }
+  return { entries: [clip, ...songs], line };
 }
 
 const clipEnvelopes = new Map<string, Clip>();
@@ -255,23 +263,19 @@ function onEntryStart(r: Run, entryId: string): void {
   if (queued.clipId) {
     const clip = clipEnvelopes.get(queued.clipId);
     const line = r.captions.get(queued.setIndex) ?? null;
-    useDj.setState({ line, wordsOnly: false, voice: clip ? { envelope: clip.envelope, durationMs: clip.durationMs, clipEntryId: entryId } : null });
+    useDj.setState({ line, voice: clip ? { envelope: clip.envelope, durationMs: clip.durationMs, clipEntryId: entryId } : null });
   } else {
     const track = r.entryTrack.get(entryId);
     if (track) djHistory.record(track.id);
     // What the session plays is kept with it, to save it as a playlist later.
     const played = track ? r.pool.playable.get(track.id) : undefined;
     if (played) useDjSets.getState().playedSong(played);
-    // A set with no clip shows its words when it starts; with a clip the words went with the voice.
-    const caption = r.captions.get(queued.setIndex);
-    const hadClip = r.ledger.clipEntryIds().some((id) => r.ledger.get(id)?.setIndex === queued.setIndex);
-    useDj.setState({ voice: null, ...(caption && !hadClip ? { line: caption, wordsOnly: true } : {}) });
+    useDj.setState({ voice: null });
     // The set's voice has played: its loudness shape is not needed again.
     for (const id of r.ledger.clipEntryIds()) {
       const q = r.ledger.get(id);
       if (q?.clipId && q.setIndex === queued.setIndex) clipEnvelopes.delete(q.clipId);
     }
-    if (caption && !hadClip) r.captions.delete(queued.setIndex);
   }
   const due = planNextDue(entryId, r.ledger);
   if (due !== null) {
@@ -434,7 +438,7 @@ export async function startDj(loadPool: DjDeps['loadPool'], text = '', deps: DjD
     const ids = djPlayer.entryIdsOf(entries);
     r.ledger.record(entries, ids);
     entries.forEach((e, i) => ids[i] && r.entryTrack.set(ids[i]!, r.byId.get(e.track.videoId) ?? djTrack({ id: e.track.videoId, title: e.track.title, artist: 'Auden DJ' })));
-    useDj.setState({ phase: 'on', pending: false, request: null, line, wordsOnly: !!line && !entries.some((e) => e.clipId), theme: themeLabel(first) });
+    useDj.setState({ phase: 'on', pending: false, request: null, line, theme: themeLabel(first) });
     void line;
     return { ok: true };
   } catch (error) {
@@ -525,6 +529,9 @@ async function searchSet(r: Run, text: string): Promise<boolean> {
     return false;
   }
 }
+
+/** Whether [entryId] is one of the DJ's songs: what "more like this" and "less like this" are about. */
+export const isSteerable = (entryId: string | undefined): boolean => !!run && !!entryId && !!run.ledger.get(entryId) && !run.ledger.isClip(entryId);
 
 /** "More like this": the song now playing is the kind of thing to lean toward. */
 export function moreOfThis(): void {

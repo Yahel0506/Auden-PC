@@ -11,7 +11,8 @@ vi.mock('@/playback/fileEngine', () => ({ FileEngine: class {} }));
 const { usePlayer } = await import('@/state/player');
 const { useDj } = await import('../session');
 const { MESH_CYCLE_MS, paletteAt, paletteCells } = await import('./djScreen');
-const { useDjMeshColors, useDjScreen } = await import('./useDjScreen');
+const { useDjMeshColors, useDjScreen, useQueueClosedByDj } = await import('./useDjScreen');
+const { useUi } = await import('@/state/ui');
 const { useDjMenu } = await import('./menuState');
 
 let root: Root;
@@ -19,6 +20,7 @@ let host: HTMLElement;
 let seen: boolean[];
 let colors: number[][][];
 function Probe() {
+  useQueueClosedByDj();
   seen.push(useDjScreen());
   colors.push(useDjMeshColors(true));
   return null;
@@ -73,6 +75,22 @@ describe('useDjScreen: the DJ speaks, then a song plays, then the DJ speaks agai
   it('is not up for a clip once the DJ is off', async () => {
     await act(async () => playing(clipTrackId('dj-1-1')));
     expect(now()).toBe(false);
+  });
+});
+
+describe('the queue while the DJ is on', () => {
+  it('is put away in the side panel and in the player, and cannot be opened by any route', async () => {
+    await act(async () => useUi.setState({ sidePanel: 'up-next', fullScreenPanel: 'queue' }));
+    expect(useUi.getState().sidePanel).toBe('up-next');
+    await act(async () => useDj.setState({ phase: 'on' }));
+    expect(useUi.getState()).toMatchObject({ sidePanel: null, fullScreenPanel: null });
+    await act(async () => useUi.getState().toggleSidePanel('up-next'));
+    expect(useUi.getState().sidePanel).toBeNull();
+  });
+  it('leaves the lyrics alone', async () => {
+    await act(async () => useUi.setState({ sidePanel: 'lyrics', fullScreenPanel: 'lyrics' }));
+    await act(async () => useDj.setState({ phase: 'on' }));
+    expect(useUi.getState()).toMatchObject({ sidePanel: 'lyrics', fullScreenPanel: 'lyrics' });
   });
 });
 

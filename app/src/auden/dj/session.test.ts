@@ -53,7 +53,7 @@ const { useParty } = await import('@/party/listenTogether');
 const { heldClipCount } = await import('@/playback/clips');
 const { djTrack, DjMood } = await import('@/auden/dj/model');
 import type { DjDeps } from '@/auden/dj/session';
-import type { Clip } from '@/auden/dj/voice';
+import { type Clip, readingMs } from '@/auden/dj/voice';
 
 const vid = (n: number) => String.fromCharCode(97 + (n % 26)).repeat(10) + String.fromCharCode(97 + Math.floor(n / 26));
 const ARTISTS = ['Ana', 'Bo', 'Cy', 'Di', 'Ed', 'Flo', 'Gus', 'Hal', 'Ivy', 'Jo', 'Kai', 'Lia'];
@@ -103,20 +103,24 @@ describe('starting', () => {
     expect(useDj.getState().line).toBeTruthy();
     expect(usePlayer.getState().queue[0]!.source!.id).toBe('dj');
   });
-  it('words only when the voice fails: no clip, the set still plays and the words and a notice show', async () => {
+  it('with no voice the words still get the DJ’s own screen: a silent clip before the first song, and a notice', async () => {
     const r = await startDj(async () => pool(), '', deps({ speak: async () => ({ failed: 'no_key' as const }) }));
     expect(r.ok).toBe(true);
     await flush();
-    expect(names().every((n) => n === 'song')).toBe(true);
+    expect(names().slice(0, 5)).toEqual(['clip', 'song', 'song', 'song', 'song']);
+    expect(usePlayer.getState().queue[0]!.track.durationSec).toBe(readingMs(useDj.getState().line!) / 1000);
     expect(useDj.getState().line).toBeTruthy();
     expect(useDj.getState().notice).toMatch(/voice/i);
-    expect(heldClipCount()).toBe(0);
+    usePlayer.getState().next();
+    await flush();
+    expect(useDj.getState().voice).toBeNull();
   });
-  it('a DJ with no voice (no clips, so no screen of its own) can still be stopped, and gives the settings back', async () => {
+  it('a DJ with no voice can be stopped: its silent clips go, and the settings come back', async () => {
     await startDj(async () => pool(), '', deps({ speak: async () => ({ failed: 'no_key' as const }) }));
-    expect(names()).not.toContain('clip');
+    expect(names()).toContain('clip');
     expect(useDj.getState().phase).toBe('on');
     stopDj();
+    expect(names()).not.toContain('clip');
     expect(useDj.getState().phase).toBe('idle');
     expect(usePlayer.getState().autoplay).toBe(true);
   });
@@ -125,7 +129,7 @@ describe('starting', () => {
     let asked = 0;
     await startDj(async () => pool(), '', deps({ speak: async () => (asked++, { failed: 'unknown' as const }) }));
     expect(asked).toBe(0);
-    expect(names().every((n) => n === 'song')).toBe(true);
+    expect(names()[0]).toBe('clip');
   });
   it('refuses in a party, and without enough music, and says why', async () => {
     useParty.setState({ code: 'ABCD' } as never);
@@ -176,7 +180,8 @@ describe('the next set', () => {
     for (let set = 0; set < 2; set++) {
       const line = useDj.getState().line;
       if (set === 0) expect(useDj.getState().theme).toBe(first);
-      for (let i = 0; i < 4; i++) {
+      // The set's silent clip and its four songs.
+      for (let i = 0; i < 5; i++) {
         usePlayer.getState().next();
         await flush();
       }

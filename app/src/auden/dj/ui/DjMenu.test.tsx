@@ -39,4 +39,9 @@ describe('the DJ button', () => {
     await open(true);
     expect(useDjMenu.getState().open).toBe(true);
   });
+
+  it('steers only by a song of the DJ’s: with none playing there is only the field and the stop', async () => {
+    await open(false);
+    expect(document.querySelectorAll('[role="menuitem"]')).toHaveLength(1);
+  });
 });

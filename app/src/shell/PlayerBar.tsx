@@ -1,4 +1,6 @@
-﻿import { t as translateUi } from '@/auden/backup/ui/i18n';
+﻿import { DjButton } from '@/auden/dj/ui/DjMenu';
+import { useDjOn } from '@/auden/dj/ui/useDjScreen';
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { GlassRim } from '@/auden/appearance/glass/GlassRim';
 import { useGlassRefraction } from '@/auden/appearance/glass/useGlassRefraction';
@@ -41,6 +43,7 @@ const fadingFavorite = `${actionBase} ${fadeForVolume}`;
 /** The floating glass player pill (report ┬º1). */
 export function PlayerBar() {
   const sidePanel = useUi((s) => s.sidePanel);
+  const djOn = useDjOn();
   const toggleSidePanel = useUi((s) => s.toggleSidePanel);
   const fullScreenPhase = useUi((s) => s.fullScreenPhase);
   const setFullScreen = useUi((s) => s.setFullScreen);
@@ -265,14 +268,19 @@ export function PlayerBar() {
           <button className={fading} aria-label={translateUi('ui.lyrics')} aria-pressed={sidePanel === 'lyrics'} onClick={() => toggleSidePanel('lyrics')}>
             {sidePanel === 'lyrics' ? <LyricsActiveIcon size={18} /> : <LyricsIcon size={18} />}
           </button>
-          <button
-            className={fading}
-            aria-label={translateUi('ui.up_next')}
-            aria-pressed={sidePanel === 'up-next'}
-            onClick={() => toggleSidePanel('up-next')}
-          >
-            <UpNextIcon size={18} />
-          </button>
+          {/* The DJ's button takes the queue's place while it is on, here too. */}
+          {djOn ? (
+            <DjButton className={fading} />
+          ) : (
+            <button
+              className={fading}
+              aria-label={translateUi('ui.up_next')}
+              aria-pressed={sidePanel === 'up-next'}
+              onClick={() => toggleSidePanel('up-next')}
+            >
+              <UpNextIcon size={18} />
+            </button>
+          )}
           <DevicePicker className={fading} clearBar />
           <VolumeControl
             open={volumeOpen}

@@ -22,6 +22,7 @@ import { isMobileBrowser } from '@/lib/platform';
 import { useUi } from '@/state/ui';
 import { startConfigSync } from '@/desktopConfigSync';
 import { useDesktopPlaybackSync } from '@/desktopPlaybackSync';
+import { useQueueClosedByDj } from '@/auden/dj/ui/useDjScreen';
 import { useKeyboardShortcuts } from './useKeyboardShortcuts';
 import { useRowContextMenu } from './useRowContextMenu';
 import { Banner, bannerCardButtonClass } from './Banner';
@@ -64,6 +65,7 @@ export function AppShell() {
   const location = useLocation();
   useEffect(() => useSelection.getState().exit(), [location.pathname, location.search]);
   useKeyboardShortcuts();
+  useQueueClosedByDj();
   useRowContextMenu();
   useDiscordPresence();
   useConnectSession();
@@ -204,13 +206,14 @@ export function AppShell() {
       <WindowControls />
       <div
         ref={canvasRef}
-        className="relative min-h-0 overflow-hidden"
+        // clip, not hidden: a hidden box can still be scrolled (by focus or scrollIntoView), and the whole window slid up.
+        className="relative min-h-0 overflow-clip"
         // With the card up, the player bar and the pages' bottom room move above it (both are :root calc()s, so both are set).
         style={bannerHeight ? ({ '--player-bottom-offset': `${bannerHeight + 8}px`, '--bar-clearance': `calc(var(--player-pill-height) + ${bannerHeight + 8}px + 24px)` } as React.CSSProperties) : undefined}
       >
         <div
           ref={depthRef}
-          className="absolute inset-0 origin-center overflow-hidden bg-page [contain:strict]"
+          className="absolute inset-0 origin-center overflow-clip bg-page [contain:strict]"
           style={{
             transform: 'translate3d(0, 0, 0) scale(1)',
             opacity: 1,
