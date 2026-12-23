@@ -311,14 +311,14 @@ export async function removeDownloadsByIds(videoIds: string[], toastMessage?: st
 }
 
 export async function removeDownloadedTrack(videoId: string): Promise<void> {
-  await removeDownloadsByIds([videoId], 'Removed download');
+  await removeDownloadsByIds([videoId], translateUi('dl.removed', { count: 1 }));
 }
 
 /** Removes all downloaded files belonging to an album without per-track toast spam. */
 export async function removeAlbumDownloads(albumTitle: string, tracks: Track[]): Promise<void> {
   await removeDownloadsByIds(
     tracks.map((t) => t.videoId),
-    `Removed downloads for “${albumTitle}”`,
+    translateUi('dl.removed_album', { title: albumTitle }),
   );
 }
 
@@ -878,7 +878,7 @@ export async function downloadTrack(track: Track, options?: DownloadTrackOptions
     }
     const reason = error instanceof Error ? error.message : String(error);
     trackLog.e(`download failed: ${reason}`, id);
-    setFailure(id, reason.includes('does not allow downloads') ? reason : 'Download failed');
+    setFailure(id, reason.includes('does not allow downloads') ? reason : translateUi('dl.failed'));
     if (!silent) toast(reason.includes('does not allow downloads') ? reason : translateUi('ui.couldn_t_download_this_song'));
     return false;
   } finally {

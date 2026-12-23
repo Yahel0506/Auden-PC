@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { partyName, sharablePhoto, useProfile } from '@/auden/profile/store';
 import type { SpotifyAuthState } from '@bitchord/shared/bridge';
 import { create } from 'zustand';
@@ -49,7 +50,6 @@ const KICK_BLOCK_MS = 24 * 60 * 60 * 1000;
 const ACTIVITY_LIMIT = 100;
 /** Failed connects in a row before asking the server whether the membership still exists. */
 const CHECK_AFTER_FAILURES = 3;
-const UNREACHABLE = 'Couldn’t reach the party server.';
 
 export type Connection = 'offline' | 'connecting' | 'live';
 
@@ -219,7 +219,7 @@ async function sha256(value: string): Promise<string> {
 async function identity(): Promise<Omit<JoinRequest, 'maxMembers' | 'autoplayEnabled'>> {
   const auth = ytAuthSnapshot();
   const active = auth.signedIn ? auth.active : null;
-  if (!active) throw new PartyError('not_signed_in', 'Sign in to YouTube Music to listen together.');
+  if (!active) throw new PartyError('not_signed_in', translateUi('party.sign_in'));
   const profile = useProfile.getState();
   const name = partySettings().nickname.trim() || partyName(profile) || active.name;
   return {
@@ -234,7 +234,7 @@ async function errorOf(response: Response): Promise<PartyError> {
   const body = (await response.json().catch(() => null)) as { error?: string; message?: string } | null;
   return new PartyError(
     body?.error || `http_${response.status}`,
-    body?.message || (response.status === 422 ? 'This account can’t be used to jam.' : `The party server said ${response.status}.`),
+    body?.message || (response.status === 422 ? translateUi('party.account_refused') : translateUi('party.server_said', { status: response.status })),
     response.status,
   );
 }
@@ -244,7 +244,7 @@ async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
   try {
     response = await fetch(url, { ...init, headers: { 'Content-Type': 'application/json', ...init.headers } });
   } catch {
-    throw new PartyError('unreachable', UNREACHABLE);
+    throw new PartyError('unreachable', translateUi('party.unreachable'));
   }
   if (!response.ok) throw await errorOf(response);
   return (await response.json()) as T;
@@ -294,7 +294,7 @@ export async function createParty(options: { maxMembers?: number; autoplayEnable
  */
 export async function joinParty(rawCode: string, serverUrl?: string | null): Promise<string> {
   const code = cleanCode(rawCode);
-  if (!code) throw new PartyError('bad_code', `A party code is ${CODE_LENGTH} letters or digits.`);
+  if (!code) throw new PartyError('bad_code', translateUi('party.bad_code', { count: CODE_LENGTH }));
   refuseIfRecentlyKicked(code);
   const base = sanitizeServerUrl(serverUrl) ?? idleServer();
   const current = useParty.getState();
@@ -316,7 +316,7 @@ export async function joinParty(rawCode: string, serverUrl?: string | null): Pro
 
 export async function previewParty(rawCode: string, serverUrl?: string | null): Promise<PartyPreview> {
   const code = cleanCode(rawCode);
-  if (!code) throw new PartyError('bad_code', `A party code is ${CODE_LENGTH} letters or digits.`);
+  if (!code) throw new PartyError('bad_code', translateUi('party.bad_code', { count: CODE_LENGTH }));
   refuseIfRecentlyKicked(code);
   const base = sanitizeServerUrl(serverUrl) ?? idleServer();
   try {
@@ -386,7 +386,7 @@ function recordKick(code: string): void {
 }
 
 function refuseIfRecentlyKicked(code: string): void {
-  if (recentKicks()[code]) throw new PartyError('kicked', 'You were removed from this party. You can rejoin tomorrow.');
+  if (recentKicks()[code]) throw new PartyError('kicked', translateUi('party.kicked'));
 }
 
 // ---- Controls (any member, unless the host has taken control) -------------------------------
@@ -622,14 +622,14 @@ function onFrame(text: string): void {
     case 'bye': {
       if (frame.reason === 'kicked' && state.code) recordKick(state.code);
       const kicked = frame.reason === 'kicked';
-      void leaveParty().then(() => kicked && useParty.setState({ error: 'The host removed you from the party.' }));
+      void leaveParty().then(() => kicked && useParty.setState({ error: translateUi('party.removed') }));
       break;
     }
   }
 }
 
 export function messageOf(error: unknown): string {
-  return error instanceof PartyError ? error.message : UNREACHABLE;
+  return error instanceof PartyError ? error.message : translateUi('party.unreachable');
 }
 
 export const QUEUE_EMPTY = EMPTY_QUEUE;

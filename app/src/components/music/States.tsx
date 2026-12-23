@@ -1,4 +1,5 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
+import { NETWORK_FAILURE } from '@/playback/errorText';
 import { PrefetchLink } from '@/components/PrefetchLink';
 
 /** A page-sized message, centred: also the Spotify page's sign-in invitation. */
@@ -25,13 +26,17 @@ export function NeedsExtension({ what = 'YouTube Music' }: { what?: string }) {
 }
 
 export function LoadError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  const message = error instanceof Error ? error.message : String(error);
   return (
     <div className={stateStyles.state}>
       <p className={stateStyles.title}>{translateUi('states.load_failed')}</p>
       <p className={stateStyles.detail}>{translateUi('states.load_failed_detail')}</p>
-      <p className="max-w-full truncate type-footnote text-tertiary" title={error instanceof Error ? error.message : String(error)}>
-        {error instanceof Error ? error.message : String(error)}
-      </p>
+      {/* A request that got no answer has nothing to add to "check your connection". */}
+      {!NETWORK_FAILURE.test(message) && (
+        <p className="max-w-full truncate type-footnote text-tertiary" title={message}>
+          {message}
+        </p>
+      )}
       <button className={stateStyles.button} onClick={onRetry}>
         {translateUi('ui.try_again')}
       </button>

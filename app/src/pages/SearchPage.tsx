@@ -235,7 +235,9 @@ function Results({ query, filter }: { query: string; filter: SearchFilter }) {
 }
 
 function Landing() {
+  const online = useOnline();
   const categories = useCategories();
+  if (!online && !categories.data) return <EmptyState title={translateUi('offline.title')} detail={translateUi('offline.no_network')} />;
   if (categories.isError) return <LoadError error={categories.error} onRetry={() => void categories.refetch()} />;
   if (!categories.data) {
     return (

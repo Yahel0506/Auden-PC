@@ -10,3 +10,6 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+// Auden's own queries read this device, so they run without a network; the default would leave a playlist blank.
+queryClient.setQueryDefaults(['auden'], { networkMode: 'always' });

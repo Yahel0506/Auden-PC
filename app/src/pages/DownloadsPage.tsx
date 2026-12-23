@@ -588,7 +588,7 @@ export default function DownloadsPage() {
     const ids = deletableIds(selectedIds, downloaded);
     if (!ids.length) return;
     exitSelection();
-    await removeDownloadsByIds(ids, `Removed ${ids.length} downloaded song${ids.length === 1 ? '' : 's'}`);
+    await removeDownloadsByIds(ids, translateUi('dl.removed', { count: ids.length }));
   };
 
   const nowPlaying = usePlayer((s) => s.nowPlaying);
@@ -993,7 +993,7 @@ export default function DownloadsPage() {
                   onDoubleClick={() => {
                     if (!selecting) (isCurrent ? togglePlay() : playList(filteredTracks, idx, DOWNLOADS_CONTEXT));
                   }}
-                  className={`group/row relative grid h-[56px] items-center rounded-row px-2 transition-colors hover:bg-tracklist-hover data-current:bg-[color-mix(in_srgb,var(--systemPrimary)_12%,transparent)] ${DOWNLOADS_TABLE_COLS} before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:border-t-[0.5px] before:border-t-divider first:before:border-t-transparent`}
+                  className={`group/row relative grid h-[56px] items-center select-none rounded-row px-2 transition-colors hover:bg-tracklist-hover data-current:bg-[color-mix(in_srgb,var(--systemPrimary)_12%,transparent)] ${DOWNLOADS_TABLE_COLS} before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:border-t-[0.5px] before:border-t-divider first:before:border-t-transparent`}
                 >
                   <div className={`${DOWNLOADS_SONG_CELL} pe-3`}>
                     {selecting ? (
