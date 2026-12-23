@@ -259,7 +259,7 @@ function IconButton({ label, onClick, disabled = false, className, children }: {
 }
 
 function Chevron({ direction }: { direction: 'left' | 'right' | 'down' }) {
-  const rotate = direction === 'left' ? 90 : direction === 'right' ? -90 : 180;
+  const rotate = direction === 'left' ? 90 : direction === 'right' ? -90 : 0;
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: `rotate(${rotate}deg)` }}>
       <path d="M6 9l6 6 6-6" />

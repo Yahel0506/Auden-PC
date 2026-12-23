@@ -1,6 +1,7 @@
 import { AudioLines } from 'lucide-react';
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
+import { sizedArtwork } from '@/lib/artwork';
 import { countAt } from './yearMath';
 import type { ReplayYear } from '../../year';
 
@@ -159,7 +160,7 @@ export function Cover({ url, size, round = 'rounded-lg', className = '', alt = '
   }
   return (
     <img
-      src={url}
+      src={sizedArtwork(url, size)}
       alt={alt}
       loading="lazy"
       decoding="async"

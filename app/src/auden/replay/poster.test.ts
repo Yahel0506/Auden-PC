@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { paletteOf, posterCovers, posterPlan, POSTER_ROWS } from './poster';
+import { headline, paletteOf, posterCovers, posterPlan, POSTER_ROWS } from './poster';
 import { ReplayPeriod, type ReplaySummary } from './summary';
 
 const song = (n: number, art: string | null) => ({
@@ -74,5 +74,16 @@ describe('paletteOf', () => {
     const px = new Uint8ClampedArray(64).fill(0);
     for (let i = 0; i < 64; i += 4) px.set([30, 90, 220, 255], i);
     expect(paletteOf(px)[0]).toMatch(/^hsl\(2\d\d/);
+  });
+});
+
+describe('the headline on the poster', () => {
+  it('sets a closing full stop right after its word, with no space', () => {
+    const drawn: [string, number][] = [];
+    const c = { font: '', fillStyle: '', measureText: (s: string) => ({ width: s.length * 10 }), fillText: (s: string, x: number) => drawn.push([s, x]) };
+    headline(c as unknown as CanvasRenderingContext2D, [{ text: '132 artists', bold: true }, { text: '.', bold: false }], 0);
+    const [word, stop] = drawn.slice(-2);
+    expect(stop![0]).toBe('.');
+    expect(stop![1]).toBe(word![1] + 'artists'.length * 10);
   });
 });

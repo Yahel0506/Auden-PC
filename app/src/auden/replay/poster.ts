@@ -272,20 +272,23 @@ function detail(c: CanvasRenderingContext2D, r: PosterRow, x: number, y: number,
 }
 
 /** The headline's runs wrapped word by word: the emphasised ones white and heavy, the rest dimmer. Returns the bottom. */
-function headline(c: CanvasRenderingContext2D, runs: StoryRun[], top: number): number {
+export function headline(c: CanvasRenderingContext2D, runs: StoryRun[], top: number): number {
   const size = 88, leading = 108, max = POSTER_W - MARGIN * 2;
-  let x = MARGIN, y = top + size;
+  let x = MARGIN, y = top + size, space = 0;
   for (const run of runs) {
     c.font = `${run.bold ? 800 : 600} ${size}px ${FONT}`;
     c.fillStyle = run.bold ? '#fff' : 'rgba(255,255,255,0.62)';
     for (const word of run.text.split(/\s+/).filter(Boolean)) {
       const w = c.measureText(`${word} `).width;
-      if (x + w - MARGIN > max && x > MARGIN) {
+      // A full stop or comma that opens a run belongs to the word before it.
+      if (/^[.,;:!?…]+$/.test(word)) x -= space;
+      else if (x + w - MARGIN > max && x > MARGIN) {
         x = MARGIN;
         y += leading;
       }
       c.fillText(word, x, y);
       x += w;
+      space = w - c.measureText(word).width;
     }
   }
   return y + 24;

@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { locale, t as translateUi } from '@/auden/backup/ui/i18n';
+import { sizedArtwork } from '@/lib/artwork';
 import { formatHour, artistRows, albumRows, songRows, grouped, type ReplayRow } from '../../rows';
 import { hueOf, replayYearRange, revealAtMs, type ReplayYear, type YearSlide, type ListeningPersonality } from '../../year';
 import { Appear, Cover, CountUp, DISPLAY_CLASS, Detail, Kicker, Stage, Words, tr, useCard, type CardCtx } from './ReplayYearParts';
@@ -274,7 +275,7 @@ function Clock({ ctx, reveal }: { ctx: CardCtx; reveal: number }) {
           return (
             <div
               key={h}
-              className="ry-bar flex-1 rounded-full"
+              className="ry-bar flex-1 rounded-pill"
               style={{
                 height: `${Math.round((0.05 + 0.95 * share) * 100)}%`,
                 background: h === peak ? ctx.accent : 'rgba(255,255,255,0.32)',
@@ -363,10 +364,10 @@ function ArtistPlace({ ctx, slide }: { ctx: CardCtx; slide: YearSlide }) {
   if (!row) return null;
   return (
     <div className="absolute inset-0 overflow-hidden">
-      <img src={row.artworkUrl ?? undefined} alt="" className="absolute inset-0 h-full w-full object-cover grayscale opacity-55" />
+      <img src={row.artworkUrl ? sizedArtwork(row.artworkUrl, 720) : undefined} alt="" className="absolute inset-0 h-full w-full object-cover grayscale opacity-55" />
       <div className="absolute inset-0 bg-black/60" />
       <div className="ry-spot absolute inset-0" style={{ '--ry-at': `${reveal - 300}ms`, '--ry-dur': '1300ms', WebkitMaskImage: 'radial-gradient(circle at 50% 42%, #000 var(--ry-r), transparent calc(var(--ry-r) + 18%))', maskImage: 'radial-gradient(circle at 50% 42%, #000 var(--ry-r), transparent calc(var(--ry-r) + 18%))' } as CSSProperties}>
-        {row.artworkUrl && <img src={row.artworkUrl} alt="" className="h-full w-full object-cover" />}
+        {row.artworkUrl && <img src={sizedArtwork(row.artworkUrl, 460)} alt="" className="h-full w-full object-cover" />}
       </div>
       <div className="absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-black/88 via-black/40 to-transparent" />
       <PlaceCaption place={place} row={row} detail={tr('minutes_together', { v1: grouped(Math.trunc(row.ms / 60_000)) })} accent={ctx.accent} reveal={reveal} />
@@ -429,7 +430,7 @@ function SongPlace({ ctx, slide }: { ctx: CardCtx; slide: YearSlide }) {
       </div>
       <div className="absolute inset-0 bg-black/55" />
       <div className="ry-cover-in absolute inset-0" style={{ '--ry-at': `${reveal - 350}ms`, '--ry-dur': '900ms' } as CSSProperties}>
-        {entry.artworkUrl && <img src={entry.artworkUrl} alt="" className="h-full w-full object-cover" />}
+        {entry.artworkUrl && <img src={sizedArtwork(entry.artworkUrl, 720)} alt="" className="h-full w-full object-cover" />}
         <div className="absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-black/88 via-black/40 to-transparent" />
       </div>
       <PlaceCaption place={place} row={entry} detail={tr('played_times', { count: entry.plays })} accent={ctx.accent} reveal={reveal} />
