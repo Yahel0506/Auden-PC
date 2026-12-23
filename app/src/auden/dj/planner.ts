@@ -212,6 +212,11 @@ export class DjPlanner {
     for (const id of ids) this.used.delete(id);
   }
 
+  /** Lets the songs of what was asked for play again: an ask made by hand is answered even when this session already played it all. */
+  replay(): void {
+    this.release(this.scope.map((t) => t.id));
+  }
+
   /** The listener wants more like [track]: its artist, genre and decade weigh more from here on. */
   more(track: DjTrack): void {
     this.boost(`artist:${lower(leadArtist(track))}`, 1.5);

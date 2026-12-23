@@ -385,6 +385,15 @@ describe('stopping and steering', () => {
     const artists = usePlayer.getState().queue.filter((e) => e.track.source !== 'clip').map((e) => e.track.artists[0]!.name);
     expect(artists.at(-1)).not.toBe('Di');
   });
+  it('asking by hand for something already played plays it again instead of doing nothing', async () => {
+    const small = pool(72);
+    small.tracks = small.tracks.filter((t) => t.artist !== 'Di' || Number(t.title.slice(5)) < 40);
+    await startDj(async () => small, 'Di', deps());
+    await flush();
+    expect(await steerDj('Di')).toEqual({ ok: true });
+    const now = usePlayer.getState();
+    expect(now.queue.slice(now.index).find((e) => e.track.source !== 'clip')!.track.artists[0]!.name).toBe('Di');
+  });
   it('a cut to a new set never says "that was…"', async () => {
     const said: string[] = [];
     for (let i = 0; i < 8; i++) {

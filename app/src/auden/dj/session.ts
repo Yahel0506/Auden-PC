@@ -207,8 +207,9 @@ async function planAndQueue(r: Run, how: { kind: 'append' } | { kind: 'steer'; c
   try {
     let block = r.planner.next();
     // What was asked for has all been played: the DJ goes on with its own choice instead of leaving.
-    if (!block && how.kind === 'append' && r.planner.request) {
-      r.planner.setRequest(null);
+    if (!block && r.planner.request) {
+      if (how.kind === 'steer') r.planner.replay();
+      else r.planner.setRequest(null);
       block = r.planner.next();
     }
     if (!block) {
