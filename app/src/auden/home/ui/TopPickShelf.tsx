@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { PrefetchLink } from '@/components/PrefetchLink';
+import { PlayIcon } from '@/components/icons/Transport';
+import { LogoMark } from '@/components/icons/LogoMark';
 import { Artwork } from '@/components/music/Artwork';
+import { playList } from '@/components/music/play';
 import { ShelfScroller, ShelfTitle } from '@/components/music/ShelfView';
 import { shelfSection } from '@/components/shelf';
 import { topPickCoverUrl } from '../topPickCover';
@@ -54,16 +57,34 @@ export function useTopPickCover(pick: Pick<TopPick, 'kind' | 'day'> | null): str
   return kind === undefined ? null : url;
 }
 
+/**
+ * A list's card, as the phone's: a 3:4 portrait with the cover filling it, the brand mark top right, the small
+ * "Made for You" line and the list's name on its foot, and a play button that starts it without opening it.
+ */
 function TopPickCard({ pick }: { pick: TopPick }) {
   const cover = useTopPickCover(pick);
+  const name = topPickName(pick);
+  const source = { title: name, type: 'playlist' as const, id: pick.kind };
   return (
-    <PrefetchLink to={`/toppick/${pick.kind}`} className="group/square flex min-w-0 flex-col gap-2.5">
-      <Artwork src={cover} displayWidth={200} radius="var(--radius-artwork)" />
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate type-body group-hover/square:underline">{topPickName(pick)}</span>
-        <span className="truncate type-callout text-secondary">{topPickSubtitle(pick)}</span>
-      </span>
-    </PrefetchLink>
+    <div className="group/pick relative isolate aspect-[3/4] overflow-hidden rounded-[12px] bg-joe artwork-stroke">
+      <Artwork src={cover} displayWidth={280} aspect={3 / 4} radius="0" className="absolute inset-0 h-full" />
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,transparent_45%,rgb(0_0_0/0.55)_100%)]" aria-hidden="true" />
+      <PrefetchLink to={`/toppick/${pick.kind}`} className="absolute inset-0 z-1 outline-none" aria-label={name} />
+      <LogoMark size={18} className="pointer-events-none absolute top-3 right-3 z-2 text-white" />
+      <div className="pointer-events-none absolute right-16 bottom-4 left-4 z-2 flex min-w-0 flex-col text-white">
+        <span className="truncate type-callout text-white/70">{translateUi('top_picks.made_for_you')}</span>
+        <span className="line-clamp-2 type-title-3 group-hover/pick:underline group-has-[a:focus-visible]/pick:underline">{name}</span>
+      </div>
+      <button
+        type="button"
+        className="absolute right-3.5 bottom-3.5 z-3 grid size-10 place-items-center rounded-full bg-white text-black transition-transform duration-150 ease-panel hover:scale-105 focus-visible:scale-110 focus-visible:shadow-[0_0_0_3px_rgb(255_255_255/0.6)]"
+        aria-label={`${translateUi('ui.play')} ${name}`}
+        disabled={pick.songs.length === 0}
+        onClick={() => playList(pick.songs, 0, { source })}
+      >
+        <PlayIcon size={20} />
+      </button>
+    </div>
   );
 }
 

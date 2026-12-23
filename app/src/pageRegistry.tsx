@@ -47,6 +47,7 @@ export const pages: PageRoute[] = [
   { path: '/settings/account', load: () => import('@/pages/AccountSettingsPage'), skeleton: <PlainSkeleton /> },
   { path: '/settings/downloads', load: () => import('@/pages/DownloadsSettingsPage'), skeleton: <PlainSkeleton /> },
   { path: '/settings/audio', load: () => import('@/pages/AudioQualitySettingsPage'), skeleton: <PlainSkeleton /> },
+  { path: '/settings/home', load: () => import('@/pages/HomeSettingsPage'), skeleton: <PlainSkeleton /> },
   { path: '/settings/offline', load: () => import('@/pages/OfflineSettingsPage'), skeleton: <PlainSkeleton /> },
   { path: '/settings/playback', load: () => import('@/pages/PlaybackSettingsPage'), skeleton: <PlainSkeleton /> },
   { path: '/settings/dj', load: () => import('@/pages/DjSettingsPage'), skeleton: <PlainSkeleton /> },

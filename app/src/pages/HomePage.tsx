@@ -1,10 +1,11 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { useEffect, useMemo, useRef } from 'react';
+import { Fragment, useEffect, useMemo, useRef } from 'react';
 import { useLocation } from 'react-router';
 import { PageHeader } from '@/components/PageHeader';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { ShelfView, TrackShelf } from '@/components/music/ShelfView';
-import { EmptyState, LoadError, LoadMoreError, NeedsExtension } from '@/components/music/States';
+import { EmptyState, LoadError, LoadMoreError, NeedsExtension, stateStyles } from '@/components/music/States';
+import { useNewPlaylistFlow } from '@/auden/playlists/ui/newPlaylistFlow';
 import { useHome, useLibrary, useYouTubeReady } from '@/data/music/queries';
 import type { Shelf, Track } from '@/data/music/types';
 import { HomeSkeleton } from '@/skeletons/PageSkeletons';
@@ -17,6 +18,7 @@ import { DjCard } from '@/auden/dj/ui/DjCard';
 import { useLocalHome } from '@/auden/home/useLocalHome';
 import { useTopPicks } from '@/auden/home/useTopPicks';
 import { LocalShelfView } from '@/auden/home/ui/LocalShelfView';
+import { MoodShelf } from '@/auden/home/ui/MoodShelf';
 import { TopPickShelf } from '@/auden/home/ui/TopPickShelf';
 import { GENERATED_KINDS, type TopPick } from '@/auden/home/topPicks';
 import { ReplayChip, ReplayYearBanner, replaySeasonOn, replaySeasonYear } from '@/auden/replay/ui/HomeReplay';
@@ -62,6 +64,8 @@ export default function HomePage() {
   const enabledMap = useHomeSettings((s) => s.enabled);
   const hideRecents = useHomeSettings((s) => s.hideRecents);
   const hideVideos = useHomeSettings((s) => s.hideVideos);
+  const hideTopPicks = useHomeSettings((s) => s.hideTopPicks);
+  const hideMoods = useHomeSettings((s) => s.hideMoods);
   const sentinel = useRef<HTMLDivElement>(null);
   const remoteActive = !missing && online;
   // Replay's year story is on offer in December: its banner leads the page, and the Replay chip sits in the header otherwise.
@@ -114,6 +118,7 @@ export default function HomePage() {
   }
 
   const title = translateUi('home_page.home');
+  const isEmptyHome = online && !missing && !home.isError;
   if (entries.length === 0 && picks.length === 0) {
     return (
       <>
@@ -128,8 +133,14 @@ export default function HomePage() {
           <EmptyState title={translateUi('home_page.nothing_here_yet')} detail={translateUi('home_page.add_a_folder_of_music')} />
         )}
         {!missing && (
-          <div className="flex justify-center">
-            <PrefetchLink to="/local" className="type-callout-emphasized text-key hover:underline">{translateUi('home_page.add_your_music')}</PrefetchLink>
+          <div className="-mt-12 mb-12 flex flex-col items-center gap-3">
+            {/* The phone's empty Home offers the same: bring the music over (HomeEmptyCard). */}
+            {isEmptyHome && (
+              <button type="button" className={stateStyles.button} onClick={() => useNewPlaylistFlow.getState().open('import')}>
+                {translateUi('home_page.transfer_your_music')}
+              </button>
+            )}
+            <PrefetchLink to="/library/folders" className="type-callout-emphasized text-key hover:underline">{translateUi('home_page.add_your_music')}</PrefetchLink>
           </div>
         )}
       </>
@@ -139,18 +150,22 @@ export default function HomePage() {
   return (
     <>
       <PageHeader title={title} trailing={replayChip} />
-      <DjCard />
       {replaySeason && <ReplayYearBanner year={replaySeasonYear(now)} />}
-      {picks.length > 0 && <TopPickShelf picks={picks} />}
-      {entries.map((entry, i) =>
-        entry.side === 'local' ? (
-          <LocalShelfView key={`local-${entry.shelf.kind}`} shelf={entry.shelf} tracks={local.tracks} />
-        ) : entry.shelf.kind === 'recent' ? (
-          <TrackShelf key="recent" title={RECENT_TITLE} to="/library/recent" tracks={entry.shelf.tracks} source={RECENT_SOURCE} />
-        ) : (
-          <ShelfView key={`${entry.shelf.shelf.title}-${i}`} shelf={entry.shelf.shelf} />
-        ),
-      )}
+      {!hideTopPicks && picks.length > 0 && <TopPickShelf picks={picks} />}
+      <DjCard />
+      {entries.length === 0 && remoteActive && !hideMoods && <MoodShelf />}
+      {entries.map((entry, i) => (
+        <Fragment key={entry.side === 'local' ? `local-${entry.shelf.kind}` : entry.shelf.kind === 'recent' ? 'recent' : `${entry.shelf.shelf.title}-${i}`}>
+          {i === 1 && remoteActive && !hideMoods && <MoodShelf />}
+          {entry.side === 'local' ? (
+            <LocalShelfView shelf={entry.shelf} tracks={local.tracks} />
+          ) : entry.shelf.kind === 'recent' ? (
+            <TrackShelf title={RECENT_TITLE} to="/library/recent" tracks={entry.shelf.tracks} source={RECENT_SOURCE} />
+          ) : (
+            <ShelfView shelf={entry.shelf.shelf} />
+          )}
+        </Fragment>
+      ))}
       <div ref={sentinel} />
       {home.isFetchingNextPage && <ShelfSkeleton kind="square" />}
       {home.isFetchNextPageError && <LoadMoreError onRetry={() => void home.fetchNextPage()} />}

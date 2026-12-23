@@ -14,11 +14,20 @@ interface HomeSettingsState {
   hideVideos: boolean;
   /** Music videos are square wherever they show (Android squareVideoThumbnails). */
   squareVideoThumbnails: boolean;
+  /** The Top picks shelf comes off (Android hideTopPicks). */
+  hideTopPicks: boolean;
+  /** The moods shelf comes off (Android hideHomeMoods). */
+  hideMoods: boolean;
+  /** The Statistics banner at the top of the Library (Android showLibraryStats): off until asked for. */
+  showLibraryStats: boolean;
   setLocalWeight: (weight: number) => void;
   setShelf: (kind: LocalShelfKind, on: boolean) => void;
   setHideRecents: (on: boolean) => void;
   setHideVideos: (on: boolean) => void;
   setSquareVideoThumbnails: (on: boolean) => void;
+  setHideTopPicks: (on: boolean) => void;
+  setHideMoods: (on: boolean) => void;
+  setShowLibraryStats: (on: boolean) => void;
 }
 
 const allOn = (): Record<LocalShelfKind, boolean> => Object.fromEntries(LOCAL_SHELF_KINDS.map((k) => [k, true])) as Record<LocalShelfKind, boolean>;
@@ -32,6 +41,12 @@ export const useHomeSettings = create<HomeSettingsState>()(
       hideRecents: false,
       hideVideos: false,
       squareVideoThumbnails: false,
+      hideTopPicks: false,
+      hideMoods: false,
+      showLibraryStats: false,
+      setShowLibraryStats: (showLibraryStats) => set({ showLibraryStats }),
+      setHideTopPicks: (hideTopPicks) => set({ hideTopPicks }),
+      setHideMoods: (hideMoods) => set({ hideMoods }),
       setHideRecents: (hideRecents) => set({ hideRecents }),
       setHideVideos: (hideVideos) => set({ hideVideos }),
       setSquareVideoThumbnails: (squareVideoThumbnails) => set({ squareVideoThumbnails }),
@@ -47,6 +62,9 @@ export const useHomeSettings = create<HomeSettingsState>()(
         hideRecents: s.hideRecents,
         hideVideos: s.hideVideos,
         squareVideoThumbnails: s.squareVideoThumbnails,
+        hideTopPicks: s.hideTopPicks,
+        hideMoods: s.hideMoods,
+        showLibraryStats: s.showLibraryStats,
       }),
       // A stored value from an older build may miss a shelf kind or hold a bad weight: fall back per field.
       merge: (stored, current) => {
@@ -58,6 +76,9 @@ export const useHomeSettings = create<HomeSettingsState>()(
           hideRecents: s.hideRecents === true,
           hideVideos: s.hideVideos === true,
           squareVideoThumbnails: s.squareVideoThumbnails === true,
+          hideTopPicks: s.hideTopPicks === true,
+          hideMoods: s.hideMoods === true,
+          showLibraryStats: s.showLibraryStats === true,
         };
       },
     },

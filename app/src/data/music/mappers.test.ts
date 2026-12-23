@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { YTMusic } from 'youtubei.js';
-import { firstBrowseArtwork, mapAlbum, mapArtist, mapCategories, mapHome, mapPlaylist, mapSearch, mapShelves, mapSuggestions } from './mappers';
+import { firstBrowseArtwork, mapAlbum, mapArtist, mapCategories, mapHome, mapPlaylist, mapSearch, mapSearchFiltered, mapShelves, mapSuggestions } from './mappers';
+import { SEARCH_FILTER_PARAMS } from './searchFilter';
 import type { BrowsePage } from './types';
 
 // Real responses captured by scripts/capture-fixtures.mjs (prompt §0:
@@ -111,6 +112,28 @@ describe('search', () => {
     expect(results.albums.length + results.playlists.length).toBeGreaterThan(0);
     const ids = [...results.songs, ...results.albums, ...results.artists, ...results.playlists, ...results.videos].map((i) => i.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('filtered search', () => {
+  it('asks with the phone\'s SearchFilter params', () => {
+    expect(SEARCH_FILTER_PARAMS).toEqual({
+      songs: 'EgWKAQIIAWoKEAkQChAFEAMQBA==',
+      videos: 'EgWKAQIQAWoKEAkQChAFEAMQBA==',
+      albums: 'EgWKAQIYAWoKEAkQChAFEAMQBA==',
+      artists: 'EgWKAQIgAWoKEAkQChAFEAMQBA==',
+      playlists: 'EgWKAQIoAWoKEAkQChAFEAMQBA==',
+    });
+  });
+  it('keeps one kind of a page, and reads a continuation\'s single shelf the same way', () => {
+    const page = new YTMusic.Search(response('search-all'), actions, { is_filtered: false } as never);
+    const songs = mapSearchFiltered(page, 'songs');
+    expect(songs.length).toBeGreaterThan(0);
+    expect(songs.every((i) => i.kind === 'song')).toBe(true);
+    const shelf = (page.contents as unknown as { type: string; contents?: unknown[] }[]).find((c) => (c.contents?.length ?? 0) > 0);
+    expect(shelf).toBeDefined();
+    const kinds = (['songs', 'videos', 'albums', 'artists', 'playlists'] as const).map((k) => mapSearchFiltered({ contents: shelf }, k).length);
+    expect(kinds.reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
   });
 });
 

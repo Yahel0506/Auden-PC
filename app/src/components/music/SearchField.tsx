@@ -1,5 +1,5 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { Search, X } from 'lucide-react';
+import { History, Search, X } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useSuggestions } from '@/data/music/queries';
@@ -8,8 +8,12 @@ import { Artwork } from './Artwork';
 import { hrefFor } from './links';
 import { playTrack, toTrack } from './play';
 import { TrackMenu } from './TrackMenu';
+import { useRecentSearches } from './recentSearches';
 
-type Option = { kind: 'query'; text: string; typed: string; rest: string } | { kind: 'item'; item: MusicItem };
+type Option =
+  | { kind: 'query'; text: string; typed: string; rest: string }
+  | { kind: 'item'; item: MusicItem }
+  | { kind: 'recent'; text: string };
 
 /**
  * The centred search field and its suggestions (report §6): a pill field, and
@@ -24,6 +28,10 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
   const listId = useId();
   const navigate = useNavigate();
   const suggestions = useSuggestions(open ? value : '');
+  const recents = useRecentSearches((s) => s.queries);
+  const rememberQuery = useRecentSearches((s) => s.add);
+  const forgetQuery = useRecentSearches((s) => s.remove);
+  const clearRecents = useRecentSearches((s) => s.clear);
   // A suggestion's track menu takes focus when it opens (Menu focuses its
   // first item), which would otherwise read as the field blurring and close
   // the dropdown under the open menu. While a menu is open the blur close is
@@ -37,20 +45,29 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
   }, []);
 
   useEffect(() => setValue(initial), [initial]);
+  // The option the arrows are on stays in view in a long list.
+  useEffect(() => {
+    if (active >= 0) document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: 'nearest' });
+  }, [active, listId]);
 
-  const options: Option[] = [
+  const typing = value.trim().length > 0;
+  const options: Option[] = typing ? [
     ...(suggestions.data?.queries ?? []).map((q) => ({ kind: 'query' as const, ...q })),
     ...(suggestions.data?.items ?? []).map((item) => ({ kind: 'item' as const, item })),
-  ];
-  const showList = open && value.trim().length > 0 && options.length > 0;
+  ] : recents.map((text) => ({ kind: 'recent' as const, text }));
+  const showList = open && options.length > 0;
 
   const pick = (option: Option | undefined) => {
     if (menuOpen.current) return;
     setOpen(false);
     setActive(-1);
-    if (!option) return onSearch(value.trim());
-    if (option.kind === 'query') {
+    if (!option) {
+      rememberQuery(value);
+      return onSearch(value.trim());
+    }
+    if (option.kind === 'query' || option.kind === 'recent') {
       setValue(option.text);
+      rememberQuery(option.text);
       return onSearch(option.text);
     }
     const href = hrefFor(option.item);
@@ -92,12 +109,15 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown') {
               e.preventDefault();
+              if (!open) return setOpen(true);
               setActive((i) => Math.min(i + 1, options.length - 1));
             } else if (e.key === 'ArrowUp') {
               e.preventDefault();
               setActive((i) => Math.max(i - 1, -1));
             } else if (e.key === 'Escape') {
-              setOpen(false);
+              // Escape closes the list first; with it closed, it empties the field.
+              if (showList) setOpen(false);
+              else if (value) setValue('');
             }
           }}
         />
@@ -121,23 +141,54 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
           id={listId}
           className="absolute top-[calc(100%+3px)] left-0 z-(--z-contextual-menus) max-h-[min(700px,70vh)] w-[302px] overflow-y-auto rounded-[9px] border border-[#00000033] bg-thick-material py-1.5 shadow-[inset_0_0_0_1px_#ffffff33,0_8px_40px_#0000008c] [backdrop-filter:blur(60px)_saturate(2.2)]"
           role="listbox"
+          aria-label={typing ? translateUi('ui.search') : translateUi('search.recent_searches')}
         >
+          {!typing && (
+            <li role="presentation" className="mx-2.5 mt-0.5 mb-0.5 flex items-center justify-between type-callout-emphasized text-secondary">
+              {translateUi('search.recent_searches')}
+              <button
+                type="button"
+                className="rounded-pill px-2 py-0.5 text-key hover:underline"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={clearRecents}
+              >
+                {translateUi('ui.clear')}
+              </button>
+            </li>
+          )}
           {options.map((option, i) => {
             const item = option.kind === 'item' ? option.item : null;
             const playable = item !== null && (item.kind === 'song' || item.kind === 'video');
             return (
             <li
-              key={option.kind === 'query' ? `q-${option.text}` : `i-${option.item.id}`}
+              key={option.kind === 'item' ? `i-${option.item.id}` : `${option.kind[0]}-${option.text}`}
               id={`${listId}-${i}`}
               role="option"
               aria-selected={i === active}
-              className={option.kind === 'query' ? hint : `${lockup} ${playable ? lockupMenuCols : lockupCols}`}
+              className={option.kind !== 'item' ? hint : `${lockup} ${playable ? lockupMenuCols : lockupCols}`}
               data-active={i === active || undefined}
               onMouseDown={(e) => e.preventDefault()}
               onMouseEnter={() => setActive(i)}
               onClick={() => pick(option)}
             >
-              {option.kind === 'query' ? (
+              {option.kind === 'recent' ? (
+                <>
+                  <History size={13} strokeWidth={2.4} aria-hidden="true" />
+                  <span className="truncate">{option.text}</span>
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    className="grid size-5 place-items-center rounded-full opacity-0 group-hover/option:opacity-100 group-data-active/option:opacity-100 hover:bg-white/20"
+                    aria-label={translateUi('search.remove_recent', { query: option.text })}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      forgetQuery(option.text);
+                    }}
+                  >
+                    <X size={12} strokeWidth={3} />
+                  </button>
+                </>
+              ) : option.kind === 'query' ? (
                 <>
                   <Search size={13} strokeWidth={2.4} aria-hidden="true" />
                   <span className="truncate">
@@ -178,7 +229,7 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
 
 // A suggestion row; hover or keyboard selection paints it in the key colour, white text.
 const optionRow = 'group/option mx-1.5 cursor-default rounded-[3px] data-active:bg-key-bg data-active:text-white';
-const hint = `${optionRow} grid grid-cols-[16px_minmax(0,1fr)] items-center p-1 type-body text-secondary`;
+const hint = `${optionRow} grid grid-cols-[16px_minmax(0,1fr)_auto] items-center gap-x-1 p-1 type-body text-secondary`;
 const lockup = `${optionRow} mt-1.5 grid items-center gap-x-2.5 p-1.5`;
 const lockupCols = 'grid-cols-[46px_minmax(0,1fr)]';
 const lockupMenuCols = 'grid-cols-[46px_minmax(0,1fr)_auto]';

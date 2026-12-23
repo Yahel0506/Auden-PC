@@ -25,6 +25,7 @@ import {
   fetchPlaylist,
   fetchPlaylistOptions,
   fetchSearch,
+  fetchSearchFiltered,
   fetchSuggestions,
   setListSaved,
   setTrackLiked,
@@ -34,8 +35,9 @@ import {
   type LikeStatus,
   type Paged,
 } from './api';
+import type { ServerSearchFilter } from './searchFilter';
 import { isLibrarySection, LIKED_MUSIC_PLAYLIST, type LibrarySection } from './library';
-import type { AlbumPage, BrowseLink, BrowsePage, HeaderInfo, PlaylistPage, Shelf, Track } from './types';
+import type { AlbumPage, MusicItem, BrowseLink, BrowsePage, HeaderInfo, PlaylistPage, Shelf, Track } from './types';
 
 // TanStack Query for every browse request (prompt §1: caching, dedupe,
 // retries). YouTube requests need the extension, so every query waits for it;
@@ -53,6 +55,15 @@ export const categoriesQuery = () =>
   queryOptions({ queryKey: ['music', 'categories'], queryFn: fetchCategories, staleTime: 60 * 60_000 });
 export const searchQuery = (query: string) =>
   queryOptions({ queryKey: ['music', 'search', query], queryFn: () => fetchSearch(query), staleTime: STALE });
+type SearchPageParam = (() => Promise<Paged<MusicItem[]>>) | null;
+export const searchFilteredQuery = (query: string, filter: ServerSearchFilter) =>
+  infiniteQueryOptions({
+    queryKey: ['music', 'search', query, filter],
+    queryFn: ({ pageParam }: { pageParam: SearchPageParam }) => (pageParam ? pageParam() : fetchSearchFiltered(query, filter)),
+    initialPageParam: null as SearchPageParam,
+    getNextPageParam: (last) => last.next ?? undefined,
+    staleTime: STALE,
+  });
 export const browseQuery = (link: BrowseLink) =>
   queryOptions({ queryKey: ['music', 'browse', link.browseId, link.params], queryFn: () => fetchBrowse(link), staleTime: STALE });
 
@@ -116,6 +127,11 @@ export function useCategories() {
 export function useSearch(query: string) {
   const { ready } = useYouTubeReady();
   return useQuery({ ...searchQuery(query), enabled: ready && query.trim().length > 0 });
+}
+/** A search narrowed by a filter, asked of YouTube Music itself; off for All. */
+export function useSearchFiltered(query: string, filter: ServerSearchFilter | null) {
+  const { ready } = useYouTubeReady();
+  return useInfiniteQuery({ ...searchFilteredQuery(query, filter ?? 'songs'), enabled: ready && filter !== null && query.trim().length > 0 });
 }
 export function useBrowse(link: BrowseLink) {
   const { ready } = useYouTubeReady();

@@ -425,6 +425,16 @@ export function mapSearch(search: { contents?: readonly unknown[] | null }): Sea
   return results;
 }
 
+/**
+ * A filtered search's rows (one kind, as YouTube ranked them): the first page's shelves or a continuation's
+ * (`contents` is then the one shelf continuation, with its rows in its own `contents`).
+ */
+export function mapSearchFiltered(page: { contents?: unknown }, kind: 'songs' | 'videos' | 'albums' | 'artists' | 'playlists'): MusicItem[] {
+  const contents = page.contents;
+  const sections = Array.isArray(contents) ? contents : contents ? [contents] : [];
+  return mapSearch({ contents: sections })[kind];
+}
+
 export function mapSuggestions(sections: readonly unknown[]): Suggestions {
   const out: Suggestions = { queries: [], items: [] };
   for (const section of sections as AnyNode[]) {

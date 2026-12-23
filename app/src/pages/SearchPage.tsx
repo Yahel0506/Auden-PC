@@ -1,6 +1,6 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { searchAddons } from '@/addons/resolve';
 import { addonName, ensureAddonsLoaded, useAddons } from '@/addons/store';
@@ -8,6 +8,7 @@ import { TrackList } from '@/components/music/TrackList';
 import { config } from '@/config';
 import type { Track } from '@/data/music/types';
 import { PrefetchLink } from '@/components/PrefetchLink';
+import { SegmentedPills } from '@/components/SegmentedPills';
 import { Artwork } from '@/components/music/Artwork';
 import { CategoryTiles } from '@/components/music/CategoryTiles';
 import { hrefFor } from '@/components/music/links';
@@ -15,25 +16,29 @@ import { playTrack, toTrack } from '@/components/music/play';
 import { kindLabel, SearchField } from '@/components/music/SearchField';
 import { Shelves } from '@/components/music/ShelfView';
 import { TrackMenu } from '@/components/music/TrackMenu';
-import { EmptyState, LoadError, NeedsExtension } from '@/components/music/States';
-import { useCategories, useSearch, useYouTubeReady } from '@/data/music/queries';
+import { EmptyState, LoadError, LoadMoreError, NeedsExtension } from '@/components/music/States';
+import { useCategories, useSearch, useSearchFiltered, useYouTubeReady } from '@/data/music/queries';
+import { parseSearchFilter, SEARCH_FILTERS, type SearchFilter, type ServerSearchFilter } from '@/data/music/searchFilter';
+import { CircleLockup, SquareLockup, VideoLockup } from '@/components/music/Lockups';
+import { seeAllGrid } from './pageStyles';
 import type { MusicItem, SearchResults, Shelf } from '@/data/music/types';
 import { isMusicItemCurrent, isTrackRowCurrent } from '@/components/music/nowPlayingMatch';
 import { PlayingIndicator } from '@/components/music/PlayingIndicator';
 import { SkeletonBlock, SkeletonLine } from '@/components/Skeleton';
 import { ShelfSkeleton } from '@/skeletons/ShelfSkeleton';
 import { usePlayer } from '@/state/player';
+import { useOnline } from '@/lib/useOnline';
 
-/** Apple's result shelves, in its order, from results grouped by kind. */
-function shelvesFor(results: SearchResults): Shelf[] {
-  const shelf = (title: string, items: MusicItem[], layout: Shelf['layout']): Shelf | null =>
-    items.length ? { title, strapline: null, layout, items, seeAll: null } : null;
+/** Apple's result shelves, in its order, from results grouped by kind; a filter keeps its own kind alone. */
+export function shelvesFor(results: SearchResults, filter: SearchFilter = 'all'): Shelf[] {
+  const shelf = (kind: SearchFilter, title: string, items: MusicItem[], layout: Shelf['layout']): Shelf | null =>
+    items.length && (filter === 'all' || filter === kind) ? { title, strapline: null, layout, items, seeAll: null } : null;
   return [
-    shelf(translateUi('ui.artists'), results.artists, 'circle'),
-    shelf(translateUi('ui.albums'), results.albums, 'square'),
-    shelf(translateUi('ui.songs'), results.songs, 'tracks'),
-    shelf(translateUi('pc.playlists'), results.playlists, 'square'),
-    shelf(translateUi('search.videos'), results.videos, 'video'),
+    shelf('artists', translateUi('ui.artists'), results.artists, 'circle'),
+    shelf('albums', translateUi('ui.albums'), results.albums, 'square'),
+    shelf('songs', translateUi('ui.songs'), results.songs, 'tracks'),
+    shelf('playlists', translateUi('pc.playlists'), results.playlists, 'square'),
+    shelf('videos', translateUi('search.videos'), results.videos, 'video'),
   ].filter((s): s is Shelf => !!s);
 }
 
@@ -125,22 +130,100 @@ function ResultsSkeleton() {
   );
 }
 
-function Results({ query }: { query: string }) {
+function FilterBar({ filter, onChange }: { filter: SearchFilter; onChange: (filter: SearchFilter) => void }) {
+  const label: Record<SearchFilter, string> = {
+    all: translateUi('search.filter_all'),
+    songs: translateUi('ui.songs'),
+    videos: translateUi('search.videos'),
+    albums: translateUi('ui.albums'),
+    artists: translateUi('ui.artists'),
+    playlists: translateUi('pc.playlists'),
+  };
+  return (
+    <div className="mx-(--body-gutter) mt-2 mb-1 flex">
+      <SegmentedPills
+        label={translateUi('search.filters')}
+        value={filter}
+        options={SEARCH_FILTERS.map((value) => ({ value, label: label[value] }))}
+        onChange={onChange}
+      />
+    </div>
+  );
+}
+
+/** One kind of result, asked of YouTube Music with the phone's filter params and loaded on as the end nears. */
+function FilteredResults({ query, filter }: { query: string; filter: ServerSearchFilter }) {
+  const search = useSearchFiltered(query, filter);
+  const mixed = useSearch(query);
+  const sentinel = useRef<HTMLDivElement>(null);
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = search;
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !hasNextPage || isFetchNextPageError) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting && !isFetchingNextPage) void fetchNextPage();
+      },
+      { root: document.getElementById('scrollable-page'), rootMargin: '600px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
+
+  // Until the filter's own list arrives, the mixed page's rows of that kind stand in.
+  const items = search.data ? search.data.pages.flatMap((page) => page.data) : (mixed.data?.[filter] ?? []);
+  const seen = new Set<string>();
+  const rows = items.filter((i) => !seen.has(i.id) && seen.add(i.id));
+  let body;
+  if (search.isError && !search.data) body = <LoadError error={search.error} onRetry={() => void search.refetch()} />;
+  else if (!search.data && !rows.length) body = <ResultsSkeleton />;
+  else if (!rows.length) {
+    body = <EmptyState title={translateUi('ui.no_results')} detail={`${translateUi('ui.try_a_new_search_for_something_other_tha')}${query}”.`} />;
+  } else if (filter === 'songs') {
+    const tracks = rows.map((row) => toTrack(row));
+    body = <TrackList tracks={tracks} variant="playlist" source={{ title: query, type: 'search' }} />;
+  } else {
+    body = (
+      <ul className={seeAllGrid} data-wide={filter === 'videos' || undefined}>
+        {rows.map((item) => (
+          <li key={item.id}>
+            {filter === 'artists' ? <CircleLockup item={item} /> : filter === 'videos' ? <VideoLockup item={item} /> : <SquareLockup item={item} />}
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  return (
+    <>
+      <section aria-label={translateUi('ui.search')} className="pt-3">{body}</section>
+      <div ref={sentinel} />
+      {isFetchingNextPage && <ShelfSkeleton kind="square" />}
+      {isFetchNextPageError && <LoadMoreError onRetry={() => void fetchNextPage()} />}
+    </>
+  );
+}
+
+function Results({ query, filter }: { query: string; filter: SearchFilter }) {
   const search = useSearch(query);
+  const online = useOnline();
+  // A filter asks the server; the mixed page's rows stand in until its own list arrives.
+  if (filter !== 'all' && online) return <FilteredResults query={query} filter={filter} />;
+  if (!online && !search.data) return <EmptyState title={translateUi('offline.title')} detail={translateUi('offline.no_network')} />;
   if (search.isError) return <LoadError error={search.error} onRetry={() => void search.refetch()} />;
   if (!search.data) return <ResultsSkeleton />;
   const results = search.data;
-  const shelves = shelvesFor(results);
-  if (!results.top.length && !shelves.length) {
+  const shelves = shelvesFor(results, filter);
+  const top = filter === 'all' ? results.top : [];
+  if (!top.length && !shelves.length) {
     return <EmptyState title={translateUi('ui.no_results')} detail={`${translateUi('ui.try_a_new_search_for_something_other_tha')}${query}”.`} />;
   }
   return (
     <>
-      {results.top.length > 0 && (
+      {top.length > 0 && (
         <section aria-label={translateUi('ui.top_results')}>
           <h2 className={sectionTitle}>{translateUi('ui.top_results')}</h2>
           <div className={topGrid}>
-            {results.top.map((item) => (
+            {top.map((item) => (
               <TopResult key={item.id} item={item} />
             ))}
           </div>
@@ -227,8 +310,18 @@ export default function SearchPage() {
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
   const scope = config.desktop && params.get('in') === 'addons' ? 'addons' : 'music';
-  const setSearch = (q: string, nextScope = scope) =>
-    setParams({ ...(q ? { q } : {}), ...(nextScope === 'addons' ? { in: 'addons' } : {}) });
+  const filter = parseSearchFilter(params.get('f'));
+  // A new search starts on All, as on the phone; only the filter chips keep the query.
+  const setSearch = (q: string, nextScope = scope, nextFilter: SearchFilter = 'all') =>
+    setParams(
+      {
+        ...(q ? { q } : {}),
+        ...(nextScope === 'addons' ? { in: 'addons' } : {}),
+        ...(q && nextFilter !== 'all' ? { f: nextFilter } : {}),
+      },
+      // Changing only the filter is not a step to go back through.
+      { replace: q === query && nextFilter !== filter },
+    );
 
   return (
     <>
@@ -250,7 +343,10 @@ export default function SearchPage() {
       ) : missing ? (
         <NeedsExtension what={translateUi('search.what_search')} />
       ) : query ? (
-        <Results query={query} />
+        <>
+          <FilterBar filter={filter} onChange={(next) => setSearch(query, scope, next)} />
+          <Results query={query} filter={filter} />
+        </>
       ) : (
         <Landing />
       )}

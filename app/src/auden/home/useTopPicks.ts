@@ -7,7 +7,11 @@ import { openAudenDb } from '../db/schema';
 import type { TrackRow } from '../db/schema';
 import { listPlaylists, playlistTracks, trackFromRow } from '../playlists/store';
 import { hasLink, useLinkVersion } from '../library/linkIndex';
+import { appleGenres } from '../library/artistGenres';
 import { useLocalArt } from '../library/ui/data';
+import { reasonOf, useNet } from '../offline/state';
+import { useOfflineSettings } from '../offline/settings';
+import { currentOfflinePolicy, topPicksOfflineOnly } from '../offline/policy';
 import { primaryArtist } from '../stats/credit';
 import { listeningMonths } from '../stats/listening';
 import { mergeHistory, playableNow, trackOfHistoryEntry } from './data';
@@ -46,8 +50,32 @@ async function likedSongs(): Promise<Track[] | null> {
   }
 }
 
+/** The artists the genre mix looks at (its TOP_ARTISTS). */
+const GENRE_ARTISTS = 40;
+
+/**
+ * Artists with no genre in the files' tags get Apple's, as on the phone: the artists with the most songs here,
+ * looked up by name. Without it a library of streamed songs and untagged files could never make a genre mix.
+ */
+async function addAppleGenres(tags: Map<string, string[]>, tracks: readonly Track[]): Promise<void> {
+  const counts = new Map<string, { name: string; songs: Set<string> }>();
+  for (const t of tracks) {
+    const name = primaryArtist(t.artists.map((a) => a.name).join(', ')) ?? '';
+    if (!name || name.toLowerCase().startsWith('<unknown') || !t.videoId) continue;
+    const entry = counts.get(name.toLowerCase()) ?? { name, songs: new Set<string>() };
+    entry.songs.add(t.videoId);
+    counts.set(name.toLowerCase(), entry);
+  }
+  const missing = [...counts.entries()]
+    .sort((a, b) => b[1].songs.size - a[1].songs.size)
+    .slice(0, GENRE_ARTISTS)
+    .filter(([key]) => !tags.get(key)?.length)
+    .map(([, v]) => v.name);
+  for (const [artist, genres] of await appleGenres(missing)) tags.set(artist, genres);
+}
+
 /** What the lists are made of, from this device: the history that can play now, the files and playlists, the file tags. */
-async function loadSource(art: ReadonlyMap<string, string>, online: boolean, likes: Track[] | null): Promise<TopPickSource> {
+async function loadSource(art: ReadonlyMap<string, string>, online: boolean, likes: Track[] | null, lookUpGenres: boolean): Promise<TopPickSource> {
   const db = await openAudenDb();
   const [months, rows, playlists] = await Promise.all([listeningMonths(), db.getAll('track'), listPlaylists()]);
   const rowById = new Map(rows.filter((r): r is TrackRow & { id: number } => r.id != null).map((r) => [r.id, r] as const));
@@ -73,6 +101,7 @@ async function loadSource(art: ReadonlyMap<string, string>, online: boolean, lik
     if (summary.count === 0) continue;
     kept.push(...(await playlistTracks(summary.playlist.id, art)).filter((t) => playableNow(t, online, hasFile)));
   }
+  if (lookUpGenres) await addAppleGenres(tags, [...heard.map((h) => h.track), ...kept, ...(likes ?? [])]);
   return { heard, kept, likes, tags };
 }
 
@@ -84,18 +113,23 @@ export function useTopPicks(): { picks: TopPick[]; loading: boolean } {
   const { ready } = useYouTubeReady();
   const signedIn = useSignedIn();
   const online = useOnline();
+  // Offline mode's own setting: with it on, the lists are made of what plays with no connection and nothing else; off, as always.
+  const reason = useNet(reasonOf);
+  const topOnly = useOfflineSettings((s) => s.topPicksOfflineOnly);
+  const offlineOnly = topPicksOfflineOnly({ ...currentOfflinePolicy(), reason, topPicksOfflineOnly: topOnly });
+  const streamable = online || !offlineOnly;
   const art = useLocalArt();
   const linkVersion = useLinkVersion((s) => s.v);
   const day = dayKey(Date.now());
 
   const query = useQuery({
-    queryKey: ['auden', 'top-picks', day, ready, signedIn, online, art.size, linkVersion],
+    queryKey: ['auden', 'top-picks', day, ready, signedIn, online, offlineOnly, art.size, linkVersion],
     queryFn: async (): Promise<TopPick[]> => {
       const stored = readStoredPicks(day);
       if (stored) return stored;
       const now = Date.now();
       const likes = ready && signedIn ? await likedSongs() : [];
-      const source = await loadSource(art, online, likes);
+      const source = await loadSource(art, streamable, likes, online);
       const fetchers = ready && online ? await youTubeFetchers() : null;
       const { picks, complete } = await buildTopPicks(source, now, fetchers);
       if (complete && picks.length > 0) writeStoredPicks(day, picks);

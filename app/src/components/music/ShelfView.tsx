@@ -101,6 +101,31 @@ export function ShelfArrows({
 }
 
 /**
+ * Arrow keys inside a shelf: Left and Right go to the neighbouring card (a column of a four-row song shelf), Up and
+ * Down to the row above or below, Home and End to its ends. Tab still walks every control; this is the quick way along.
+ */
+export function moveAlongShelf(event: React.KeyboardEvent<HTMLElement>) {
+  const target = event.target as HTMLElement;
+  if (target.closest('input, textarea, select, [role="menu"]')) return;
+  const cards = [...event.currentTarget.children] as HTMLElement[];
+  const at = cards.findIndex((card) => card.contains(target));
+  if (at < 0) return;
+  const rows = Number.parseInt(getComputedStyle(event.currentTarget).getPropertyValue('--rows'), 10) || 1;
+  const step: Record<string, number> = { ArrowRight: rows, ArrowLeft: -rows, ArrowDown: rows > 1 ? 1 : 0, ArrowUp: rows > 1 ? -1 : 0 };
+  let next: number | undefined;
+  if (event.key in step && step[event.key] !== 0) next = at + step[event.key]!;
+  else if (event.key === 'Home') next = 0;
+  else if (event.key === 'End') next = cards.length - 1;
+  if (next === undefined) return;
+  const card = cards[Math.max(0, Math.min(cards.length - 1, next))];
+  const focusable = card?.querySelector<HTMLElement>('a[href], button:not([disabled])');
+  if (!focusable) return;
+  event.preventDefault();
+  focusable.focus();
+  focusable.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+/**
  * A shelf's scrolling row with Apple's hover arrows (report §2), around any
  * list items: the shelves below, and the artist page's Top Songs.
  */
@@ -117,7 +142,7 @@ export function ShelfScroller({
 
   return (
     <div className="group/shelf relative">
-      <ul ref={ref} className={`${shelfList} ${shelfKinds[kind]} ${className}`} onScroll={onScroll}>
+      <ul ref={ref} className={`${shelfList} ${shelfKinds[kind]} ${className}`} onScroll={onScroll} onKeyDown={moveAlongShelf}>
         {children}
       </ul>
       <ShelfArrows edges={edges} page={page} />

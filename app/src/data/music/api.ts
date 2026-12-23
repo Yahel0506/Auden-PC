@@ -3,6 +3,7 @@ import type { Candidate } from '@/playback/queue/builder';
 import { getInnertube, getMusicClient, getSignedInnertube } from '@/playback/youtube/innertube';
 import { isExactArtistMatch, normalizedArtistName } from '@/lib/artistCredits';
 import { best, queries, type MatchTarget } from '@/data/match/trackMatcher';
+import { SEARCH_FILTER_PARAMS, type ServerSearchFilter } from './searchFilter';
 import { LIBRARY_SECTIONS, LIKED_MUSIC_PLAYLIST, type LibrarySection } from './library';
 import {
   mapAlbum,
@@ -13,6 +14,7 @@ import {
   mapPlaylist,
   mapPlaylistTracks,
   mapSearch,
+  mapSearchFiltered,
   mapShelves,
   mapSuggestions,
 } from './mappers';
@@ -82,6 +84,25 @@ export async function fetchCategories(): Promise<CategoryGroup[]> {
 export async function fetchSearch(query: string): Promise<SearchResults> {
   const yt = await getMusicClient();
   return mapSearch(await yt.music.search(query));
+}
+
+/**
+ * One kind of result for [query], asked for with the phone's filter params: a full list, then its continuation
+ * page by page (SearchScreen's filters).
+ */
+export async function fetchSearchFiltered(query: string, filter: ServerSearchFilter): Promise<Paged<MusicItem[]>> {
+  const yt = await getMusicClient();
+  const { YTMusic } = await import('youtubei.js/web');
+  const response = await yt.actions.execute('/search', { query, params: SEARCH_FILTER_PARAMS[filter], client: 'YTMUSIC' });
+  const first = new YTMusic.Search(response as never, yt.actions, true);
+  const more = (page: { getContinuation(): Promise<unknown>; has_continuation?: boolean; contents?: { continuation?: string } | null }): Paged<MusicItem[]>['next'] =>
+    (page.has_continuation ?? !!page.contents?.continuation)
+      ? () => orEnd(async () => {
+          const next = (await page.getContinuation()) as Parameters<typeof more>[0] & { contents?: unknown };
+          return { data: mapSearchFiltered(next as never, filter), next: more(next) };
+        }, [])
+      : null;
+  return { data: mapSearchFiltered(first, filter), next: more(first as never) };
 }
 
 /** YouTube Music's Songs shelf for [query]: what an import or a match is chosen from. */
