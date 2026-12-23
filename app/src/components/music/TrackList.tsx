@@ -249,7 +249,7 @@ function Row({ track, variant, position, fallbackArtwork, fallbackArtists, sourc
                 }}
                 className={`absolute z-10 opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100 ${
                   // Over a cover it takes the corner, clear of the play glyph in the middle.
-                  variant === 'playlist' ? 'start-0.5 top-0.5 scale-[0.8] text-white' : 'start-0 top-1/2 -translate-y-1/2 text-tertiary'
+                  variant === 'playlist' ? 'start-0.5 top-0.5 scale-[0.8] text-white' : '-start-1 top-1/2 -translate-y-1/2 scale-[0.8] text-tertiary'
                 }`}
               />
             </>

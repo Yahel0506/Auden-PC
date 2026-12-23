@@ -1,3 +1,4 @@
+import { localizeDetailMeta } from '@/components/music/detailMeta';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useMemo, useState, type CSSProperties } from 'react';
@@ -223,7 +224,7 @@ function LatestReleaseCard({ item }: { item: MusicItem }) {
         <span className="min-w-0 line-clamp-2 break-words">{item.title}</span>
         {item.explicit && <ExplicitBadge />}
       </span>
-      {songCount && <span className="truncate type-callout text-secondary">{songCount}</span>}
+      {songCount && <span className="truncate type-callout text-secondary">{localizeDetailMeta(songCount)}</span>}
     </>
   );
 

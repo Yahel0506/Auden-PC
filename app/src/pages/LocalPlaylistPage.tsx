@@ -135,7 +135,7 @@ export default function LocalPlaylistPage() {
         }
       />
       {menu && (
-        <Menu anchor={menu} placement="below-end" onClose={closeMenu} label={title} panelClassName="w-[240px]">
+        <Menu anchor={menu} placement="below-end" onClose={closeMenu} label={title} panelClassName="w-[270px]">
           {!selecting && items.length > 0 && (
             <>
               <MenuItem onSelect={() => (closeMenu(), useSelection.getState().enter())}>{translateUi('selection.select')}</MenuItem>

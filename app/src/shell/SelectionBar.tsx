@@ -27,10 +27,10 @@ function BarAction({ icon, label, onClick, disabled }: { icon: ReactNode; label:
       title={label}
       disabled={disabled}
       onClick={(e) => onClick(e.currentTarget)}
-      className="flex h-9 flex-none items-center gap-1.5 rounded-pill px-2.5 type-body text-primary transition-colors enabled:hover:bg-quinary disabled:text-tertiary min-[1100px]:px-3"
+      className="flex h-9 flex-none items-center gap-1.5 rounded-pill px-2.5 type-body text-primary transition-colors enabled:hover:bg-quinary disabled:text-tertiary min-[1360px]:px-3"
     >
       <span className="grid place-items-center">{icon}</span>
-      <span className="hidden whitespace-nowrap min-[1100px]:inline">{label}</span>
+      <span className="hidden whitespace-nowrap min-[1360px]:inline">{label}</span>
     </button>
   );
 }

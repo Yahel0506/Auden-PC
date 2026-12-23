@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { IDBPTransaction } from 'idb';
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import type { Track } from '@/data/music/types';
 import { CLIP_ID_PREFIX, isSyntheticId, localRowIdOf } from '@/playback/source';
 import { newTrack } from '../db/dao';
@@ -396,7 +397,7 @@ export async function duplicatePlaylist(id: string): Promise<string | null> {
     const src = await store.get(id);
     if (!src) return null;
     const taken = new Set((await store.getAll()).map((p) => p.title.trim().toLowerCase()));
-    const base = `${src.title} copy`;
+    const base = translateUi('local_playlist_page.copy_name', { title: src.title });
     let title = base;
     for (let n = 2; taken.has(title.toLowerCase()); n++) title = `${base} ${n}`;
     const now = Date.now();
