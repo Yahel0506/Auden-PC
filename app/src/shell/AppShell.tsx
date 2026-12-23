@@ -193,10 +193,11 @@ export function AppShell() {
   return (
     <div className="grid h-full grid-rows-[minmax(0,1fr)_auto]">
       <Onboarding />
-      {/* Frameless window drag region for the desktop app. */}
+      {/* Frameless window drag region for the desktop app. It takes no clicks: the search field and the back button lie
+          under it, and global.css takes every control out of the draggable area. */}
       {config.desktop && (
         <div
-          className="fixed inset-x-0 top-0 z-(--z-web-chrome) h-8"
+          className="pointer-events-none fixed inset-x-0 top-0 z-(--z-web-chrome) h-8"
           style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
         />
       )}

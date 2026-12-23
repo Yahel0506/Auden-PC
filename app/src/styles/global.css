@@ -951,3 +951,19 @@
     width: 100%;
   }
 }
+
+/* Desktop: a control under the window's drag strip (AppShell) is pressed, not dragged. */
+a,
+button,
+input,
+textarea,
+select,
+[role='button'],
+[role='tab'],
+[role='radio'],
+[role='slider'],
+[role='dialog'],
+[role='menu'],
+[role='listbox'] {
+  -webkit-app-region: no-drag;
+}
