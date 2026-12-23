@@ -533,10 +533,10 @@ export default function ArtistPage() {
     <>
       {/* The hero (report §4): full-bleed 1165/604 frame matching Apple Art dimensions, expanding only for wide motion loops. */}
       <header
-        className="bleed-under-sidebar relative min-h-[340px] max-h-[min(704px,82vh)] overflow-hidden [--bleed:var(--web-navigation-width)] max-sm:[--bleed:0px]"
+        className="relative w-full min-h-[340px] max-h-[min(704px,82vh)] [--bleed:var(--web-navigation-width)] max-sm:[--bleed:0px]"
         style={heroGlassStyle}
       >
-        <BackButton variant="overlay" className="absolute top-4 left-[calc(var(--body-gutter)+var(--bleed))] z-2" />
+        <BackButton variant="overlay" className="absolute top-4 left-(--body-gutter) z-2" />
         <button
           type="button"
           className={`${overlayGlassButtonClass} absolute ${hasWindowControls ? 'top-[52px]' : 'top-4'} right-(--body-gutter) z-2`}
@@ -547,7 +547,8 @@ export default function ArtistPage() {
         >
           <ShareIcon size={17} />
         </button>
-        <div className="relative size-full">
+        {/* The picture keeps the hero's height (set by the page column) and reaches left under the floating sidebar. */}
+        <div className="absolute inset-y-0 right-0 left-[calc(var(--bleed)*-1)] overflow-hidden">
           {ytHeroSrc && (
             <img
               key={ytHeroSrc}
@@ -622,10 +623,10 @@ export default function ArtistPage() {
         </div>
         {/* The image melts into the page at the bottom (Apple's masked blur frame), into Apple's colour when the page is tinted with it. */}
         <div
-          className="pointer-events-none absolute inset-0 z-1 bg-[linear-gradient(180deg,transparent_45%,color-mix(in_srgb,var(--page-tint,var(--pageBG))_70%,transparent)_80%,var(--page-tint,var(--pageBG))_100%)]"
+          className="pointer-events-none absolute inset-y-0 right-0 left-[calc(var(--bleed)*-1)] z-1 bg-[linear-gradient(180deg,transparent_45%,color-mix(in_srgb,var(--page-tint,var(--pageBG))_70%,transparent)_80%,var(--page-tint,var(--pageBG))_100%)]"
           aria-hidden="true"
         />
-        <div className="absolute inset-x-0 bottom-6 z-2 flex flex-col items-center gap-1.5 pr-(--body-gutter) pl-[calc(var(--body-gutter)+var(--bleed))] text-center">
+        <div className="absolute inset-x-0 bottom-6 z-2 flex flex-col items-center gap-1.5 px-(--body-gutter) text-center">
           <ArtistName name={data.name} apple={apple} signature={signature} darkSurface={darkSurface} />
           {data.audience && <p className="type-callout-emphasized text-secondary">{data.audience}</p>}
           <button
