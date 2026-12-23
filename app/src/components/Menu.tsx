@@ -371,7 +371,7 @@ export function MenuItem({
       {icon && <span className="inline-grid w-5 flex-none place-items-center text-secondary">{icon}</span>}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className={`truncate${active ? ' text-key' : ''}`}>{children}</span>
-        {description && <span className="truncate text-[11px] leading-[14px] text-secondary">{description}</span>}
+        {description && <span className="line-clamp-2 text-[11px] leading-[14px] text-secondary">{description}</span>}
       </span>
       {trailing && <span className="flex-none text-secondary">{trailing}</span>}
     </button>

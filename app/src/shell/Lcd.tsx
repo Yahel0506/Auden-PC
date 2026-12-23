@@ -1,4 +1,5 @@
 ﻿import { t as translateUi } from '@/auden/backup/ui/i18n';
+import { playbackErrorText } from '@/playback/errorText';
 import { Maximize2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
@@ -183,7 +184,7 @@ export function Lcd() {
           </span>
         )}
         {status === 'error' ? (
-          <span className="truncate type-callout-medium text-key">{error}</span>
+          <span className="truncate type-callout-medium text-key" title={playbackErrorText(error) ?? undefined}>{playbackErrorText(error)}</span>
         ) : (
           <span className="truncate type-callout-medium text-secondary">
             {artist && remote ? (

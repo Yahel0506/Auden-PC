@@ -72,25 +72,25 @@ function SongInfoCard({ track }: { track: Track }) {
   const loading = canFetchRemote && query.isPending;
 
   const standardRows: [string, string | null][] = [
-    ['Album', info?.album ?? track.album?.name ?? null],
-    ['Release date', info?.releaseDate ?? info?.releaseYear ?? null],
-    ['Views', info?.views ? compactCount(info.views) : null],
-    ['Likes', info?.likes ?? null],
-    ['Comments', info?.comments ?? null],
+    [translateUi('song_info.album'), info?.album ?? track.album?.name ?? null],
+    [translateUi('song_info.release_date'), info?.releaseDate ?? info?.releaseYear ?? null],
+    [translateUi('song_info.views'), info?.views ? compactCount(info.views) : null],
+    [translateUi('song_info.likes'), info?.likes ?? null],
+    [translateUi('song_info.comments'), info?.comments ?? null],
   ];
 
   const extraRows: [string, string | null, boolean?][] = [
     [
-      'Duration',
+      translateUi('song_info.duration'),
       track.durationSec || playing?.durationSec ? formatDuration(track.durationSec ?? playing!.durationSec) : null,
     ],
-    ['Explicit', track.explicit ? 'Yes' : null],
-    ['Plays', track.plays],
-    [isAddonSource ? 'Source ID' : 'Video ID', track.videoId, true],
-    ['Playing ID', playing && playing.videoId !== track.videoId ? playing.videoId : null, true],
-    ['Stream', playing ? describeStream(playing) : null],
-    ['Format', playing?.format ?? null],
-    ['Loudness', playing?.loudnessDb != null ? `${playing.loudnessDb.toFixed(1)} dB` : null],
+    [translateUi('song_info.explicit'), track.explicit ? translateUi('song_info.yes') : null],
+    [translateUi('song_info.plays'), track.plays],
+    [translateUi(isAddonSource ? 'song_info.source_id' : 'song_info.video_id'), track.videoId, true],
+    [translateUi('song_info.playing_id'), playing && playing.videoId !== track.videoId ? playing.videoId : null, true],
+    [translateUi('song_info.stream'), playing ? describeStream(playing) : null],
+    [translateUi('song_info.format'), playing?.format ?? null],
+    [translateUi('song_info.loudness'), playing?.loudnessDb != null ? `${playing.loudnessDb.toFixed(1)} dB` : null],
   ];
 
   return (
@@ -135,7 +135,7 @@ function SongInfoCard({ track }: { track: Track }) {
                     <button
                       className="shrink-0 rounded-full p-1 text-white/55 transition-colors hover:bg-white/12 hover:text-white"
                       aria-label={`${translateUi('ui.copy')} ${label}`}
-                      onClick={() => void copyText(value!, `${label} copied`)}
+                      onClick={() => void copyText(value!, translateUi('song_info.copied', { label }))}
                     >
                       <Copy size={13} />
                     </button>
