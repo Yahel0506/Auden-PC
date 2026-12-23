@@ -226,6 +226,42 @@
  "mood_word_acoustic": [
   "algo acústico"
  ],
+ "mood_word_party": [
+  "música para la fiesta"
+ ],
+ "mood_word_workout": [
+  "algo para entrenar"
+ ],
+ "mood_word_romantic": [
+  "algo romántico"
+ ],
+ "mood_word_melancholy": [
+  "algo melancólico"
+ ],
+ "mood_word_happy": [
+  "algo alegre"
+ ],
+ "mood_word_sleep": [
+  "algo para dormir"
+ ],
+ "mood_word_road_trip": [
+  "música para la carretera"
+ ],
+ "mood_word_nostalgic": [
+  "algo de nostalgia"
+ ],
+ "mood_word_latin": [
+  "algo latino"
+ ],
+ "mood_word_night": [
+  "música para la noche"
+ ],
+ "mood_word_coffee": [
+  "música para un café"
+ ],
+ "mood_word_rainy": [
+  "algo para un día de lluvia"
+ ],
  "ago_months": [
   "{n} meses"
  ],

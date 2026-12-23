@@ -179,7 +179,7 @@ export class DjWriter {
           moment,
           moment_cap: moment == null ? null : cap(moment),
           opener,
-        });
+        }) ?? this.pick('intro_theme', { what: this.what(theme), opener }); // the moods with no lines of their own
       }
       case 'favorites':
         return this.pick('intro_favorites', { opener });

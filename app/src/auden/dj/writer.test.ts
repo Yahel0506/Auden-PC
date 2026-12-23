@@ -199,8 +199,16 @@ describe('phrase tables', () => {
   });
 
   for (const [name, table] of Object.entries(tables)) {
-    it(`${name} has exactly the Android keys`, () => {
-      expect(Object.keys(table).sort()).toEqual([...KOTLIN_KEYS].sort());
+    it(`${name} has exactly the Android keys, plus a word for each mood the phone has none for`, () => {
+      const words = DJ_MOODS.map((mood) => `mood_word_${mood.toLowerCase()}`);
+      expect(Object.keys(table).sort()).toEqual([...new Set([...KOTLIN_KEYS, ...words])].sort());
+    });
+
+    it(`${name} introduces a set of every mood`, () => {
+      for (const mood of DJ_MOODS) {
+        const w = new DjWriter({ phrases: tableFrom(table), language: name, seed: 1, hour: 2 });
+        expect(w.blockIntro(block({ type: 'mood', mood }, library.slice(0, 4)), null), mood).not.toBe('');
+      }
     });
 
     it(`${name} has at least one template per key, none blank`, () => {
