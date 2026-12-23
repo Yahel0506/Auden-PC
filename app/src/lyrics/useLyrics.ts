@@ -39,6 +39,14 @@ onGranted(() => {
   void queryClient.invalidateQueries({ queryKey: ['lyrics'] });
 });
 
+// Back online: what was "nowhere" while there was no network is asked again. Lyrics already found stay as they are.
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => {
+    forgetLyrics();
+    void queryClient.invalidateQueries({ queryKey: ['lyrics'], predicate: (q) => !q.state.data });
+  });
+}
+
 function reportState(videoId: string, source: LyricsSourceId, state: SourceState) {
   useLyricsUi.setState((s) => ({ states: { ...s.states, [videoId]: { ...s.states[videoId], [source]: state } } }));
 }
@@ -126,8 +134,26 @@ export function useLyrics(): LyricsState {
     },
   });
 
+  // Nobody answered (no network, or every provider missed) and the song has saved lyrics it was not told to
+  // use: the best of those, in the providers' order, beats an empty panel. A provider picked now keeps its "Not on X".
+  const fallback = useMemo(() => {
+    if (picked || !variants.data?.length) return null;
+    const rank = (stored: string) => {
+      const at = order.split(',').indexOf(fromStoredProvider(stored) ?? '');
+      return at < 0 ? Infinity : at;
+    };
+    for (const row of [...variants.data].sort((a, b) => rank(a.provider) - rank(b.provider) || 0)) {
+      const result = variantToResult(row);
+      if (result) return result;
+    }
+    return null;
+  }, [picked, variants.data, order]);
+
   if (stored) return { data: stored, isPending: false, isFetching: false, isError: false, fetchStatus: 'idle', songKey, saved: true, chosen };
   if (wantsLyrics && !dbSettled) return { data: undefined, isPending: true, isFetching: true, isError: false, fetchStatus: 'fetching', songKey, saved: false, chosen };
+  if (fallback && !network.data && !network.isFetching && (network.isFetched || network.isError)) {
+    return { data: fallback, isPending: false, isFetching: false, isError: false, fetchStatus: 'idle', songKey, saved: true, chosen };
+  }
   return {
     data: network.data,
     isPending: network.isPending,

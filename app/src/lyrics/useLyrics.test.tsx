@@ -107,6 +107,19 @@ describe('useLyrics with saved lyrics', () => {
     expect(latest.data).toBeNull();
   });
 
+  it('shows the best saved variant when nobody answers, and asks again once back online', async () => {
+    await saveVariant('abcdefghijk', lyrics('lrclib', 'lower'), { makeActive: false });
+    await saveVariant('abcdefghijk', lyrics('kugou', 'higher'), { makeActive: false });
+    lookup.mockResolvedValue(null);
+    await settle();
+    expect(latest.data?.lines[0]!.text).toBe('higher');
+    expect(latest.saved).toBe(true);
+    lookup.mockResolvedValue(lyrics('lrclib', 'from the network'));
+    await act(async () => { window.dispatchEvent(new Event('online')); });
+    await settle();
+    expect(latest.data?.lines[0]!.text).toBe('from the network');
+  });
+
   it('reports a failed lookup as an error, and a retry that works clears it', async () => {
     lookup.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(lyrics('lrclib', 'Back again'));
     useLyricsUi.setState({ picked: {}, states: {} });

@@ -87,7 +87,9 @@ export function LyricsManage() {
         <li className="flex items-center justify-between gap-3 px-3 py-2.5">
           <span className="type-body">{translateUi('lyrics_manage.saved_count', { count: items.length })}</span>
           <span className="type-callout text-secondary tabular-nums">
-            {translateUi('lyrics_manage.size_kb', { size: ((library.data?.bytes ?? 0) / 1024).toFixed(1) })}
+            {(library.data?.bytes ?? 0) < 1024 * 1024
+              ? translateUi('lyrics_manage.size_kb', { size: ((library.data?.bytes ?? 0) / 1024).toFixed(1) })
+              : `${((library.data?.bytes ?? 0) / (1024 * 1024)).toFixed(1)} MB`}
           </span>
         </li>
       </ul>
