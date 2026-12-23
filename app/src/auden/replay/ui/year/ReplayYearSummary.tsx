@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { albumRows, artistRows, grouped, songRows, type ReplayRow } from '../../rows';
 import type { ReplayYear } from '../../year';
 import { Appear, Cover, DISPLAY_CLASS, Stage, tr } from './ReplayYearParts';
-import { softboxesOf, type Rgb } from './yearMath';
+import type { Rgb } from '@/lib/meshPalette';
 
 /** The picture's size: a 9:16 story, drawn once on demand. */
 const PIC_W = 900;
@@ -35,7 +35,7 @@ export function summaryModelOf(year: ReplayYear): SummaryModel {
 }
 
 /** The SUMMARY card: the year's figures on one picture, with a button that saves it as a PNG. */
-export function SummaryCard({ year, hue, accent }: { year: ReplayYear; hue: number; accent: string }) {
+export function SummaryCard({ year, glows, accent }: { year: ReplayYear; glows: readonly [Rgb, Rgb]; accent: string }) {
   const model = summaryModelOf(year);
   const [busy, setBusy] = useState(false);
   return (
@@ -66,7 +66,7 @@ export function SummaryCard({ year, hue, accent }: { year: ReplayYear; hue: numb
           disabled={busy}
           onClick={() => {
             setBusy(true);
-            void saveSummaryPng(model, hue).finally(() => setBusy(false));
+            void saveSummaryPng(model, glows).finally(() => setBusy(false));
           }}
           className="rounded-pill bg-white px-6 py-2.5 text-[15px] font-bold text-black transition-opacity hover:opacity-90 disabled:opacity-50"
         >
@@ -98,7 +98,7 @@ function SummaryList({ title, rows, round, at, accent }: { title: string; rows: 
 // ── The picture ─────────────────────────────────────────────────────────────
 
 function css(c: Rgb, alpha = 1): string {
-  return `rgba(${c.map((v) => Math.round(v * 255)).join(',')},${alpha})`;
+  return `rgba(${c.join(',')},${alpha})`;
 }
 
 /** An image for the picture, with CORS so the canvas is not tainted; null when it will not load. */
@@ -114,13 +114,13 @@ function loadArt(url: string | null): Promise<HTMLImageElement | null> {
 }
 
 /** Draws the summary as a 9:16 PNG on a canvas, in the card's two colours. Null where a canvas cannot be had. */
-export async function drawSummaryPng(model: SummaryModel, hue: number, labels: { title: string; minutes: string; artists: string; songs: string; albums: string; genre: string }): Promise<Blob | null> {
+export async function drawSummaryPng(model: SummaryModel, glows: readonly [Rgb, Rgb], labels: { title: string; minutes: string; artists: string; songs: string; albums: string; genre: string }): Promise<Blob | null> {
   const canvas = document.createElement('canvas');
   canvas.width = PIC_W;
   canvas.height = PIC_H;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-  const { a, b } = softboxesOf(hue);
+  const [a, b] = glows;
   const sky = ctx.createLinearGradient(0, 0, 0, PIC_H);
   sky.addColorStop(0, css(a, 0.6));
   sky.addColorStop(0.5, '#0a0a0d');
@@ -186,8 +186,8 @@ export async function drawSummaryPng(model: SummaryModel, hue: number, labels: {
 }
 
 /** Draws the picture and downloads it: a user's own click on Save. */
-export async function saveSummaryPng(model: SummaryModel, hue: number): Promise<void> {
-  const blob = await drawSummaryPng(model, hue, {
+export async function saveSummaryPng(model: SummaryModel, glows: readonly [Rgb, Rgb]): Promise<void> {
+  const blob = await drawSummaryPng(model, glows, {
     title: tr('summary_title', { v1: model.year }),
     minutes: tr('summary_minutes'),
     artists: tr('summary_artists'),

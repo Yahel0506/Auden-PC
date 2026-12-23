@@ -1,3 +1,4 @@
+import type { Rgb } from '@/lib/meshPalette';
 import { SfGraphicEq } from '@/components/icons/mobile';
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
@@ -18,7 +19,9 @@ export interface CardCtx {
   /** At rest, and the story is live: count-ups run only then. */
   live: boolean;
   reduce: boolean;
-  /** The card's highlight colour, lifted from its hue. */
+  /** The liquid's two lights, from the card's picture. */
+  glows: readonly [Rgb, Rgb];
+  /** The card's highlight colour, from its picture too. */
   accent: string;
 }
 

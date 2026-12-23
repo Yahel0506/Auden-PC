@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { YearSlide } from '../../year';
+import type { Rgb } from '@/lib/meshPalette';
 import { LIQUID_FRAGMENT, LIQUID_VERTEX } from './liquidShader';
 import { frameDue, lookOf, lookValues, stepSprings, swayAngle } from './yearMath';
 
@@ -9,8 +9,8 @@ export const POUR_HEIGHT = 270;
 export const LIQUID_FPS = 30;
 
 interface Props {
-  /** The card at rest: its colours are the look the liquid settles into. */
-  slide: YearSlide;
+  /** The two lights of the card at rest, from the picture it shows: the look the liquid settles into. */
+  glows: readonly [Rgb, Rgb];
   index: number;
   /** Whether the story is on screen, the document visible and the window focused. Nothing draws otherwise. */
   live: boolean;
@@ -108,12 +108,12 @@ export function fallbackBackground(values: readonly number[]): string {
  * story is live, a single still frame otherwise and under reduced motion. Changing card springs the liquid into the
  * card's colours. Without WebGL it is a CSS gradient of the same two colours.
  */
-export function LiquidBackdrop({ slide, index, live, reduceMotion, className }: Props) {
+export function LiquidBackdrop({ glows, index, live, reduceMotion, className }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const glRef = useRef<Gl | null>(null);
   const [fallback, setFallback] = useState(false);
-  const [target, setTarget] = useState(() => lookValues(lookOf(slide, index)));
+  const [target, setTarget] = useState(() => lookValues(lookOf(glows, index)));
   const targetRef = useRef(target);
   const simRef = useRef<Sim>({
     values: [...target],
@@ -129,7 +129,7 @@ export function LiquidBackdrop({ slide, index, live, reduceMotion, className }: 
   liveRef.current = live;
 
   // The card's look, as a plain array the shader reads; it only changes when the card does.
-  const look = lookValues(lookOf(slide, index));
+  const look = lookValues(lookOf(glows, index));
   const lookKey = look.join(',');
   useEffect(() => {
     setTarget(look);

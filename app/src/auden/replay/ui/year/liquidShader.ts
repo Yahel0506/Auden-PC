@@ -41,7 +41,8 @@ float ss(float a, float b, float v) {
 }
 
 void main() {
-  vec2 p = gl_FragCoord.xy / res.y;
+  // Downwards from the top, as on the phone: the liquid lies in the lower part of the screen.
+  vec2 p = vec2(gl_FragCoord.x, res.y - gl_FragCoord.y) / res.y;
   float e = 1.0 / res.y;
   float h = surf(p);
   float hx = (surf(p + vec2(e, 0.0)) - h) / e;

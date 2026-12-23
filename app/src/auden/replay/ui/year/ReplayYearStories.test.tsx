@@ -7,7 +7,7 @@ import type { DayStats, StoredBucket, TrackEntry } from '../../../db/schema';
 import { grouped, artistRows, songRows, albumRows } from '../../rows';
 import { buildReplayYear, computeReplayYear, YearSlide, type ReplayYear } from '../../year';
 import { yearOf } from './ReplayYearPage';
-import { ReplayYearStories, accentOf, hintDelayOf } from './ReplayYearStories';
+import { ReplayYearStories, hintDelayOf } from './ReplayYearStories';
 import { summaryModelOf } from './ReplayYearSummary';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -220,8 +220,7 @@ describe('the story pieces', () => {
     expect(yearOf('1999', new Date(2026, 5, 1))).toBe(2026);
   });
 
-  it('gives each card an accent and a hint that waits for the card to have played', () => {
-    expect(accentOf(0)).toMatch(/^rgb\(\d+,\d+,\d+\)$/);
+  it('shows the hint only once it has waited for the card to have played', () => {
     expect(hintDelayOf(1_000)).toBeGreaterThan(1_000);
   });
 

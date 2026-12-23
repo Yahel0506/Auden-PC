@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { locale, t as translateUi } from '@/auden/backup/ui/i18n';
 import { sizedArtwork } from '@/lib/artwork';
 import { formatHour, artistRows, albumRows, songRows, grouped, type ReplayRow } from '../../rows';
-import { hueOf, replayYearRange, revealAtMs, type ReplayYear, type YearSlide, type ListeningPersonality } from '../../year';
+import { replayYearRange, revealAtMs, type ReplayYear, type YearSlide, type ListeningPersonality } from '../../year';
 import { Appear, Cover, CountUp, DISPLAY_CLASS, Detail, Kicker, Stage, Words, tr, useCard, type CardCtx } from './ReplayYearParts';
 import { SummaryCard } from './ReplayYearSummary';
 
@@ -37,7 +37,7 @@ function Big({ at, size, children, color, dur, scale, y = 22 }: {
 /** The fully-formed card for [slide], from the phone's layouts. */
 export function YearCardBody({ slide }: { slide: YearSlide }) {
   const ctx = useCard();
-  const { year, accent } = ctx;
+  const { year, accent, glows } = ctx;
   const reveal = revealAtMs(slide);
   switch (slide) {
     case 'OPENER':
@@ -85,7 +85,7 @@ export function YearCardBody({ slide }: { slide: YearSlide }) {
     case 'DISCOVERY':
       return <Discovery ctx={ctx} reveal={reveal} />;
     case 'SUMMARY':
-      return <SummaryCard year={year} hue={hueOf(slide)} accent={accent} />;
+      return <SummaryCard year={year} glows={glows} accent={accent} />;
     default:
       return null;
   }

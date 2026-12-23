@@ -4,7 +4,6 @@ import {
   buildReplayYear,
   computeReplayYear,
   eligible,
-  hueOf,
   isReplayYearSeason,
   personalityOf,
   replayYearOf,
@@ -216,10 +215,7 @@ describe('the year story cards', () => {
     expect(plan.pictureOf(YearSlide.OPENER)).toBe('https://art/aaaaaaaaaa6');
   });
 
-  it('each card has its own hue, in the phone order, and each reveal has its timing', () => {
-    expect(hueOf(YearSlide.OPENER)).toBe(0);
-    expect(hueOf(YearSlide.MINUTES_TEASE)).toBe(40);
-    expect(hueOf(YEAR_SLIDES[13]!)).toBe(hueOf(YEAR_SLIDES[0]!));
+  it('each reveal has the phone’s timing', () => {
     expect(revealAtMs(YearSlide.OPENER)).toBe(3_800);
     expect(revealAtMs(YearSlide.ARTIST_REVEAL)).toBe(3_200);
     expect(revealAtMs(YearSlide.SONG_REVEAL)).toBe(6_800);

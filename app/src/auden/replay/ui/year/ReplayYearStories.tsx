@@ -1,18 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { hueOf, revealAtMs, type ReplayYear, type YearSlide } from '../../year';
+import { revealAtMs, type ReplayYear, type YearSlide } from '../../year';
 import { LiquidBackdrop } from './LiquidBackdrop';
 import { YearCardBody } from './ReplayYearCards';
 import { CardContext, tr, type CardCtx } from './ReplayYearParts';
 import { useDocumentVisible, useLiveStory, useReducedMotion } from './storyHooks';
-import { hslToRgb } from './yearMath';
+import { PLAIN, useYearColours, type CardColours } from './yearColours';
 import './replayYear.css';
-
-/** The colour a card's highlights take: its hue, lifted to read on the dark. */
-export function accentOf(hue: number): string {
-  const [r, g, b] = hslToRgb(hue, 0.95, 0.72);
-  return `rgb(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)})`;
-}
 
 /** A card's hint arrow shows once the card has played: its last entrance is done, plus a beat. */
 export function hintDelayOf(slideReveal: number): number {
@@ -157,10 +151,17 @@ export function ReplayYearStories({ year, onClose }: Props) {
     return () => window.clearTimeout(timer);
   }, [active, slide]);
 
+  // The colours stay the last card's until this one's are known, so the liquid flows from one to the other once.
+  const coloursOf = useYearColours(year);
+  const own = slide && coloursOf(slide);
+  const lit = useRef<CardColours | undefined>(undefined);
+  if (own) lit.current = own;
+  const colours = lit.current ?? PLAIN;
+
   if (!slide) return null;
 
   const progress = (active + 1) / count;
-  const accent = accentOf(hueOf(slide));
+  const accent = colours.accent;
   const last = active >= count - 1;
 
   return createPortal(
@@ -174,11 +175,12 @@ export function ReplayYearStories({ year, onClose }: Props) {
       data-reduce={reduce ? 'true' : 'false'}
       className="ry-story fixed inset-0 z-[calc(var(--z-modal)-1)] overflow-hidden bg-[#030304] text-white outline-none"
     >
-      <LiquidBackdrop slide={slide} index={active} live={live} reduceMotion={reduce} className="absolute inset-0" />
+      {/* The dark until the first card's picture has given its colours. */}
+      {lit.current && <LiquidBackdrop glows={colours.glows} index={active} live={live} reduceMotion={reduce} className="absolute inset-0" />}
 
       <div ref={scrollerRef} className="absolute inset-0 snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {slides.map((s, index) => (
-          <Card key={`${index}-${s}`} index={index} count={count} active={index === active} live={live && index === active} reduce={reduce} year={year} slide={s} accent={accentOf(hueOf(s))} />
+          <Card key={`${index}-${s}`} index={index} count={count} active={index === active} live={live && index === active} reduce={reduce} year={year} slide={s} colours={coloursOf(s) ?? PLAIN} />
         ))}
       </div>
 
@@ -216,7 +218,7 @@ export function ReplayYearStories({ year, onClose }: Props) {
 }
 
 /** One card: the slide's body in the story column, with its context. */
-function Card({ index, count, active, live, reduce, year, slide, accent }: {
+function Card({ index, count, active, live, reduce, year, slide, colours }: {
   index: number;
   count: number;
   active: boolean;
@@ -224,9 +226,9 @@ function Card({ index, count, active, live, reduce, year, slide, accent }: {
   reduce: boolean;
   year: ReplayYear;
   slide: YearSlide;
-  accent: string;
+  colours: CardColours;
 }) {
-  const ctx: CardCtx = useMemo(() => ({ year, active, live, reduce, accent }), [year, active, live, reduce, accent]);
+  const ctx: CardCtx = useMemo(() => ({ year, active, live, reduce, accent: colours.accent, glows: colours.glows }), [year, active, live, reduce, colours]);
   return (
     <section
       role="group"

@@ -1,7 +1,5 @@
-import { YearSlide, hueOf } from '../../year';
-
 /**
- * The pure parts of the Replay Year story: curves, the liquid's spring, its palette and look per card, and the
+ * The pure parts of the Replay Year story: curves, the liquid's spring, its look per card, and the
  * frame gate. No DOM, no WebGL, no clock of its own: every function takes the time it needs.
  */
 
@@ -71,35 +69,7 @@ export function stepSprings(values: number[], velocities: number[], targets: rea
   }
 }
 
-// ── The palette and look of a card ──────────────────────────────────────────
-
-/** HSL to RGB, all in 0..1 except the hue in degrees. */
-export function hslToRgb(hue: number, sat: number, light: number): Rgb {
-  const h = ((hue % 360) + 360) % 360 / 360;
-  const q = light < 0.5 ? light * (1 + sat) : light + sat - light * sat;
-  const p = 2 * light - q;
-  const channel = (t0: number): number => {
-    let t = t0;
-    if (t < 0) t += 1;
-    if (t > 1) t -= 1;
-    if (t < 1 / 6) return p + (q - p) * 6 * t;
-    if (t < 1 / 2) return q;
-    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
-    return p;
-  };
-  return [channel(h + 1 / 3), channel(h), channel(h - 1 / 3)];
-}
-
-/**
- * The two softboxes either side of the liquid, from a card's hue: the hue itself, and the one a half-turn of
- * the wheel away less a little, so the two lights differ.
- */
-export function softboxesOf(hue: number): { a: Rgb; b: Rgb } {
-  return {
-    a: hslToRgb(hue, 0.85, 0.6),
-    b: hslToRgb(hue + 150, 0.8, 0.62),
-  };
-}
+// ── The look of a card ──────────────────────────────────────────────────────
 
 /** Where the liquid sits for one card: its fold phase, how high it is poured, and the two softboxes. */
 export interface Look {
@@ -109,14 +79,14 @@ export interface Look {
   b: Rgb;
 }
 
-/** The look of [slide] at [index] in the story, as the phone's per-card looks: irregular on purpose. */
-export function lookOf(slide: YearSlide, index: number): Look {
-  const { a, b } = softboxesOf(hueOf(slide));
+/** The look of the card at [index], lit by its picture's two colours (0..255), as the phone's per-card looks: irregular on purpose. */
+export function lookOf(glows: readonly [Rgb, Rgb], index: number): Look {
+  const unit = (c: Rgb): Rgb => [c[0] / 255, c[1] / 255, c[2] / 255];
   return {
     phase: 0.7 + index * 1.9,
     level: 0.33 + ((index * 37) % 5) * 0.025,
-    a,
-    b,
+    a: unit(glows[0]),
+    b: unit(glows[1]),
   };
 }
 

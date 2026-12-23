@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { YearSlide, hueOf } from '../../year';
-import { SPRING_OMEGA, clamp01, countAt, easeOutCubic, frameDue, hslToRgb, lookOf, lookValues, softboxesOf, stepSprings, swayAngle, windowOf } from './yearMath';
+import { SPRING_OMEGA, clamp01, countAt, easeOutCubic, frameDue, lookOf, lookValues, stepSprings, swayAngle, windowOf } from './yearMath';
 
 const close = (a: number, b: number, eps = 1e-3) => expect(Math.abs(a - b)).toBeLessThan(eps);
 
@@ -54,47 +53,22 @@ describe('the liquid spring', () => {
   });
 });
 
-describe('the palette', () => {
-  it('turns a hue into the colour wheel\'s primaries and keeps every channel in 0..1', () => {
-    const [r, g, b] = hslToRgb(0, 1, 0.5);
-    close(r, 1);
-    close(g, 0);
-    close(b, 0);
-    const [gr, gg, gb] = hslToRgb(120, 1, 0.5);
-    close(gr, 0);
-    close(gg, 1);
-    close(gb, 0);
-    for (const hue of [-30, 0, 45, 200, 359, 720]) {
-      const { a, b: second } = softboxesOf(hue);
-      for (const c of [...a, ...second]) {
-        expect(c).toBeGreaterThanOrEqual(0);
-        expect(c).toBeLessThanOrEqual(1);
-      }
-    }
-  });
-
-  it('lights the two softboxes in two different colours from one hue', () => {
-    const { a, b } = softboxesOf(40);
-    expect(a.join(',')).not.toBe(b.join(','));
-  });
-});
+const LIGHTS = [[255, 0, 51], [0, 102, 255]] as const satisfies readonly [readonly number[], readonly number[]];
 
 describe('the look of a card', () => {
   it('gives every card its own irregular fold phase and pour level, the same for the same index', () => {
-    const slide = YearSlide.MINUTES;
-    const first = lookOf(slide, 2);
-    const again = lookOf(slide, 2);
+    const first = lookOf(LIGHTS, 2);
+    const again = lookOf(LIGHTS, 2);
     expect(first).toEqual(again);
-    expect(lookOf(slide, 3).phase).not.toBe(first.phase);
+    expect(lookOf(LIGHTS, 3).phase).not.toBe(first.phase);
     expect(first.level).toBeGreaterThanOrEqual(0.33);
     expect(first.level).toBeLessThanOrEqual(0.33 + 4 * 0.025);
   });
 
-  it('is driven by the card\'s hue, and the spring moves eight numbers', () => {
-    const look = lookOf(YearSlide.CLOCK, 5);
-    const { a, b } = softboxesOf(hueOf(YearSlide.CLOCK));
-    expect(look.a).toEqual(a);
-    expect(look.b).toEqual(b);
+  it('is lit by the picture’s two colours, and the spring moves eight numbers', () => {
+    const look = lookOf(LIGHTS, 5);
+    expect(look.a).toEqual([1, 0, 0.2]);
+    expect(look.b).toEqual([0, 0.4, 1]);
     expect(lookValues(look)).toHaveLength(8);
   });
 });

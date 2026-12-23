@@ -97,14 +97,6 @@ export function revealsSong(slide: YearSlide): boolean {
   return slide === 'SONG_THIRD' || slide === 'SONG_SECOND' || slide === 'SONG_REVEAL';
 }
 
-// Irregular steps for the reason in the phone's storyHue: an even walk looks like a demo.
-const HUES = [0, 40, 75, 120, 160, 205, 235, 270, 300, 330, 20, 100, 180] as const;
-
-/** Where a slide's palette sits on the colour wheel, in degrees. */
-export function hueOf(slide: YearSlide): number {
-  return HUES[YEAR_SLIDES.indexOf(slide) % HUES.length]!;
-}
-
 export type ListeningPersonality = 'NIGHT_OWL' | 'EARLY_BIRD' | 'GOLDEN_HOUR' | 'DAYTIME' | 'ALL_DAY';
 
 /**
