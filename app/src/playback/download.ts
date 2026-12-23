@@ -888,6 +888,12 @@ export async function downloadTrack(track: Track, options?: DownloadTrackOptions
   }
 }
 
+function listSourceOf(id: string): 'playlist' | 'youtube' | 'spotify' | 'album' {
+  if (id.startsWith('local:playlist:')) return 'playlist';
+  if (id.startsWith('spotify:')) return 'spotify';
+  return id.startsWith('MPREb') || id.startsWith('OLAK') ? 'album' : 'youtube';
+}
+
 /** The whole list is on this computer: remember it, so a list that gains songs can be brought up to date. */
 function recordWholeList(id: string, title: string, tracks: Track[]): void {
   const have = useDownloads.getState().downloaded;
@@ -895,7 +901,7 @@ function recordWholeList(id: string, title: string, tracks: Track[]): void {
   recordDownloadedList({
     id,
     title,
-    source: id.startsWith('local:playlist:') ? 'playlist' : 'album',
+    source: listSourceOf(id),
     trackIds: tracks.map((t) => t.videoId),
     completedAt: Date.now(),
   });

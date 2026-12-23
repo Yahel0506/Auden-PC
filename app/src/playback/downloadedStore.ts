@@ -157,8 +157,11 @@ const DOWNLOADED_LISTS_KEY = 'bitchord:downloaded-lists';
 export interface DownloadedList {
   id: string;
   title: string;
-  /** A playlist of the library (followed by the sync) or an album (kept for the record, never changes). */
-  source: 'playlist' | 'album';
+  /**
+   * A playlist of the library, or a YouTube Music one (both followed by the sync, the YouTube one through its library
+   * copy as on the phone); a Spotify list or an album (kept for the record, never followed).
+   */
+  source: 'playlist' | 'youtube' | 'spotify' | 'album';
   /** The songs of the list that were dealt with: downloaded, or already downloaded. Only ever grows. */
   trackIds: string[];
   completedAt: number;
@@ -174,7 +177,7 @@ export function loadDownloadedLists(): Record<string, DownloadedList> {
         out[id] = {
           id,
           title: v.title,
-          source: v.source === 'album' ? 'album' : 'playlist',
+          source: v.source === 'youtube' || v.source === 'spotify' || v.source === 'album' ? v.source : 'playlist',
           trackIds: v.trackIds.filter((t): t is string => typeof t === 'string'),
           completedAt: typeof v.completedAt === 'number' ? v.completedAt : 0,
         };

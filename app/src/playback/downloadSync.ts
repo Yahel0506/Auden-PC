@@ -1,6 +1,6 @@
 import type { Track } from '@/data/music/types';
 import { desktop } from '@/desktop';
-import { addToDownloadedList, loadDownloadedLists, useDownloads } from '@/playback/downloadedStore';
+import { addToDownloadedList, loadDownloadedLists, useDownloads, type DownloadedList } from '@/playback/downloadedStore';
 import { downloadTrack, folderBridge, useDownloadSettings } from '@/playback/download';
 import { trackLog } from '@/playback/trackLog';
 
@@ -17,8 +17,8 @@ export const SYNC_PERIOD_MS = 12 * 60 * 60 * 1000;
 const STORE_DEBOUNCE_MS = 2_000;
 
 export interface SyncDeps {
-  /** The playlist's songs now, in the library. */
-  playlistTracks(id: string): Promise<Track[]>;
+  /** The songs the library holds for [list] now; null when it has no library playlist to follow. */
+  tracksOf(list: DownloadedList): Promise<Track[] | null>;
   download(track: Track): Promise<boolean>;
   isOnline(): boolean;
   /** False while the download folder is on a disk that is not there. */
@@ -35,15 +35,17 @@ export async function checkDownloadedLists(deps: SyncDeps): Promise<number> {
   if (!deps.enabled() || !deps.isOnline() || !(await deps.folderAvailable())) return 0;
   let added = 0;
   for (const list of Object.values(loadDownloadedLists())) {
-    if (list.source !== 'playlist') continue;
-    let tracks: Track[];
+    // As on the phone: a library playlist, or a YouTube Music one through its library copy. A Spotify list or an
+    // album is left as it is.
+    if (list.source !== 'playlist' && list.source !== 'youtube') continue;
+    let tracks: Track[] | null;
     try {
-      tracks = await deps.playlistTracks(list.id);
+      tracks = await deps.tracksOf(list);
     } catch {
       continue;
     }
-    // An empty read (the playlist is gone, or could not be read) never means "do something".
-    if (!tracks.length) continue;
+    // No copy, or an empty read (the playlist is gone, or could not be read), never means "do something".
+    if (!tracks?.length) continue;
     const known = new Set(list.trackIds);
     const seen = new Set<string>();
     const fresh = tracks.filter((t) => {
@@ -93,7 +95,13 @@ export async function runDownloadSync(deps: SyncDeps = realDeps): Promise<number
 }
 
 const realDeps: SyncDeps = {
-  playlistTracks: async (id) => (await import('@/auden/playlists/store')).playlistTracks(id),
+  tracksOf: async (list) => {
+    const store = await import('@/auden/playlists/store');
+    if (list.source === 'playlist') return store.playlistTracks(list.id);
+    const { youtubeSourceId } = await import('@/auden/playlists/cloudSaver');
+    const copy = (await store.listPlaylists()).find((s) => s.playlist.sourceId === youtubeSourceId(list.id));
+    return copy ? store.playlistTracks(copy.playlist.id) : null;
+  },
   download: (track) => downloadTrack(track, { silent: true }),
   isOnline: () => typeof navigator === 'undefined' || navigator.onLine !== false,
   folderAvailable: async () => {

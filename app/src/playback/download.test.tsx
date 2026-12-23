@@ -9,6 +9,9 @@ import type { Track } from '@/data/music/types';
 import type { LyricsResult } from '@/lyrics/repository';
 import { writeLrc } from '@/lyrics/lrc';
 import { DEFAULT_FOLDER_TEMPLATE, isUnderAny, previewFolderTemplate, relativeTrackName, validFolderTemplate } from './download';
+import { PlaylistDownloadButton } from '@/components/music/PlaylistDownloadButton';
+import { loadDownloadedLists } from './downloadedStore';
+import { checkDownloadedLists } from './downloadSync';
 import { assembleFlacFromCmaf, parseDashSegments, parseHlsSegments } from './manifestFile';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -730,5 +733,68 @@ describe('folder structure template', () => {
     expect(isUnderAny('E:\\Music\\a.flac', ['e:/music'])).toBe(true);
     expect(isUnderAny('/mnt/disk2/songs/a.flac', ['/mnt/disk'])).toBe(false);
     expect(isUnderAny('/mnt/disk/songs/a.flac', ['/mnt/disk/'])).toBe(true);
+  });
+});
+
+
+describe('downloading a whole playlist from its header, then keeping it in sync', () => {
+  let host: HTMLDivElement;
+  let root: Root;
+  const song = (videoId: string, title: string): Track => ({ ...track, videoId, title, album: null, index: null });
+  const PL = 'local:playlist:7';
+
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+    mockAddonStreamFor.mockResolvedValue(null);
+    mockLookupLyrics.mockResolvedValue(null);
+    mockFetchTrackAudio.mockImplementation(async () => ({
+      bytes: new Uint8Array([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x4d, 0x34, 0x41]).buffer,
+      musicVideo: false,
+      mime: 'audio/mp4; codecs="mp4a.40.2"',
+    }));
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+  });
+
+  it('the button loads every page, downloads the list and writes its record; a song added later is the only one downloaded', async () => {
+    const first = [song('p1', 'One'), song('p2', 'Two')];
+    const loadTracks = vi.fn(async () => first);
+    act(() => {
+      root.render(<PlaylistDownloadButton listId={PL} title="Mix" tracks={first.slice(0, 1)} complete={false} loadTracks={loadTracks} />);
+    });
+    const button = host.querySelector('button')!;
+    expect(button.getAttribute('aria-label')).toContain('Download all');
+    await act(async () => {
+      button.click();
+    });
+    await vi.waitFor(() => expect(loadDownloadedLists()[PL]?.trackIds).toEqual(['p1', 'p2']));
+    expect(loadTracks).toHaveBeenCalledTimes(1);
+    expect(mockFetchTrackAudio.mock.calls.map((c) => c[0]).sort()).toEqual(['p1', 'p2']);
+    expect(loadDownloadedLists()[PL]).toMatchObject({ title: 'Mix', source: 'playlist' });
+
+    act(() => {
+      root.render(<PlaylistDownloadButton listId={PL} title="Mix" tracks={first} complete />);
+    });
+    expect(host.querySelector('button')!.getAttribute('aria-label')).toContain('Downloaded');
+
+    // The list gains a song in the library: only that one downloads.
+    mockFetchTrackAudio.mockClear();
+    const { downloadTrack: realDownload } = await import('./download');
+    const added = await checkDownloadedLists({
+      tracksOf: async () => [...first, song('p3', 'Three')],
+      download: (t) => realDownload(t, { silent: true }),
+      isOnline: () => true,
+      folderAvailable: async () => true,
+      enabled: () => true,
+      concurrency: () => 2,
+    });
+    expect(added).toBe(1);
+    expect(mockFetchTrackAudio.mock.calls.map((c) => c[0])).toEqual(['p3']);
+    expect(loadDownloadedLists()[PL]!.trackIds.sort()).toEqual(['p1', 'p2', 'p3']);
   });
 });

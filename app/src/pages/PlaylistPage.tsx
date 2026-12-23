@@ -5,6 +5,7 @@ import { saveYouTubeToDevice } from '@/auden/playlists/actions';
 import { SaveToDeviceButton } from '@/auden/playlists/ui/SaveToDeviceButton';
 import { SortButton, sortList, type ListSort } from '@/auden/playlists/ui/SortMenu';
 import { DetailHeader } from '@/components/music/DetailHeader';
+import { PlaylistDownloadButton } from '@/components/music/PlaylistDownloadButton';
 import { playList, shuffleList } from '@/components/music/play';
 import { LoadError, LoadMoreError, NeedsExtension } from '@/components/music/States';
 import { TrackList } from '@/components/music/TrackList';
@@ -31,6 +32,19 @@ export default function PlaylistPage() {
     if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
 
+  // Download reads the list to its last page first: a playlist loads as you scroll, and half a list is not the list.
+  const loadAllTracks = useCallback(async () => {
+    let pages = playlist.data?.pages ?? [];
+    let more = hasNextPage;
+    for (let guard = 0; more && guard < 500; guard++) {
+      const next = await fetchNextPage();
+      if (next.isError || !next.data) throw next.error ?? new Error('page failed');
+      pages = next.data.pages;
+      more = next.hasNextPage;
+    }
+    return pages.flatMap((page) => page.tracks);
+  }, [playlist.data, hasNextPage, fetchNextPage]);
+
   // A chosen order covers the whole list: pull the remaining pages one after another (an error stops it).
   useEffect(() => {
     if (sort !== 'default' && hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
@@ -50,7 +64,12 @@ export default function PlaylistPage() {
         onPlay={() => playList(tracks, 0, context)}
         onShuffle={() => shuffleList(tracks, context)}
         extra={<SaveToDeviceButton onSave={() => saveYouTubeToDevice(id, header.title, header.thumbnail)} />}
-        rightActions={tracks.length > 1 ? <SortButton sort={sort} onChange={setSort} label={header.title} /> : undefined}
+        rightActions={
+          <>
+            {tracks.length > 1 && <SortButton sort={sort} onChange={setSort} label={header.title} />}
+            <PlaylistDownloadButton listId={id} title={header.title} tracks={loaded} complete={!hasNextPage} loadTracks={loadAllTracks} />
+          </>
+        }
       />
       <TrackList tracks={tracks} variant="playlist" onNearEnd={onNearEnd} source={context.source} />
       {isFetchingNextPage && <div className="flex justify-center py-5 type-callout text-secondary">{translateUi('ui.loading_more_songs')}</div>}

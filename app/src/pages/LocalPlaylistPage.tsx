@@ -3,6 +3,7 @@ import { Ellipsis, Play, Shuffle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Artwork } from '@/components/music/Artwork';
+import { PlaylistDownloadButton } from '@/components/music/PlaylistDownloadButton';
 import { EmptyState } from '@/components/music/States';
 import { playList, shuffleList } from '@/components/music/play';
 import { TrackList } from '@/components/music/TrackList';
@@ -114,6 +115,7 @@ export default function LocalPlaylistPage() {
               {translateUi("local_playlist_page.shuffle")}
             </button>
             <SortButton sort={sort} onChange={setSort} label={title} />
+            <PlaylistDownloadButton listId={id} title={title} tracks={playable} />
             <button
               className={moreButton}
               aria-label={translateUi("local_playlist_page.more")}

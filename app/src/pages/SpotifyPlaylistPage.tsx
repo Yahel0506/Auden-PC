@@ -4,6 +4,7 @@ import { ListPlus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { DetailHeader, detailButton } from '@/components/music/DetailHeader';
+import { PlaylistDownloadButton } from '@/components/music/PlaylistDownloadButton';
 import { playList, shuffleList } from '@/components/music/play';
 import { EmptyState, LoadError, NeedsExtension } from '@/components/music/States';
 import { TrackList } from '@/components/music/TrackList';
@@ -72,7 +73,13 @@ export default function SpotifyPlaylistPage() {
         canPlay={playable.length > 0}
         onPlay={() => playList(playable, 0, context)}
         onShuffle={() => shuffleList(playable, context)}
-        rightActions={shown.length > 1 ? <SortButton sort={sort} onChange={setSort} label={headerInfo.title} /> : undefined}
+        rightActions={
+          <>
+            {shown.length > 1 && <SortButton sort={sort} onChange={setSort} label={headerInfo.title} />}
+            {/* Only the songs matched to YouTube Music can download; a song matched later joins on the next press. */}
+            <PlaylistDownloadButton listId={context.source.id} title={headerInfo.title} tracks={playable} complete={rows.matching === 0} />
+          </>
+        }
         extra={
           <>
             <SaveToDeviceButton onSave={() => saveSpotifyToDevice(id, headerInfo.title, headerInfo.thumbnail)} />
