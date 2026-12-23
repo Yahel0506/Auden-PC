@@ -1,4 +1,5 @@
 import type { Track } from '@/data/music/types';
+import { artworkAtPixels } from '@/lib/artwork';
 import { sourceOf } from '@/playback/source';
 import { primaryArtist } from '../stats/credit';
 import type { TrackEntry } from '../db/schema';
@@ -42,6 +43,8 @@ export interface TopPick {
   title: string;
   subtitle: string;
   songs: Track[];
+  /** The cover's own pictures, ahead of the songs' sleeves: a genre's artists, the song a list grew from, an artist's photograph. */
+  lead?: string[];
 }
 
 /** One song of the listener's history: the stats entry and the playable track behind it. */
@@ -66,7 +69,9 @@ export interface TopPickSource {
 /** The YouTube Music calls the lists need: a station after a song, and an artist's songs. */
 export interface TopPickFetchers {
   radio(videoId: string): Promise<Track[]>;
-  artistSongs(artistId: string): Promise<{ name: string; songs: Track[] }>;
+  artistSongs(artistId: string): Promise<{ name: string; songs: Track[]; image?: string | null }>;
+  /** The photograph of the artist called exactly [name], for a genre's cover. */
+  artistImage?(name: string): Promise<string | null>;
 }
 
 export interface TopPickBuild {
@@ -202,8 +207,10 @@ export async function buildTopPicks(src: TopPickSource, now: number, fetchers: T
   const heardIds = new Set(src.heard.map((h) => h.track.videoId));
   const ranked = [...heard].sort((a, b) => playsSince(b.entry, cutoff) - playsSince(a.entry, cutoff) || b.entry.plays - a.entry.plays);
   const picks: Partial<Record<GeneratedKind, TopPick>> = {};
-  const made = (kind: GeneratedKind, title: string, subtitle: string, songs: Track[]): void => {
-    if (songs.length >= MIN_SONGS) picks[kind] = { kind, day, title, subtitle, songs };
+  const made = (kind: GeneratedKind, title: string, subtitle: string, songs: Track[], lead: readonly (string | null | undefined)[] = []): void => {
+    if (songs.length < MIN_SONGS) return;
+    const pictures = lead.filter((url): url is string => !!url);
+    picks[kind] = { kind, day, title, subtitle, songs, ...(pictures.length > 0 ? { lead: pictures } : {}) };
   };
 
   // In loop: the songs played most over the last thirty days; the most repeated of all time stands in when there are few.
@@ -293,7 +300,16 @@ export async function buildTopPicks(src: TopPickSource, now: number, fetchers: T
         .filter(Boolean)
         .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
         .join(' ');
-      made(GeneratedKind.GENRE_MIX, title, artists.slice(0, 3).join(', '), picked);
+      // Three portraits first: the cover's strips. Without a photograph a strip shows a sleeve.
+      const faces: (string | null)[] = [];
+      if (fetchers?.artistImage && !offline) {
+        for (const artist of artists) {
+          if (faces.length === 3) break;
+          const face = await fetchers.artistImage(artist).catch(() => null);
+          if (face && !faces.includes(face)) faces.push(face);
+        }
+      }
+      made(GeneratedKind.GENRE_MIX, title, artists.slice(0, 3).join(', '), picked, faces);
       break;
     }
   }
@@ -315,7 +331,7 @@ export async function buildTopPicks(src: TopPickSource, now: number, fetchers: T
       const id = becauseSeed.track.videoId;
       const similar = (await radio(id)).filter((t) => t.videoId !== id && t.videoId.trim() !== '');
       const unique = [...new Map(similar.map((t) => [t.videoId, t] as const)).values()].slice(0, SIZE);
-      made(GeneratedKind.BECAUSE_YOU_LIKE, becauseSeed.entry.title, becauseSeed.entry.artist, unique);
+      made(GeneratedKind.BECAUSE_YOU_LIKE, becauseSeed.entry.title, becauseSeed.entry.artist, unique, [becauseSeed.track.thumbnail]);
     }
 
     const newSeeds = seeds.filter((h) => h.track.videoId !== becauseSeed?.track.videoId);
@@ -346,7 +362,7 @@ export async function buildTopPicks(src: TopPickSource, now: number, fetchers: T
         const page = await fetchers.artistSongs(artistId);
         const songs = page.songs.filter((t) => t.videoId.trim() !== '' && !heardIds.has(t.videoId));
         const unique = [...new Map(songs.map((t) => [t.videoId, t] as const)).values()].slice(0, SIZE);
-        made(GeneratedKind.DEEP_CUTS, page.name.trim() || fallbackName, '', unique);
+        made(GeneratedKind.DEEP_CUTS, page.name.trim() || fallbackName, '', unique, [page.image]);
       } catch {
         failed = true;
       }
@@ -363,9 +379,34 @@ export async function buildTopPicks(src: TopPickSource, now: number, fetchers: T
   return { picks: order, complete: !failed };
 }
 
+/** How large a cover's pictures are asked for (COVER_PX). */
+const COVER_PX = 544;
+
+/** The songs' sleeves, large and each once. */
+const sleeves = (songs: readonly Track[], count: number): string[] =>
+  [...new Set(songs.flatMap((t) => (t.thumbnail ? [artworkAtPixels(t.thumbnail, COVER_PX)] : [])))].slice(0, count);
+
+/** The pictures a list's cover is made of, as many and in the order the phone gives each kind. */
+export function topPickImages(pick: TopPick): string[] {
+  const lead = (pick.lead ?? []).map((url) => artworkAtPixels(url, COVER_PX));
+  const only = (images: string[], count: number) => [...new Set(images)].slice(0, count);
+  switch (pick.kind) {
+    case GeneratedKind.LIKES_MIX:
+    case GeneratedKind.NEW_FOR_YOU:
+      return sleeves(pick.songs, 12);
+    case GeneratedKind.BECAUSE_YOU_LIKE:
+      return only([...lead, ...sleeves(pick.songs, 6)], 7);
+    case GeneratedKind.GENRE_MIX:
+      return only([...lead, ...sleeves(pick.songs, 4 - lead.length)], 4);
+    default:
+      return only([...lead, ...sleeves(pick.songs, 4)], 4);
+  }
+}
+
 // ---- Kept for the day -------------------------------------------------------------------------------------------
 
-const STORE_KEY = 'auden:top-picks';
+// The second form of the lists: with the pictures their covers are made of.
+const STORE_KEY = 'auden:top-picks:2';
 
 /** The day's lists kept on this device, or null when they were made on another day (or not at all). */
 export function readStoredPicks(day: string): TopPick[] | null {

@@ -1,10 +1,11 @@
-import markSvg from '@/assets/auden-logo-mark.svg?raw';
+import { useEffect, useRef } from 'react';
+import drops from '@/assets/video/replay-drops.mp4?url';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { PrefetchLink } from '@/components/PrefetchLink';
+import { useReducedMotion } from '@/lib/reduceMotion';
+import { useOnStage } from '@/lib/useOnStage';
 import { isReplayYearSeason, replayYearOf } from '../year';
 
-/** The Auden mark's outline: the drop the Replay banner is drawn from. */
-const DROP = /<path[^>]*\sd="([^"]+)"/.exec(markSvg)?.[1] ?? '';
 const SEASON_KEY = 'auden:replay-season';
 
 /**
@@ -25,54 +26,73 @@ export function replaySeasonOn(now: Date, search: string): boolean {
 export const replaySeasonYear = (now: Date): number => replayYearOf(now) ?? now.getFullYear();
 
 /**
- * The drops, drawn as a still: three copies of the mark's outline in the logo's colours, on black, with the largest
- * turned about. Gradients only, no filters, so it costs one paint.
+ * The travelling rim: each stretch's width, how much of the way round it shows, how bright, and which way it turns
+ * (RIM_ARCS). Long and thin to short and thick over one another, and a fainter pair the other way.
  */
-function Drops() {
-  return (
-    <svg viewBox="0 0 800 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" className="absolute inset-0 h-full w-full" focusable="false">
-      <defs>
-        <radialGradient id="replay-drop-a" cx="40%" cy="30%" r="75%">
-          <stop offset="0%" stopColor="#8fe9ff" />
-          <stop offset="55%" stopColor="#3b6cff" />
-          <stop offset="100%" stopColor="#14124a" />
-        </radialGradient>
-        <radialGradient id="replay-drop-b" cx="60%" cy="25%" r="80%">
-          <stop offset="0%" stopColor="#ffb3f0" />
-          <stop offset="50%" stopColor="#a33cff" />
-          <stop offset="100%" stopColor="#1b0a33" />
-        </radialGradient>
-        <radialGradient id="replay-drop-c" cx="50%" cy="30%" r="70%">
-          <stop offset="0%" stopColor="#c9ffe6" />
-          <stop offset="60%" stopColor="#1fb8a0" />
-          <stop offset="100%" stopColor="#06201c" />
-        </radialGradient>
-      </defs>
-      <rect width="800" height="200" fill="#000" />
-      {/* The mark is 1261 by 1435 units; each copy is centred on its own point. */}
-      <path d={DROP} fill="url(#replay-drop-a)" opacity="0.92" transform="translate(120 96) scale(0.105) translate(-630 -717)" />
-      <path d={DROP} fill="url(#replay-drop-b)" opacity="0.9" transform="translate(420 118) rotate(180) scale(0.15) translate(-630 -717)" />
-      <path d={DROP} fill="url(#replay-drop-c)" opacity="0.85" transform="translate(680 60) scale(0.085) translate(-630 -717)" />
-    </svg>
-  );
+const RIM_ARCS = [
+  { width: 1.4, span: 0.46, strength: 0.8, back: false },
+  { width: 2.6, span: 0.3, strength: 0.9, back: false },
+  { width: 4.2, span: 0.15, strength: 1, back: false },
+  { width: 1.2, span: 0.34, strength: 0.55, back: true },
+  { width: 2.2, span: 0.18, strength: 0.65, back: true },
+];
+
+const turn = (share: number) => `${(share * 360).toFixed(1)}deg`;
+
+/** The glass edge: a bright arc of light goes round the card's rim, thin at its ends and thickest at its middle. */
+function Rim() {
+  return RIM_ARCS.map(({ width, span, strength, back }) => (
+    <span key={`${width}${back}`} aria-hidden="true" className="replay-rim squircle-[26px]" style={{ padding: width }}>
+      <span
+        data-back={back ? '' : undefined}
+        style={{
+          background: `conic-gradient(from 90deg, transparent ${turn(0.25 - span / 2)}, rgb(255 255 255 / ${strength}) 90deg, transparent ${turn(0.25 + span / 2)})`,
+        }}
+      />
+    </span>
+  ));
 }
 
 /**
- * The year story's way in, at the top of Home while it is on offer: the drops on black whatever the theme, the year in
- * large type, and REPLAY small above it. Opens the story.
+ * The year story's way in, at the top of Home while it is on offer (ReplayYearBanner.kt): the logo's drops, in the
+ * phone's own looping clip, on black whatever the theme; the year in large type and REPLAY small above it. Opens the story.
  */
 export function ReplayYearBanner({ year }: { year: number }) {
   const title = translateUi('replay.title');
+  const card = useRef<HTMLDivElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const still = useReducedMotion();
+  const moving = useOnStage(card) && !still;
+  useEffect(() => {
+    if (moving) void video.current?.play()?.catch(() => undefined);
+    else video.current?.pause();
+  }, [moving]);
   return (
     <PrefetchLink
       to="/replay/year"
       aria-label={`${title} ${year}`}
-      className="@container relative mx-(--body-gutter) mt-6 block h-[200px] overflow-hidden squircle-[26px] bg-black text-white transition-transform duration-150 hover:brightness-110 active:scale-[0.985]"
+      className="mx-(--body-gutter) block py-2 text-white transition-transform duration-200 ease-panel active:scale-[0.98]"
     >
-      <Drops />
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-[15px] font-black tracking-[2px]">{title.toLocaleUpperCase()}</span>
-        <span className="font-black leading-none tracking-[-3px] [font-size:min(132px,34cqw)]">{year}</span>
+      <div ref={card} data-moving={moving ? '' : undefined} className="@container relative isolate h-44 overflow-hidden squircle-[26px] bg-black">
+        {/* A square as wide as the card, centred on it: the card is a window on its middle. */}
+        <video
+          ref={video}
+          src={drops}
+          muted
+          loop
+          playsInline
+          preload="auto"
+          disablePictureInPicture
+          aria-hidden="true"
+          tabIndex={-1}
+          className="pointer-events-none absolute top-1/2 left-0 aspect-square w-full max-w-none -translate-y-1/2 object-cover"
+        />
+        <span aria-hidden="true" className="replay-edge squircle-[26px]" />
+        <div className="absolute inset-0 flex translate-y-[19px] flex-col items-center justify-center">
+          <span className="text-[15px] leading-5 font-black tracking-[2px]">REPLAY</span>
+          <span className="translate-y-[-0.13em] leading-none font-black tracking-[-3px] [font-size:min(132px,35cqw)]">{year}</span>
+        </div>
+        <Rim />
       </div>
     </PrefetchLink>
   );

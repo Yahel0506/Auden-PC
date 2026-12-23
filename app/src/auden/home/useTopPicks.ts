@@ -35,8 +35,9 @@ async function youTubeFetchers(): Promise<TopPickFetchers> {
     radio: async (videoId) => (await api.fetchRadio(videoId)).candidates.map((c) => c.track),
     artistSongs: async (artistId) => {
       const page = await api.fetchArtist(artistId);
-      return { name: page.name, songs: page.topSongs };
+      return { name: page.name, songs: page.topSongs, image: page.heroImage };
     },
+    artistImage: (name) => api.findArtistImage(name),
   };
 }
 

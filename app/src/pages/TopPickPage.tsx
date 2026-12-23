@@ -6,7 +6,8 @@ import { EmptyState } from '@/components/music/States';
 import { TrackList } from '@/components/music/TrackList';
 import type { HeaderInfo } from '@/data/music/types';
 import { useTopPicks } from '@/auden/home/useTopPicks';
-import { topPickName, topPickSubtitle, useTopPickCover } from '@/auden/home/ui/TopPickShelf';
+import { MixCover, useMixCoverStill } from '@/auden/home/ui/MixCover';
+import { topPickName, topPickSubtitle } from '@/auden/home/ui/TopPickShelf';
 import { PlaylistSkeleton } from '@/skeletons/PageSkeletons';
 import { detailFooter } from './pageStyles';
 
@@ -15,7 +16,7 @@ export default function TopPickPage() {
   const kind = useParams().kind;
   const { picks, loading } = useTopPicks();
   const pick = picks.find((p) => p.kind === kind);
-  const cover = useTopPickCover(pick ?? null);
+  const cover = useMixCoverStill(pick ?? null);
   if (loading) return <PlaylistSkeleton />;
   if (!pick) return <EmptyState title={translateUi('local_playlist_page.playlist_not_found')} />;
 
@@ -36,6 +37,7 @@ export default function TopPickPage() {
       <DetailHeader
         info={info}
         source={source}
+        cover={<MixCover pick={pick} page className="size-full" />}
         canPlay={pick.songs.length > 0}
         onPlay={() => playList(pick.songs, 0, { source })}
         onShuffle={() => shuffleList(pick.songs, { source })}

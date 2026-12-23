@@ -1007,3 +1007,52 @@ select,
 [role='listbox'] {
   -webkit-app-region: no-drag;
 }
+
+/* The Replay banner (ReplayYearBanner.kt). The rim: rings of light turning about the card's centre, seven seconds a turn. */
+.replay-rim {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.replay-rim > span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 220%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  animation: replay-rim-turn 7s linear infinite paused;
+}
+.replay-rim > span[data-back] {
+  animation-direction: reverse;
+}
+[data-moving] > .replay-rim > span {
+  animation-play-state: running;
+}
+@keyframes replay-rim-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+/* The glass's own fine edge under it: lit towards the top left and bottom right corners, dark at the other two. */
+.replay-edge {
+  --lit: rgb(255 255 255 / 0.354);
+  --full: rgb(255 255 255 / 0.5);
+  position: absolute;
+  inset: 0;
+  padding: 0.66px;
+  pointer-events: none;
+  mix-blend-mode: plus-lighter;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  background:
+    conic-gradient(from 270deg at 100% 100%, var(--lit), var(--full) 45deg, var(--lit) 90deg) 0 0 / 26px 26px no-repeat,
+    conic-gradient(from 0deg at 0 100%, var(--lit), transparent 45deg, var(--lit) 90deg) 100% 0 / 26px 26px no-repeat,
+    conic-gradient(from 90deg at 0 0, var(--lit), var(--full) 45deg, var(--lit) 90deg) 100% 100% / 26px 26px no-repeat,
+    conic-gradient(from 180deg at 100% 0, var(--lit), transparent 45deg, var(--lit) 90deg) 0 100% / 26px 26px no-repeat,
+    linear-gradient(var(--lit) 0 0) 50% 0 / calc(100% - 52px) 1px no-repeat,
+    linear-gradient(var(--lit) 0 0) 50% 100% / calc(100% - 52px) 1px no-repeat,
+    linear-gradient(var(--lit) 0 0) 0 50% / 1px calc(100% - 52px) no-repeat,
+    linear-gradient(var(--lit) 0 0) 100% 50% / 1px calc(100% - 52px) no-repeat;
+}

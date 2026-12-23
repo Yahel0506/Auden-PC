@@ -32,6 +32,8 @@ interface DetailHeaderProps {
   rightActions?: React.ReactNode;
   /** Apple's motion artwork for an album, over the cover once it plays. */
   motion?: AppleMotion | null;
+  /** Drawn in the artwork's place instead of the picture (a Top Pick's moving cover). */
+  cover?: React.ReactNode;
   /** Queue context source for showing the now-playing badge on this playlist/album header. */
   source?: QueueSource;
 }
@@ -47,7 +49,7 @@ export const detailButton = {
  * Album and playlist header (report §3, §14): artwork with its glow, title,
  * artist, metadata, a three-line description, then Shuffle · Play.
  */
-export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightActions, motion, source }: DetailHeaderProps) {
+export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightActions, motion, cover, source }: DetailHeaderProps) {
   const [expanded, setExpanded] = useState(false);
   const fullBleed = useDisplay((s) => s.fullBleedDetail);
   const signedIn = useSignedIn();
@@ -88,7 +90,11 @@ export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightAct
               <Artwork src={info.thumbnail} displayWidth={80} radius="var(--radius-artwork-large)" />
             </div>
           )}
-          <Artwork src={info.thumbnail} displayWidth={HIGHEST_SQUARE_SIZE} radius="var(--radius-artwork-large)" eager />
+          {cover ? (
+            <div className="relative isolate aspect-square overflow-hidden squircle-artwork-lg bg-black artwork-stroke">{cover}</div>
+          ) : (
+            <Artwork src={info.thumbnail} displayWidth={HIGHEST_SQUARE_SIZE} radius="var(--radius-artwork-large)" eager />
+          )}
           {/* Apple's motion artwork, over the cover once it's playing. */}
           {motion && (
             <MotionArtwork

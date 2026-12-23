@@ -531,6 +531,13 @@ export async function findArtistPageId(name: string): Promise<string | null> {
   return [...results.top, ...results.artists].find((item) => item.kind === 'artist' && isExactArtistMatch(item.title, name))?.id ?? null;
 }
 
+/** The photograph of the artist called exactly [name], or null: the nearest name is another person. */
+export async function findArtistImage(name: string): Promise<string | null> {
+  if (!normalizedArtistName(name)) return null;
+  const results = await fetchSearch(name);
+  return [...results.top, ...results.artists].find((item) => item.kind === 'artist' && item.thumbnail && isExactArtistMatch(item.title, name))?.thumbnail ?? null;
+}
+
 /**
  * Reads the signed-in account's most recently played track from YouTube Music
  * history (`FEmusic_history`) using the same signed InnerTube path as Recently Played.
