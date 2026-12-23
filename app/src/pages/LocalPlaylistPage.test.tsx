@@ -19,9 +19,11 @@ vi.mock('@/auden/playlists/ui/cover', () => ({ useCoverOf: () => null }));
 vi.mock('@/auden/playlists/ui/EditPlaylistDialog', () => ({ EditPlaylistDialog: () => null }));
 vi.mock('@/auden/playlists/actions', () => ({ downloadPlaylist: vi.fn(), duplicate: vi.fn(), moveInPlaylist: vi.fn(), removeFromPlaylist: vi.fn(), removePlaylist: vi.fn() }));
 vi.mock('@/auden/playlists/matchReview', () => ({ canReviewMatches: () => false, useMatchReview: { getState: () => ({ open: vi.fn() }) } }));
-vi.mock('@/components/music/Artwork', () => ({ Artwork: () => null }));
 vi.mock('@/components/music/play', () => ({ playList: vi.fn(), shuffleList: vi.fn() }));
-vi.mock('@/components/music/DetailHeader', () => ({ detailButton: { circle: 'c', pill: 'p' } }));
+vi.mock('@/components/music/DetailHeader', () => ({
+  detailButton: { circle: 'c', pill: 'p' },
+  DetailHeader: ({ rightActions }: { rightActions?: React.ReactNode }) => <div>{rightActions}</div>,
+}));
 vi.mock('@/components/music/TrackList', () => ({
   TrackList: (props: NonNullable<typeof listProps>) => {
     listProps = props;

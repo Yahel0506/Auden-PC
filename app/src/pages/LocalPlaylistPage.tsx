@@ -1,8 +1,8 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { Ellipsis, Play, Shuffle } from 'lucide-react';
+import { Ellipsis } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { Artwork } from '@/components/music/Artwork';
+import { DetailHeader, detailButton } from '@/components/music/DetailHeader';
 import { PlaylistDownloadButton } from '@/components/music/PlaylistDownloadButton';
 import { EmptyState } from '@/components/music/States';
 import { playList, shuffleList } from '@/components/music/play';
@@ -17,9 +17,6 @@ import { useCoverOf } from '@/auden/playlists/ui/cover';
 import { EditPlaylistDialog } from '@/auden/playlists/ui/EditPlaylistDialog';
 import { dropBefore } from '@/auden/playlists/order';
 import { useSelection } from '@/state/selection';
-
-const actionPill = 'inline-flex h-9 w-36 items-center justify-center gap-1.5 rounded-pill px-5 type-body-emphasized transition-opacity disabled:opacity-40';
-const moreButton = 'grid size-9 place-items-center rounded-full border-[0.75px] border-quaternary bg-quinary text-primary hover:bg-quaternary';
 
 /** A row whose song has no file or YouTube version here: shown in place, never played. */
 function missingRow(entryId: number, title: string | undefined): Track {
@@ -93,33 +90,29 @@ export default function LocalPlaylistPage() {
 
   return (
     <div className="pb-10">
-      <div className="mx-(--body-gutter) flex items-end gap-6 pt-8 max-sm:flex-col max-sm:items-start">
-        <div className="w-[180px] shrink-0">
-          <Artwork src={cover} displayWidth={180} radius="var(--radius-artwork)" eager />
-        </div>
-        <div className="min-w-0">
-          <p className="type-callout text-secondary">{translateUi("local_playlist_page.playlist_on_this_device")}</p>
-          <h1 className="type-header-emphasized truncate">{title}</h1>
-          <p className="mt-1 type-callout text-secondary">
-            {meta}
-            {playlist.data.sourceId ? translateUi("pages_localplaylistpage_saved_copy_new_songs_from") : ''}
-          </p>
-          {playlist.data.note && <p className="mt-2 max-w-[60ch] whitespace-pre-line type-body text-secondary">{playlist.data.note}</p>}
-          <div className="mt-5 flex items-center gap-2.5">
-            <button className={`${actionPill} bg-key text-white enabled:hover:opacity-90`} disabled={!playable.length} onClick={() => playList(playable, 0, context)}>
-              <Play size={15} fill="currentColor" strokeWidth={0} aria-hidden="true" />
-              {translateUi("local_playlist_page.play")}
-            </button>
-            <button className={`${actionPill} bg-quinary text-primary enabled:hover:bg-quaternary`} disabled={!playable.length} onClick={() => shuffleList(playable, context)}>
-              <Shuffle size={16} strokeWidth={2} aria-hidden="true" />
-              {translateUi("local_playlist_page.shuffle")}
-            </button>
+      <DetailHeader
+        info={{
+          title,
+          subtitle: translateUi('local_playlist_page.playlist_on_this_device'),
+          meta: meta + (playlist.data.sourceId ? translateUi('pages_localplaylistpage_saved_copy_new_songs_from') : ''),
+          description: playlist.data.note?.trim() ? playlist.data.note : null,
+          thumbnail: cover,
+          artists: [],
+          explicit: false,
+          library: null,
+        }}
+        source={context.source}
+        canPlay={playable.length > 0}
+        onPlay={() => playList(playable, 0, context)}
+        onShuffle={() => shuffleList(playable, context)}
+        rightActions={
+          <>
             <SortButton sort={sort} onChange={setSort} label={title} />
             <PlaylistDownloadButton listId={id} title={title} tracks={playable} />
             <button
-              className={moreButton}
-              aria-label={translateUi("local_playlist_page.more")}
-              title={translateUi("local_playlist_page.more")}
+              className={detailButton.circle}
+              aria-label={translateUi('local_playlist_page.more')}
+              title={translateUi('local_playlist_page.more')}
               aria-haspopup="menu"
               aria-expanded={menu !== null}
               data-open={menu !== null || undefined}
@@ -127,9 +120,9 @@ export default function LocalPlaylistPage() {
             >
               <Ellipsis size={18} strokeWidth={2} aria-hidden="true" />
             </button>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
       {menu && (
         <Menu anchor={menu} placement="below-end" onClose={closeMenu} label={title} panelClassName="w-[240px]">
           {!selecting && items.length > 0 && (
@@ -166,7 +159,7 @@ export default function LocalPlaylistPage() {
       {items.length === 0 ? (
         <EmptyState title={translateUi("local_playlist_page.no_songs_yet")} detail={translateUi("local_playlist_page.use_on_any_song_and")} />
       ) : (
-        <div className="mt-6">
+        <div>
           <TrackList
             tracks={shown}
             variant="playlist"

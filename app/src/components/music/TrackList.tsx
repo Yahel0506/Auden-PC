@@ -1,6 +1,6 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Check, GripVertical } from 'lucide-react';
 import { t } from '@/auden/backup/ui/i18n';
 import { PrefetchLink } from '@/components/PrefetchLink';
@@ -94,7 +94,7 @@ const link = 'text-inherit hover:underline group-data-current/row:text-primary';
  * a fill on hover, a stronger one for the playing row.
  */
 const row = [
-  'group/row relative grid items-center bg-transparent [contain:layout_style] hover:bg-tracklist-hover data-unavailable:cursor-default data-over:outline-2 data-over:outline-key',
+  'group/row relative grid items-center bg-transparent [contain:layout_style] hover:bg-tracklist-hover focus-within:bg-tracklist-hover data-unavailable:cursor-default data-over:outline-2 data-over:outline-key',
   'data-current:bg-[color-mix(in_srgb,var(--systemPrimary)_12%,transparent)]',
   'before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:border-t-[0.5px] before:border-t-divider',
   'hover:before:border-t-transparent data-current:before:border-t-transparent [&:hover+&]:before:border-t-transparent [&[data-current]+&]:before:border-t-transparent',
@@ -146,6 +146,20 @@ interface RowProps {
   onPick: (e: MouseEvent) => void;
 }
 
+/** Up and down arrows walk the rows (each row's first button holds the focus); Enter on it plays the row. */
+function moveBetweenRows(e: ReactKeyboardEvent<HTMLElement>) {
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  const target = e.target as HTMLElement;
+  if (target.closest('input, textarea, select, [role="menu"]')) return;
+  const rows = [...document.querySelectorAll<HTMLElement>('[data-variant]')];
+  const next = rows[rows.indexOf(e.currentTarget) + (e.key === 'ArrowDown' ? 1 : -1)];
+  const button = next?.querySelector<HTMLElement>('button');
+  if (!button) return;
+  e.preventDefault();
+  button.focus();
+  next!.scrollIntoView({ block: 'nearest' });
+}
+
 function Row({ track, variant, position, fallbackArtwork, fallbackArtists, source, onPlayRow, drag, actions, onPick }: RowProps) {
   const current = usePlayer((s) =>
     isTrackRowCurrent(s.nowPlaying, s.nowPlaying ? (s.queue[s.index]?.source ?? null) : null, track, {
@@ -177,6 +191,7 @@ function Row({ track, variant, position, fallbackArtwork, fallbackArtists, sourc
       title={unavailable === 'matching' ? translateUi('pc.looking_for_this_on_youtube_music') : unavailable === 'missing' ? translateUi('pc.not_found_on_youtube_music') : undefined}
       onClick={onPick}
       onDoubleClick={selecting ? undefined : onPlay}
+      onKeyDown={moveBetweenRows}
     >
       <div className={`${cell} gap-3`}>
         {drag && (

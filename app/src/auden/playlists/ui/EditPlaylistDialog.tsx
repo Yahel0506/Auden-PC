@@ -32,6 +32,8 @@ export function EditPlaylistDialog({ playlist, cover, songCount, onClose }: Edit
   const picker = useRef<HTMLInputElement>(null);
   const nameId = useId();
   const noteId = useId();
+  // As on the phone, Save waits for an edit to the name or the description (the cover applies at once).
+  const changed = name.trim() !== playlist.title || note.trim() !== (playlist.note ?? '').trim();
   const ownCover = isCustomCover(playlist.coverUrl);
   // Escape in a child dialog (the crop, the creator) closes that one only.
   const childOpen = photo !== null || creating !== null;
@@ -77,7 +79,7 @@ export function EditPlaylistDialog({ playlist, cover, songCount, onClose }: Edit
         actions={
           <>
             <DialogButton onClick={onClose}>{translateUi('playlist_editor.cancel')}</DialogButton>
-            <DialogButton tone="primary" disabled={!name.trim()} onClick={() => void save()}>
+            <DialogButton tone="primary" disabled={!name.trim() || !changed} onClick={() => void save()}>
               {translateUi('playlist_editor.save')}
             </DialogButton>
           </>

@@ -96,7 +96,7 @@ describe('EditPlaylistDialog', () => {
     expect(nameField().value).toBe('Road');
     expect(noteField().value).toBe('What it is for');
     expect(noteField().placeholder).toBe('What it is for, who it is for…');
-    expect(button('Choose photo')).toBeDefined();
+    expect(button('Choose a photo')).toBeDefined();
     expect(button('Create cover')).toBeDefined();
   });
 
@@ -116,6 +116,11 @@ describe('EditPlaylistDialog', () => {
     await act(async () => click(button('Save')));
     expect(setPlaylistDetails).toHaveBeenCalledWith('local:playlist:p1', { title: '  Night Road ', note: 'For late drives' });
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('Save waits for an edit to the name or the description', () => {
+    render(plain);
+    expect(button('Save')!.disabled).toBe(true);
   });
 
   it('Save is off while the name is blank, and nothing is written', async () => {

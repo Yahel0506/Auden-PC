@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { Dialog, DialogButton } from '@/components/Dialog';
 import { toast } from '@/state/toast';
 
 /** The square a cover is framed in on screen, in CSS pixels. */
 const VIEW = 300;
+/** The canvas around it: the whole picture shows, dimmed outside the square, so the listener sees what is left out. */
+const CANVAS_W = 380;
+const CANVAS_H = 340;
 /** The side a cover is kept at, in pixels. */
 export const COVER_SIDE = 1024;
 const MAX_ZOOM = 6;
@@ -87,8 +90,35 @@ export function CoverCropDialog({ file, onDone, onCancel }: CoverCropDialogProps
     const scale = fitScale(picture.width, picture.height) * frame.zoom;
     const w = picture.width * scale;
     const h = picture.height * scale;
-    ctx.clearRect(0, 0, VIEW, VIEW);
-    ctx.drawImage(picture, VIEW / 2 + frame.x - w / 2, VIEW / 2 + frame.y - h / 2, w, h);
+    const cx = CANVAS_W / 2;
+    const cy = CANVAS_H / 2;
+    ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+    ctx.drawImage(picture, cx + frame.x - w / 2, cy + frame.y - h / 2, w, h);
+    // Everything outside the square is dimmed rather than hidden, as on the phone.
+    const left = cx - VIEW / 2;
+    const top = cy - VIEW / 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, CANVAS_W, CANVAS_H);
+    ctx.roundRect(left, top, VIEW, VIEW, 12);
+    ctx.fillStyle = 'rgba(0,0,0,0.62)';
+    ctx.fill('evenodd');
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(left, top, VIEW, VIEW, 12);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 1; i <= 2; i++) {
+      ctx.moveTo(left + (VIEW / 3) * i, top);
+      ctx.lineTo(left + (VIEW / 3) * i, top + VIEW);
+      ctx.moveTo(left, top + (VIEW / 3) * i);
+      ctx.lineTo(left + VIEW, top + (VIEW / 3) * i);
+    }
+    ctx.stroke();
   }, [picture, frame]);
 
   const update = (next: Frame) => {
@@ -109,6 +139,17 @@ export function CoverCropDialog({ file, onDone, onCancel }: CoverCropDialogProps
     dragFrom.current = null;
   };
   const onWheel = (e: ReactWheelEvent<HTMLCanvasElement>) => zoomTo(frame.zoom * Math.exp(-e.deltaY * 0.0015));
+  // The keyboard frames it too: arrows move the picture (Shift: further), + and - zoom.
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLCanvasElement>) => {
+    const step = e.shiftKey ? 48 : 12;
+    const moves: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    const move = moves[e.key];
+    if (move) update({ ...frame, x: frame.x + move[0], y: frame.y + move[1] });
+    else if (e.key === '+' || e.key === '=') zoomTo(frame.zoom * 1.1);
+    else if (e.key === '-' || e.key === '_') zoomTo(frame.zoom / 1.1);
+    else return;
+    e.preventDefault();
+  };
 
   // Zoom keeps what is in the middle of the square in the middle: the offset scales with the zoom.
   const zoomTo = (zoom: number) => {
@@ -140,15 +181,17 @@ export function CoverCropDialog({ file, onDone, onCancel }: CoverCropDialogProps
       <div className="flex flex-col items-center gap-3">
         <canvas
           ref={canvasRef}
-          width={VIEW}
-          height={VIEW}
+          width={CANVAS_W}
+          height={CANVAS_H}
+          tabIndex={0}
           aria-label={translateUi('cover_crop.title')}
-          className="size-[300px] max-w-full cursor-grab touch-none rounded-[12px] bg-black active:cursor-grabbing"
+          className="h-auto w-[380px] max-w-full cursor-grab touch-none rounded-[12px] bg-black outline-none active:cursor-grabbing"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
           onWheel={onWheel}
+          onKeyDown={onKeyDown}
         />
         <input
           type="range"
