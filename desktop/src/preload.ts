@@ -22,8 +22,12 @@ import {
  * ask for the extension, and gives its Settings page the app's own settings
  * (app/src/desktop.ts).
  */
+const chromeArgument = process.argv.find((a) => a.startsWith('--system-chrome='))?.slice('--system-chrome='.length);
+
 contextBridge.exposeInMainWorld('bitchordDesktop', {
   platform: process.platform,
+  /** The desktop's menu bar and window button order (systemChrome.ts). */
+  systemChrome: chromeArgument ? JSON.parse(chromeArgument) : undefined,
   settings: {
     get: () => ipcRenderer.invoke('bitchord-desktop:settings'),
     set: (change: unknown) => ipcRenderer.invoke('bitchord-desktop:set-settings', change),
@@ -163,6 +167,12 @@ contextBridge.exposeInMainWorld('bitchordDesktop', {
     quit: () => ipcRenderer.send('window:quit'),
     edit: (command: string) => ipcRenderer.send('window:edit', command),
     zoom: (step: 1 | -1 | 0) => ipcRenderer.send('window:zoom', step),
+    setMenus: (menus: unknown) => ipcRenderer.send('window:menus', menus),
+    onMenuPick: (callback: (id: string) => void) => {
+      const handler = (_event: unknown, id: string) => callback(id);
+      ipcRenderer.on('window:menu-pick', handler);
+      return () => ipcRenderer.removeListener('window:menu-pick', handler);
+    },
   },
   window: {
     state: () => ipcRenderer.invoke('bitchord-window:state'),

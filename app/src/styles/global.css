@@ -1132,6 +1132,16 @@ select,
   -webkit-app-region: no-drag;
 }
 
+/*
+ * Below the title bar (TitleBar) nothing takes part. The window's draggable area is worked out from whole boxes, before
+ * any clipping: what is scrolled away or overflows its card (the Replay banner's light) would cover the bar and stop it.
+ */
+[data-title-bar] :is([data-app-canvas], [data-onboarding]),
+[data-title-bar] :is([data-app-canvas], [data-onboarding]) * {
+  /* initial, as Chromium takes "none" for no-drag. */
+  -webkit-app-region: initial;
+}
+
 /* The first-run setup comes before the app its menus belong to; the window's own buttons stay. */
 :root:has([data-onboarding]) .title-bar-menus {
   visibility: hidden;

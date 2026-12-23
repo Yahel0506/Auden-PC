@@ -34,6 +34,7 @@ import {
   stopExclusivePlayback,
 } from './exclusiveAudio';
 import { serveDisabledUpdates } from './updates';
+import { menuTemplate, systemChrome } from './systemChrome';
 
 
 /**
@@ -257,7 +258,8 @@ function serveBridge(): void {
 const UI_ZOOM = 1.25;
 
 function createMainWindow(): void {
-  // The page draws its own menus. Electron's hidden default ones would answer Ctrl+0 with 100 % and Ctrl+R with a reload.
+  const x11 = app.commandLine.getSwitchValue('ozone-platform') === 'x11' || process.env.XDG_SESSION_TYPE === 'x11';
+  // The page draws its own menus, or sends them for the desktop's menu bar (window:menus). Electron's hidden default ones would answer Ctrl+0 with 100 % and Ctrl+R with a reload.
   if (process.platform !== 'darwin' && !DEV) Menu.setApplicationMenu(null);
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -278,6 +280,7 @@ function createMainWindow(): void {
     icon: join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: {
       preload: join(__dirname, 'preload.cjs'),
+      additionalArguments: [`--system-chrome=${JSON.stringify(systemChrome(x11))}`],
       zoomFactor: UI_ZOOM,
       sandbox: true,
       contextIsolation: true,
@@ -491,6 +494,10 @@ app.whenReady().then(async () => {
   // The title bar's menus (app/src/shell/TitleBar.tsx): what only the main process can do.
   ipcMain.on('window:quit', (event) => {
     if (fromPage(event)) app.quit();
+  });
+  ipcMain.on('window:menus', (event, menus: unknown) => {
+    if (!fromPage(event) || process.platform === 'darwin') return;
+    Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate(menus, (id) => mainWindow?.webContents.send('window:menu-pick', id))));
   });
   ipcMain.on('window:edit', (event, command: unknown) => {
     if (!fromPage(event) || !mainWindow) return;

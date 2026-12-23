@@ -194,7 +194,7 @@ export function AppShell() {
   }, [hasBanner]);
 
   return (
-    <div className="grid h-full grid-rows-[auto_minmax(0,1fr)_auto]">
+    <div className="grid h-full grid-rows-[auto_minmax(0,1fr)_auto]" data-title-bar={desktop && desktop.platform !== 'darwin' ? '' : undefined}>
       <Onboarding />
       {/* macOS draws its own window buttons and menus: only a strip to drag the window by. It takes no clicks: the search field and the back button lie
           under it, and global.css takes every control out of the draggable area. */}
@@ -208,6 +208,7 @@ export function AppShell() {
       <div
         ref={canvasRef}
         // clip, not hidden: a hidden box can still be scrolled (by focus or scrollIntoView), and the whole window slid up.
+        data-app-canvas=""
         className="relative min-h-0 overflow-clip"
         // With the card up, the player bar and the pages' bottom room move above it (both are :root calc()s, so both are set).
         style={bannerHeight ? ({ '--player-bottom-offset': `${bannerHeight + 8}px`, '--bar-clearance': `calc(var(--player-pill-height) + ${bannerHeight + 8}px + 24px)` } as React.CSSProperties) : undefined}

@@ -47,6 +47,8 @@ mac:
   gatekeeperAssess: false
 
 linux:
+  # Electron gives its menus to the desktop's menu bar (Plasma's global menu) only as an X11 window (src/systemChrome.ts).
+  executableArgs: ['--ozone-platform=x11']
   # The package name (@auden/desktop) can't name a file; Linux programs are lowercase.
   executableName: auden
   category: AudioVideo;Audio;Player

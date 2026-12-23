@@ -112,7 +112,20 @@ interface WindowControls {
   edit?(command: EditCommand): void;
   /** One step in or out, or 0 for the app's own size. */
   zoom?(step: 1 | -1 | 0): void;
+  /** The menus for the desktop's own menu bar; null is a separator. */
+  setMenus?(menus: Array<{ label: string; items: Array<SystemMenuItem | null> }>): void;
+  onMenuPick?(callback: (id: string) => void): () => void;
 }
+
+export interface SystemMenuItem {
+  id: string;
+  label: string;
+  keys?: string;
+  checked?: boolean;
+  disabled?: boolean;
+}
+
+export type WindowButton = 'close' | 'minimize' | 'maximize';
 
 export type EditCommand = 'undo' | 'redo' | 'cut' | 'copy' | 'paste' | 'selectAll';
 
@@ -251,6 +264,8 @@ interface DesktopApi {
     onTrayRpc?(callback: (request: TrayRpcRequest) => void): () => void;
     sendTrayRpcResult?(result: TrayRpcResult): void;
   };
+  /** What the desktop draws for its programs: a menu bar of its own, and the order of a window's buttons. */
+  systemChrome?: { menuBar: boolean; left: WindowButton[]; right: WindowButton[] };
   windowControls?: WindowControls;
   window?: DesktopWindow;
   openExternal?(url: string): void;

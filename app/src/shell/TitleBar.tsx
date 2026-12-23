@@ -7,7 +7,7 @@ import { t } from '@/auden/backup/ui/i18n';
 import { Dialog, DialogButton } from '@/components/Dialog';
 import { Menu, MenuItem, MenuSeparator } from '@/components/Menu';
 import { MdCropSquare, SfClose, SfEdMinus } from '@/components/icons/mobile';
-import { desktop, type EditCommand } from '@/desktop';
+import { desktop, type EditCommand, type SystemMenuItem, type WindowButton } from '@/desktop';
 import { useCurrentPageTint } from '@/lib/usePageTint';
 import { usePlayer } from '@/state/player';
 import { useUi } from '@/state/ui';
@@ -31,12 +31,25 @@ const editable = (el: Element | null): HTMLElement | null =>
 
 const MENUS = ['file', 'edit', 'view', 'go', 'window', 'help'] as const;
 type MenuName = (typeof MENUS)[number];
+type Item = SystemMenuItem & { run: () => void };
+const USUAL_BUTTONS: WindowButton[] = ['minimize', 'maximize', 'close'];
+
+const isTyping = () => editable(document.activeElement) !== null;
+function watchFocus(onChange: () => void): () => void {
+  document.addEventListener('focusin', onChange);
+  document.addEventListener('focusout', onChange);
+  return () => {
+    document.removeEventListener('focusin', onChange);
+    document.removeEventListener('focusout', onChange);
+  };
+}
 
 const windowButton = 'inline-grid h-full w-11 place-items-center text-secondary transition-colors duration-150 ';
 
 /**
  * The window's own bar on Windows and Linux: the menus at one end, minimise, maximise and close at the other, and the
- * whole of it drags the window. The app is laid out below it. macOS has its own buttons and its menu bar.
+ * whole of it drags the window. The app is laid out below it. A desktop with a menu bar of its own (Plasma's global menu)
+ * gets the menus there instead, and the buttons go where that desktop puts them. macOS has its own buttons and its menu bar.
  */
 export function TitleBar() {
   if (!desktop?.windowControls || desktop.platform === 'darwin') return null;
@@ -51,6 +64,9 @@ function Bar({ controls }: { controls: NonNullable<NonNullable<typeof desktop>['
   const playing = usePlayer((s) => s.nowPlaying !== null);
   const hasReplay = useHasReplay();
   const djTab = useDjSettings((s) => s.showTab);
+  const chrome = desktop?.systemChrome;
+  const native = !!chrome?.menuBar && !!controls.setMenus;
+  const typingNow = useSyncExternalStore(watchFocus, isTyping);
   const [open, setOpen] = useState<MenuName | null>(null);
   const [dialog, setDialog] = useState<'shortcuts' | 'about' | null>(null);
   const buttons = useRef<Partial<Record<MenuName, HTMLButtonElement | null>>>({});
@@ -111,85 +127,102 @@ function Bar({ controls }: { controls: NonNullable<NonNullable<typeof desktop>['
     return () => window.removeEventListener('keydown', onKey);
   }, [controls, navigate]);
 
-  const pick = (action: () => void) => () => {
-    setOpen(null);
-    action();
+  const go = (to: string) => () => void navigate(to);
+  const typing = native ? typingNow : !!field.current?.isConnected;
+  const edit = (id: EditCommand, label: string, keys: string): Item => ({
+    id,
+    label,
+    keys,
+    disabled: !typing,
+    run: () => {
+      if (!native) field.current?.focus();
+      controls.edit?.(id);
+    },
+  });
+  const ui = useUi.getState;
+  const menus: Record<MenuName, Array<Item | null>> = {
+    file: [
+      { id: 'new-playlist', label: t('menu.new_playlist'), keys: 'Ctrl+N', run: () => useNewPlaylistFlow.getState().open() },
+      { id: 'transfer', label: t('menu.transfer'), run: go('/transfer') },
+      { id: 'add-music', label: t('menu.add_music'), run: go('/library/folders') },
+      null,
+      { id: 'settings', label: t('menu.settings'), keys: 'Ctrl+,', run: go('/settings') },
+      null,
+      { id: 'close', label: t('menu.close_window'), keys: 'Ctrl+W', run: () => controls.close() },
+      { id: 'quit', label: t('menu.quit'), keys: 'Ctrl+Q', run: () => controls.quit?.() },
+    ],
+    edit: [
+      edit('undo', t('menu.undo'), 'Ctrl+Z'),
+      edit('redo', t('menu.redo'), 'Ctrl+Shift+Z'),
+      null,
+      edit('cut', t('menu.cut'), 'Ctrl+X'),
+      edit('copy', t('menu.copy'), 'Ctrl+C'),
+      edit('paste', t('menu.paste'), 'Ctrl+V'),
+      edit('selectAll', t('menu.select_all'), 'Ctrl+A'),
+      null,
+      { id: 'find', label: t('menu.find'), keys: 'Ctrl+F', run: () => focusSearch(navigate) },
+    ],
+    view: [
+      { id: 'up-next', label: t('ui.up_next'), checked: sidePanel === 'up-next', run: () => ui().toggleSidePanel('up-next') },
+      { id: 'lyrics', label: t('ui.lyrics'), keys: 'L', checked: sidePanel === 'lyrics', run: () => ui().toggleSidePanel('lyrics') },
+      { id: 'player', label: t('menu.player'), keys: 'F', disabled: !playing, run: () => ui().setFullScreen(true) },
+      null,
+      { id: 'zoom-in', label: t('menu.zoom_in'), keys: 'Ctrl++', run: () => controls.zoom?.(1) },
+      { id: 'zoom-out', label: t('menu.zoom_out'), keys: 'Ctrl+-', run: () => controls.zoom?.(-1) },
+      { id: 'zoom-reset', label: t('menu.zoom_reset'), keys: 'Ctrl+0', run: () => controls.zoom?.(0) },
+      null,
+      { id: 'full-screen', label: t('menu.full_screen'), keys: 'F11', checked: fullscreen, run: () => void desktop?.window?.setFullScreen(!fullscreen) },
+    ],
+    go: [
+      { id: 'back', label: t('menu.back'), keys: 'Alt+←', run: () => navigate(-1) },
+      { id: 'forward', label: t('menu.forward'), keys: 'Alt+→', run: () => navigate(1) },
+      null,
+      { id: 'home', label: t('pc.home'), run: go('/home') },
+      { id: 'new', label: t('pc.new'), run: go('/new') },
+      ...(hasReplay ? [{ id: 'replay', label: t('pc.replay'), run: go('/replay') }] : []),
+      ...(djTab ? [{ id: 'dj', label: t('pc.dj'), run: go('/dj') }] : []),
+      null,
+      { id: 'downloads', label: t('pc.downloads'), run: go('/downloads') },
+      { id: 'artists', label: t('pc.artists'), run: go('/library/artists') },
+      { id: 'albums', label: t('pc.albums'), run: go('/library/albums') },
+    ],
+    window: [
+      { id: 'minimize', label: t('menu.minimize'), run: () => controls.minimize() },
+      { id: 'maximize', label: t(maximized ? 'menu.restore' : 'menu.maximize'), run: () => controls.maximize() },
+    ],
+    help: [
+      { id: 'shortcuts', label: t('menu.shortcuts'), run: () => setDialog('shortcuts') },
+      { id: 'about', label: t('menu.about'), run: () => setDialog('about') },
+    ],
   };
-  const go = (to: string) => pick(() => void navigate(to));
-  const edit = (command: EditCommand) =>
-    pick(() => {
-      field.current?.focus();
-      controls.edit?.(command);
-    });
-  const editItem = (command: EditCommand, label: string, keys: string) => (
-    <MenuItem onSelect={edit(command)} disabled={!field.current?.isConnected} trailing={keys}>{label}</MenuItem>
-  );
 
-  const items: Record<MenuName, () => ReactNode> = {
-    file: () => (
-      <>
-        <MenuItem onSelect={pick(() => useNewPlaylistFlow.getState().open())} trailing="Ctrl+N">{t('menu.new_playlist')}</MenuItem>
-        <MenuItem onSelect={go('/transfer')}>{t('menu.transfer')}</MenuItem>
-        <MenuItem onSelect={go('/library/folders')}>{t('menu.add_music')}</MenuItem>
-        <MenuSeparator />
-        <MenuItem onSelect={go('/settings')} trailing="Ctrl+,">{t('menu.settings')}</MenuItem>
-        <MenuSeparator />
-        <MenuItem onSelect={pick(() => controls.close())} trailing="Ctrl+W">{t('menu.close_window')}</MenuItem>
-        <MenuItem onSelect={pick(() => controls.quit?.())} trailing="Ctrl+Q">{t('menu.quit')}</MenuItem>
-      </>
+  // The desktop's own menu bar: it gets the menus again only when something in them changed.
+  const current = useRef(menus);
+  useEffect(() => void (current.current = menus));
+  const sent = native ? JSON.stringify(MENUS.map((name) => ({ label: t(`menu.${name}`), items: menus[name] }))) : null;
+  useEffect(() => {
+    if (sent) controls.setMenus?.(JSON.parse(sent));
+  }, [controls, sent]);
+  useEffect(() => {
+    if (!native) return;
+    return controls.onMenuPick?.((id) => Object.values(current.current).flat().find((item) => item?.id === id)?.run());
+  }, [controls, native]);
+
+  const windowButtons: Record<WindowButton, () => ReactNode> = {
+    minimize: () => (
+      <button key="minimize" type="button" className={`${windowButton}hover:bg-quinary hover:text-primary`} onClick={() => controls.minimize()} aria-label={t('menu.minimize')}>
+        <SfEdMinus size={16} />
+      </button>
     ),
-    edit: () => (
-      <>
-        {editItem('undo', t('menu.undo'), 'Ctrl+Z')}
-        {editItem('redo', t('menu.redo'), 'Ctrl+Shift+Z')}
-        <MenuSeparator />
-        {editItem('cut', t('menu.cut'), 'Ctrl+X')}
-        {editItem('copy', t('menu.copy'), 'Ctrl+C')}
-        {editItem('paste', t('menu.paste'), 'Ctrl+V')}
-        {editItem('selectAll', t('menu.select_all'), 'Ctrl+A')}
-        <MenuSeparator />
-        <MenuItem onSelect={pick(() => focusSearch(navigate))} trailing="Ctrl+F">{t('menu.find')}</MenuItem>
-      </>
+    maximize: () => (
+      <button key="maximize" type="button" className={`${windowButton}hover:bg-quinary hover:text-primary`} onClick={() => controls.maximize()} aria-label={t(maximized ? 'menu.restore' : 'menu.maximize')}>
+        <MdCropSquare size={13} />
+      </button>
     ),
-    view: () => (
-      <>
-        <MenuItem checked={sidePanel === 'up-next'} onSelect={pick(() => useUi.getState().toggleSidePanel('up-next'))}>{t('ui.up_next')}</MenuItem>
-        <MenuItem checked={sidePanel === 'lyrics'} onSelect={pick(() => useUi.getState().toggleSidePanel('lyrics'))} trailing="L">{t('ui.lyrics')}</MenuItem>
-        <MenuItem disabled={!playing} onSelect={pick(() => useUi.getState().setFullScreen(true))} trailing="F">{t('menu.player')}</MenuItem>
-        <MenuSeparator />
-        <MenuItem onSelect={pick(() => controls.zoom?.(1))} trailing="Ctrl++">{t('menu.zoom_in')}</MenuItem>
-        <MenuItem onSelect={pick(() => controls.zoom?.(-1))} trailing="Ctrl+-">{t('menu.zoom_out')}</MenuItem>
-        <MenuItem onSelect={pick(() => controls.zoom?.(0))} trailing="Ctrl+0">{t('menu.zoom_reset')}</MenuItem>
-        <MenuSeparator />
-        <MenuItem checked={fullscreen} onSelect={pick(() => void desktop?.window?.setFullScreen(!fullscreen))} trailing="F11">{t('menu.full_screen')}</MenuItem>
-      </>
-    ),
-    go: () => (
-      <>
-        <MenuItem onSelect={pick(() => navigate(-1))} trailing="Alt+←">{t('menu.back')}</MenuItem>
-        <MenuItem onSelect={pick(() => navigate(1))} trailing="Alt+→">{t('menu.forward')}</MenuItem>
-        <MenuSeparator />
-        <MenuItem onSelect={go('/home')}>{t('pc.home')}</MenuItem>
-        <MenuItem onSelect={go('/new')}>{t('pc.new')}</MenuItem>
-        {hasReplay && <MenuItem onSelect={go('/replay')}>{t('pc.replay')}</MenuItem>}
-        {djTab && <MenuItem onSelect={go('/dj')}>{t('pc.dj')}</MenuItem>}
-        <MenuSeparator />
-        <MenuItem onSelect={go('/downloads')}>{t('pc.downloads')}</MenuItem>
-        <MenuItem onSelect={go('/library/artists')}>{t('pc.artists')}</MenuItem>
-        <MenuItem onSelect={go('/library/albums')}>{t('pc.albums')}</MenuItem>
-      </>
-    ),
-    window: () => (
-      <>
-        <MenuItem onSelect={pick(() => controls.minimize())}>{t('menu.minimize')}</MenuItem>
-        <MenuItem onSelect={pick(() => controls.maximize())}>{t(maximized ? 'menu.restore' : 'menu.maximize')}</MenuItem>
-      </>
-    ),
-    help: () => (
-      <>
-        <MenuItem onSelect={pick(() => setDialog('shortcuts'))}>{t('menu.shortcuts')}</MenuItem>
-        <MenuItem onSelect={pick(() => setDialog('about'))}>{t('menu.about')}</MenuItem>
-      </>
+    close: () => (
+      <button key="close" type="button" className={`${windowButton}hover:bg-red hover:text-white`} onClick={() => controls.close()} aria-label={t('ui.close')}>
+        <SfClose size={16} />
+      </button>
     ),
   };
 
@@ -201,7 +234,8 @@ function Bar({ controls }: { controls: NonNullable<NonNullable<typeof desktop>['
       // While a menu is open a click here closes it: a draggable area would keep the click for itself.
       style={{ WebkitAppRegion: open ? 'no-drag' : 'drag', ...(pageTint ? { '--page-tint': pageTint.background } : {}) } as CSSProperties}
     >
-      <div className="title-bar-menus flex items-center gap-0.5 ps-3" role="menubar" aria-label={t('menu.bar')}>
+      {chrome?.left.map((name) => windowButtons[name]())}
+      {!native && <div className="title-bar-menus flex items-center gap-0.5 ps-3" role="menubar" aria-label={t('menu.bar')}>
         {MENUS.map((name) => (
           <button
             key={name}
@@ -218,20 +252,18 @@ function Bar({ controls }: { controls: NonNullable<NonNullable<typeof desktop>['
             {t(`menu.${name}`)}
           </button>
         ))}
-      </div>
+      </div>}
       <div className="flex-1" />
-      <button type="button" className={`${windowButton}hover:bg-quinary hover:text-primary`} onClick={() => controls.minimize()} aria-label={t('menu.minimize')}>
-        <SfEdMinus size={16} />
-      </button>
-      <button type="button" className={`${windowButton}hover:bg-quinary hover:text-primary`} onClick={() => controls.maximize()} aria-label={t(maximized ? 'menu.restore' : 'menu.maximize')}>
-        <MdCropSquare size={13} />
-      </button>
-      <button type="button" className={`${windowButton}hover:bg-red hover:text-white`} onClick={() => controls.close()} aria-label={t('ui.close')}>
-        <SfClose size={16} />
-      </button>
+      {(chrome?.right ?? USUAL_BUTTONS).map((name) => windowButtons[name]())}
       {open && at && (
         <Menu key={open} anchor={buttons.current[open]!} at={{ x: at.left, y: at.bottom + 4 }} label={t(`menu.${open}`)} panelClassName="w-80" onClose={() => setOpen(null)}>
-          {items[open]()}
+          {menus[open].map((item, i) =>
+            item ? (
+              <MenuItem key={item.id} checked={item.checked} disabled={item.disabled} trailing={item.keys} onSelect={() => { setOpen(null); item.run(); }}>{item.label}</MenuItem>
+            ) : (
+              <MenuSeparator key={i} />
+            ),
+          )}
         </Menu>
       )}
       {dialog === 'shortcuts' && <Shortcuts onClose={() => setDialog(null)} />}
