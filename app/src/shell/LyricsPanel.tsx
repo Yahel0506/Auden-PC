@@ -978,14 +978,14 @@ export function LyricsPanel({
           <p>{translateUi('lyrics_panel.load_failed_hint')}</p>
           <button
             type="button"
-            className="mt-2 rounded-pill bg-key px-4 py-1.5 type-[600_12px/16px] text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-key"
+            className="mt-2 rounded-pill bg-key px-4 py-1.5 type-[600_12px/16px] text-white "
             onClick={() => void queryClient.invalidateQueries({ queryKey: ['lyrics', videoId] })}
           >
             {translateUi('lyrics_panel.retry')}
           </button>
           <button
             type="button"
-            className="mt-1 rounded-pill bg-quinary px-4 py-1.5 type-[600_12px/16px] text-primary hover:bg-quaternary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-key"
+            className="mt-1 rounded-pill bg-quinary px-4 py-1.5 type-[600_12px/16px] text-primary hover:bg-quaternary "
             onClick={() => setProvidersOpen(true)}
           >
             {translateUi('lyrics_panel.choose_provider')}
@@ -1001,7 +1001,7 @@ export function LyricsPanel({
           <p>{translateUi('lyrics_panel.this_provider_hasn_t_got')}</p>
           <button
             type="button"
-            className="mt-2 rounded-pill bg-quinary px-4 py-1.5 type-[600_12px/16px] text-primary hover:bg-quaternary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-key"
+            className="mt-2 rounded-pill bg-quinary px-4 py-1.5 type-[600_12px/16px] text-primary hover:bg-quaternary "
             onClick={() => setProvidersOpen(true)}
           >
             {translateUi('lyrics_panel.choose_provider')}
@@ -1013,7 +1013,7 @@ export function LyricsPanel({
           <p>{translateUi('lyrics_panel.none_of_the_lyric_providers')}</p>
           <button
             type="button"
-            className="mt-2 rounded-pill bg-quinary px-4 py-1.5 type-[600_12px/16px] text-primary hover:bg-quaternary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-key"
+            className="mt-2 rounded-pill bg-quinary px-4 py-1.5 type-[600_12px/16px] text-primary hover:bg-quaternary "
             onClick={() => setProvidersOpen(true)}
           >
             {translateUi('lyrics_panel.choose_provider')}

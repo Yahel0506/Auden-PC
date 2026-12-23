@@ -92,6 +92,7 @@ import { convertVersion, revertToOriginal, upgradeQuality, usePlayer } from '@/s
 import { copyText, toast } from '@/state/toast';
 import { useUi } from '@/state/ui';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
+import { DevicePlaylistChoices } from '@/auden/playlists/ui/DevicePlaylistChoices';
 import { TRACK_MENU_OPEN } from '@/shell/useRowContextMenu';
 import { setDeviceLiked, useDeviceLiked, usesDeviceLikes } from '@/auden/library/deviceLikes';
 import { audenKey } from '@/auden/db/queries';
@@ -114,7 +115,8 @@ export function PlaylistChoices({
 }: {
   videoId: string | string[];
   onDone: () => void;
-  onBack: () => void;
+  /** Left out when the choices follow others that already have a way back. */
+  onBack?: () => void;
 }) {
   const firstId = Array.isArray(videoId) ? (videoId[0] ?? '') : videoId;
   const options = usePlaylistOptions(firstId, Boolean(firstId));
@@ -122,10 +124,14 @@ export function PlaylistChoices({
   const count = Array.isArray(videoId) ? videoId.length : 1;
   return (
     <>
-      <MenuItem icon={<ChevronLeft size={14} />} onSelect={onBack}>
-        {translateUi('device_playlist_choices.back')}
-      </MenuItem>
-      <MenuSeparator />
+      {onBack && (
+        <>
+          <MenuItem icon={<ChevronLeft size={14} />} onSelect={onBack}>
+            {translateUi('device_playlist_choices.back')}
+          </MenuItem>
+          <MenuSeparator />
+        </>
+      )}
       <MenuHeader>{translateUi('selection.add_to_playlist')}</MenuHeader>
       {options.isPending && (
         <MenuItem disabled onSelect={() => {}}>
@@ -687,7 +693,17 @@ function TrackMenuItems({
   const removeFromHistory = useRemoveFromHistory();
 
   if (view === 'playlists') {
-    return <PlaylistChoices videoId={track.videoId} onDone={onClose} onBack={() => setView('main')} />;
+    return (
+      <>
+        <DevicePlaylistChoices tracks={[track]} onDone={onClose} onBack={() => setView('main')} />
+        {signedIn && !isAddonKey(track.videoId) && (
+          <>
+            <MenuSeparator />
+            <PlaylistChoices videoId={track.videoId} onDone={onClose} />
+          </>
+        )}
+      </>
+    );
   }
   if (view === 'sleep-timer') {
     return <SleepTimerChoices onBack={() => setView('main')} onDone={onClose} />;
@@ -712,7 +728,6 @@ function TrackMenuItems({
     !nowPlaying && signedIn && !isAddonTrack && (track.historyToken ?? null) && (!source || source.type === 'library')
       ? track.historyToken!
       : null;
-  const showPlaylistGroup = (signedIn && !isAddonTrack) || !!removal;
   const artistNames = track.artists.map((a) => a.name).filter(Boolean).join(', ');
   const showAlbum = !isAddonTrack && Boolean(track.album?.id || track.album?.name || nowPlaying);
   const showArtist = !isAddonTrack && track.artists.length > 0;
@@ -735,36 +750,26 @@ function TrackMenuItems({
 
       {nowPlaying && <NowPlayingItems track={track} onClose={onClose} />}
 
-      {showPlaylistGroup && (
-        <>
-          <MenuSeparator />
-          {signedIn && !isAddonTrack && (
-            <MenuItem
-              icon={<AddToPlaylistIcon size={17} />}
-              trailing={<ChevronRight size={14} />}
-              onSelect={() => setView('playlists')}
-            >
-              {translateUi('selection.add_to_playlist')}
-            </MenuItem>
-          )}
-          {removal && (
-            <MenuItem
-              icon={<RemoveFromPlaylistIcon size={17} />}
-              onSelect={() => {
-                onClose();
-                removeFromPlaylist.mutate(
-                  { playlistId: removal.playlistId, videoId: track.videoId, setVideoId: removal.setVideoId },
-                  {
-                    onSuccess: () => toast(translateUi('track_menu.removed_from_playlist')),
-                    onError: () => toast(translateUi('track_menu.remove_from_playlist_failed')),
-                  },
-                );
-              }}
-            >
-              {translateUi('track_menu.remove_from_this_playlist')}
-            </MenuItem>
-          )}
-        </>
+      <MenuSeparator />
+      <MenuItem icon={<AddToPlaylistIcon size={17} />} trailing={<ChevronRight size={14} />} onSelect={() => setView('playlists')}>
+        {translateUi('selection.add_to_playlist')}
+      </MenuItem>
+      {removal && (
+        <MenuItem
+          icon={<RemoveFromPlaylistIcon size={17} />}
+          onSelect={() => {
+            onClose();
+            removeFromPlaylist.mutate(
+              { playlistId: removal.playlistId, videoId: track.videoId, setVideoId: removal.setVideoId },
+              {
+                onSuccess: () => toast(translateUi('track_menu.removed_from_playlist')),
+                onError: () => toast(translateUi('track_menu.remove_from_playlist_failed')),
+              },
+            );
+          }}
+        >
+          {translateUi('track_menu.remove_from_this_playlist')}
+        </MenuItem>
       )}
 
       <MenuSeparator />

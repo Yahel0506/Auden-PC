@@ -68,13 +68,13 @@ function Section({ title, order, children }: { title: string; order: number; chi
 function OnAir({ theme, covered }: { theme: string | null; covered: boolean }) {
   return (
     <div className={`relative mx-(--body-gutter) mt-3 flex items-center gap-3 rounded-[26px] px-3.5 py-3 text-white ${GLASS}`}>
-      <button type="button" className="absolute inset-0 cursor-pointer rounded-[26px] focus-visible:outline-2 focus-visible:outline-white" aria-label={translateUi('dj_shelves.on_air')} onClick={() => useUi.getState().setFullScreen(true)} />
+      <button type="button" className="absolute inset-0 cursor-pointer rounded-[26px] " aria-label={translateUi('dj_shelves.on_air')} onClick={() => useUi.getState().setFullScreen(true)} />
       <span className={`pointer-events-none size-2.5 rounded-full bg-[#FF8FA9] ${covered ? '' : 'motion-safe:animate-pulse'}`} aria-hidden="true" />
       <span className="pointer-events-none flex min-w-0 flex-1 flex-col">
         <span className="text-[15px] font-semibold">{translateUi('dj_shelves.on_air')}</span>
         {theme && <span className="truncate text-[13px] text-white/75">{theme}</span>}
       </span>
-      <button type="button" className="relative cursor-pointer rounded-[12px] px-2.5 py-1.5 text-[14px] text-white/85 hover:bg-white/14 focus-visible:outline-2 focus-visible:outline-white" onClick={() => stopDj()}>
+      <button type="button" className="relative cursor-pointer rounded-[12px] px-2.5 py-1.5 text-[14px] text-white/85 hover:bg-white/14 " onClick={() => stopDj()}>
         {translateUi('dj_shelves.stop')}
       </button>
     </div>

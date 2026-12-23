@@ -105,7 +105,7 @@ export function VolumeControl({ open, onOpen, className, iconSize = 20 }: Volume
     <span ref={wheelRef}>
       <div className={slider} data-open={open || undefined} data-dragging={dragging || undefined}>
         <div
-          className="relative h-1 w-full overflow-hidden rounded-pill bg-quaternary transition-[height] duration-120 ease-in group-hover/volhit:h-2 group-data-dragging/volhit:h-2 group-has-[:focus-visible]/volhit:outline-2 group-has-[:focus-visible]/volhit:outline-offset-2 group-has-[:focus-visible]/volhit:outline-key"
+          className="relative h-1 w-full overflow-hidden rounded-pill bg-quaternary transition-[height] duration-120 ease-in group-hover/volhit:h-2 group-data-dragging/volhit:h-2 "
           aria-hidden="true"
         >
           <div

@@ -19,8 +19,8 @@ import { settingsUi } from './settingsStyles';
 const sourceName = (s: SourceId | null): string => (s === 'spotify' ? translateUi('transfer.source_spotify') : s === 'files' ? translateUi('transfer.source_files') : translateUi('transfer.source_ytmusic'));
 const targetName = (t: TargetId | null): string => (t === 'ytmusic' ? translateUi('transfer.target_ytmusic') : translateUi('transfer.target_device'));
 
-const primary = `${settingsUi.primaryButton} cursor-pointer focus-visible:ring-2 focus-visible:ring-key/60`;
-const secondary = `${settingsUi.secondaryButton} cursor-pointer focus-visible:ring-2 focus-visible:ring-key/60`;
+const primary = `${settingsUi.primaryButton} cursor-pointer `;
+const secondary = `${settingsUi.secondaryButton} cursor-pointer `;
 const note = 'type-callout text-secondary';
 
 /** A choice among a few: one pressed. Unavailable ones are plain text with the reason, never a button that does nothing. */
@@ -30,7 +30,7 @@ function Choice({ pressed, onPick, title, detail, icon }: { pressed: boolean; on
       type="button"
       aria-pressed={pressed}
       onClick={onPick}
-      className={`${settingsUi.row} w-full cursor-pointer gap-3 text-start focus-visible:ring-2 focus-visible:ring-key/60 focus-visible:ring-inset`}
+      className={`${settingsUi.row} w-full cursor-pointer gap-3 text-start `}
     >
       <span className={settingsUi.rowIcon} aria-hidden="true">{icon}</span>
       <span className={settingsUi.rowText}>
@@ -168,7 +168,7 @@ function Tick({ checked, onChange, children, label }: { checked: boolean; onChan
   return (
     <label className={`${settingsUi.row} cursor-pointer gap-3`}>
       <input type="checkbox" className="peer sr-only" checked={checked} onChange={onChange} aria-label={label} />
-      <span className="grid size-5 flex-none place-items-center rounded-[6px] text-transparent ring-1 ring-inset ring-tertiary/60 peer-checked:bg-key-bg peer-checked:text-white peer-checked:ring-transparent peer-focus-visible:ring-2 peer-focus-visible:ring-key" aria-hidden="true">
+      <span className="grid size-5 flex-none place-items-center rounded-[6px] text-transparent ring-1 ring-inset ring-tertiary/60 peer-checked:bg-key-bg peer-checked:text-white peer-checked:ring-transparent " aria-hidden="true">
         <Check size={13} strokeWidth={3} />
       </span>
       {children}
@@ -188,7 +188,7 @@ function Section({ kind, title, units, unreadable, reason }: { kind: Kind; title
       <div className="mx-4 mt-8 mb-2 flex items-center gap-3">
         <h2 className="type-subhead-emphasized uppercase text-secondary tracking-[0.12em] opacity-80">{title}</h2>
         {units.length > 0 && (
-          <button type="button" className="ms-auto cursor-pointer type-callout text-key focus-visible:ring-2 focus-visible:ring-key/60" onClick={() => useTransfer.getState().toggleAll(kind)}>
+          <button type="button" className="ms-auto cursor-pointer type-callout text-key " onClick={() => useTransfer.getState().toggleAll(kind)}>
             {all ? translateUi('transfer.clear_all') : translateUi('transfer.select_all')}
           </button>
         )}
@@ -315,7 +315,7 @@ function Missing({ names }: { names: string[] }) {
   const shown = useMemo(() => names.slice(0, 300), [names]);
   return (
     <div className="mt-2">
-      <button type="button" aria-expanded={open} className="inline-flex cursor-pointer items-center gap-1 type-callout text-key focus-visible:ring-2 focus-visible:ring-key/60" onClick={() => setOpen(!open)}>
+      <button type="button" aria-expanded={open} className="inline-flex cursor-pointer items-center gap-1 type-callout text-key " onClick={() => setOpen(!open)}>
         {translateUi('transfer.not_found_count', { count: names.length })}
         <ChevronDown size={14} className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>

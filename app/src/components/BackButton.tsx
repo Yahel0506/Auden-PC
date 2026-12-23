@@ -3,7 +3,7 @@ import { ChevronLeft } from 'lucide-react';
 import { useNavigate } from 'react-router';
 
 const base =
-  'inline-grid size-9 flex-none place-items-center rounded-full transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-key';
+  'inline-grid size-9 flex-none place-items-center rounded-full transition-[background-color,color] duration-150 ';
 
 const variants = {
   // On the page: the same quiet grey circle as the artwork actions.

@@ -81,7 +81,7 @@ function Tile({ selected, label, testId, onClick, children }: {
       aria-label={label}
       aria-pressed={selected}
       onClick={onClick}
-      className={`flex min-w-0 flex-col gap-1.5 rounded-[12px] p-1 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-key/60 ${
+      className={`flex min-w-0 flex-col gap-1.5 rounded-[12px] p-1 text-left outline-none transition-colors ${
         selected ? 'ring-2 ring-key' : 'hover:bg-quinary'
       }`}
     >
@@ -370,7 +370,7 @@ function TextPanel({ layer, dispatch, textFocus, onAddText }: PanelProps & { lay
         rows={2}
         onChange={(e) => set({ text: e.target.value })}
         onBlur={() => dispatch({ type: 'finishText', id: layer.id })}
-        className="w-full resize-none rounded-[10px] border-0 bg-quinary px-3 py-2 type-body text-primary shadow-[inset_0_1px_2px_rgb(0_0_0/0.12)] outline-none placeholder:text-tertiary focus-visible:ring-2 focus-visible:ring-key/60"
+        className="w-full resize-none rounded-[10px] border-0 bg-quinary px-3 py-2 type-body text-primary shadow-[inset_0_1px_2px_rgb(0_0_0/0.12)] outline-none placeholder:text-tertiary "
       />
       <Segments
         options={[

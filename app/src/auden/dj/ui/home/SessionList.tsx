@@ -6,7 +6,7 @@ import { GLASS, Mosaic } from './parts';
 
 const RECENT_SHOWN = 5;
 
-const round = 'grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-white/16 text-white transition-colors hover:bg-white/24 focus-visible:outline-2 focus-visible:outline-white';
+const round = 'grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-white/16 text-white transition-colors hover:bg-white/24 ';
 const label = (text: string) => <h3 className="text-[13px] font-semibold text-white/75">{text}</h3>;
 
 /** Your sessions: what was kept and what was started lately, as slim rows (DjScreen.kt SessionList). */
@@ -42,7 +42,7 @@ function SessionRow({ entry, saved, disabled, onStart, onSave, onPlaylist }: { e
         disabled={disabled}
         aria-label={`${title}. ${words}`}
         onClick={() => onStart(entry)}
-        className="absolute inset-0 cursor-pointer rounded-[27px] focus-visible:outline-2 focus-visible:outline-white active:scale-[0.98] disabled:cursor-default motion-reduce:transition-none"
+        className="absolute inset-0 cursor-pointer rounded-[27px] active:scale-[0.98] disabled:cursor-default motion-reduce:transition-none"
       />
       <Mosaic covers={entry.covers.slice(0, 3)} className="pointer-events-none size-12 shrink-0 rounded-[12px]" />
       <span className="pointer-events-none flex min-w-0 flex-1 flex-col">

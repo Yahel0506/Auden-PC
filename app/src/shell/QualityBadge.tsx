@@ -339,7 +339,7 @@ export function QualityBadge({ className = '', compact = false }: { className?: 
       <button
         type="button"
         onClick={openPipeline}
-        className={`pointer-events-auto inline-flex shrink-0 animate-enter motion-reduce:animate-none cursor-pointer items-center rounded-xs transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40 active:scale-95 ${className}`}
+        className={`pointer-events-auto inline-flex shrink-0 animate-enter motion-reduce:animate-none cursor-pointer items-center rounded-xs transition-opacity hover:opacity-80 active:scale-95 ${className}`}
         title={pipelineTitle}
         aria-label={pipelineTitle}
         aria-haspopup="dialog"
@@ -353,7 +353,7 @@ export function QualityBadge({ className = '', compact = false }: { className?: 
     <button
       type="button"
       onClick={openPipeline}
-      className={`pointer-events-auto inline-flex animate-enter motion-reduce:animate-none cursor-pointer items-center gap-1 rounded-xs whitespace-nowrap transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40 active:scale-[0.98] ${className}`}
+      className={`pointer-events-auto inline-flex animate-enter motion-reduce:animate-none cursor-pointer items-center gap-1 rounded-xs whitespace-nowrap transition-opacity hover:opacity-80 active:scale-[0.98] ${className}`}
       title={pipelineTitle}
       aria-label={pipelineTitle}
       aria-haspopup="dialog"

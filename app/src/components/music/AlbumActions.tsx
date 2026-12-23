@@ -13,6 +13,7 @@ import {
 } from '@/components/icons/MenuIcons';
 import { detailButton } from '@/components/music/DetailHeader';
 import { SortRows, sortList, type ListSort } from '@/auden/playlists/ui/SortMenu';
+import { DevicePlaylistChoices } from '@/auden/playlists/ui/DevicePlaylistChoices';
 import { PlaylistChoices } from '@/components/music/TrackMenu';
 import { prepareTracks, type ListContext } from '@/components/music/play';
 import { useSignedIn } from '@/data/music/queries';
@@ -163,14 +164,24 @@ function AlbumMenuItems({
   );
 
   if (view === 'playlists') {
-    return <PlaylistChoices videoId={addableIds} onDone={onClose} onBack={() => setView('main')} />;
+    return (
+      <>
+        <DevicePlaylistChoices tracks={playableTracks} onDone={onClose} onBack={() => setView('main')} />
+        {signedIn && addableIds.length > 0 && (
+          <>
+            <MenuSeparator />
+            <PlaylistChoices videoId={addableIds} onDone={onClose} />
+          </>
+        )}
+      </>
+    );
   }
 
   const { playNext, addToQueue } = usePlayer.getState();
 
   return (
     <>
-      {signedIn && addableIds.length > 0 && (
+      {playableTracks.length > 0 && (
         <>
           <MenuItem
             icon={<AddToPlaylistIcon size={17} />}
@@ -353,7 +364,7 @@ export function AlbumActions({
               aria-label={translateUi('ui.filter_songs_in_album')}
               autoComplete="off"
               spellCheck={false}
-              className="m-0 min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 type-body text-primary shadow-none outline-none placeholder:text-tertiary focus:outline-none"
+              className="m-0 min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 type-body text-primary shadow-none outline-none placeholder:text-tertiary "
             />
             {searchQuery && (
               <span className="shrink-0 type-caption-1 text-secondary tabular-nums">

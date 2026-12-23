@@ -151,4 +151,4 @@ export function DialogButton({
 
 /** A text field inside a dialog: full width, the settings fields' look. */
 export const dialogField =
-  'w-full rounded-[10px] border-0 bg-quinary px-3 py-[9px] type-body text-primary shadow-[inset_0_1px_2px_rgb(0_0_0/0.12)] outline-none placeholder:text-tertiary focus-visible:ring-2 focus-visible:ring-key/60';
+  'w-full rounded-[10px] border-0 bg-quinary px-3 py-[9px] type-body text-primary shadow-[inset_0_1px_2px_rgb(0_0_0/0.12)] outline-none placeholder:text-tertiary ';

@@ -104,7 +104,7 @@ function Row({
       tabIndex={0}
       data-queue-row
       data-entry={entryId}
-      className={`group/row relative grid h-[55px] grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-row px-2.5 [contain:layout_style] [content-visibility:auto] [contain-intrinsic-size:auto_55px] hover:bg-quinary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-key data-dragging:opacity-40 data-over:before:absolute data-over:before:inset-x-2.5 data-over:before:-top-px data-over:before:border-t-2 data-over:before:border-t-key${history ? ' opacity-60' : ''}`}
+      className={`group/row relative grid h-[55px] grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-row px-2.5 [contain:layout_style] [content-visibility:auto] [contain-intrinsic-size:auto_55px] hover:bg-quinary data-dragging:opacity-40 data-over:before:absolute data-over:before:inset-x-2.5 data-over:before:-top-px data-over:before:border-t-2 data-over:before:border-t-key${history ? ' opacity-60' : ''}`}
       data-over={over || undefined}
       data-dragging={dragging || undefined}
       draggable={!history}
@@ -201,7 +201,7 @@ function Mode({ label, on, disabled, panel, delay, onClick, children }: { label:
   return (
     <button
       type="button"
-      className={`grid h-[38px] flex-1 animate-mode-in place-items-center rounded-pill transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-key disabled:opacity-40 motion-reduce:animate-none ${look}`}
+      className={`grid h-[38px] flex-1 animate-mode-in place-items-center rounded-pill transition-[background-color,color] duration-150 disabled:opacity-40 motion-reduce:animate-none ${look}`}
       style={{ animationDelay: `${delay}ms` }}
       aria-label={label}
       title={label}
@@ -246,7 +246,7 @@ function Chips({ panel }: { panel: boolean }) {
             key={id}
             type="button"
             aria-pressed={on}
-            className={`flex-none rounded-pill px-3.5 py-[9px] type-callout-emphasized whitespace-nowrap transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-key ${
+            className={`flex-none rounded-pill px-3.5 py-[9px] type-callout-emphasized whitespace-nowrap transition-[background-color,color] duration-150 ${
               on ? (panel ? 'bg-key text-white' : 'bg-white/88 text-black/85') : panel ? 'bg-quinary text-primary hover:bg-quaternary' : 'bg-white/12 text-white/90 hover:bg-white/20'
             }`}
             onClick={() => {

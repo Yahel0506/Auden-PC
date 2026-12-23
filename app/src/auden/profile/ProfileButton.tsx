@@ -12,7 +12,7 @@ import { LiquidSwitch } from '@/components/LiquidSwitch';
 import { useParty } from '@/party/listenTogether';
 import { MAX_NAME, photoDataUrl, useProfile } from './store';
 
-const row = 'flex w-full items-center gap-3.5 px-3.5 py-3 text-start type-body text-primary hover:bg-quaternary focus-visible:bg-quaternary focus-visible:outline-none';
+const row = 'flex w-full items-center gap-3.5 px-3.5 py-3 text-start type-body text-primary hover:bg-quaternary focus-visible:bg-quaternary ';
 const card = 'shrink-0 overflow-hidden rounded-[14px] bg-quinary';
 
 function Picture({ size }: { size: number }) {
@@ -61,7 +61,7 @@ function Edit() {
       <label className="flex flex-col gap-1 type-callout text-secondary">
         {translateUi('profile.name')}
         <input
-          className="rounded-[8px] bg-page px-2.5 py-2 type-body text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-key"
+          className="rounded-[8px] bg-page px-2.5 py-2 type-body text-primary "
           value={draft}
           maxLength={MAX_NAME}
           placeholder={translateUi('profile.default_name')}
@@ -155,7 +155,7 @@ function Panel({ anchor, onClose }: { anchor: HTMLElement; onClose: () => void }
     >
       <div className="flex items-center gap-2 px-1.5 pt-0.5">
         <h2 className="min-w-0 flex-1 type-body-emphasized">{translateUi('profile.account')}</h2>
-        <button type="button" className="grid size-7 place-items-center rounded-full bg-quinary text-secondary hover:text-primary focus-visible:outline-2 focus-visible:outline-key" aria-label={translateUi('profile.close')} onClick={onClose}>
+        <button type="button" className="grid size-7 place-items-center rounded-full bg-quinary text-secondary hover:text-primary " aria-label={translateUi('profile.close')} onClick={onClose}>
           <X size={14} />
         </button>
       </div>

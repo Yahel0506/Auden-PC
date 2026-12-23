@@ -82,7 +82,7 @@ export function SetButton({ card, actions, index, className = '', style, childre
           setAt({ x: e.clientX, y: e.clientY });
           setAnchor(e.currentTarget);
         }}
-        className={`cursor-pointer text-start transition-[transform,opacity,scale,filter] duration-500 ease-(--spring-soft) hover:brightness-110 active:scale-95 active:duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-50 motion-reduce:transition-none ${entered ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'} ${className}`}
+        className={`cursor-pointer text-start transition-[transform,opacity,scale,filter] duration-500 ease-(--spring-soft) hover:brightness-110 active:scale-95 active:duration-150 disabled:opacity-50 motion-reduce:transition-none ${entered ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'} ${className}`}
         style={style}
       >
         {children}
@@ -107,7 +107,7 @@ export function SmallActions({ card, actions, onDark = true }: { card: DjSetCard
   const saved = actions.isSaved(card);
   const [turns, setTurns] = useState(0);
   const fill = onDark ? 'bg-black/38 hover:bg-black/50' : 'bg-white/16 hover:bg-white/24';
-  const round = `grid size-8 cursor-pointer place-items-center rounded-full text-white transition-colors focus-visible:outline-2 focus-visible:outline-white ${fill}`;
+  const round = `grid size-8 cursor-pointer place-items-center rounded-full text-white transition-colors ${fill}`;
   return (
     <span className="flex gap-1.5">
       {card.regenerable && card.request && (

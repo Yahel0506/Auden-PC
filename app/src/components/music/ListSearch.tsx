@@ -32,7 +32,7 @@ export function ListSearch({ query, onChange }: { query: string; onChange: (quer
     );
   }
   return (
-    <div className="flex h-9 w-[220px] animate-fade items-center gap-1.5 rounded-pill bg-quinary pr-1.5 pl-3 shadow-[inset_0_0_0_0.75px_var(--systemQuaternary)]">
+    <div className="flex h-9 w-[150px] animate-fade items-center gap-1.5 rounded-pill bg-quinary pr-1.5 pl-3 shadow-[inset_0_0_0_0.75px_var(--systemQuaternary)]">
       <Search size={15} strokeWidth={2.2} className="shrink-0 text-secondary" aria-hidden="true" />
       <input
         ref={input}
@@ -41,7 +41,7 @@ export function ListSearch({ query, onChange }: { query: string; onChange: (quer
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => e.key === 'Escape' && close()}
         onBlur={() => !query.trim() && close()}
-        placeholder={translateUi('list_search.label')}
+        placeholder={translateUi('ui.search')}
         aria-label={translateUi('list_search.label')}
         className="m-0 min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 type-body text-primary outline-none placeholder:text-tertiary"
       />

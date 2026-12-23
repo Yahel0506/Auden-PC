@@ -264,7 +264,7 @@ export function ExploreBlock({ cards, actions, onShuffle }: ShapeProps & { onShu
               aria-label={translateUi('dj_shelves.again')}
               title={translateUi('dj_shelves.again')}
               onClick={onShuffle}
-              className={`grid size-10 place-items-center rounded-full ${GLASS} text-white transition-transform duration-200 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-key motion-reduce:transition-none`}
+              className={`grid size-10 place-items-center rounded-full ${GLASS} text-white transition-transform duration-200 hover:scale-105 active:scale-95 motion-reduce:transition-none`}
             >
               <RefreshCw size={18} aria-hidden="true" />
             </button>

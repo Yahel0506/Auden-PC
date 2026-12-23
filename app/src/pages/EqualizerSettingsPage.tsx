@@ -93,7 +93,7 @@ export default function EqualizerSettingsPage() {
                 <div className="mt-4 flex justify-center">
                   <button
                     type="button"
-                    className="cursor-pointer rounded-pill bg-quaternary px-4 py-1.5 type-callout text-primary hover:brightness-125 focus-visible:ring-2 focus-visible:ring-key/60 focus-visible:outline-none"
+                    className="cursor-pointer rounded-pill bg-quaternary px-4 py-1.5 type-callout text-primary hover:brightness-125 "
                     onClick={() => s.set({ equalizerBands: [...PRESETS.FLAT] })}
                   >
                     {translateUi('audio.equalizer_reset')}
@@ -170,7 +170,7 @@ function TonePad({ x, y, onChange }: { x: number; y: number; onChange: (x: numbe
         aria-valuemax={TONE_STEPS}
         aria-valuenow={x}
         aria-valuetext={`${translateUi('audio.equalizer_tilt')} ${x}, ${translateUi('audio.equalizer_contour')} ${y}`}
-        className="relative mx-auto aspect-[2/1] w-full max-w-[420px] cursor-pointer touch-none rounded-[14px] bg-quaternary ring-1 ring-white/10 focus-visible:ring-2 focus-visible:ring-key/60 focus-visible:outline-none"
+        className="relative mx-auto aspect-[2/1] w-full max-w-[420px] cursor-pointer touch-none rounded-[14px] bg-quaternary ring-1 ring-white/10 "
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           place(e.clientX, e.clientY);

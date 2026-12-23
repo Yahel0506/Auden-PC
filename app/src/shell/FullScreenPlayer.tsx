@@ -905,7 +905,7 @@ export function FullScreenPlayer() {
       <button
         type="button"
         data-fs-grabber
-        className={`group/grabber absolute top-0 left-1/2 z-2 flex h-9 w-28 -translate-x-1/2 touch-none cursor-grab items-start justify-center pt-2.5 transition-opacity duration-300 focus-visible:outline-none active:cursor-grabbing${hidden}`}
+        className={`group/grabber absolute top-0 left-1/2 z-2 flex h-9 w-28 -translate-x-1/2 touch-none cursor-grab items-start justify-center pt-2.5 transition-opacity duration-300 active:cursor-grabbing${hidden}`}
         aria-label={translateUi('ui.minimize_player')}
         title={translateUi('ui.slide_down_or_click_to_minimize')}
         onKeyDown={(e) => {

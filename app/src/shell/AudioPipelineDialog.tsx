@@ -602,7 +602,7 @@ function AudioPipelineModal() {
           type="button"
           onClick={close}
           autoFocus
-          className="w-full cursor-pointer py-3.5 text-[16px] leading-[22px] font-semibold text-white transition-colors hover:bg-white/8 focus-visible:bg-white/10 focus-visible:outline-none active:bg-white/12"
+          className="w-full cursor-pointer py-3.5 text-[16px] leading-[22px] font-semibold text-white transition-colors hover:bg-white/8 focus-visible:bg-white/10 active:bg-white/12"
         >
           {translateUi('ui.done')}
         </button>

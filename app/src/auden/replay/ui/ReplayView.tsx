@@ -76,7 +76,7 @@ function HeroCards({ summary, onOpen }: { summary: ReplaySummary; onOpen: (page:
             type="button"
             aria-label={`${kindLabel(card.kind)}: ${card.value}`}
             onClick={(e) => onOpen(card.page, e.currentTarget)}
-            className="flex w-full min-w-0 items-center gap-4 rounded-[20px] bg-quaternary p-4 text-start transition-[background-color] hover:bg-quinary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--keyColor)"
+            className="flex w-full min-w-0 items-center gap-4 rounded-[20px] bg-quaternary p-4 text-start transition-[background-color] hover:bg-quinary "
           >
           {/* The wrapper sets the width: Artwork's own frame is full width, and would win over a class put on it here. */}
           <div className="w-[88px] flex-none">
@@ -254,7 +254,7 @@ function ClosingCard({ summary }: { summary: ReplaySummary }) {
       <button
         type="button"
         onClick={() => void keep()}
-        className="mx-(--body-gutter) flex aspect-[2.6] w-[calc(100%-2*var(--body-gutter))] max-w-[640px] flex-col justify-between rounded-[30px] bg-[linear-gradient(180deg,#FFC107_0%,#FFA000_40%,#FF3D2E_62%,#B04A12_100%)] p-6 text-start text-white transition-transform duration-150 hover:scale-[1.01] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--keyColor)"
+        className="mx-(--body-gutter) flex aspect-[2.6] w-[calc(100%-2*var(--body-gutter))] max-w-[640px] flex-col justify-between rounded-[30px] bg-[linear-gradient(180deg,#FFC107_0%,#FFA000_40%,#FF3D2E_62%,#B04A12_100%)] p-6 text-start text-white transition-transform duration-150 hover:scale-[1.01] "
       >
         <span className="flex items-center justify-between gap-4">
           <span className="type-header-emphasized">{translateUi('replay.title')}</span>

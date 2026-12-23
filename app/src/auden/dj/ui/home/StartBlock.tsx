@@ -79,13 +79,13 @@ function AskField({ onSend }: { onSend: (text: string) => void }) {
         onChange={(e) => setText(e.target.value.slice(0, 140))}
         placeholder={translateUi('dj_shelves.ask_hint')}
         aria-label={translateUi('dj_shelves.ask_hint')}
-        className="h-[38px] min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-[15px] text-white shadow-none outline-none focus:outline-none focus-visible:outline-none placeholder:text-white/65"
+        className="h-[38px] min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-[15px] text-white shadow-none outline-none placeholder:text-white/65"
       />
       <button
         type="submit"
         disabled={!ready}
         aria-label={translateUi('dj_shelves.ask_send')}
-        className={`grid size-[38px] cursor-pointer place-items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-white ${ready ? 'bg-white text-[#14121C]' : 'bg-white/18 text-white/60'}`}
+        className={`grid size-[38px] cursor-pointer place-items-center rounded-full transition-colors ${ready ? 'bg-white text-[#14121C]' : 'bg-white/18 text-white/60'}`}
       >
         <Send size={19} aria-hidden="true" />
       </button>
