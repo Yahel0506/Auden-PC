@@ -62,6 +62,9 @@ vi.mock('@/playback/youtube/engine', () => ({
       this.duration = options.meta?.durationSec ?? 180;
       return { videoId: id, title: options.meta?.title ?? '', author: options.meta?.artist ?? '', durationSec: this.duration, thumbnails: [], client: 'test', addon: null, format: '', stream: { codec: null, itag: null, bitrateKbps: null, sampleRateHz: null, channels: null, mode: 'local' as const }, loudnessDb: null };
     }
+    async loadAddonStream(): Promise<never> {
+      throw new Error('no addon in this test');
+    }
     async stop() {
       this.v++;
       this.paused = true;
