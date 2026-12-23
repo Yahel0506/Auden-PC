@@ -77,8 +77,8 @@ export default function AddonsPage() {
             onChange={setDirectSourceStream}
             disabled={inParty}
           />
-          <div className={settingsUi.integrationPlain}>
-            <span className={settingsUi.integrationName}>{translateUi('pc.track_length_tolerance_2')}</span>
+          <div className={`${settingsUi.row} gap-4`}>
+            <span className={settingsUi.rowText}>{translateUi('pc.track_length_tolerance_2')}</span>
             <Select<number>
               value={lengthSlackSec}
               options={SLACK_CHOICES}

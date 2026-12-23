@@ -1940,7 +1940,7 @@
   "transfer.count_playlists": "{count, plural, one {# playlist} other {# playlists}}",
   "transfer.count_albums": "{count, plural, one {# álbum} other {# álbumes}}",
   "transfer.count_files": "{count, plural, one {# archivo} other {# archivos}}",
-  "transfer.confirm_device": "{what}: se guardarán como copias en este equipo.",
+  "transfer.confirm_device": "Se guardará una copia en este equipo: {what}.",
   "transfer.confirm_account": "{what}: se escribirán en tu cuenta de YouTube Music. Esto se añade a tu cuenta y no se puede deshacer desde aquí.",
   "transfer.confirm_from_to": "{source} → {target}",
   "transfer.confirm_button_device": "Transferir",

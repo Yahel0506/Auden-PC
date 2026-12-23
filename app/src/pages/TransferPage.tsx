@@ -24,6 +24,9 @@ const secondary = `${settingsUi.secondaryButton} cursor-pointer `;
 const note = 'type-callout text-secondary';
 
 /** A choice among a few: one pressed. Unavailable ones are plain text with the reason, never a button that does nothing. */
+/** The line between rows is the list item's here: the button inside has no sibling to draw it against. */
+const choiceRow = 'relative hairline-[16px]';
+
 function Choice({ pressed, onPick, title, detail, icon }: { pressed: boolean; onPick: () => void; title: string; detail: string; icon: ReactNode }) {
   return (
     <button
@@ -89,7 +92,7 @@ function Start() {
       <ul className={settingsUi.group} aria-label={translateUi('transfer.from')}>
         {(['ytmusic', 'spotify'] as const).map((s) =>
           sourceReady(s) ? (
-            <li key={s}>
+            <li key={s} className={choiceRow}>
               <Choice
                 pressed={source === s}
                 onPick={() => set(s, targetsFor(s)[0]!)}
@@ -108,7 +111,7 @@ function Start() {
             />
           ),
         )}
-        <li>
+        <li className={choiceRow}>
           <Choice pressed={source === 'files'} onPick={() => set('files', 'device')} title={sourceName('files')} detail={translateUi('transfer.source_files_detail')} icon={<FileMusic size={18} />} />
         </li>
       </ul>
@@ -118,7 +121,7 @@ function Start() {
           <h2 className={settingsUi.sectionHeader}>{translateUi('transfer.to')}</h2>
           <ul className={settingsUi.group} aria-label={translateUi('transfer.to')}>
             {targets.map((t) => (
-              <li key={t}>
+              <li key={t} className={choiceRow}>
                 <Choice
                   pressed={chosenTarget === t}
                   onPick={() => set(source, t)}
