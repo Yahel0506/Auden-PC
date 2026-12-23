@@ -83,5 +83,13 @@ describe('SettingsPage colophon', () => {
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
     expect(host.querySelector('footer')).toBeNull();
+
+    // A page is found by a control inside it, whatever the accents.
+    act(() => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      setter.call(input, 'Crossfáde');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect([...host.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/settings/playback']);
   });
 });

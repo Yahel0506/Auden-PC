@@ -21,6 +21,7 @@ import { useExtension } from '@/extension/useExtension';
 import { queryClient } from '@/lib/queryClient';
 import { useLyricsSettings } from '@/lyrics/settings';
 import { AppleMusicToggles, LyricSourcesAccess, Toggle } from './IntegrationSettings';
+import { Slider } from '@/components/Slider';
 import { settingsUi } from './settingsStyles';
 import { useUi, type FullScreenTheme, type ThemePreference } from '@/state/ui';
 
@@ -89,12 +90,14 @@ function GlassRows() {
         />
       </div>
       {!solid && (
-        <label className={`${settingsUi.row} gap-4`}>
+        <div className={`${settingsUi.row} gap-4`}>
           <span className={settingsUi.rowIcon} aria-hidden="true"><Gauge size={18} /></span>
           <span className={settingsUi.rowLabel}>{translateUi('glass.opacity')}</span>
-          <input type="range" min={OPACITY_MIN} max={OPACITY_MAX} step={OPACITY_STEP} value={opacity} aria-valuetext={`${opacityPercent(opacity)}%`} onChange={(e) => setOpacity(Number(e.target.value))} className="w-56 accent-(--keyColor)" />
+          <span className="w-56 flex-none">
+            <Slider min={OPACITY_MIN} max={OPACITY_MAX} step={OPACITY_STEP} value={opacity} valueText={`${opacityPercent(opacity)}%`} onChange={setOpacity} label={translateUi('glass.opacity')} />
+          </span>
           <span className="w-10 text-end text-secondary tabular-nums">{opacityPercent(opacity)}%</span>
-        </label>
+        </div>
       )}
     </>
   );

@@ -48,28 +48,32 @@ export function AddonsLinkRow() {
 const DESKTOP_DETAIL = desktop?.platform === 'darwin' ? translateUi('set.menu_bar_detail') : translateUi('set.tray_detail');
 const COLOPHON_LINKS = [{ label: 'GitHub', href: 'https://github.com/Yahel0506/Auden-PC' }] as const;
 
+/** Accents and capitals don't count: "automatica" finds "Reproducción automática". */
+const plain = (text: string) => text.normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase();
+const texts = (...keys: Parameters<typeof translateUi>[0][]) => keys.map((key) => translateUi(key));
+
 /** Main settings page, mirroring the Android SettingsSheet layout. */
 export default function SettingsPage() {
   const party = useParty();
   const [query, setQuery] = useState('');
-  const q = query.trim().toLowerCase();
-  const match = (title: string) => !q || title.toLowerCase().includes(q);
+  const q = plain(query.trim());
+  const match = (title: string) => !q || plain(title).includes(q);
   const accountMatch = match(translateUi('pc.accounts')) || match(translateUi('pc.account_integrations'));
   const listenTogetherMatch = match(translateUi('pc.listen_together'));
   // The phone's pages, in its order. A page is found by its name or by what it holds.
   const pages = [
-    { to: '/settings/playback', icon: <Glyph Icon={PlayCircle} color="#fa2d48" />, title: translateUi('pc.playback'), value: translateUi('pc.autoplay_crossfade_automix'), also: [translateUi('pc.content_preference'), translateUi('pc.prefer_music_only')] },
+    { to: '/settings/playback', icon: <Glyph Icon={PlayCircle} color="#fa2d48" />, title: translateUi('pc.playback'), value: translateUi('pc.autoplay_crossfade_automix'), also: texts('pc.crossfade', 'pc.blend_length', 'audio.automix_performance', 'pc.autoplay', 'audio.dont_repeat_songs', 'pc.content_preference', 'pc.prefer_music_only', 'audio.smart_version_alignment', 'settings_page.play_on_my_other_devices', 'pc.sync_song') },
     ...(config.desktop
-      ? [{ to: '/settings/audio', icon: <Glyph Icon={AudioLines} color="#ff9f0a" />, title: translateUi('settings_group.audio'), value: translateUi('settings_group.audio_value'), also: [translateUi('pc.addons'), translateUi('pc.sources'), 'Bit-Perfect', 'Bit Perfect', 'DAC', 'WASAPI'] }]
+      ? [{ to: '/settings/audio', icon: <Glyph Icon={AudioLines} color="#ff9f0a" />, title: translateUi('settings_group.audio'), value: translateUi('settings_group.audio_value'), also: [...texts('pc.addons', 'pc.sources', 'audio.equalizer', 'audio.loudness_normalization', 'audio.skip_silence', 'pc.output_dac_speaker'), 'Bit-Perfect', 'Bit Perfect', 'DAC', 'WASAPI'] }]
       : []),
-    { to: '/settings/dj', icon: <Glyph Icon={Disc3} color="#bf5af2" />, title: translateUi('settings_page.auden_dj'), value: translateUi('settings_page.auden_dj_subtitle'), also: ['DJ'] },
-    { to: '/settings/appearance', icon: <Glyph Icon={Palette} color="#0a84ff" />, title: translateUi('pc.appearance'), value: translateUi('pc.theme_and_artwork'), also: [] },
-    { to: '/settings/home', icon: <Glyph Icon={Home} color="#ff6482" />, title: translateUi('set.home'), value: translateUi('set.home_value'), also: [translateUi('set.hide_recents'), translateUi('set.hide_videos'), translateUi('set.home_mix'), translateUi('set.home_shelves')] },
-    { to: '/settings/downloads', icon: <Glyph Icon={Download} color="#30d158" />, title: translateUi('pc.downloads'), value: translateUi('pc.offline_playback'), also: [] },
-    { to: '/settings/offline', icon: <Glyph Icon={CloudOff} color="#64d2ff" />, title: translateUi('offline.mode'), value: translateUi('settings_group.offline_value'), also: [] },
-    { to: '/settings/backup', icon: <Glyph Icon={ArchiveRestore} color="#ac8e68" />, title: translateUi('pc.your_data'), value: translateUi('pc.backup_restore'), also: [translateUi('pc.backup'), translateUi('pc.restore')] },
-    { to: '/settings/desktop', icon: <Glyph Icon={Settings} color="#8e8e93" />, title: translateUi('settings_group.general'), value: config.desktop ? DESKTOP_DETAIL : translateUi('set.general_value'), also: [translateUi('set.language'), translateUi('set.reduce_animation'), translateUi('pc.desktop'), translateUi('pc.tray'), translateUi('pc.menu_bar')] },
-  ].filter((page) => [page.title, ...page.also].some(match));
+    { to: '/settings/dj', icon: <Glyph Icon={Disc3} color="#bf5af2" />, title: translateUi('settings_page.auden_dj'), value: translateUi('settings_page.auden_dj_subtitle'), also: [...texts('settings_page.voice', 'settings_page.language', 'settings_page.songs_per_set'), 'DJ'] },
+    { to: '/settings/appearance', icon: <Glyph Icon={Palette} color="#0a84ff" />, title: translateUi('pc.appearance'), value: translateUi('pc.theme_and_artwork'), also: texts('pc.theme', 'accent.title', 'glass.material', 'glass.opacity', 'set.font', 'set.filter_local', 'set.separate_local', 'set.square_videos', 'pc.animated_artwork_quality', 'pc.full_screen_theme', 'pc.artist_signatures', 'pc.lyric_sources', 'pc.prefer_syllable_timing') },
+    { to: '/settings/home', icon: <Glyph Icon={Home} color="#ff6482" />, title: translateUi('set.home'), value: translateUi('set.home_value'), also: texts('set.hide_recents', 'set.hide_videos', 'set.hide_top_picks', 'set.hide_moods', 'set.library_stats', 'set.home_mix', 'set.home_shelves') },
+    { to: '/settings/downloads', icon: <Glyph Icon={Download} color="#30d158" />, title: translateUi('pc.downloads'), value: translateUi('pc.offline_playback'), also: texts('pc.download_quality', 'set.dl_concurrency', 'pc.download_lyrics_with_songs', 'pc.download_animated_song_art', 'set.sync_downloaded_lists', 'set.folder_destination', 'set.layout_title', 'set.storage_caches', 'set.clear_caches') },
+    { to: '/settings/offline', icon: <Glyph Icon={CloudOff} color="#64d2ff" />, title: translateUi('offline.mode'), value: translateUi('settings_group.offline_value'), also: texts('offline.stream_label', 'offline.lyrics_label', 'offline.top_label') },
+    { to: '/settings/backup', icon: <Glyph Icon={ArchiveRestore} color="#ac8e68" />, title: translateUi('pc.your_data'), value: translateUi('pc.backup_restore'), also: texts('pc.backup', 'pc.restore') },
+    { to: '/settings/desktop', icon: <Glyph Icon={Settings} color="#8e8e93" />, title: translateUi('settings_group.general'), value: config.desktop ? DESKTOP_DETAIL : translateUi('set.general_value'), also: texts('set.language', 'set.reduce_animation', 'pc.show_stats_for_nerds', 'pc.desktop', 'pc.tray', 'pc.menu_bar') },
+  ].filter((page) => [page.title, page.value, ...page.also].some(match));
   const anyMatch = accountMatch || listenTogetherMatch || pages.length > 0;
 
   return (

@@ -1,5 +1,5 @@
 /** The app's slider (the volume's track, filled with the accent): a native range underneath for keys and readers. */
-export function Slider({ min, max, step = 1, value, onChange, label }: { min: number; max: number; step?: number; value: number; onChange: (value: number) => void; label: string }) {
+export function Slider({ min, max, step = 1, value, onChange, label, valueText }: { min: number; max: number; step?: number; value: number; onChange: (value: number) => void; label: string; valueText?: string }) {
   const fraction = Math.min(1, Math.max(0, (value - min) / (max - min)));
   return (
     <div className="group/slider relative flex h-5 w-full items-center">
@@ -14,6 +14,7 @@ export function Slider({ min, max, step = 1, value, onChange, label }: { min: nu
         step={step}
         value={value}
         aria-label={label}
+        aria-valuetext={valueText}
         onChange={(e) => onChange(Number(e.currentTarget.value))}
       />
     </div>
