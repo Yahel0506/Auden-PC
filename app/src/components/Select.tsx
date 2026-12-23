@@ -1,4 +1,4 @@
-import { MdKeyboardArrowDown } from '@/components/icons/mobile';
+import { SfChevronRight } from '@/components/icons/mobile';
 import { useCallback, useState } from 'react';
 import { Menu, MenuItem } from './Menu';
 
@@ -17,8 +17,8 @@ interface SelectProps<T> {
 }
 
 /**
- * Apple's pop-up button (the macOS settings idiom): the current choice and a
- * ⌃⌄ glyph, opening the app's own contextual menu with a checkmark on it.
+ * A settings row's value as the phone writes it (the choice and a chevron), opening
+ * the app's own contextual menu with a checkmark on it.
  * Replaces the native <select>, whose list Windows draws white-on-light
  * against the dark theme, in the system font, unreadable.
  *
@@ -33,7 +33,7 @@ export function Select<T extends string | number>({ value, options, onChange, la
       <button
         type="button"
         disabled={disabled}
-        className="inline-flex max-w-[240px] min-w-0 flex-none cursor-pointer items-center gap-1.5 squircle-[6px] bg-quaternary py-[3px] ps-2.5 pe-1.5 type-body text-primary transition-[background-color] duration-100 enabled:hover:brightness-125 aria-expanded:brightness-125 disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex max-w-[240px] min-w-0 flex-none cursor-pointer items-center gap-1.5 text-[16px] leading-5 text-(--set-muted,var(--systemSecondary)) disabled:cursor-not-allowed disabled:opacity-45"
         aria-haspopup="menu"
         aria-expanded={!disabled && anchor !== null}
         onClick={(e) => {
@@ -41,7 +41,7 @@ export function Select<T extends string | number>({ value, options, onChange, la
         }}
       >
         <span className="min-w-0 truncate">{current?.label ?? ''}</span>
-        <MdKeyboardArrowDown size={13} className="flex-none text-secondary" />
+        <SfChevronRight size={20} className="flex-none opacity-70" />
       </button>
       {!disabled && anchor && (
         <Menu anchor={anchor} onClose={close} label={label} matchWidth>

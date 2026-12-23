@@ -1,163 +1,195 @@
-import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
-import { BcHome, MdClose, MdDownload, MdSearch, SfAlbum, SfChevronRight, SfCloudOff, SfCloudUpload, SfEdPalette, SfExtension, SfGraphicEq, SfPartyPopper, SfPerson, SfPlayCircle, SfSettings } from '@/components/icons/mobile';
-import { ensureAddonsLoaded, useAddons } from '@/addons/store';
-import { config } from '@/config';
-import { desktop } from '@/desktop';
+import { lazy, Suspense, useState } from 'react';
+import { t as translateUi } from '@/auden/backup/ui/i18n';
+import { useDjSettings } from '@/auden/dj/settings';
 import { PageHeader } from '@/components/PageHeader';
 import { PrefetchLink } from '@/components/PrefetchLink';
-import { useParty } from '@/party/useParty';
-import { t as translateUi } from '@/auden/backup/ui/i18n';
+import {
+  BcDjRing,
+  MdClose,
+  MdGraphicEq,
+  MdHome,
+  MdInventory2,
+  MdPalette,
+  MdPlayArrow,
+  MdSearch,
+  MdSettings,
+  SfChevronRight,
+  SfCloudOff,
+  SfDownloadFill,
+  SfLightbulb,
+  type MobileIcon,
+} from '@/components/icons/mobile';
+import { useAppleSettings } from '@/data/apple/motionArt';
+import { desktop } from '@/desktop';
+import { useAudioDsp } from '@/state/audioDsp';
+import { usePlayer } from '@/state/player';
+import { SettingsGroup, SettingsRow, SettingsSearch } from './settingsKit';
 import { settingsUi } from './settingsStyles';
 
-export function Glyph({ Icon, color, ink }: { Icon: ComponentType<{ size?: number }>; color: string; ink?: string }) {
-  return (
-    <span className={settingsUi.integrationIcon} style={{ backgroundColor: color, ...(ink && { color: ink }) }}>
-      <Icon size={15} />
-    </span>
-  );
-}
+const SearchedSettings = lazy(() => import('./SearchedSettings'));
 
-export function LinkRow({ to, icon, title, value }: { to: string; icon?: ReactNode; title: string; value?: string | null }) {
-  return (
-    <PrefetchLink to={to} className={`${icon ? settingsUi.integration : settingsUi.integrationPlain} ${settingsUi.linkRow}`}>
-      {icon}
-      <span className={settingsUi.integrationName}>{title}</span>
-      <span className={settingsUi.value}>
-        {value}
-        <SfChevronRight size={16} />
-      </span>
-    </PrefetchLink>
-  );
-}
+type PageId = 'playback' | 'audio' | 'dj' | 'appearance' | 'home' | 'downloads' | 'offline' | 'backup' | 'desktop';
 
-/** A grouped card of navigation rows. */
-function Card({ children, className = 'mb-4' }: { children: ReactNode; className?: string }) {
-  return <section className={`${settingsUi.group} ${className}`.trim()}>{children}</section>;
-}
+/** The phone's one card of pages, in its order (SettingsCategory.mainGroups), each with its glyph. */
+const PAGES: { id: PageId; title: string; Icon: MobileIcon }[] = [
+  { id: 'playback', title: translateUi('pc.playback'), Icon: MdPlayArrow },
+  { id: 'audio', title: translateUi('settings_group.audio'), Icon: MdGraphicEq },
+  { id: 'dj', title: translateUi('settings_page.auden_dj'), Icon: BcDjRing },
+  { id: 'appearance', title: translateUi('pc.appearance'), Icon: MdPalette },
+  { id: 'home', title: translateUi('set.home'), Icon: MdHome },
+  { id: 'downloads', title: translateUi('pc.downloads'), Icon: SfDownloadFill },
+  { id: 'offline', title: translateUi('offline.mode'), Icon: SfCloudOff },
+  { id: 'backup', title: translateUi('phone.your_data'), Icon: MdInventory2 },
+  { id: 'desktop', title: translateUi('settings_group.general'), Icon: MdSettings },
+];
 
-/** Settings -> Addons, with how many are on. */
-export function AddonsLinkRow() {
-  const sources = useAddons((s) => s.sources);
-  const loaded = useAddons((s) => s.loaded);
-  useEffect(() => void ensureAddonsLoaded(), []);
-  const on = sources.filter((s) => s.enabled).length;
-  const value = !loaded ? null : sources.length === 0 ? translateUi('set.none') : translateUi('set.count_on', { count: on });
-  return <LinkRow to="/settings/addons" icon={<SfExtension size={20} />} title={translateUi('pc.addons')} value={value} />;
-}
-
-const DESKTOP_DETAIL = desktop?.platform === 'darwin' ? translateUi('set.menu_bar_detail') : translateUi('set.tray_detail');
-const COLOPHON_LINKS = [{ label: 'GitHub', href: 'https://github.com/Yahel0506/Auden-PC' }] as const;
-
-/** Accents and capitals don't count: "automatica" finds "Reproducción automática". */
-const plain = (text: string) => text.normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase();
-const texts = (...keys: Parameters<typeof translateUi>[0][]) => keys.map((key) => translateUi(key));
-
-/** Main settings page, mirroring the Android SettingsSheet layout. */
+/** Main settings page: the title, the search, what is suggested, the pages in one card, and the credits. */
 export default function SettingsPage() {
-  const party = useParty();
   const [query, setQuery] = useState('');
-  const q = plain(query.trim());
-  const match = (title: string) => !q || plain(title).includes(q);
-  const accountMatch = match(translateUi('pc.accounts')) || match(translateUi('pc.account_integrations'));
-  const listenTogetherMatch = match(translateUi('pc.listen_together'));
-  // The phone's pages, in its order. A page is found by its name or by what it holds.
-  const pages = [
-    { to: '/settings/playback', icon: <Glyph Icon={SfPlayCircle} color="#fa2d48" />, title: translateUi('pc.playback'), value: translateUi('pc.autoplay_crossfade_automix'), also: texts('pc.crossfade', 'pc.blend_length', 'audio.automix_performance', 'pc.autoplay', 'audio.dont_repeat_songs', 'pc.content_preference', 'pc.prefer_music_only', 'audio.smart_version_alignment', 'settings_page.play_on_my_other_devices', 'pc.sync_song') },
-    ...(config.desktop
-      ? [{ to: '/settings/audio', icon: <Glyph Icon={SfGraphicEq} color="#ff9f0a" />, title: translateUi('settings_group.audio'), value: translateUi('settings_group.audio_value'), also: [...texts('pc.addons', 'pc.sources', 'audio.equalizer', 'audio.loudness_normalization', 'audio.skip_silence', 'pc.output_dac_speaker'), 'Bit-Perfect', 'Bit Perfect', 'DAC', 'WASAPI'] }]
-      : []),
-    { to: '/settings/dj', icon: <Glyph Icon={SfAlbum} color="#bf5af2" />, title: translateUi('settings_page.auden_dj'), value: translateUi('settings_page.auden_dj_subtitle'), also: [...texts('settings_page.voice', 'settings_page.language', 'settings_page.songs_per_set'), 'DJ'] },
-    { to: '/settings/appearance', icon: <Glyph Icon={SfEdPalette} color="#0a84ff" />, title: translateUi('pc.appearance'), value: translateUi('pc.theme_and_artwork'), also: texts('pc.theme', 'accent.title', 'glass.material', 'glass.opacity', 'set.font', 'set.filter_local', 'set.separate_local', 'set.square_videos', 'pc.animated_artwork_quality', 'pc.full_screen_theme', 'pc.artist_signatures', 'pc.lyric_sources', 'pc.prefer_syllable_timing') },
-    { to: '/settings/home', icon: <Glyph Icon={BcHome} color="#ff6482" />, title: translateUi('set.home'), value: translateUi('set.home_value'), also: texts('set.hide_recents', 'set.hide_videos', 'set.hide_top_picks', 'set.hide_moods', 'set.library_stats', 'set.home_mix', 'set.home_shelves') },
-    { to: '/settings/downloads', icon: <Glyph Icon={MdDownload} color="#30d158" />, title: translateUi('pc.downloads'), value: translateUi('pc.offline_playback'), also: texts('pc.download_quality', 'set.dl_concurrency', 'pc.download_lyrics_with_songs', 'pc.download_animated_song_art', 'set.sync_downloaded_lists', 'set.folder_destination', 'set.layout_title', 'set.storage_caches', 'set.clear_caches') },
-    { to: '/settings/offline', icon: <Glyph Icon={SfCloudOff} color="#64d2ff" />, title: translateUi('offline.mode'), value: translateUi('settings_group.offline_value'), also: texts('offline.stream_label', 'offline.lyrics_label', 'offline.top_label') },
-    { to: '/settings/backup', icon: <Glyph Icon={SfCloudUpload} color="#ac8e68" />, title: translateUi('pc.your_data'), value: translateUi('pc.backup_restore'), also: texts('pc.backup', 'pc.restore') },
-    { to: '/settings/desktop', icon: <Glyph Icon={SfSettings} color="#8e8e93" />, title: translateUi('settings_group.general'), value: config.desktop ? DESKTOP_DETAIL : translateUi('set.general_value'), also: texts('set.language', 'set.reduce_animation', 'pc.show_stats_for_nerds', 'pc.desktop', 'pc.tray', 'pc.menu_bar') },
-  ].filter((page) => [page.title, page.value, ...page.also].some(match));
-  const anyMatch = accountMatch || listenTogetherMatch || pages.length > 0;
-
+  const searching = query.trim() !== '';
   return (
     <div className={settingsUi.centered}>
       <PageHeader title={translateUi('pc.settings')} />
       <div className={settingsUi.body}>
-        <div className="relative mb-8">
-          <form className="relative flex items-center" role="search" onSubmit={(e) => e.preventDefault()}>
-            <MdSearch size={15} className="pointer-events-none absolute left-2.5 text-secondary" aria-hidden="true" />
-            <input
-              className="h-[38px] w-full rounded-pill border border-search-border bg-page pt-1.5 pr-[30px] pb-[5px] pl-7 type-body text-primary placeholder:text-tertiary [&::-webkit-search-cancel-button]:hidden"
-              type="search"
-              value={query}
-              placeholder={translateUi('pc.search_settings')}
-              aria-label={translateUi('pc.search_settings')}
-              autoComplete="off"
-              spellCheck={false}
-              onChange={(e) => setQuery(e.currentTarget.value)}
-            />
-            {query && (
-              <button
-                type="button"
-                className="absolute right-[9px] grid size-4 place-items-center rounded-full bg-tertiary text-page"
-                aria-label={translateUi('pc.clear')}
-                onClick={() => setQuery('')}
-              >
-                <MdClose size={12} />
-              </button>
-            )}
-          </form>
-        </div>
+        <form className="relative mx-1 mb-1 flex h-10 items-center rounded-pill bg-(--set-card) ps-2.5 pe-2" role="search" onSubmit={(e) => e.preventDefault()}>
+          <span className="pointer-events-none grid size-8 flex-none place-items-center" aria-hidden="true">
+            <MdSearch size={22} />
+          </span>
+          <input
+            className="ms-1 min-w-0 flex-1 border-0 bg-transparent text-[16px] leading-5 tracking-[0.2px] text-(--set-ink) outline-none placeholder:text-(--set-muted) [&::-webkit-search-cancel-button]:hidden"
+            type="search"
+            value={query}
+            placeholder={translateUi('pc.search_settings')}
+            aria-label={translateUi('pc.search_settings')}
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(e) => setQuery(e.currentTarget.value)}
+          />
+          {query && (
+            <button type="button" className="grid size-8 flex-none place-items-center rounded-full text-(--set-muted)" aria-label={translateUi('pc.clear')} onClick={() => setQuery('')}>
+              <MdClose size={20} />
+            </button>
+          )}
+        </form>
 
-        {/* Accounts */}
-        {(accountMatch || listenTogetherMatch) && (
-          <>
-            <h2 className={settingsUi.sectionHeaderFirst}>{translateUi('pc.accounts')}</h2>
-            <Card>
-              {accountMatch && (
-                <LinkRow to="/settings/account" icon={<Glyph Icon={SfPerson} color="#5e5ce6" />} title={translateUi('pc.account_integrations')} value={translateUi('pc.youtube_music_spotify_discord_and_more')} />
-              )}
-              {listenTogetherMatch && (
-                <LinkRow to="/settings/listen-together" icon={<Glyph Icon={SfPartyPopper} color="#ff375f" />} title={translateUi('pc.listen_together')} value={party.code ? translateUi('pc.in_party_code', { code: party.code }) : translateUi('pc.listen_in_sync_with_friends')} />
-              )}
-            </Card>
-          </>
-        )}
-
-        {pages.length > 0 && (
-          <Card>
-            {pages.map(({ also: _also, ...page }) => (
-              <LinkRow key={page.to} {...page} />
-            ))}
-          </Card>
-        )}
-
-        {q && !anyMatch && (
-          <p className="py-10 text-center type-body text-secondary">{translateUi('pc.no_settings_match')}{query.trim()}”</p>
-        )}
-
-        {!q && (
-          <footer className="mt-6 mb-2 text-center type-caption-1 leading-[18px] text-secondary">
-            <p className="flex flex-wrap items-center justify-center gap-x-2">
-              <span>{translateUi('pc.auden_desktop')}</span>
-              {COLOPHON_LINKS.map((link) => (
-                <a
-                  key={link.label}
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-key underline"
-                  onClick={(e) => {
-                    if (desktop?.openExternal) {
-                      e.preventDefault();
-                      desktop.openExternal(link.href);
-                    }
-                  }}
-                >
-                  {link.label}
-                </a>
+        {searching ? (
+          <SettingsSearch query={query}>
+            {/* The pages whose name answers, then the rows that do, from every page: controls that work right here. */}
+            <SettingsGroup>
+              {PAGES.map((page) => (
+                <SettingsRow key={page.id} to={`/settings/${page.id}`} title={page.title} />
               ))}
-            </p>
-          </footer>
+            </SettingsGroup>
+            <Suspense fallback={null}>
+              <SearchedSettings query={query.trim()} />
+            </Suspense>
+          </SettingsSearch>
+        ) : (
+          <>
+            <Recommended />
+            <div className="mt-[26px]">
+              <section className={settingsUi.group}>
+                {PAGES.map(({ id, title, Icon }) => (
+                  <PrefetchLink
+                    key={id}
+                    to={`/settings/${id}`}
+                    className="settings-row relative flex min-h-[52px] items-center gap-3.5 px-4 py-[11px] text-[16px] leading-5 tracking-[0.2px] text-(--set-ink) no-underline hover:bg-(--set-hover)"
+                  >
+                    <span data-page-icon="" aria-hidden="true" className="grid size-[30px] flex-none place-items-center">
+                      <Icon size={24} />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">{title}</span>
+                    <SfChevronRight size={20} className={settingsUi.chevron} />
+                  </PrefetchLink>
+                ))}
+              </section>
+            </div>
+            <Credits />
+          </>
         )}
       </div>
     </div>
+  );
+}
+
+/** Up to three things that are off and could suit the listener, never two of one page (RecommendedSettings on the phone). */
+function pickTips(): { title: string; page: PageId }[] {
+  const player = usePlayer.getState();
+  const tips: { title: string; page: PageId; applies: boolean }[] = [
+    { title: translateUi('phone.rec_automix'), page: 'playback', applies: !player.automix && player.crossfadeSec === 0 },
+    { title: translateUi('phone.rec_loudness'), page: 'audio', applies: !useAudioDsp.getState().loudnessNormalization },
+    { title: translateUi('phone.rec_canvas'), page: 'appearance', applies: !useAppleSettings.getState().motion },
+    { title: translateUi('phone.rec_dj'), page: 'dj', applies: !useDjSettings.getState().showTab },
+    { title: translateUi('phone.rec_backup'), page: 'backup', applies: true },
+  ];
+  return tips
+    .filter((tip) => tip.applies)
+    .map((tip) => ({ tip, at: Math.random() }))
+    .sort((a, b) => a.at - b.at)
+    .slice(0, 3)
+    .map(({ tip }) => tip);
+}
+
+function Recommended() {
+  // Drawn once per visit, so a tip doesn't change under the pointer.
+  const [tips] = useState(pickTips);
+  if (tips.length === 0) return null;
+  return (
+    <section aria-labelledby="settings-recommended" className="mt-[18px] squircle-[24px] border-2 border-[color-mix(in_srgb,var(--set-ink)_32%,transparent)] bg-(--set-card) pb-1.5">
+      <h2 id="settings-recommended" className="flex items-center gap-2 px-[18px] pt-4 pb-1.5 text-[14px] leading-[18px] font-medium">
+        <SfLightbulb size={18} />
+        {translateUi('phone.settings_recommended')}
+      </h2>
+      {tips.map((tip) => {
+        const page = PAGES.find((p) => p.id === tip.page)!;
+        return (
+          <PrefetchLink key={tip.page} to={`/settings/${tip.page}`} className="mx-1.5 flex items-center gap-3.5 squircle-[18px] px-3 py-2.5 text-(--set-ink) no-underline hover:bg-(--set-hover)">
+            <span aria-hidden="true" className="grid size-10 flex-none place-items-center rounded-full bg-(--set-ink) text-(--set-page)">
+              <page.Icon size={22} />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="text-[16px] leading-5 font-medium">{tip.title}</span>
+              <span className={settingsUi.rowDetail}>{translateUi('phone.settings_crumb', { a: page.title })}</span>
+            </span>
+            <SfChevronRight size={20} className={settingsUi.chevron} />
+          </PrefetchLink>
+        );
+      })}
+    </section>
+  );
+}
+
+const CREDITS = [
+  { label: 'GitHub', href: 'https://github.com/Yahel0506/Auden-PC' },
+  { label: translateUi('phone.settings_developer'), href: 'https://github.com/Yahel0506' },
+];
+
+/** The foot of the page (SettingsCredits): the name, the version, where it comes from and what it leans on. */
+function Credits() {
+  return (
+    <footer className="flex flex-col items-center px-6 pt-9 pb-4 text-center">
+      <p className="text-[20px] leading-6 font-semibold">Auden</p>
+      <p className="mt-1.5 text-[12px] leading-4 font-medium text-(--set-muted)">v{__APP_VERSION__}</p>
+      <div className="mt-[18px] flex gap-2.5">
+        {CREDITS.map((link) => (
+          <a
+            key={link.label}
+            href={link.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-pill bg-(--set-card) px-[18px] py-[9px] text-[14px] leading-[18px] font-medium text-(--set-ink) no-underline"
+            onClick={(e) => {
+              if (desktop?.openExternal) {
+                e.preventDefault();
+                desktop.openExternal(link.href);
+              }
+            }}
+          >
+            {link.label}
+          </a>
+        ))}
+      </div>
+      <p className="mt-[18px] text-[11px] leading-[14px] font-medium tracking-[0.3px] text-(--set-muted) opacity-80">{translateUi('phone.settings_credit_services')}</p>
+    </footer>
   );
 }

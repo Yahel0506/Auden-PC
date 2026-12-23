@@ -1,12 +1,12 @@
-import { MdEqualizer } from '@/components/icons/mobile';
 import { useRef } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { PageHeader } from '@/components/PageHeader';
 import { Select } from '@/components/Select';
+import { Slider } from '@/components/Slider';
 import { SegmentedPills } from '@/components/SegmentedPills';
 import { MANUAL_BANDS_HZ, MANUAL_RANGE_DB, PRESETS, PRESET_NAMES, TONE_STEPS, type EqPresetName } from '@/playback/equalizer/curve';
 import { equalizerPresetOf, useAudioDsp, type EqualizerMode } from '@/state/audioDsp';
-import { Toggle } from './IntegrationSettings';
+import { Toggle } from './settingsKit';
 import { settingsUi } from './settingsStyles';
 
 const presetLabel = (name: EqPresetName) => translateUi(`audio.eq_preset_${name.toLowerCase()}`);
@@ -26,15 +26,15 @@ export default function EqualizerSettingsPage() {
           <Toggle
             label={translateUi('audio.equalizer_enable')}
             detail={translateUi('audio.equalizer_enable_detail')}
-            icon={<MdEqualizer size={18} />}
             checked={s.equalizerEnabled}
             onChange={(on) => s.set({ equalizerEnabled: on })}
           />
         </section>
 
         <div className={s.equalizerEnabled ? '' : 'pointer-events-none opacity-50'} aria-disabled={!s.equalizerEnabled}>
-          <div className="mx-4 mt-6">
+          <div className="mt-6">
             <SegmentedPills<EqualizerMode>
+              wide
               label={translateUi('audio.equalizer')}
               value={s.equalizerMode}
               options={[
@@ -52,6 +52,7 @@ export default function EqualizerSettingsPage() {
                 <TonePad x={s.equalizerToneX} y={s.equalizerToneY} onChange={(equalizerToneX, equalizerToneY) => s.set({ equalizerToneX, equalizerToneY })} />
                 <div className="mt-4 flex justify-center">
                   <SegmentedPills<'broad' | 'focused'>
+                    wide
                     label={translateUi('audio.equalizer_tone')}
                     value={s.equalizerFocused ? 'focused' : 'broad'}
                     options={[
@@ -93,7 +94,7 @@ export default function EqualizerSettingsPage() {
                 <div className="mt-4 flex justify-center">
                   <button
                     type="button"
-                    className="cursor-pointer rounded-pill bg-quaternary px-4 py-1.5 type-callout text-primary hover:brightness-125 "
+                    className={settingsUi.secondaryButton}
                     onClick={() => s.set({ equalizerBands: [...PRESETS.FLAT] })}
                   >
                     {translateUi('audio.equalizer_reset')}
@@ -107,17 +108,9 @@ export default function EqualizerSettingsPage() {
           <h2 className={settingsUi.sectionHeader}>{translateUi('audio.equalizer_balance')}</h2>
           <section className={`${settingsUi.group} flex items-center gap-3 px-4 py-4`}>
             <span className="type-callout text-secondary">{translateUi('audio.equalizer_balance_left')}</span>
-            <input
-              type="range"
-              min={-1}
-              max={1}
-              step={0.05}
-              value={s.equalizerBalance}
-              aria-label={translateUi('audio.equalizer_balance')}
-              className="h-1 min-w-0 flex-1 cursor-pointer accent-[var(--color-key,currentColor)]"
-              onChange={(e) => s.set({ equalizerBalance: Number(e.target.value) })}
-              onDoubleClick={() => s.set({ equalizerBalance: 0 })}
-            />
+            <div className="min-w-0 flex-1" onDoubleClick={() => s.set({ equalizerBalance: 0 })}>
+              <Slider min={-1} max={1} step={0.05} value={s.equalizerBalance} onChange={(equalizerBalance) => s.set({ equalizerBalance })} label={translateUi('audio.equalizer_balance')} />
+            </div>
             <span className="type-callout text-secondary">{translateUi('audio.equalizer_balance_right')}</span>
           </section>
           <p className={settingsUi.footer}>{translateUi('audio.equalizer_balance_footer')}</p>
@@ -140,7 +133,7 @@ function BandSlider({ label, value, onChange }: { label: string; value: number; 
         value={value}
         aria-label={label}
         aria-orientation="vertical"
-        className="h-40 w-6 cursor-pointer accent-[var(--color-key,currentColor)] [writing-mode:vertical-lr] [direction:rtl]"
+        className="h-40 w-6 cursor-pointer accent-(--set-ink) [writing-mode:vertical-lr] [direction:rtl]"
         onChange={(e) => onChange(Number(e.target.value))}
         onDoubleClick={() => onChange(0)}
       />
@@ -170,7 +163,7 @@ function TonePad({ x, y, onChange }: { x: number; y: number; onChange: (x: numbe
         aria-valuemax={TONE_STEPS}
         aria-valuenow={x}
         aria-valuetext={`${translateUi('audio.equalizer_tilt')} ${x}, ${translateUi('audio.equalizer_contour')} ${y}`}
-        className="relative mx-auto aspect-[2/1] w-full max-w-[420px] cursor-pointer touch-none squircle-[14px] bg-quaternary ring-1 ring-white/10 "
+        className="relative mx-auto aspect-[2/1] w-full max-w-[420px] cursor-pointer touch-none squircle-[18px] bg-(--segmentTrack)"
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           place(e.clientX, e.clientY);
@@ -185,8 +178,8 @@ function TonePad({ x, y, onChange }: { x: number; y: number; onChange: (x: numbe
           onChange(clamp(x + d[0]!), clamp(y + d[1]!));
         }}
       >
-        <span className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-white/10" />
-        <span className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-white/10" />
+        <span className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-(--set-line)" />
+        <span className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-(--set-line)" />
         <span
           className="pointer-events-none absolute size-6 -translate-x-1/2 -translate-y-1/2 rounded-full bg-key shadow-[0_2px_8px_rgb(0_0_0/0.4)]"
           style={{ left: `${((x / TONE_STEPS + 1) / 2) * 100}%`, top: `${(1 - (y / TONE_STEPS + 1) / 2) * 100}%` }}

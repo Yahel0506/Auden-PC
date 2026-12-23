@@ -427,12 +427,7 @@ app.whenReady().then(async () => {
     return setDownloadFolder(picked.filePaths[0]);
   });
   ipcMain.handle('bitchord-downloads:reset-folder', (event) => (fromPage(event) ? setDownloadFolder(null) : null));
-  ipcMain.handle('bitchord-downloads:storage', async (event) => {
-    if (!fromPage(event)) return null;
-    const storage = await downloadsStorage();
-    const windowCache = await session.defaultSession.getCacheSize().catch(() => 0);
-    return { ...storage, caches: storage.caches + windowCache };
-  });
+  ipcMain.handle('bitchord-downloads:storage', (event) => (fromPage(event) ? downloadsStorage() : null));
   ipcMain.handle('bitchord-downloads:clear-caches', async (event) => {
     if (!fromPage(event)) return false;
     await clearCacheFolder();

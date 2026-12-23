@@ -1,6 +1,6 @@
 import { GlassRim } from '@/auden/appearance/glass/GlassRim';
 import { enterPopup, leavePopup, menuMotion } from '@/components/popup';
-import { SfChevronRight, SfClose, SfCloudOff, SfInfo, SfPartyPopper, SfPerson, SfSettings, SfShowChart, SfTransfer } from '@/components/icons/mobile';
+import { SfChevronRight, SfClose, SfCloudOff, SfInfo, SfPartyPopper, SfPerson, SfSettings, SfShowChart, SfTransfer, SfSwitchAccount } from '@/components/icons/mobile';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { config } from '@/config';
@@ -187,6 +187,8 @@ function Panel({ anchor, onClose }: { anchor: HTMLElement; onClose: () => void }
         <Row icon={<SfShowChart size={19} />} label={translateUi('profile.statistics')} onClick={() => go('/replay')} />
         <Rule />
         <Row icon={<SfPartyPopper size={19} />} label={translateUi('profile.listen_together')} value={code} onClick={() => go('/settings/listen-together')} />
+        <Rule />
+        <Row icon={<SfSwitchAccount size={19} />} label={translateUi('pc.account_integrations')} onClick={() => go('/settings/account')} />
       </div>
       <div className={card}>
         <div className="flex items-center gap-3.5 px-3.5 py-2.5">

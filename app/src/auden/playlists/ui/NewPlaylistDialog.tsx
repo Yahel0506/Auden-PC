@@ -1,6 +1,6 @@
 import { MdAdd, MdCheck, MdDescription, MdDownload, MdPhoneIphone, SfChevronRight } from '@/components/icons/mobile';
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
-import { SiSpotify, SiYoutubemusic } from 'react-icons/si';
+import { SpotifyMark, YtMusicMark } from '@/components/icons/brands';
 import { useNavigate } from 'react-router';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { Dialog, DialogButton, dialogField } from '@/components/Dialog';
@@ -201,12 +201,12 @@ function FlowBody() {
         <div className="flex flex-col gap-1">
           <Choice icon={<MdDescription size={20} />} title={translateUi('new_playlist_flow.src_file')} subtitle={translateUi('new_playlist_flow.src_file_sub')} onSelect={() => chooseSource('file')} />
           <Choice
-            icon={<SiYoutubemusic size={20} color="#ff0000" />}
+            icon={<YtMusicMark size={20} />}
             title={translateUi('new_playlist_flow.src_yt')}
             subtitle={translateUi(signedIn ? 'new_playlist_flow.src_yt_sub' : 'new_playlist_flow.src_yt_link_only_sub')}
             onSelect={() => chooseSource('youtube')}
           />
-          <Choice icon={<SiSpotify size={20} color="#1ed760" />} title={translateUi('new_playlist_flow.src_spotify')} subtitle={translateUi('new_playlist_flow.src_spotify_sub')} onSelect={() => chooseSource('spotify')} />
+          <Choice icon={<SpotifyMark size={20} />} title={translateUi('new_playlist_flow.src_spotify')} subtitle={translateUi('new_playlist_flow.src_spotify_sub')} onSelect={() => chooseSource('spotify')} />
         </div>
       );
       actions = cancel;

@@ -10,7 +10,7 @@ let musicRoot = '';
 
 vi.mock('electron', () => ({
   app: {
-    getPath: (name: string) => (name === 'music' ? musicRoot : tmpdir()),
+    getPath: (name: string) => (name === 'music' ? musicRoot : join(tmpdir(), 'auden-no-profile')),
   },
   shell: {
     showItemInFolder: (...args: unknown[]) => mockShowItemInFolder(...args),
@@ -376,6 +376,7 @@ describe('download folders and structure', () => {
     const sizes = await downloadsStorage();
     expect(sizes).toMatchObject({ songs: AUDIO.byteLength, songCount: 1, caches: 100 });
     expect(sizes.lyrics).toBeGreaterThan(0);
+    expect(sizes.diskTotal).toBeGreaterThan(sizes.diskFree);
     expect(await clearCacheFolder()).toBe(100);
     expect(existsSync(join(cache, 'blob.bin'))).toBe(false);
     expect(existsSync(song)).toBe(true);

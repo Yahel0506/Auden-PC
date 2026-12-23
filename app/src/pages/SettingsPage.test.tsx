@@ -14,18 +14,9 @@ const { mockOpenExternal, mockDesktop } = vi.hoisted(() => {
   return { mockOpenExternal: openExternal, mockDesktop: desktop };
 });
 
-vi.mock('@/desktop', () => ({
+vi.mock('@/desktop', async (original) => ({
+  ...(await original<typeof import('@/desktop')>()),
   desktop: mockDesktop,
-}));
-
-vi.mock('@/addons/store', () => ({
-  ensureAddonsLoaded: vi.fn().mockResolvedValue(undefined),
-  useAddons: (selector: (s: { sources: unknown[]; loaded: boolean }) => unknown) =>
-    selector({ sources: [], loaded: true }),
-}));
-
-vi.mock('@/party/useParty', () => ({
-  useParty: () => ({ code: null }),
 }));
 
 import SettingsPage from './SettingsPage';
@@ -48,48 +39,54 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('SettingsPage colophon', () => {
-  it('renders Auden Desktop footer links without version and hides them during search', () => {
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    act(() => {
-      root.render(
-        <QueryClientProvider client={queryClient}>
-          <MemoryRouter>
-            <SettingsPage />
-          </MemoryRouter>
-        </QueryClientProvider>,
-      );
-    });
+const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 0))));
+const type = (text: string) => {
+  const input = host.querySelector('input[aria-label="Search settings"]') as HTMLInputElement;
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, text);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+};
+const show = () =>
+  act(() =>
+    root.render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter>
+          <SettingsPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    ),
+  );
 
-    const footer = host.querySelector('footer');
-    expect(footer).not.toBeNull();
-    expect(footer!.textContent).toContain('Auden Desktop');
-    expect(footer!.textContent).not.toMatch(/Auden Desktop\s+v?\d/);
-    expect(footer!.textContent).toContain('GitHub');
-    expect(footer!.textContent).not.toContain('Developer');
-    expect(footer!.textContent).not.toContain('Discord');
-    expect(footer!.textContent).not.toContain('Website');
-    expect(footer!.textContent).not.toContain('~YouTube Music & Listen Together Backend');
+describe('SettingsPage', () => {
+  it("lists the phone's pages in its order", () => {
+    show();
+    const card = [...host.querySelectorAll('section')].at(-1)!;
+    expect([...card.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(
+      ['playback', 'audio', 'dj', 'appearance', 'home', 'downloads', 'offline', 'backup', 'desktop'].map((id) => `/settings/${id}`),
+    );
+  });
 
-    const githubLink = Array.from(footer!.querySelectorAll('a')).find((a) => a.textContent === 'GitHub')!;
-    act(() => githubLink.click());
+  it("ends in the phone's credits, opened outside the app", () => {
+    show();
+    const footer = host.querySelector('footer')!;
+    expect(footer.textContent).toMatch(/^Audenv\d+\.\d+/);
+    expect([...footer.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['GitHub', 'Developer']);
+    act(() => footer.querySelector('a')!.click());
     expect(mockOpenExternal).toHaveBeenCalledWith('https://github.com/Yahel0506/Auden-PC');
-    expect(footer!.querySelectorAll('a')).toHaveLength(1);
+  });
 
-    const input = host.querySelector('input[aria-label="Search settings"]') as HTMLInputElement;
-    act(() => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
-      setter.call(input, 'downloads');
-      input.dispatchEvent(new Event('input', { bubbles: true }));
+  it('finds the rows themselves, whatever the accents, and says when nothing answers', async () => {
+    show();
+    type('Crossfáde');
+    await vi.waitFor(async () => {
+      await settle();
+      expect(host.querySelector('input[type=range][aria-label="Crossfade"]')).not.toBeNull();
     });
     expect(host.querySelector('footer')).toBeNull();
-
-    // A page is found by a control inside it, whatever the accents.
-    act(() => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
-      setter.call(input, 'Crossfáde');
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-    expect([...host.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/settings/playback']);
+    expect(host.textContent).not.toContain('Download Quality');
+    type('zzzz');
+    expect(host.querySelector('.settings-row')).toBeNull();
+    expect(host.textContent).toContain('zzzz');
   });
 });

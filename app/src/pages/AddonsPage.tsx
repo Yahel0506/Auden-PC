@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Dialog, DialogButton, dialogField } from '@/components/Dialog';
 import { toast } from '@/state/toast';
 import { PageHeader } from '@/components/PageHeader';
+import { LiquidSwitch } from '@/components/LiquidSwitch';
 import { Select } from '@/components/Select';
 import { config } from '@/config';
 import { useParty } from '@/party/listenTogether';
@@ -23,7 +24,7 @@ import {
   type AddonConfig,
   type AddonHealth,
 } from '@/addons/store';
-import { Toggle } from './IntegrationSettings';
+import { Toggle } from './settingsKit';
 import { settingsUi } from './settingsStyles';
 
 /** The phone's "Track length tolerance" slider, as a menu: 0 to 10 seconds. */
@@ -157,13 +158,7 @@ function AddonRow({ source, first, last }: { source: AddonConfig; first: boolean
         <button className={iconButton} onClick={() => setConfirming(true)} aria-label={translateUi('pc.remove_name_2', { name: addonName(source) })}>
           <SfTrash size={15} />
         </button>
-        <input
-          type="checkbox"
-          className={settingsUi.switch}
-          checked={source.enabled}
-          onChange={(e) => addonsEditor.setEnabled(source.id, e.currentTarget.checked)}
-          aria-label={translateUi('pc.use_name', { name: addonName(source) })}
-        />
+        <LiquidSwitch label={translateUi('pc.use_name', { name: addonName(source) })} checked={source.enabled} onChange={(on) => addonsEditor.setEnabled(source.id, on)} />
       </div>
       {confirming && (
         <ConfirmDialog

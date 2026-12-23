@@ -19,6 +19,11 @@ export function isSettingsPath(pathname: string): boolean {
   return pathname === '/settings' || pathname.startsWith('/settings/');
 }
 
+/** The pages drawn as the phone's grouped settings: its black (or grey, in light) page with cards on it. */
+export function isGroupedPath(pathname: string): boolean {
+  return isSettingsPath(pathname) || pathname === '/transfer' || pathname === '/extension';
+}
+
 export function toHref(location: RouteLocationLike): string {
   return `${location.pathname}${location.search ?? ''}${location.hash ?? ''}`;
 }

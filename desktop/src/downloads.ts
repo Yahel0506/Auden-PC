@@ -1,6 +1,6 @@
-import { shell } from 'electron';
+import { app, shell } from 'electron';
 import { createReadStream, existsSync, lstatSync, mkdirSync, realpathSync, rmdirSync, statSync } from 'node:fs';
-import { readdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
+import { readdir, readFile, stat, statfs, unlink, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, join, normalize, relative, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { ensureAppFolders } from './appPaths';
@@ -844,8 +844,15 @@ export interface DownloadsStorage {
   songCount: number;
   lyrics: number;
   animatedCovers: number;
-  /** The app's own cache folder; the window's cache is added by the caller. */
+  /** The app's own cache folder. */
   caches: number;
+  /** What the window keeps in the profile folder: the covers and pages it cached, its databases, and the rest. */
+  images: number;
+  database: number;
+  appData: number;
+  /** The disk new downloads go to; 0 when it can't be asked. */
+  diskTotal: number;
+  diskFree: number;
 }
 
 async function sizeOf(dir: string, allowed: Set<string> | null): Promise<{ bytes: number; count: number }> {
@@ -868,7 +875,7 @@ async function sizeOf(dir: string, allowed: Set<string> | null): Promise<{ bytes
 
 /** Sizes by type, over every managed folder that can be reached. */
 export async function downloadsStorage(): Promise<DownloadsStorage> {
-  const out: DownloadsStorage = { songs: 0, songCount: 0, lyrics: 0, animatedCovers: 0, caches: 0 };
+  const out: DownloadsStorage = { songs: 0, songCount: 0, lyrics: 0, animatedCovers: 0, caches: 0, images: 0, database: 0, appData: 0, diskTotal: 0, diskFree: 0 };
   for (const root of availableRoots()) {
     const songs = await sizeOf(dirOf(root, 'songs'), AUDIO_EXTENSIONS);
     out.songs += songs.bytes;
@@ -876,7 +883,21 @@ export async function downloadsStorage(): Promise<DownloadsStorage> {
     out.lyrics += (await sizeOf(dirOf(root, 'lyrics'), LYRICS_EXTENSIONS)).bytes;
     out.animatedCovers += (await sizeOf(dirOf(root, 'thumbnails'), ANIMATED_ART_EXTENSIONS)).bytes;
   }
-  out.caches = (await sizeOf(join(ensureAppFolders(), 'cache'), null)).bytes;
+  const own = ensureAppFolders();
+  out.caches = (await sizeOf(join(own, 'cache'), null)).bytes;
+  const profile = app.getPath('userData');
+  for (const entry of await readdir(profile, { withFileTypes: true }).catch(() => [])) {
+    const full = join(profile, entry.name);
+    const bytes = entry.isDirectory() ? (await sizeOf(full, null)).bytes : entry.isFile() ? ((await stat(full).catch(() => null))?.size ?? 0) : 0;
+    if (entry.name === 'Cache') out.images += bytes;
+    else if (entry.name === 'IndexedDB') out.database += bytes;
+    else out.appData += bytes;
+  }
+  const disk = await statfs(currentRoot().base).catch(() => statfs(own).catch(() => null));
+  if (disk) {
+    out.diskTotal = disk.blocks * disk.bsize;
+    out.diskFree = disk.bavail * disk.bsize;
+  }
   return out;
 }
 

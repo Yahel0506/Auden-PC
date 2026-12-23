@@ -2,7 +2,7 @@ import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { SfChevronRight } from '@/components/icons/mobile';
 import { useState, type ComponentType } from 'react';
 import { FaChrome, FaFirefoxBrowser } from 'react-icons/fa';
-import { SiDiscord, SiSpotify, SiYoutubemusic } from 'react-icons/si';
+import { DiscordMark, SpotifyMark, YtMusicMark } from '@/components/icons/brands';
 import type { Capability } from '@bitchord/shared/bridge';
 import { PageHeader } from '@/components/PageHeader';
 import { config } from '@/config';
@@ -78,16 +78,15 @@ const currentBrowser: Browser = /firefox/i.test(navigator.userAgent) ? 'firefox'
 interface Integration {
   name: string;
   Icon: ComponentType<{ size?: number; className?: string }>;
-  color: string;
   capability: Capability;
   /** What the row says when the extension serves this integration. */
   ready: string;
 }
 
 const INTEGRATIONS: Integration[] = [
-  { name: 'YouTube Music', Icon: SiYoutubemusic, color: '#ff0033', capability: 'yt', ready: translateUi('set.playback_ready') },
-  { name: 'Spotify', Icon: SiSpotify, color: '#1ed760', capability: 'spotify', ready: translateUi('set.not_connected') },
-  { name: 'Discord', Icon: SiDiscord, color: '#5865f2', capability: 'discord', ready: translateUi('set.off') },
+  { name: 'YouTube Music', Icon: YtMusicMark, capability: 'yt', ready: translateUi('set.playback_ready') },
+  { name: 'Spotify', Icon: SpotifyMark, capability: 'spotify', ready: translateUi('set.not_connected') },
+  { name: 'Discord', Icon: DiscordMark, capability: 'discord', ready: translateUi('set.off') },
 ];
 
 /** YouTube Music's row: who requests act as, once the extension reports it. */
@@ -224,8 +223,8 @@ export default function ExtensionPage() {
         <section className={settingsUi.group}>
           {INTEGRATIONS.map((integration) => (
             <div key={integration.name} className={settingsUi.integration}>
-              <span className={settingsUi.integrationIcon} style={{ backgroundColor: integration.color }}>
-                <integration.Icon size={15} />
+              <span data-row-icon="">
+                <integration.Icon size={22} />
               </span>
               <span className={settingsUi.integrationName}>{integration.name}</span>
               {status.state === 'present' && integration.capability === 'spotify' ? (

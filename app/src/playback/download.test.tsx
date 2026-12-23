@@ -685,7 +685,6 @@ describe('TrackMenu download UI lifecycle', () => {
       );
     });
 
-    expect(host.textContent).toContain('Download Quality');
     expect(host.textContent).toContain('Download Lyrics with Songs');
     expect(host.textContent).toContain('Download animated song art');
 

@@ -1,4 +1,5 @@
-import { MdCheck, MdDescription, MdKeyboardArrowDown, MdUndo, SfMusicNote, SfTransfer } from '@/components/icons/mobile';
+import { AppleMusicMark, SpotifyMark, TidalMark, YtMusicMark } from '@/components/icons/brands';
+import { MdCheck, MdDescription, MdKeyboardArrowDown, MdUndo, SfTransfer } from '@/components/icons/mobile';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useMatchReview } from '@/auden/playlists/matchReview';
@@ -25,7 +26,7 @@ const note = 'type-callout text-secondary';
 
 /** A choice among a few: one pressed. Unavailable ones are plain text with the reason, never a button that does nothing. */
 /** The line between rows is the list item's here: the button inside has no sibling to draw it against. */
-const choiceRow = 'relative hairline-[16px]';
+const choiceRow = 'settings-row relative';
 
 function Choice({ pressed, onPick, title, detail, icon }: { pressed: boolean; onPick: () => void; title: string; detail: string; icon: ReactNode }) {
   return (
@@ -35,9 +36,9 @@ function Choice({ pressed, onPick, title, detail, icon }: { pressed: boolean; on
       onClick={onPick}
       className={`${settingsUi.row} w-full cursor-pointer gap-3 text-start `}
     >
-      <span className={settingsUi.rowIcon} aria-hidden="true">{icon}</span>
+      <span data-row-icon className={settingsUi.rowIcon} aria-hidden="true">{icon}</span>
       <span className={settingsUi.rowText}>
-        <span className="type-title-3-emphasized">{title}</span>
+        <span>{title}</span>
         <span className={settingsUi.rowDetail}>{detail}</span>
       </span>
       <span className={`grid size-5 flex-none place-items-center rounded-full ring-1 ring-inset ${pressed ? 'bg-key-bg text-white ring-transparent' : 'ring-tertiary/60'}`} aria-hidden="true">
@@ -50,15 +51,17 @@ function Choice({ pressed, onPick, title, detail, icon }: { pressed: boolean; on
 function Unavailable({ title, reason, icon, action }: { title: string; reason: string; icon: ReactNode; action?: ReactNode }) {
   return (
     <li className={`${settingsUi.row} gap-3 opacity-80`}>
-      <span className={settingsUi.rowIcon} aria-hidden="true">{icon}</span>
+      <span data-row-icon className={settingsUi.rowIcon} aria-hidden="true">{icon}</span>
       <span className={settingsUi.rowText}>
-        <span className="type-title-3-emphasized text-secondary">{title}</span>
+        <span>{title}</span>
         <span className={settingsUi.rowDetail}>{reason}</span>
       </span>
       {action}
     </li>
   );
 }
+
+const markOf = (s: 'ytmusic' | 'spotify') => (s === 'ytmusic' ? <YtMusicMark size={22} /> : <SpotifyMark size={22} />);
 
 function Start() {
   const extension = useExtension();
@@ -98,21 +101,21 @@ function Start() {
                 onPick={() => set(s, targetsFor(s)[0]!)}
                 title={sourceName(s)}
                 detail={translateUi('transfer.connected')}
-                icon={<SfMusicNote size={18} />}
+                icon={markOf(s)}
               />
             </li>
           ) : (
             <Unavailable
               key={s}
               title={sourceName(s)}
-              icon={<SfMusicNote size={18} />}
+              icon={markOf(s)}
               reason={s === 'ytmusic' ? translateUi('transfer.sign_in_ytmusic') : !hasExtension ? translateUi('transfer.extension_needed') : translateUi('transfer.sign_in_spotify')}
               action={s === 'spotify' && hasExtension ? <button type="button" className={secondary} onClick={() => openSpotifySignIn()}>{translateUi('transfer.open_spotify_sign_in')}</button> : undefined}
             />
           ),
         )}
         <li className={choiceRow}>
-          <Choice pressed={source === 'files'} onPick={() => set('files', 'device')} title={sourceName('files')} detail={translateUi('transfer.source_files_detail')} icon={<MdDescription size={18} />} />
+          <Choice pressed={source === 'files'} onPick={() => set('files', 'device')} title={sourceName('files')} detail={translateUi('transfer.source_files_detail')} icon={<MdDescription size={22} />} />
         </li>
       </ul>
 
@@ -127,7 +130,7 @@ function Start() {
                   onPick={() => set(source, t)}
                   title={targetName(t)}
                   detail={translateUi(t === 'ytmusic' ? 'transfer.target_ytmusic_detail' : 'transfer.target_device_detail')}
-                  icon={<SfTransfer size={18} />}
+                  icon={<SfTransfer size={22} />}
                 />
               </li>
             ))}
@@ -159,8 +162,8 @@ function Start() {
 
       <h2 className={settingsUi.sectionHeader}>{translateUi('transfer.not_applicable')}</h2>
       <ul className={settingsUi.group}>
-        {['Apple Music', 'Tidal'].map((service) => (
-          <Unavailable key={service} title={service} icon={<SfMusicNote size={18} />} reason={translateUi('transfer.no_signin_service')} />
+        {([['Apple Music', <AppleMusicMark key="a" size={22} />], ['Tidal', <TidalMark key="t" size={22} />]] as const).map(([service, icon]) => (
+          <Unavailable key={service} title={service} icon={icon} reason={translateUi('transfer.no_signin_service')} />
         ))}
       </ul>
     </>

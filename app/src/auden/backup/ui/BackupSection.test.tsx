@@ -38,7 +38,7 @@ afterEach(async () => {
   forgetHeldSettings();
 });
 
-const button = (text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent?.trim() === text) as HTMLButtonElement | undefined;
+const button = (text: string) => [...document.querySelectorAll('button')].find((b) => (b.querySelector('span span') ?? b).textContent?.trim() === text) as HTMLButtonElement | undefined;
 const settle = (ms = 60) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
 
 async function choose(content: unknown | string) {
@@ -51,10 +51,10 @@ async function choose(content: unknown | string) {
 
 describe('Auden backup section', () => {
   it('requires acknowledgement before exporting settings without a phone backup', async () => {
-    expect(button('Export')?.disabled).toBe(true);
+    expect(button('Export data')?.disabled).toBe(true);
     await act(async () => (host.querySelector('input[type=checkbox]') as HTMLInputElement).click());
-    expect(button('Export')?.disabled).toBe(false);
-    await act(async () => button('Export')?.click());
+    expect(button('Export data')?.disabled).toBe(false);
+    await act(async () => button('Export data')?.click());
     await settle();
     expect(downloads[0]).toMatch(/^auden-backup-\d{4}-\d{2}-\d{2}\.json$/);
     expect(host.querySelector('[role=status]')?.textContent).toContain('Exported 0 songs');
@@ -62,7 +62,7 @@ describe('Auden backup section', () => {
 
   it('previews a restore without changing data until confirmation', async () => {
     await choose(golden);
-    expect(host.querySelector('[role=alertdialog]')?.textContent).toContain('This replaces the library in this computer');
+    expect(document.querySelector('[role=alertdialog]')?.textContent).toContain('This replaces the library in this computer');
     const db = await openAudenDb();
     expect(await db.count('track')).toBe(0);
     await act(async () => button('Replace and Restore')?.click());
@@ -78,7 +78,7 @@ describe('Auden backup section', () => {
   it('cancels a restore without touching the library', async () => {
     await choose(golden);
     await act(async () => button('Cancel')?.click());
-    expect(host.querySelector('[role=alertdialog]')).toBeNull();
+    expect(document.querySelector('[role=alertdialog]')).toBeNull();
     expect(await (await openAudenDb()).count('track')).toBe(0);
   });
 
@@ -86,7 +86,7 @@ describe('Auden backup section', () => {
     const db = await openAudenDb();
     await db.add('playlist', { id: 'sp_local_1', title: 'Mine', createdAt: 1, updatedAt: 1, pinned: false, sourceId: null, coverUrl: null });
     await choose(previousApp);
-    expect(host.querySelector('[role=alertdialog]')?.textContent).toContain('only your listening history is replaced');
+    expect(document.querySelector('[role=alertdialog]')?.textContent).toContain('only your listening history is replaced');
     await act(async () => button('Replace and Restore')?.click());
     await settle(150);
     expect(await db.count('playlist')).toBe(1);

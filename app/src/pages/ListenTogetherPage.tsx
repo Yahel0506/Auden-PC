@@ -21,10 +21,10 @@ import {
   useParty,
 } from '@/party/listenTogether';
 import { usePlayer } from '@/state/player';
-import { Toggle } from './IntegrationSettings';
+import { Toggle } from './settingsKit';
 import { settingsUi } from './settingsStyles';
 
-const lede = 'mx-4 mb-4 type-body-tall text-secondary';
+const lede = 'mx-1 mb-4 text-[14px] leading-[18px] tracking-[0.3px] text-(--set-muted)';
 const error = 'mx-4 mt-3 type-callout text-red';
 const primary = 'flex-none rounded-pill bg-key-bg px-4 py-1.5 type-body-emphasized text-white disabled:opacity-45';
 // The code, large, as the phone shows it.

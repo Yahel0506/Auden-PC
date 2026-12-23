@@ -650,6 +650,45 @@
  * Grouped settings rows: a hairline between two rows of the same kind, inset
  * from the left by the value (to the text, past an icon).
  */
+/*
+ * The settings' grouped pages, the phone's colours (Theme.kt, GroupedLightPage): the page, its cards, the line between
+ * rows and the quieter ink. On <main> while such a page shows, so nothing flashes as its chunk loads.
+ */
+[data-grouped] {
+  --set-page: #f2f2f7;
+  --set-card: #ffffff;
+  --set-line: #e5e5ea;
+  --set-muted: #6e6e73;
+  --set-ink: #000000;
+  --set-hover: #0000000a;
+}
+[data-theme='dark'] [data-grouped] {
+  --set-page: #000000;
+  --set-card: #1c1c1e;
+  --set-line: #2c2c2e;
+  --set-muted: #8e8e93;
+  --set-ink: #ffffff;
+  --set-hover: #ffffff0a;
+}
+/* The line between two rows: from the text (past the icon, when the row has one) to the card's own inset. */
+.settings-row + .settings-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  border-top: 0.5px solid var(--set-line);
+}
+.settings-row + .settings-row:has([data-row-icon])::before {
+  left: 52px;
+}
+.settings-row + .settings-row:has([data-page-icon])::before {
+  left: 60px;
+}
+.settings-row + .settings-row[data-sub]::before {
+  content: none;
+}
+
 @utility hairline-* {
   & + &::before {
     content: '';

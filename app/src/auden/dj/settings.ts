@@ -12,7 +12,9 @@ interface DjSettings {
   chatty: boolean;
   language: DjLanguage;
   blockSize: number;
-  set: (patch: Partial<Pick<DjSettings, 'voice' | 'chatty' | 'language' | 'blockSize'>>) => void;
+  /** The DJ's own tab in the sidebar (show_dj_tab). */
+  showTab: boolean;
+  set: (patch: Partial<Pick<DjSettings, 'voice' | 'chatty' | 'language' | 'blockSize' | 'showTab'>>) => void;
 }
 
 export const defaultLanguage = (): DjLanguage => (typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('es') ? 'es' : 'en');
@@ -25,15 +27,16 @@ export const useDjSettings = create<DjSettings>()(
       chatty: false,
       language: defaultLanguage(),
       blockSize: BLOCK_SIZE.default,
+      showTab: true,
       set: (patch) => set({ ...patch, ...(patch.blockSize !== undefined ? { blockSize: clampBlockSize(patch.blockSize) } : {}) }),
     }),
     {
       name: 'auden:dj',
       version: 1,
-      partialize: (s) => ({ voice: s.voice, chatty: s.chatty, language: s.language, blockSize: s.blockSize }),
+      partialize: (s) => ({ voice: s.voice, chatty: s.chatty, language: s.language, blockSize: s.blockSize, showTab: s.showTab }),
       merge: (stored, current) => {
         const s = (stored ?? {}) as Partial<DjSettings>;
-        return { ...current, voice: s.voice ?? current.voice, chatty: s.chatty ?? current.chatty, language: s.language === 'es' || s.language === 'en' ? s.language : current.language, blockSize: clampBlockSize(s.blockSize ?? BLOCK_SIZE.default) };
+        return { ...current, voice: s.voice ?? current.voice, chatty: s.chatty ?? current.chatty, showTab: s.showTab ?? current.showTab, language: s.language === 'es' || s.language === 'en' ? s.language : current.language, blockSize: clampBlockSize(s.blockSize ?? BLOCK_SIZE.default) };
       },
     },
   ),

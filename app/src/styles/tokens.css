@@ -81,6 +81,10 @@
   color-scheme: light;
 
   --pageBG: #ffffff;
+  /* The segmented choice's track and raised pill (PillSegmentedControl), and a switch that is off (IosSwitch). */
+  --segmentTrack: #7676801f;
+  --segmentPill: #ffffff;
+  --switchOff: #8e8e9338;
   --pageBG-rgb: 255, 255, 255;
 
   --systemPrimary: #000000e0;
@@ -170,6 +174,9 @@
   color-scheme: dark;
 
     --pageBG: #1f1f1f;
+    --segmentTrack: #7676803d;
+    --segmentPill: #636366;
+    --switchOff: #8e8e935c;
     --pageBG-rgb: 31, 31, 31;
 
     --systemPrimary: #ffffffeb;
@@ -288,6 +295,9 @@
  */
 [data-full-screen] {
   color-scheme: dark;
+  --segmentTrack: #7676803d;
+  --segmentPill: #636366;
+  --switchOff: #8e8e935c;
   --systemPrimary: var(--systemPrimary-onDark);
   --systemSecondary: var(--systemSecondary-onDark);
   --systemTertiary: var(--systemTertiary-onDark);

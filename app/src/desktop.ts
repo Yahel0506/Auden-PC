@@ -316,6 +316,12 @@ export interface DownloadsStorage {
   lyrics: number;
   animatedCovers: number;
   caches: number;
+  images: number;
+  database: number;
+  appData: number;
+  /** The disk new downloads go to; 0 when unknown. */
+  diskTotal: number;
+  diskFree: number;
 }
 
 export const desktop: DesktopApi | null =

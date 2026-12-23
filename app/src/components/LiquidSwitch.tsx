@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 
-const TRACK_W = 62;
+// The phone's own measures (IosSwitch).
+const TRACK_W = 64;
 const TRACK_H = 28;
-const REST_W = 38;
+const REST_W = 40;
 const REST_H = 24;
 const GLASS_W = 50;
 const GLASS_H = 34;
@@ -54,9 +55,9 @@ export function LiquidSwitch({ checked, onChange, disabled = false, label }: Liq
         '0 4px 14px rgba(0, 0, 0, 0.22)',
         '0 0 0 0.75px rgba(255, 255, 255, 0.2)',
         'inset 0 1px 1px rgba(255, 255, 255, 0.28)',
-        'inset 0 2px 3px rgba(50, 215, 75, 0.5)',
-        'inset 0 -2px 3px rgba(50, 215, 75, 0.55)',
-        'inset -2px 0 3px rgba(50, 215, 75, 0.45)',
+        'inset 0 2px 3px color-mix(in srgb, var(--keyColor) 50%, transparent)',
+        'inset 0 -2px 3px color-mix(in srgb, var(--keyColor) 55%, transparent)',
+        'inset -2px 0 3px color-mix(in srgb, var(--keyColor) 45%, transparent)',
       ].join(', ')
     : [
         '0 4px 14px rgba(0, 0, 0, 0.26)',
@@ -132,12 +133,9 @@ export function LiquidSwitch({ checked, onChange, disabled = false, label }: Liq
       />
       <span
         aria-hidden="true"
-        className="absolute inset-0 rounded-pill transition-[background-color,box-shadow] duration-250 ease-out"
+        className="absolute inset-0 rounded-pill transition-[background-color] duration-250 ease-out"
         style={{
-          backgroundColor: visualOn ? 'var(--systemGreen)' : 'var(--systemQuaternary)',
-          boxShadow: visualOn
-            ? 'inset 0 1px 2px rgba(0, 0, 0, 0.14)'
-            : 'inset 0 1px 2px rgba(0, 0, 0, 0.18)',
+          backgroundColor: visualOn ? 'var(--keyColor)' : 'var(--switchOff)',
         }}
       />
       <span

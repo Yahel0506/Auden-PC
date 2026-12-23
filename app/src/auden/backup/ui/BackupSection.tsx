@@ -1,14 +1,14 @@
 import { t as translateUi, date as formatDate, number as formatNumber } from './i18n';
 import { useRef, useState } from 'react';
+import { Dialog, DialogButton } from '@/components/Dialog';
+import { SettingsGroup, SettingsRow } from '@/pages/settingsKit';
 import { settingsUi } from '@/pages/settingsStyles';
 import { exportBackup, type ExportReport } from '../export';
 import { BackupError, MAX_BACKUP_BYTES, parseBackup, type BackupFile } from '../format';
 import { importBackup, isRestoring, previewImport, type ImportPreview, type ImportSummary } from '../import';
 import { readHeldSettings } from '../passthrough';
 
-const button =
-  'squircle-[8px] bg-quaternary px-3 py-1.5 type-callout-emphasized text-primary enabled:hover:bg-tertiary disabled:opacity-40';
-const note = 'px-4 pb-3 type-callout text-secondary';
+const note = 'px-4 pb-3 text-[14px] leading-[18px] tracking-[0.3px] text-(--set-muted)';
 
 const count = (n: number, key: 'songs' | 'playlists' | 'months' | 'lyrics' | 'entries' | 'folders' | 'settings' | 'items') =>
   translateUi(`backup_section.count_${key}`, { count: n });
@@ -103,74 +103,112 @@ export function BackupSection() {
   const preview = pending?.preview;
   return (
     <>
-      <h2 className={settingsUi.sectionHeader}>{translateUi("backup_section.backup")}</h2>
-      <section className={settingsUi.group}>
-        <div className={settingsUi.row}>
-          <span className={settingsUi.rowText}>
-            <span>{translateUi("backup_section.export_a_backup")}</span>
-            <span className={settingsUi.rowDetail}>{translateUi("backup_section.songs_playlists_saved_lyrics_spotify")}</span>
-          </span>
-          <button className={button} disabled={exporting || (!held && !ack)} onClick={() => void save()}>
-            {exporting ? translateUi("backup_ui_backupsection_exporting") : translateUi('backup_section.export')}
-          </button>
-        </div>
-        {held ? (
-          <p className={note}>
-            {translateUi('backup_section.held_phone_settings', { date: when(held.capturedAt) })}
-          </p>
-        ) : (
-          <label className={`${note} flex cursor-pointer items-start gap-2`}>
-            <input type="checkbox" className="mt-1" checked={ack} onChange={(e) => setAck(e.currentTarget.checked)} />
-            <span>{translateUi("backup_section.this_browser_has_no_settings")}</span>
-          </label>
-        )}
-        {exported && (
-          <p className={note} role="status">
-            {translateUi('backup_section.exported_summary', { songs: count(exported.songs, 'songs'), playlists: count(exported.playlists, 'playlists'), months: count(exported.months, 'months') })}
-            {exported.webFilesLeftOut > 0 &&
-              ` ${translateUi('backup_section.web_files_left_out', { songs: count(exported.webFilesLeftOut, 'songs'), entries: count(exported.entriesLeftOut, 'entries') })}`}
-          </p>
-        )}
-
-        <div className={`${settingsUi.row} border-t-[0.5px] border-t-divider`}>
-          <span className={settingsUi.rowText}>
-            <span>{translateUi("backup_section.restore_a_backup")}</span>
-            <span className={settingsUi.rowDetail}>{translateUi("backup_section.from_this_app_the_android")}</span>
-          </span>
-          <button className={button} disabled={reading || restoring} onClick={() => picker.current?.click()}>
-            {reading ? translateUi("backup_ui_backupsection_reading") : translateUi("backup_ui_backupsection_choose_file")}
-          </button>
-          <input ref={picker} type="file" accept="application/json,.json" className="hidden" onChange={(e) => void choose(e.currentTarget.files?.[0])} />
-        </div>
-
-        {pending && preview && (
-          <div className={`${note} border-t-[0.5px] border-t-divider pt-3`} role="alertdialog" aria-label={translateUi("backup_section.confirm_restore")}>
-            <p className="type-body-emphasized text-primary">
-              {translateUi('backup_section.backup_file_heading', { kind: preview.bitchord ? translateUi('backup_section.previous_app') : 'Auden', name: pending.name, date: when(preview.exportedAt) })}
-              {preview.versionName ? ` (${preview.versionName})` : ''}
+      <SettingsGroup header={translateUi('phone.settings_block_backup')} footer={translateUi('backup_section.a_restore_replaces_it_never')}>
+        <SettingsRow
+          title={translateUi(exporting ? 'backup_ui_backupsection_exporting' : 'phone.export_data')}
+          detail={translateUi('backup_section.songs_playlists_saved_lyrics_spotify')}
+          disabled={exporting || (!held && !ack)}
+          onClick={() => void save()}
+          under={
+            <>
+              {held ? (
+                <p className={note}>{translateUi('backup_section.held_phone_settings', { date: when(held.capturedAt) })}</p>
+              ) : (
+                <label className={`${note} flex cursor-pointer items-start gap-2`}>
+                  <input type="checkbox" className="mt-0.5 accent-key" checked={ack} onChange={(e) => setAck(e.currentTarget.checked)} />
+                  <span>{translateUi('backup_section.this_browser_has_no_settings')}</span>
+                </label>
+              )}
+              {exported && (
+                <p className={note} role="status">
+                  {translateUi('backup_section.exported_summary', { songs: count(exported.songs, 'songs'), playlists: count(exported.playlists, 'playlists'), months: count(exported.months, 'months') })}
+                  {exported.webFilesLeftOut > 0 &&
+                    ` ${translateUi('backup_section.web_files_left_out', { songs: count(exported.webFilesLeftOut, 'songs'), entries: count(exported.entriesLeftOut, 'entries') })}`}
+                </p>
+              )}
+            </>
+          }
+        />
+        <SettingsRow
+          title={translateUi(reading ? 'backup_ui_backupsection_reading' : 'phone.import_data')}
+          detail={translateUi('backup_section.from_this_app_the_android')}
+          disabled={reading || restoring}
+          onClick={() => picker.current?.click()}
+          under={
+            <>
+              <input ref={picker} type="file" accept="application/json,.json" className="hidden" onChange={(e) => void choose(e.currentTarget.files?.[0])} />
+              {restored && (
+                <div className={note} role="status">
+                  <p className="text-(--set-ink)">{translateUi('backup_section.restored')}</p>
+            <p className="mt-1">
+              {restored.replacedLibrary
+                ? translateUi('backup_section.restored_library_summary', { songs: count(restored.songs, 'songs'), playlists: count(restored.playlists, 'playlists'), lyrics: count(restored.lyrics, 'lyrics'), months: count(restored.months, 'months') })
+                : translateUi('backup_section.restored_history_summary', { months: count(restored.months, 'months') })}
+              {restored.songsDropped + restored.entriesDropped > 0 && ` ${translateUi('backup_section.restored_items_dropped', { items: count(restored.songsDropped + restored.entriesDropped, 'items') })}`}
             </p>
+            <p className="mt-1">{translateUi("backup_section.reload_to_see_everything_as")}</p>
+                  <button className={`mt-2 ${settingsUi.secondaryButton}`} onClick={() => window.location.reload()}>
+                    {translateUi('backup_section.reload')}
+                  </button>
+                </div>
+              )}
+              {problem && !pending && (
+                <p className={`${note} text-red!`} role="alert">
+                  {problem}
+                </p>
+              )}
+            </>
+          }
+        />
+      </SettingsGroup>
+      {pending && preview && (
+        <Dialog
+          role="alertdialog"
+          width={400}
+          title={translateUi('phone.import_backup_title')}
+          onClose={() => !restoring && setPending(null)}
+          actions={
+            <>
+              <DialogButton disabled={restoring} onClick={() => setPending(null)}>
+                {translateUi('backup_section.cancel')}
+              </DialogButton>
+              {/* A copy of what is here now, before it is replaced: under the same acknowledgement as Export, since that file would reset the phone's settings. */}
+              <DialogButton disabled={restoring || exporting || (!held && !ack)} onClick={() => void save()}>
+                {translateUi('backup_section.export_a_copy_first')}
+              </DialogButton>
+              <DialogButton tone="destructive" disabled={restoring || isRestoring()} onClick={() => void restore()}>
+                {translateUi(restoring ? 'backup_ui_backupsection_restoring' : 'backup_ui_backupsection_replace_and_restore')}
+              </DialogButton>
+            </>
+          }
+          description={
+            <>
+              <p className="font-semibold">
+                {translateUi('backup_section.backup_file_heading', { kind: preview.bitchord ? translateUi('backup_section.previous_app') : 'Auden', name: pending.name, date: when(preview.exportedAt) })}
+                {preview.versionName ? ` (${preview.versionName})` : ''}
+              </p>
             {preview.replaces === 'library' ? (
               <>
-                <p className="mt-1">
+                <p>
                   {translateUi('backup_section.replace_library_summary', {
                     currentSongs: count(preview.current.songs, 'songs'), currentPlaylists: count(preview.current.playlists, 'playlists'), currentLyrics: count(preview.current.lyrics, 'lyrics'), currentMonths: count(preview.current.months, 'months'),
                     newSongs: count(preview.willWrite.songs, 'songs'), newPlaylists: count(preview.willWrite.playlists, 'playlists'), newLyrics: count(preview.willWrite.lyrics, 'lyrics'), newMonths: count(preview.willWrite.months, 'months'),
                   })}
                 </p>
                 {preview.kept.webFiles > 0 && (
-                  <p className="mt-1">
+                  <p>
                     {translateUi('backup_section.kept_local_files', { songs: count(preview.kept.webFiles, 'songs'), relinked: preview.kept.relinked ? ` (${formatNumber(preview.kept.relinked)} ${translateUi('backup_section.relinked_from_file')})` : '', folders: count(preview.kept.folders, 'folders') })}
                   </p>
                 )}
-                <p className="mt-1">{translateUi("backup_section.all_of_your_listening_here")}</p>
+                <p>{translateUi("backup_section.all_of_your_listening_here")}</p>
               </>
             ) : (
-              <p className="mt-1">
+              <p>
                 {translateUi('backup_section.replace_history_summary', { kind: preview.bitchord ? translateUi('backup_section.previous_app') : 'Auden', currentMonths: count(preview.current.months, 'months'), newMonths: count(preview.willWrite.months, 'months') })}
               </p>
             )}
             {(preview.entriesDropped > 0 || preview.songsDropped > 0 || preview.androidFiles > 0) && (
-              <p className="mt-1">
+              <p>
                 {[
                   preview.entriesDropped > 0 && translateUi('backup_section.entries_dropped', { entries: count(preview.entriesDropped, 'entries') }),
                   preview.songsDropped > 0 && translateUi('backup_section.songs_dropped', { songs: count(preview.songsDropped, 'songs') }),
@@ -181,39 +219,16 @@ export function BackupSection() {
                 .
               </p>
             )}
-            {preview.settings > 0 && <p className="mt-1">{translateUi('backup_section.phone_settings_kept', { settings: count(preview.settings, 'settings') })}</p>}
-            <div className="mt-3 flex flex-wrap gap-2">
-              {/* A copy of what is here now, before it is replaced. */}
-              {/* Under the same acknowledgement as Export: this file looks like any other and would reset the phone's settings. */}
-              <button className={button} disabled={restoring || exporting || (!held && !ack)} onClick={() => void save()}>{translateUi("backup_section.export_a_copy_first")}</button>
-              <button className={button} disabled={restoring} onClick={() => setPending(null)}>{translateUi("backup_section.cancel")}</button>
-              <button className={`${button} text-red`} disabled={restoring || isRestoring()} onClick={() => void restore()}>
-                {restoring ? translateUi("backup_ui_backupsection_restoring") : translateUi("backup_ui_backupsection_replace_and_restore")}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {restored && (
-          <div className={note} role="status">
-            <p className="type-body-emphasized text-primary">{translateUi("backup_section.restored")}</p>
-            <p className="mt-1">
-              {restored.replacedLibrary
-                ? translateUi('backup_section.restored_library_summary', { songs: count(restored.songs, 'songs'), playlists: count(restored.playlists, 'playlists'), lyrics: count(restored.lyrics, 'lyrics'), months: count(restored.months, 'months') })
-                : translateUi('backup_section.restored_history_summary', { months: count(restored.months, 'months') })}
-              {restored.songsDropped + restored.entriesDropped > 0 && ` ${translateUi('backup_section.restored_items_dropped', { items: count(restored.songsDropped + restored.entriesDropped, 'items') })}`}
-            </p>
-            <p className="mt-1">{translateUi("backup_section.reload_to_see_everything_as")}</p>
-            <button className={`${button} mt-2`} onClick={() => window.location.reload()}>{translateUi("backup_section.reload")}</button>
-          </div>
-        )}
-        {problem && (
-          <p className={`${note} text-red`} role="alert">
-            {problem}
-          </p>
-        )}
-      </section>
-      <p className={settingsUi.footer}>{translateUi("backup_section.a_restore_replaces_it_never")}</p>
+            {preview.settings > 0 && <p>{translateUi('backup_section.phone_settings_kept', { settings: count(preview.settings, 'settings') })}</p>}
+              {problem && (
+                <p className="text-red" role="alert">
+                  {problem}
+                </p>
+              )}
+            </>
+          }
+        />
+      )}
     </>
   );
 }

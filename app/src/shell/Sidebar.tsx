@@ -4,9 +4,8 @@ import { PinMenuItem } from '@/auden/playlists/ui/PinMenuItem';
 import { useEffect, useRef, useState } from 'react';
 import { RECENTS_SHOWN, startRecording, useRecents, type RecentList } from '@/auden/library/recents';
 import { Menu, type MenuPoint } from '@/components/Menu';
-import { BcPin, MdAdd, SfAlbum, SfChevronRight, SfDownload, SfPlaylistPlay, SfSettings } from '@/components/icons/mobile';
+import { BcPin, MdAdd, SfAlbum, SfChevronRight, SfDownload, SfPlaylistPlay, SfSettings, SfExtension } from '@/components/icons/mobile';
 import type { CSSProperties, MouseEvent } from 'react';
-import { MdOutlineExtension } from 'react-icons/md';
 import { useLocation, useNavigate } from 'react-router';
 import { PrefetchLink, PrefetchNavLink } from '@/components/PrefetchLink';
 import { LogoMark } from '@/components/icons/LogoMark';
@@ -25,6 +24,7 @@ import {
 } from '@/components/icons/NavIcons';
 import { isQueueSourceCurrent } from '@/components/music/nowPlayingMatch';
 import { PlayingIndicator } from '@/components/music/PlayingIndicator';
+import { useDjSettings } from '@/auden/dj/settings';
 import { config } from '@/config';
 import { desktop } from '@/desktop';
 import { usePlaylistEntries, type PlaylistEntry } from '@/auden/library/ui/allPlaylists';
@@ -318,6 +318,7 @@ export function Sidebar() {
   const softwareUpdate = useSoftwareUpdate();
   const close = () => setDrawerOpen(false);
   const inSettings = isSettingsPath(location.pathname);
+  const djTab = useDjSettings((s) => s.showTab);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fillRef = useRef<HTMLDivElement>(null);
   const lensRef = useRef<HTMLDivElement>(null);
@@ -362,7 +363,7 @@ export function Sidebar() {
         <div className="relative z-1 min-h-0 flex-1">
           <div ref={fillRef} className="pointer-events-none absolute inset-x-0 top-[calc(var(--drop-bleed)*-1)] bottom-[calc(var(--drop-bleed)*-1)] z-0 overflow-hidden" aria-hidden="true" />
           <div ref={scrollRef} className="relative z-1 size-full overflow-y-auto overscroll-contain px-3 py-1 [mask-image:linear-gradient(180deg,transparent_0%,#000_10px,#000_calc(100%-12px),transparent_100%)] [scrollbar-width:none]">
-            <NavList items={PRIMARY} onNavigate={close} />
+            <NavList items={djTab ? PRIMARY : PRIMARY.filter((item) => item.to !== '/dj')} onNavigate={close} />
             <LibraryNav onNavigate={close} />
           </div>
           <div ref={lensRef} className="pointer-events-none absolute inset-x-0 top-[calc(var(--drop-bleed)*-1)] bottom-[calc(var(--drop-bleed)*-1)] z-2 overflow-hidden" aria-hidden="true" />
@@ -372,7 +373,7 @@ export function Sidebar() {
             <SectionNavLink to="/extension" className={`${item} ${itemSelectedFill}`} onNavigate={close}>
               {/* Chrome's own toolbar glyph for extensions (Material "extension"). */}
               <span className={icon}>
-                <MdOutlineExtension size={18} />
+                <SfExtension size={18} />
               </span>
               <span className={navLabel}>{translateUi('ui.auden_extension')}</span>
               {update.state === 'available' && (

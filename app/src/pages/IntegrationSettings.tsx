@@ -1,9 +1,6 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import type { DiscordPresenceOptions } from '@bitchord/shared/bridge';
-import { MdAutoAwesome, MdImage, SfEdFilm } from '@/components/icons/mobile';
-import type { ReactNode } from 'react';
 import { APPLE_ORIGINS, useAppleAccess } from '@/data/apple/artistArt';
-import { useAppleSettings } from '@/data/apple/motionArt';
 import { useHostAccess } from '@/extension/useHostAccess';
 import { LYRIC_EXTENSION_ORIGINS } from '@/lyrics/http';
 import { useSpotifySettings } from '@/data/spotify/canvas';
@@ -24,8 +21,9 @@ import {
 } from '@/extension/useSpotifyAuth';
 import { usePlayer } from '@/state/player';
 import { discordAudioQualityLine } from '@/playback/discordAudioQuality';
+import { Toggle } from './settingsKit';
 import { settingsUi } from './settingsStyles';
-import { LiquidSwitch } from '@/components/LiquidSwitch';
+
 import { Select } from '@/components/Select';
 
 /** Allowed, or an Allow button that opens the extension's permission page. */
@@ -46,29 +44,6 @@ function HostAccessValue({ access, request }: ReturnType<typeof useHostAccess>) 
 /** The Apple Music section's access row: one grant covers artist art and animated artwork. */
 export function AppleMusicIntegration() {
   return <HostAccessValue {...useAppleAccess()} />;
-}
-
-/** The Apple Music section's switches. Neither needs an Apple Music account. */
-export function AppleMusicToggles() {
-  const { artistArt, motion, setArtistArt, setMotion } = useAppleSettings();
-  return (
-    <>
-      <Toggle
-        label={translateUi('pc.artist_art')}
-        detail={translateUi('pc.artist_pages_take_apple_music_s')}
-        icon={<MdImage size={18} />}
-        checked={artistArt}
-        onChange={setArtistArt}
-      />
-      <Toggle
-        label={translateUi('pc.animated_artwork')}
-        detail={translateUi('pc.apple_music_s_moving_covers_in')}
-        icon={<MdAutoAwesome size={18} />}
-        checked={motion}
-        onChange={setMotion}
-      />
-    </>
-  );
 }
 
 /**
@@ -148,37 +123,6 @@ function discordText(status: DiscordStatus): string {
   return translateUi('set.discord_on', { name: user.name });
 }
 
-export function Toggle({
-  label,
-  detail,
-  icon,
-  checked,
-  onChange,
-  disabled = false,
-}: {
-  label: string;
-  detail?: string;
-  icon?: ReactNode;
-  checked: boolean;
-  onChange: (on: boolean) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <label className={`${settingsUi.controlRow} ${disabled ? 'opacity-50' : ''}`}>
-      {icon && (
-        <span className={settingsUi.rowIcon} aria-hidden="true">
-          {icon}
-        </span>
-      )}
-      <span className={settingsUi.rowText}>
-        <span>{label}</span>
-        {detail && <span className={settingsUi.rowDetail}>{detail}</span>}
-      </span>
-      <LiquidSwitch checked={checked} disabled={disabled} onChange={onChange} />
-    </label>
-  );
-}
-
 /** Spotify Canvas behind the lyrics; only offered once signed in to Spotify. */
 export function CanvasToggle() {
   const auth = useSpotifyAuth();
@@ -189,7 +133,6 @@ export function CanvasToggle() {
     <Toggle
       label={translateUi('pc.spotify_canvas')}
       detail={translateUi('pc.spotify_s_looping_clip_behind_the')}
-      icon={<SfEdFilm size={18} />}
       checked={canvas}
       onChange={setCanvas}
     />
