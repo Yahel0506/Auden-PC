@@ -6,7 +6,7 @@ import { useMoods } from '@/auden/autoplay/moodStore';
 import { newPlaylist } from '@/auden/playlists/actions';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Menu, MenuHeader, MenuItem, MenuSeparator } from '@/components/Menu';
-import { desktop, useBitPerfectBypass } from '@/desktop';
+import { useBitPerfectBypass } from '@/desktop';
 import { Artwork } from '@/components/music/Artwork';
 import { formatDuration } from '@/components/music/links';
 import { autoplaySectionStart, upcomingUserQueueIndices, type QueueEntry } from '@/playback/queue/timeline';
@@ -308,7 +308,6 @@ function useEdgeScroll() {
   return { over, stop };
 }
 
-const hasWindowControls = Boolean(desktop?.windowControls && desktop.platform !== 'darwin');
 
 const SCROLL_PROXIMITY_PX = 48;
 const MIN_THUMB_HEIGHT_PX = 28;
@@ -566,7 +565,7 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
 
   return (
     <div data-queue-root className="contents">
-      <div className={`flex items-center gap-2 px-5 pb-3 ${sidePanel && hasWindowControls ? 'pt-[52px]' : 'pt-[23px]'}`}>
+      <div className={`flex items-center gap-2 px-5 pb-3 ${sidePanel ? 'pt-4' : 'pt-[23px]'}`}>
         <h3 className="min-w-0 flex-1 truncate type-title-2-emphasized">{translateUi('pc.up_next')}</h3>
         <button className={circleButton} aria-label={translateUi('up_next.playback_options')} aria-haspopup="menu" onClick={(e) => setAnchor(e.currentTarget)}>
           <MdMoreHoriz size={18} />
@@ -602,7 +601,7 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
 
       <div className="flex gap-2 px-5 pb-2">
         {/* Beside the player bar the panel keeps to what the bar lacks: shuffle and repeat only while the bar is too narrow for them. */}
-        <div className={`contents${sidePanel ? ' min-[1172px]:[&>button]:hidden' : ''}`}>
+        <div className={`contents${sidePanel ? ' min-[1199px]:[&>button]:hidden' : ''}`}>
             <Mode label={translateUi('queue_modes.shuffle')} on={shuffle} panel={sidePanel} delay={0} onClick={toggleShuffle}>
             <BcShuffle size={20} />
           </Mode>

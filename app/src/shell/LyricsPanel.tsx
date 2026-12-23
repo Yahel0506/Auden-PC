@@ -4,7 +4,6 @@ import { MdIosShare, MdKeyboardArrowDown, MdLanguage, MdTranslate, SfClock, SfSl
 import { Spinner } from '@/components/icons/MenuIcons';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { useCanvas } from '@/data/spotify/canvas';
-import { desktop } from '@/desktop';
 import { getBridge } from '@/extension/bridge';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useLyricsOffset, type LyricsOffset } from '@/auden/lyrics/actions';
@@ -140,7 +139,7 @@ const SPRING =
  */
 const STRIP_CLEAR =
   ':host(:not([data-full])) .lyrics-container { padding-top: calc(var(--lyrics-strip-height, 52px) + 20px) !important; }' +
-  ':host(:not([data-full])) { mask-image: linear-gradient(transparent var(--lyrics-strip-height, 52px), #000 calc(var(--lyrics-strip-height, 52px) + 20px)); }';
+  ':host(:not([data-full])) { mask-image: linear-gradient(transparent var(--lyrics-strip-height, 52px), #000 calc(var(--lyrics-strip-height, 52px) + 20px), #000 calc(100% - 48px), transparent); }';
 
 /** The phone's INACTIVE_SCALE (0.98): the lines not being sung sit a touch smaller, anchored to their start. */
 const INACTIVE_SCALE =
@@ -515,7 +514,7 @@ function LyricsView({
 
   // am-lyrics renders and scrolls itself; it only needs the space. Full screen fades it out at the top and bottom.
   return (
-    <div className={`relative flex min-h-0 flex-1${full ? '' : ' pb-(--bar-clearance)'}`}>
+    <div className={`relative flex min-h-0 flex-1${darkSurface ? ' pb-(--bar-clearance)' : ''}`}>
       <div
         ref={host}
         className={
@@ -534,9 +533,7 @@ function useUngranted(): string[] {
     .filter(Boolean);
 }
 
-/** The desktop window controls take the top 44px on Windows and Linux; the strip starts below them. */
-const TOP_INSET = desktop?.windowControls && desktop.platform !== 'darwin' ? 44 : 0;
-/** The side panel's header strip: its height, below the window controls' inset. */
+/** The side panel's header strip: its height. */
 const STRIP_HEIGHT = 52;
 
 /** A round control in the panel's header (translate, pronounce, timing), lit while it is on. */
@@ -578,7 +575,6 @@ function LyricsHeader({
   current,
   full,
   videoId,
-  flushTop = false,
   singable,
   chosen,
   result,
@@ -597,7 +593,6 @@ function LyricsHeader({
   current: LyricsResultSource | null;
   full: boolean;
   videoId: string;
-  flushTop?: boolean;
   singable: boolean;
   /** The provider the song is set to: picked now or remembered; null = Best available. */
   chosen: LyricsSourceId | null;
@@ -625,7 +620,6 @@ function LyricsHeader({
     return { videoId, title, artist, durationMs: Math.round(durationSec * 1000), album: entry?.track.album?.name ?? null };
   };
 
-  const inset = flushTop ? 0 : TOP_INSET;
   const controls = (
     <div className={full ? 'flex items-center gap-1' : 'pointer-events-auto flex w-full items-center gap-1 [&>button:first-child]:me-auto [&>button:first-child]:-ms-2.5'}>
       <button
@@ -705,7 +699,7 @@ function LyricsHeader({
   // The side panel's controls are always there, on the panel itself: no surface of their own.
   return (
     <>
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center px-6" style={{ paddingTop: inset, height: inset + STRIP_HEIGHT }}>
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center px-6" style={{ height: STRIP_HEIGHT }}>
         {controls}
       </div>
       {dialogs}
@@ -915,7 +909,7 @@ export function LyricsPanel({
         : '[--systemPrimary:#222225] [--systemSecondary:#6e6e73] [--labelDivider:#0000001a] [--lyrics-inactive:color-mix(in_srgb,#222225_36%,transparent)]';
   const stripStyle = full
     ? { contain: 'layout style' }
-    : ({ '--lyrics-strip-height': `${(darkSurface ? 0 : TOP_INSET) + STRIP_HEIGHT}px` } as CSSProperties);
+    : ({ '--lyrics-strip-height': `${STRIP_HEIGHT}px` } as CSSProperties);
   const empty = full
     ? 'flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center type-title-3 text-secondary'
     : 'flex flex-1 flex-col items-center justify-center gap-2 px-6 pb-20 text-center type-[400_12px/16px] text-secondary';
@@ -932,7 +926,6 @@ export function LyricsPanel({
         current={displayResult?.source ?? null}
         full={full}
         videoId={displayVideoId}
-        flushTop={darkSurface}
         singable={singable}
         chosen={lyrics.chosen}
         result={lyrics.data}

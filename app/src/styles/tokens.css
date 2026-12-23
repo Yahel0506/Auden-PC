@@ -41,7 +41,8 @@
   --player-bottom-offset: 20px;
   /* Bottom padding of any scroll area that can sit under the floating player pill. */
   --bar-clearance: calc(var(--player-pill-height) + var(--player-bottom-offset) + 24px);
-  --side-panel-width: clamp(320px, 26vw, 420px);
+  /* What the floating panel takes, its margins included. */
+  --side-panel-width: clamp(340px, calc(26vw + 20px), 440px);
   --mobile-top-bar-height: 52px;
   --mini-player-height: 52px;
 

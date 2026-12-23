@@ -77,7 +77,7 @@
   }
   @keyframes slide-in {
     from {
-      transform: translate3d(100%, 0, 0);
+      transform: translate3d(calc(100% + var(--sidebar-inset)), 0, 0);
     }
   }
   @keyframes fade {
