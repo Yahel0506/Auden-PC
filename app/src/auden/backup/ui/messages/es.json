@@ -122,7 +122,7 @@
   "local_playlist_page.export_playlist": "Exportar lista",
   "local_playlist_page.m3u8_songs_with_files": "Exportar M3U8 (canciones con archivo)",
   "local_playlist_page.xspf": "Exportar XSPF",
-  "local_playlist_page.auden_json_keeps_everything": "Exportar JSON de Auden (conserva todo)",
+  "local_playlist_page.auden_json_keeps_everything": "Exportar JSON de Auden (todo)",
   "local_playlist_page.no_songs_yet": "Aún no hay canciones",
   "local_playlist_page.use_on_any_song_and": "Abre ••• en cualquier canción y elige Añadir a una lista de este dispositivo.",
   "local_playlist_page.songs": "Canciones",
