@@ -141,7 +141,7 @@ function WideCard({ card, actions, index }: { card: DjSetCard; actions: SetActio
             </span>
           ))}
         </span>
-        <span className="absolute start-[18px] end-[150px] top-[18px] bottom-12 flex flex-col overflow-hidden">
+        <span className="absolute start-[18px] end-[172px] top-[18px] bottom-12 flex flex-col overflow-hidden">
           <span className="line-clamp-2 text-[18px] leading-[22px] font-bold text-white" style={shadow}>{actions.title(card)}</span>
           <span className="mt-1 line-clamp-2 text-[12px] leading-[15px] text-white/80" style={shadow}>{reasonOf(actions, card)}</span>
         </span>

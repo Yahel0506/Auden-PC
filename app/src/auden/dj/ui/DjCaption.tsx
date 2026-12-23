@@ -7,7 +7,8 @@ export const CAPTION_MS = 8000;
 /**
  * The words of a set that has no voice (no clip: the DJ spoke in text only), over the usual player while its first song
  * plays. When there is a voice the words belong to the DJ's screen, which shows them and is gone when a song plays, so this
- * shows nothing then.
+ * shows nothing then. It sits in the margin under the controls, between the corner buttons: over the top it covered the
+ * lyrics' own buttons.
  */
 export function DjCaption() {
   const line = useDj((s) => (s.phase === 'on' && s.wordsOnly ? s.line : null));
@@ -20,8 +21,8 @@ export function DjCaption() {
   }, [line]);
   if (!shown) return null;
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-16 z-1 flex animate-fade-in flex-col items-center px-8 text-center" role="status" aria-live="polite">
-      <p className="max-w-[min(640px,100%)] type-title-3 text-primary">{shown}</p>
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-1 flex h-16 animate-fade-in flex-col items-center justify-center px-20 text-center" role="status" aria-live="polite">
+      <p className="max-w-[min(860px,100%)] text-balance type-title-3 text-primary">{shown}</p>
     </div>
   );
 }
