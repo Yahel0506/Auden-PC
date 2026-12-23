@@ -356,6 +356,14 @@ function SongTease({ ctx, reveal }: { ctx: CardCtx; reveal: number }) {
   );
 }
 
+/**
+ * A full-screen picture of a place. The phone's fills the screen; here it is wider than the story's column and melts
+ * into the liquid at both sides. As wide as the column or narrower (a small window), it has no sides to melt.
+ */
+function PictureStage({ children }: { children: ReactNode }) {
+  return <div className="ry-picture absolute inset-y-0 left-1/2 -translate-x-1/2 overflow-hidden">{children}</div>;
+}
+
 /** One place of the artists: the photograph in grey and shadow, a spot of colour finding it, then the colour. */
 function ArtistPlace({ ctx, slide }: { ctx: CardCtx; slide: YearSlide }) {
   const place = slide === 'ARTIST_THIRD' ? 3 : slide === 'ARTIST_SECOND' ? 2 : 1;
@@ -363,13 +371,15 @@ function ArtistPlace({ ctx, slide }: { ctx: CardCtx; slide: YearSlide }) {
   const reveal = revealAtMs(slide);
   if (!row) return null;
   return (
-    <div className="absolute inset-0 overflow-hidden">
+    <div className="absolute inset-0">
+      <PictureStage>
       <img src={row.artworkUrl ? sizedArtwork(row.artworkUrl, 720) : undefined} alt="" className="absolute inset-0 h-full w-full object-cover grayscale opacity-55" />
       <div className="absolute inset-0 bg-black/60" />
       <div className="ry-spot absolute inset-0" style={{ '--ry-at': `${reveal - 300}ms`, '--ry-dur': '1300ms', WebkitMaskImage: 'radial-gradient(circle at 50% 42%, #000 var(--ry-r), transparent calc(var(--ry-r) + 18%))', maskImage: 'radial-gradient(circle at 50% 42%, #000 var(--ry-r), transparent calc(var(--ry-r) + 18%))' } as CSSProperties}>
-        {row.artworkUrl && <img src={sizedArtwork(row.artworkUrl, 460)} alt="" className="h-full w-full object-cover" />}
+        {row.artworkUrl && <img src={sizedArtwork(row.artworkUrl, 720)} alt="" className="h-full w-full object-cover" />}
       </div>
       <div className="absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-black/88 via-black/40 to-transparent" />
+      </PictureStage>
       <PlaceCaption place={place} row={row} detail={tr('minutes_together', { v1: grouped(Math.trunc(row.ms / 60_000)) })} accent={ctx.accent} reveal={reveal} />
     </div>
   );
@@ -418,8 +428,9 @@ function SongPlace({ ctx, slide }: { ctx: CardCtx; slide: YearSlide }) {
   const art = [...new Set(songs.map((s) => s.song.thumbnailUrl).filter((u): u is string => Boolean(u)))];
   const columns = [0, 1, 2].map((c) => art.filter((_, i) => i % 3 === c));
   return (
-    <div className="absolute inset-0 overflow-hidden">
-      <div className="absolute inset-0 flex justify-center gap-2 opacity-45">
+    <div className="absolute inset-0">
+      <PictureStage>
+      <div className="absolute inset-y-0 left-1/2 flex w-full max-w-[460px] -translate-x-1/2 justify-center gap-2 opacity-45">
         {columns.map((col, c) => (
           <div key={c} className="ry-marquee-y flex w-[32%] flex-col gap-2" style={{ '--ry-loop': `${18 + c * 5}s`, '--ry-travel': '-50%', animationDirection: c % 2 ? 'reverse' : 'normal' } as CSSProperties}>
             {[...col, ...col].map((url, i) => (
@@ -433,6 +444,7 @@ function SongPlace({ ctx, slide }: { ctx: CardCtx; slide: YearSlide }) {
         {entry.artworkUrl && <img src={sizedArtwork(entry.artworkUrl, 720)} alt="" className="h-full w-full object-cover" />}
         <div className="absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-black/88 via-black/40 to-transparent" />
       </div>
+      </PictureStage>
       <PlaceCaption place={place} row={entry} detail={tr('played_times', { count: entry.plays })} accent={ctx.accent} reveal={reveal} />
     </div>
   );

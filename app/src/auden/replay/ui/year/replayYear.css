@@ -97,6 +97,27 @@
   }
 }
 
+/* The pictures' stage: 460px whole in the middle, the rest of its width melting away, slowly at both ends of the ramp. */
+.ry-picture {
+  --ry-side: max(0px, (min(100vw, 860px) - 460px) / 2);
+  width: min(100vw, 860px);
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    rgb(0 0 0 / 0.06) calc(var(--ry-side) * 0.15),
+    rgb(0 0 0 / 0.26) calc(var(--ry-side) * 0.35),
+    rgb(0 0 0 / 0.74) calc(var(--ry-side) * 0.65),
+    rgb(0 0 0 / 0.94) calc(var(--ry-side) * 0.85),
+    #000 var(--ry-side),
+    #000 calc(100% - var(--ry-side)),
+    rgb(0 0 0 / 0.94) calc(100% - var(--ry-side) * 0.85),
+    rgb(0 0 0 / 0.74) calc(100% - var(--ry-side) * 0.65),
+    rgb(0 0 0 / 0.26) calc(100% - var(--ry-side) * 0.35),
+    rgb(0 0 0 / 0.06) calc(100% - var(--ry-side) * 0.15),
+    transparent
+  );
+}
+
 /* Entrances: hidden until the card is at rest, then the card's own timings. */
 .ry-card .ry-a {
   opacity: 0;
