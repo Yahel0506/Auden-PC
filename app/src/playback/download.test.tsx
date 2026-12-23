@@ -107,6 +107,7 @@ const mockFetchTrackLinks = vi.fn().mockResolvedValue(null);
 
 vi.mock('@/data/music/api', () => ({
   fetchTrackLinks: (...args: unknown[]) => mockFetchTrackLinks(...args),
+  searchSongs: async () => [],
 }));
 
 vi.mock('@/data/music/queries', () => ({

@@ -1,4 +1,5 @@
 import { collectGarbage } from '@/lib/gc';
+import { loudnessOf } from '@/playback/loudness';
 import { SabrStreamingAdapter } from 'googlevideo/sabr-streaming-adapter';
 import { buildSabrFormat } from 'googlevideo/utils';
 import shaka from 'shaka-player/dist/shaka-player.compiled';
@@ -1194,7 +1195,7 @@ export class YouTubeEngine {
       addon: null,
       format,
       stream: { ...selected.stats, mode },
-      loudnessDb: info.player_config?.audio_config?.loudness_db ?? null,
+      loudnessDb: loudnessOf(info),
     };
   }
 
