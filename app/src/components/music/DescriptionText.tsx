@@ -1,4 +1,4 @@
-import { Globe } from 'lucide-react';
+import { MdPublic } from '@/components/icons/mobile';
 import { Fragment, useId, useState } from 'react';
 import { desktop } from '@/desktop';
 
@@ -174,7 +174,7 @@ function InstagramIcon() {
 function SiteFavicon({ host }: { host: string }) {
   const [failed, setFailed] = useState(false);
   if (!host || failed) {
-    return <Globe className="size-3.5 shrink-0 text-secondary" strokeWidth={2} aria-hidden="true" />;
+    return <MdPublic className="size-3.5 shrink-0 text-secondary" aria-hidden="true" />;
   }
   return (
     <img

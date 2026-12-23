@@ -1,5 +1,5 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { ChevronLeft } from 'lucide-react';
+import { SfArrowBack } from '@/components/icons/mobile';
 import { MenuHeader, MenuItem, MenuSeparator } from '@/components/Menu';
 import type { Track } from '@/data/music/types';
 import { toast } from '@/state/toast';
@@ -12,7 +12,7 @@ export function DevicePlaylistChoices({ tracks, onDone, onBack }: { tracks: Trac
   const has = useMembership(tracks.length === 1 ? tracks[0] : null).data;
   return (
     <>
-      <MenuItem icon={<ChevronLeft size={14} />} onSelect={onBack}>{translateUi("device_playlist_choices.back")}</MenuItem>
+      <MenuItem icon={<SfArrowBack size={14} />} onSelect={onBack}>{translateUi("device_playlist_choices.back")}</MenuItem>
       <MenuSeparator />
       <MenuHeader>{translateUi("device_playlist_choices.playlists_on_this_device")}</MenuHeader>
       <MenuItem

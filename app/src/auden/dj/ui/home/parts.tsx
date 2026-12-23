@@ -1,4 +1,4 @@
-import { AudioLines, Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, RotateCw } from 'lucide-react';
+import { MdBookmark, MdBookmarkBorder, MdGraphicEq, MdRefresh, SfArrowBack, SfChevronRight } from '@/components/icons/mobile';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { Menu, MenuItem } from '@/components/Menu';
@@ -33,7 +33,7 @@ export function Mosaic({ covers, className = '' }: { covers: readonly string[]; 
   if (list.length === 0) {
     body = (
       <span className="grid size-full place-items-center bg-[linear-gradient(135deg,rgb(255_255_255/0.3),rgb(255_255_255/0.08))] text-white/70">
-        <AudioLines className="size-[30%]" strokeWidth={1.6} aria-hidden="true" />
+        <MdGraphicEq className="size-[30%]" aria-hidden="true" />
       </span>
     );
   } else if (list.length === 1) body = img(list[0]!);
@@ -90,9 +90,9 @@ export function SetButton({ card, actions, index, className = '', style, childre
       {anchor && (
         <Menu anchor={anchor} at={at} onClose={close} label={title}>
           <MenuItem onSelect={() => (close(), actions.start(card))}>{translateUi('dj_shelves.play')}</MenuItem>
-          {card.regenerable && <MenuItem icon={<RotateCw size={15} />} onSelect={() => (close(), actions.again(card))}>{translateUi('dj_shelves.again')}</MenuItem>}
+          {card.regenerable && <MenuItem icon={<MdRefresh size={15} />} onSelect={() => (close(), actions.again(card))}>{translateUi('dj_shelves.again')}</MenuItem>}
           {card.request && (
-            <MenuItem icon={saved ? <BookmarkCheck size={15} /> : <Bookmark size={15} />} onSelect={() => (close(), actions.save(card))}>
+            <MenuItem icon={saved ? <MdBookmark size={15} /> : <MdBookmarkBorder size={15} />} onSelect={() => (close(), actions.save(card))}>
               {translateUi(saved ? 'dj_shelves.unsave' : 'dj_shelves.save')}
             </MenuItem>
           )}
@@ -112,15 +112,15 @@ export function SmallActions({ card, actions, onDark = true }: { card: DjSetCard
     <span className="flex gap-1.5">
       {card.regenerable && card.request && (
         <button type="button" className={round} aria-label={translateUi('dj_shelves.again')} onClick={() => (actions.again(card), setTurns((n) => n + 1))}>
-          <RotateCw size={18} aria-hidden="true" className="transition-transform duration-700 ease-(--spring-soft) motion-reduce:transition-none" style={{ transform: `rotate(${turns * 360}deg)` }} />
+          <MdRefresh size={18} aria-hidden="true" className="transition-transform duration-700 ease-(--spring-soft) motion-reduce:transition-none" style={{ transform: `rotate(${turns * 360}deg)` }} />
         </button>
       )}
       {card.request && (
         <button type="button" className={round} aria-label={translateUi(saved ? 'dj_shelves.unsave' : 'dj_shelves.save')} aria-pressed={saved} onClick={() => actions.save(card)}>
           {saved ? (
-            <BookmarkCheck size={18} aria-hidden="true" className="transition-transform duration-500 ease-(--spring-soft)" style={{ transform: 'scale(1.2)' }} />
+            <MdBookmark size={18} aria-hidden="true" className="transition-transform duration-500 ease-(--spring-soft)" style={{ transform: 'scale(1.2)' }} />
           ) : (
-            <Bookmark size={18} aria-hidden="true" className="transition-transform duration-500 ease-(--spring-soft)" />
+            <MdBookmarkBorder size={18} aria-hidden="true" className="transition-transform duration-500 ease-(--spring-soft)" />
           )}
         </button>
       )}
@@ -175,12 +175,12 @@ export function HScroll({ label, children, className = '' }: { label: string; ch
       </div>
       {more.left && (
         <button type="button" className={`${arrow} left-3`} aria-label={translateUi('dj_shelves.previous')} onClick={() => move(-1)}>
-          <ChevronLeft size={20} />
+          <SfArrowBack size={20} />
         </button>
       )}
       {more.right && (
         <button type="button" className={`${arrow} right-3`} aria-label={translateUi('dj_shelves.next')} onClick={() => move(1)}>
-          <ChevronRight size={20} />
+          <SfChevronRight size={20} />
         </button>
       )}
     </div>

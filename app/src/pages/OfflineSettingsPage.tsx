@@ -1,4 +1,4 @@
-import { CloudOff, Mic2, Radio, Sparkles } from 'lucide-react';
+import { BcLyrics, MdAutoAwesome, SfCloudOff, SfRadio } from '@/components/icons/mobile';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useDjSettings } from '@/auden/dj/settings';
 import { OfflineVoiceRow } from '@/auden/dj/ui/OfflineVoiceRow';
@@ -23,14 +23,14 @@ export default function OfflineSettingsPage() {
           <Toggle
             label={translateUi('offline.mode')}
             detail={translateUi('settings_group.offline_detail')}
-            icon={<CloudOff size={18} />}
+            icon={<SfCloudOff size={18} />}
             checked={manual}
             onChange={(on) => useNet.getState().setManual(on)}
           />
           <Toggle
             label={translateUi('offline.stream_label')}
             detail={translateUi('offline.stream_detail')}
-            icon={<Radio size={18} />}
+            icon={<SfRadio size={18} />}
             checked={streamWhenManual}
             onChange={(on) => useNet.getState().setStreamWhenManual(on)}
           />
@@ -39,14 +39,14 @@ export default function OfflineSettingsPage() {
           <Toggle
             label={translateUi('offline.lyrics_label')}
             detail={translateUi('offline.lyrics_detail')}
-            icon={<Mic2 size={18} />}
+            icon={<BcLyrics size={18} />}
             checked={lyrics}
             onChange={(on) => useOfflineSettings.getState().setLyricsWhenOffline(on)}
           />
           <Toggle
             label={translateUi('offline.top_label')}
             detail={translateUi('offline.top_detail')}
-            icon={<Sparkles size={18} />}
+            icon={<MdAutoAwesome size={18} />}
             checked={topOnly}
             onChange={(on) => useOfflineSettings.getState().setTopPicksOfflineOnly(on)}
           />

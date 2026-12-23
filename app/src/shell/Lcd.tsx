@@ -1,6 +1,6 @@
 ﻿import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { playbackErrorText } from '@/playback/errorText';
-import { Maximize2 } from 'lucide-react';
+import { SfFullscreen } from '@/components/icons/mobile';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { LogoMark } from '@/components/icons/LogoMark';
@@ -156,7 +156,7 @@ export function Lcd() {
           className="absolute inset-0 grid place-items-center bg-[rgb(0_0_0/0.5)] text-white opacity-0 transition-opacity duration-200 group-hover/pill:opacity-100 group-focus-visible/art:opacity-100"
           aria-hidden="true"
         >
-          <Maximize2 size={14} strokeWidth={2.25} />
+          <SfFullscreen size={14} />
         </span>
       </button>
       {/* Over the seek line, the names soften into the background so the times can sit over them. */}

@@ -1,4 +1,4 @@
-import { SlidersVertical } from 'lucide-react';
+import { MdEqualizer } from '@/components/icons/mobile';
 import { useRef } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { PageHeader } from '@/components/PageHeader';
@@ -26,7 +26,7 @@ export default function EqualizerSettingsPage() {
           <Toggle
             label={translateUi('audio.equalizer_enable')}
             detail={translateUi('audio.equalizer_enable_detail')}
-            icon={<SlidersVertical size={18} />}
+            icon={<MdEqualizer size={18} />}
             checked={s.equalizerEnabled}
             onChange={(on) => s.set({ equalizerEnabled: on })}
           />

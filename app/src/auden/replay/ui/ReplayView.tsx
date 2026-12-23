@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, ChevronsUpDown, Play, Share, Shuffle } from 'lucide-react';
+import { BcPlay, BcShuffle, MdIosShare, MdKeyboardArrowDown, SfArrowBack, SfChevronRight } from '@/components/icons/mobile';
 import { useRef, useState } from 'react';
 import { t as translateUi, locale as appLocale } from '@/auden/backup/ui/i18n';
 import { Artwork } from '@/components/music/Artwork';
@@ -292,7 +292,7 @@ function PeriodMenu({
 }) {
   const offsets = Array.from({ length: back + 1 }, (_, i) => -i);
   return (
-    <Menu anchor={anchor} onClose={onClose} label={translateUi('replay.title')} placement="below-start" panelClassName="max-h-[60vh] min-w-[220px] overflow-y-auto">
+    <Menu anchor={anchor} onClose={onClose} label={translateUi('replay.title')} placement="below-start" panelClassName="max-h-[60vh]">
       {offsets.map((o) => (
         <MenuItem
           key={o}
@@ -370,7 +370,7 @@ export function ReplayView({ summary, loading, period, offset, back, onPeriod, o
                 onClick={() => openShare()}
                 className="grid size-9 place-items-center rounded-pill bg-quaternary text-secondary transition-colors hover:text-primary"
               >
-                <Share size={17} strokeWidth={2.2} />
+                <MdIosShare size={17} />
               </button>
             )}
             <div role="group" aria-label={translateUi('replay.title')} className="inline-flex rounded-pill bg-quaternary p-1">
@@ -407,7 +407,7 @@ export function ReplayView({ summary, loading, period, offset, back, onPeriod, o
             onClick={() => onOffset(offset - 1)}
             className="grid size-9 place-items-center rounded-pill bg-quaternary text-secondary transition-colors hover:text-primary disabled:pointer-events-none disabled:opacity-40"
           >
-            <ChevronLeft size={18} strokeWidth={2.4} />
+            <SfArrowBack size={18} />
           </button>
           <button
             type="button"
@@ -417,7 +417,7 @@ export function ReplayView({ summary, loading, period, offset, back, onPeriod, o
             className="inline-flex h-9 min-w-[160px] items-center justify-center gap-1.5 rounded-pill bg-quaternary px-4 type-title-3-emphasized transition-[background-color] hover:bg-quinary"
           >
             {summary ? labelText(summary) : ''}
-            <ChevronsUpDown size={14} strokeWidth={2.4} className="text-secondary" />
+            <MdKeyboardArrowDown size={14} className="text-secondary" />
           </button>
           <button
             type="button"
@@ -426,7 +426,7 @@ export function ReplayView({ summary, loading, period, offset, back, onPeriod, o
             onClick={() => onOffset(offset + 1)}
             className="grid size-9 place-items-center rounded-pill bg-quaternary text-secondary transition-colors hover:text-primary disabled:pointer-events-none disabled:opacity-40"
           >
-            <ChevronRight size={18} strokeWidth={2.4} />
+            <SfChevronRight size={18} />
           </button>
           {menu && (
             <PeriodMenu anchor={menu} period={period} offset={offset} back={back} today={today} onOffset={onOffset} onClose={() => setMenu(null)} />
@@ -438,7 +438,7 @@ export function ReplayView({ summary, loading, period, offset, back, onPeriod, o
               onClick={() => playList(queue, 0, context)}
               className="inline-flex h-9 items-center gap-2 rounded-pill bg-key-bg px-4 type-body-emphasized text-white disabled:opacity-40"
             >
-              <Play size={15} fill="currentColor" strokeWidth={0} />
+              <BcPlay size={15} />
               {translateUi('local_playlist_page.play')}
             </button>
             <button
@@ -447,7 +447,7 @@ export function ReplayView({ summary, loading, period, offset, back, onPeriod, o
               onClick={() => shuffleList(queue, context)}
               className="inline-flex h-9 items-center gap-2 rounded-pill bg-quaternary px-4 type-body-emphasized text-primary disabled:opacity-40"
             >
-              <Shuffle size={15} strokeWidth={2.2} />
+              <BcShuffle size={15} />
               {translateUi('local_playlist_page.shuffle')}
             </button>
           </div>

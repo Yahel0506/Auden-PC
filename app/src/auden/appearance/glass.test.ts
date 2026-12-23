@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { clampOpacity, glassCss, glassRefractionScale, OPACITY_DEFAULT } from './glass';
-import { rimRule, barBlur, barLens, coreAlpha, glassBlurScale, glassSaturate, glassSaturationScale, glassVars, navFilm, navGlassTint, opacityPercent, ringAlpha, rimStops, surfaceBlur } from './glass/material';
+import { rimRule, barBlur, barLens, coreAlpha, glassBlurScale, glassSaturate, glassSaturationScale, glassVars, navFilm, navGlassTint, opacityPercent, ringAlpha, rimStops, alertBlur, MENU_FILM_SHARE } from './glass/material';
 
 describe('glass or solid', () => {
   it('clamps to the phone range 0..1.5 with default 0.9, shown as a percentage of 1.5', () => {
@@ -18,7 +18,7 @@ describe('glass or solid', () => {
   it('emits both themes for any slider position', () => {
     const css = glassCss(false, 0.9);
     expect(css).toContain(':root{');
-    expect(css).toContain(":root[data-theme='dark']{");
+    expect(css).toContain(":root[data-theme='dark'],.glass-dark{");
     expect(glassCss(false, 0)).toContain('--glass-film-edge:rgb(255 255 255 / 0.0000)');
   });
   it('drops every blur when solid', () => {
@@ -57,8 +57,8 @@ describe('the material as LiquidGlass.kt', () => {
     expect(barLens(0.9)).toMatchObject({ chromaticStrength: 1 });
     expect(barLens(0.9).refractionHeight).toBeCloseTo(9.6, 6);
     expect(barLens(0.9).refractionAmount).toBeCloseTo(38.4, 6);
-    expect(surfaceBlur(0.9)).toBe(14);
-    expect(surfaceBlur(0)).toBeLessThanOrEqual(24);
+    expect(alertBlur(0.9)).toBeCloseTo(3.5);
+    expect(MENU_FILM_SHARE).toBe(0.86);
   });
   it('draws the rim lit top and bottom, dark at the ends', () => {
     const { white, black } = rimStops();

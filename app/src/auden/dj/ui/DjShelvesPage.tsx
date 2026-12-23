@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { BackButton } from '@/components/BackButton';
 import { useParty } from '@/party/listenTogether';
 import { useUi } from '@/state/ui';
 import { loadDjPool } from '../loadPool';
@@ -161,10 +160,7 @@ export default function DjShelvesPage() {
       </div>
       <div className="relative pb-(--bar-clearance)">
         <div className="mx-(--body-gutter) pt-8">
-          <div className="flex items-center gap-3">
-            <BackButton fallback="/home" />
-            <h1 className="min-w-0 type-header-emphasized text-white">{translateUi('dj_shelves.title')}</h1>
-          </div>
+          <h1 className="type-header-emphasized text-white">{translateUi('dj_shelves.title')}</h1>
           <p className="mt-1 text-[14px] leading-[19px] text-white/75">{inParty ? translateUi('dj_ui_djcard_the_dj_can_t_play') : translateUi('dj_shelves.subtitle')}</p>
         </div>
         {active && <OnAir theme={theme} covered={!motion} />}

@@ -1,7 +1,7 @@
 ﻿import { CoverPlaceholder } from '@/components/music/CoverPlaceholder';
 import { prefersReducedMotion } from '@/lib/reduceMotion';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { ChevronDown, Maximize, Minimize } from 'lucide-react';
+import { MdFullscreen, MdFullscreenExit, MdKeyboardArrowDown } from '@/components/icons/mobile';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import {
@@ -207,7 +207,7 @@ function Transport() {
         aria-pressed={shuffle}
         onClick={() => (setShufflePulse((n) => n + 1), toggleShuffle())}
       >
-        <ShuffleIcon size={30} pulse={shufflePulse} />
+        <ShuffleIcon size={24} pulse={shufflePulse} />
       </button>
       <button
         className={skip}
@@ -239,7 +239,7 @@ function Transport() {
         aria-pressed={repeat !== 'off'}
         onClick={() => (setRepeatPulse((n) => n + 1), cycleRepeat())}
       >
-        {repeat === 'one' ? <RepeatOneIcon size={30} pulse={repeatPulse} /> : <RepeatIcon size={30} pulse={repeatPulse} />}
+        {repeat === 'one' ? <RepeatOneIcon size={24} pulse={repeatPulse} /> : <RepeatIcon size={24} pulse={repeatPulse} />}
       </button>
     </div>
   );
@@ -830,7 +830,7 @@ export function FullScreenPlayer() {
           <div className="pointer-events-none absolute inset-0 -z-1" style={{ background: DJ_SCRIM }} aria-hidden="true" />
           <DjScreen />
           <button ref={close} data-fs-corner className={`absolute top-4 left-5 z-3 ${chromeButton}`} aria-label={translateUi('ui.close')} onClick={() => setFullScreen(false)}>
-            <ChevronDown size={22} />
+            <MdKeyboardArrowDown size={22} />
           </button>
         </div>
       </>
@@ -921,7 +921,7 @@ export function FullScreenPlayer() {
       </button>
 
       <button ref={close} data-fs-corner className={`${corner} top-4 left-5`} aria-label={translateUi('ui.close')} onClick={() => setFullScreen(false)}>
-        <ChevronDown size={22} />
+        <MdKeyboardArrowDown size={22} />
       </button>
       {/* The music video's quality, just inside the full-screen button. */}
       {video && (
@@ -950,7 +950,7 @@ export function FullScreenPlayer() {
           aria-label={windowFullScreen ? translateUi('ui.exit_full_screen') : translateUi('ui.enter_full_screen')}
           onClick={toggleWindowFullScreen}
         >
-          {windowFullScreen ? <Minimize size={18} /> : <Maximize size={18} />}
+          {windowFullScreen ? <MdFullscreenExit size={18} /> : <MdFullscreen size={18} />}
         </button>
       )}
 

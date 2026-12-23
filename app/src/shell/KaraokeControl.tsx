@@ -1,5 +1,6 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { Loader2, MicVocal } from 'lucide-react';
+import { MdMic } from '@/components/icons/mobile';
+import { Spinner } from '@/components/icons/MenuIcons';
 import { setKaraokeLevel, setKaraokeOn, useKaraoke } from '@/playback/karaoke/store';
 import { usePlayer } from '@/state/player';
 import { rangeLook } from './VolumeControl';
@@ -36,7 +37,7 @@ export function KaraokeControl({ singable }: { singable: boolean }) {
         aria-label={on ? (status === 'preparing' ? translateUi('ui.getting_the_vocals_ready') : translateUi('ui.stop_singing_along')) : translateUi('ui.sing_along_turn_the_vocals_down')}
         onClick={() => setKaraokeOn(!on)}
       >
-        {on && status === 'preparing' ? <Loader2 size={15} className="animate-spin" /> : <MicVocal size={16} />}
+        {on && status === 'preparing' ? <Spinner size={15} /> : <MdMic size={16} />}
       </button>
     </div>
   );

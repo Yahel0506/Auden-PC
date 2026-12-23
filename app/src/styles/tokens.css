@@ -119,7 +119,7 @@
   --glassMaterialShadowColor: #0000001a;
   --glassMaterialInnerStroke: #000000;
   --glassMaterialInnerStrokeAlpha: 0.05;
-  --glassMaterialBackdropFilter: saturate(var(--glass-saturate)) blur(var(--glass-blur-menu));
+  --glassMaterialBackdropFilter: saturate(var(--glass-saturate)) blur(var(--glass-blur-panel));
   --liquidGlassTint: #0000000a;
 
   --systemStandardThinMaterialSover: #f6f6f67a;

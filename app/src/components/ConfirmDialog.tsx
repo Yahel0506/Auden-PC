@@ -7,6 +7,8 @@ export interface ConfirmDialogProps {
   /** The explanation: text, or paragraphs. */
   children: ReactNode;
   confirmLabel: string;
+  /** The action takes something away: its button is red. */
+  destructive?: boolean;
   cancelLabel?: string;
   /**
    * Offers "Don't show this again" (or this label); its state is passed to
@@ -26,6 +28,7 @@ export function ConfirmDialog({
   title,
   children,
   confirmLabel,
+  destructive,
   cancelLabel = translateUi('ui.cancel'),
   dontShowAgain,
   onConfirm,
@@ -41,14 +44,14 @@ export function ConfirmDialog({
       actions={
         <>
           <DialogButton onClick={onCancel}>{cancelLabel}</DialogButton>
-          <DialogButton tone="primary" onClick={() => onConfirm(skipNextTime)} autoFocus>
+          <DialogButton tone={destructive ? 'destructive' : 'primary'} onClick={() => onConfirm(skipNextTime)} autoFocus>
             {confirmLabel}
           </DialogButton>
         </>
       }
     >
       {dontShowAgain && (
-        <label className="flex cursor-pointer items-center gap-2.5 type-callout text-secondary">
+        <label className="flex cursor-pointer items-center justify-center gap-2.5 type-callout text-secondary">
           <input type="checkbox" className="size-4 accent-key" checked={skipNextTime} onChange={(e) => setSkipNextTime(e.currentTarget.checked)} />
           {typeof dontShowAgain === 'string' ? dontShowAgain : translateUi('ui.don_t_show_this_again')}
         </label>

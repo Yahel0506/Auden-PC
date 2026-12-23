@@ -11,7 +11,7 @@ import { EDGE_TINT_INSET, RIM_WIDTH_PX } from '../glass/material';
  *  --glass-core    the outline less the edge tint's line; --glass-line and --glass-edge: the bands of the rim and of that line.
  */
 export const PILL = 'rounded-pill';
-const GLASS = ['glass-bar', 'glass-layer', 'glass-menu'];
+const GLASS = ['glass-bar', 'glass-layer', 'glass-menu', 'glass-alert'];
 /** A big rounded surface whose shadow and content are cut to the exact outline too (the bar on the left). */
 const EXACT = 'squircle-exact';
 const SELECTOR = [PILL, EXACT, ...GLASS].map((c) => `.${c}`).join(',');

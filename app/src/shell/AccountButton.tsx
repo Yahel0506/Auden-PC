@@ -1,5 +1,5 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { ArrowUpRight, ChevronsUpDown } from 'lucide-react';
+import { MdKeyboardArrowDown, SfChevronRight } from '@/components/icons/mobile';
 import { useCallback, useState } from 'react';
 import { Menu, MenuHeader, MenuItem, MenuSeparator } from '@/components/Menu';
 import { useRefreshYtAuth, useSelectChannel, useSetConnected, useYtAuth } from '@/extension/useYtAuth';
@@ -108,7 +108,7 @@ export function AccountButton() {
       >
         <Avatar src={active.avatarUrl} name={active.name} size={24} />
         <span className="min-w-0 flex-1 truncate">{active.name}</span>
-        {multiple && <ChevronsUpDown size={14} strokeWidth={2} className="flex-none text-secondary" />}
+        {multiple && <MdKeyboardArrowDown size={14} className="flex-none text-secondary" />}
       </button>
       {anchor && (
         <Menu anchor={anchor} placement="above-start" onClose={close} label={translateUi('ui.account')}>
@@ -137,7 +137,7 @@ export function AccountButton() {
               close();
               window.open(SIGN_IN_URL.replace('ServiceLogin', 'AddSession'), '_blank', 'noreferrer');
             }}
-            trailing={<ArrowUpRight size={13} />}
+            trailing={<SfChevronRight size={13} />}
           >
             {translateUi('ui.add_account')}
           </MenuItem>

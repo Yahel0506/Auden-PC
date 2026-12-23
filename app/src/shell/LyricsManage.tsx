@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, Trash2 } from 'lucide-react';
+import { SfDownload, SfTrash } from '@/components/icons/mobile';
 import { useEffect, useState } from 'react';
 import { date, t as translateUi } from '@/auden/backup/ui/i18n';
 import { useJobs } from '@/auden/jobs/jobs';
@@ -153,7 +153,7 @@ export function LyricsManage() {
                 disabled={!item.result}
                 onClick={() => exportSavedLrc(item, globalOffset)}
               >
-                <Download size={16} />
+                <SfDownload size={16} />
               </button>
               <button
                 type="button"
@@ -162,7 +162,7 @@ export function LyricsManage() {
                 title={translateUi('lyrics_manage.delete')}
                 onClick={() => remove(item)}
               >
-                <Trash2 size={16} />
+                <SfTrash size={16} />
               </button>
             </li>
           ))}

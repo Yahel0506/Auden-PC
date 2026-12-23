@@ -1,5 +1,5 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { AudioLines } from 'lucide-react';
+import { MdGraphicEq } from '@/components/icons/mobile';
 import { BackwardIcon, ForwardIcon, PauseIcon, PlayIcon } from '@/components/icons/Transport';
 import { usePlayer } from '@/state/player';
 import { useDj } from '../session';
@@ -35,7 +35,7 @@ export function DjScreen() {
   return (
     <div className="pointer-events-none absolute inset-0 z-0 flex flex-col items-center px-6 pt-[clamp(20px,5vh,40px)] pb-16 text-white" data-dj-screen>
       <div className="flex items-center gap-2 text-white/80">
-        <AudioLines size={18} aria-hidden="true" />
+        <MdGraphicEq size={18} aria-hidden="true" />
         <span className="type-[700_15px/20px]">{translateUi("dj_screen.auden_dj")}</span>
       </div>
       <div className="relative mt-[clamp(8px,2vh,18px)] aspect-square shrink-0 w-[min(88vw,calc(100dvh-360px),560px)] max-md:w-[min(88vw,calc(100dvh-340px),420px)]">

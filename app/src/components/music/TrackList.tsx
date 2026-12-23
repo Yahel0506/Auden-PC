@@ -1,7 +1,7 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useMemo, useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { Check, GripVertical } from 'lucide-react';
+import { MdCheck, MdDragHandle } from '@/components/icons/mobile';
 import { t } from '@/auden/backup/ui/i18n';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { PauseIcon, PlayIcon } from '@/components/icons/Transport';
@@ -63,7 +63,7 @@ function SelectBox({ checked, label, className = '', onClick }: { checked: boole
         checked ? 'border-key bg-key text-white' : 'border-current text-tertiary'
       } ${onClick ? 'cursor-pointer' : ''} ${className}`}
     >
-      {checked && <Check size={12} strokeWidth={3} aria-hidden="true" />}
+      {checked && <MdCheck size={12} aria-hidden="true" />}
     </span>
   );
 }
@@ -195,9 +195,9 @@ function Row({ track, variant, position, fallbackArtwork, fallbackArtists, sourc
     >
       <div className={`${cell} gap-3 ${variant === 'playlist' ? 'pe-3' : ''}`}>
         {drag && (
-          <GripVertical
+          <MdDragHandle
             size={16}
-            strokeWidth={2}
+           
             aria-hidden="true"
             className="pointer-events-none absolute start-[3px] top-1/2 -translate-y-1/2 cursor-grab text-tertiary opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100"
           />

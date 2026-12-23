@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Download, FileMusic, Plus, Smartphone } from 'lucide-react';
+import { MdAdd, MdCheck, MdDescription, MdDownload, MdPhoneIphone, SfChevronRight } from '@/components/icons/mobile';
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { SiSpotify, SiYoutubemusic } from 'react-icons/si';
 import { useNavigate } from 'react-router';
@@ -157,8 +157,8 @@ function FlowBody() {
       heading = translateUi('new_playlist_flow.title');
       body = (
         <div className="flex flex-col gap-1">
-          <Choice icon={<Plus size={20} />} title={translateUi('new_playlist_flow.create_new')} subtitle={translateUi('new_playlist_flow.create_new_sub')} onSelect={() => go('create')} />
-          <Choice icon={<Download size={20} />} title={translateUi('new_playlist_flow.import')} subtitle={translateUi('new_playlist_flow.import_sub')} onSelect={() => go('source')} />
+          <Choice icon={<MdAdd size={20} />} title={translateUi('new_playlist_flow.create_new')} subtitle={translateUi('new_playlist_flow.create_new_sub')} onSelect={() => go('create')} />
+          <Choice icon={<MdDownload size={20} />} title={translateUi('new_playlist_flow.import')} subtitle={translateUi('new_playlist_flow.import_sub')} onSelect={() => go('source')} />
         </div>
       );
       actions = cancel;
@@ -199,7 +199,7 @@ function FlowBody() {
       heading = translateUi('new_playlist_flow.import_from');
       body = (
         <div className="flex flex-col gap-1">
-          <Choice icon={<FileMusic size={20} />} title={translateUi('new_playlist_flow.src_file')} subtitle={translateUi('new_playlist_flow.src_file_sub')} onSelect={() => chooseSource('file')} />
+          <Choice icon={<MdDescription size={20} />} title={translateUi('new_playlist_flow.src_file')} subtitle={translateUi('new_playlist_flow.src_file_sub')} onSelect={() => chooseSource('file')} />
           <Choice
             icon={<SiYoutubemusic size={20} color="#ff0000" />}
             title={translateUi('new_playlist_flow.src_yt')}
@@ -216,7 +216,7 @@ function FlowBody() {
       heading = translateUi('new_playlist_flow.import_to');
       body = (
         <div className="flex flex-col gap-2">
-          <Choice icon={<Smartphone size={20} />} title={translateUi('new_playlist_flow.dest_device')} subtitle={translateUi('new_playlist_flow.dest_device_sub')} selected />
+          <Choice icon={<MdPhoneIphone size={20} />} title={translateUi('new_playlist_flow.dest_device')} subtitle={translateUi('new_playlist_flow.dest_device_sub')} selected />
           {source === 'file' && (
             <label className="flex items-center gap-2 px-3 type-callout text-secondary">
               <input type="checkbox" checked={online} onChange={(e) => setOnline(e.target.checked)} />
@@ -389,7 +389,7 @@ function Choice({
         <span className="block type-body-emphasized text-primary">{title}</span>
         <span className="block type-callout text-secondary">{subtitle}</span>
       </span>
-      {selected ? <Check size={18} className="shrink-0 text-key" aria-hidden /> : onSelect && <ChevronRight size={14} className="shrink-0 text-tertiary" aria-hidden />}
+      {selected ? <MdCheck size={18} className="shrink-0 text-key" aria-hidden /> : onSelect && <SfChevronRight size={14} className="shrink-0 text-tertiary" aria-hidden />}
     </>
   );
   const row = 'flex w-full items-center gap-3 squircle-[10px] px-3 py-2.5 text-left';

@@ -4,7 +4,7 @@ import { PinMenuItem } from '@/auden/playlists/ui/PinMenuItem';
 import { useEffect, useRef, useState } from 'react';
 import { RECENTS_SHOWN, startRecording, useRecents, type RecentList } from '@/auden/library/recents';
 import { Menu, type MenuPoint } from '@/components/Menu';
-import { ArrowUpRight, CircleArrowDown, Disc3, Folder, ListMusic, Plus, Settings, Sparkles, Tags, Pin } from 'lucide-react';
+import { BcPin, MdAdd, SfAlbum, SfChevronRight, SfDownload, SfPlaylistPlay, SfSettings } from '@/components/icons/mobile';
 import type { CSSProperties, MouseEvent } from 'react';
 import { MdOutlineExtension } from 'react-icons/md';
 import { useLocation, useNavigate } from 'react-router';
@@ -12,11 +12,14 @@ import { PrefetchLink, PrefetchNavLink } from '@/components/PrefetchLink';
 import { LogoMark } from '@/components/icons/LogoMark';
 import {
   AlbumsIcon,
-  AllPlaylistsIcon,
   ArtistsIcon,
+  DjNavIcon,
   DownloadsNavIcon,
+  FoldersNavIcon,
+  GenresNavIcon,
   HomeIcon,
   NewIcon,
+  ReplayNavIcon,
   SearchIcon,
   type NavIconProps,
 } from '@/components/icons/NavIcons';
@@ -57,12 +60,8 @@ const PRIMARY: NavItem[] = [
   { to: '/home', label: translateUi('pc.home'), Icon: HomeIcon },
   { to: '/new', label: translateUi('pc.new'), Icon: NewIcon },
   { to: '/replay', label: translateUi('pc.replay'), Icon: ReplayNavIcon },
+  { to: '/dj', label: translateUi('pc.dj'), Icon: DjNavIcon },
 ];
-
-// Replay's sparkle, drawn at the nav icons' size (lucide, not one of the Apple glyphs).
-function ReplayNavIcon({ size = 28, className }: NavIconProps) {
-  return <span className={className} style={{ width: size, height: size }} aria-hidden="true"><Sparkles size={18} strokeWidth={1.7} /></span>;
-}
 
 // The Library block, in the order the listener asked for: each opens its own section.
 const LIBRARY: NavItem[] = [
@@ -72,13 +71,6 @@ const LIBRARY: NavItem[] = [
   { to: '/library/genres', label: translateUi('local_library_page.tab_genres'), Icon: GenresNavIcon },
   { to: '/library/folders', label: translateUi('local_library_page.tab_folders'), Icon: FoldersNavIcon },
 ];
-
-function GenresNavIcon({ size = 24, className }: NavIconProps) {
-  return <span className={className} style={{ width: size, height: size }} aria-hidden="true"><Tags size={18} strokeWidth={1.7} /></span>;
-}
-function FoldersNavIcon({ size = 24, className }: NavIconProps) {
-  return <span className={className} style={{ width: size, height: size }} aria-hidden="true"><Folder size={18} strokeWidth={1.7} /></span>;
-}
 
 /** The playlists listed in the bar before "Show more". */
 export const SIDEBAR_PLAYLISTS = 5;
@@ -92,7 +84,7 @@ export function LocalPlaylistCover({ summary, size = 24 }: { summary: PlaylistSu
         <Artwork src={cover} displayWidth={size} radius="6px" />
       ) : (
         <span className="grid size-full place-items-center bg-[linear-gradient(135deg,color-mix(in_srgb,var(--systemPrimary)_24%,transparent),color-mix(in_srgb,var(--systemPrimary)_8%,transparent))] text-secondary">
-          <ListMusic size={12} strokeWidth={1.8} />
+          <SfPlaylistPlay size={12} />
         </span>
       )}
     </span>
@@ -196,7 +188,7 @@ function RecentsNav({ onNavigate, entries }: { onNavigate: () => void; entries: 
                 <span className={icon}>
                   {own ? <LocalPlaylistCover summary={own} /> : r.thumbnail ? (
                     <span className="block size-6 overflow-hidden squircle-[6px]"><Artwork src={r.thumbnail} displayWidth={24} radius="6px" /></span>
-                  ) : r.kind === 'album' ? <Disc3 size={17} strokeWidth={1.8} /> : <ListMusic size={17} strokeWidth={1.8} />}
+                  ) : r.kind === 'album' ? <SfAlbum size={17} /> : <SfPlaylistPlay size={17} />}
                 </span>
                 <span className={navLabel}>{r.title}</span>
               </SectionNavLink>
@@ -232,13 +224,13 @@ function PlaylistRow({ entry, onNavigate, pinned, onMenu }: { entry: PlaylistEnt
     >
       <SectionNavLink to={entry.to} className={item} onNavigate={onNavigate}>
         <span className={icon}>
-          {entry.local ? <LocalPlaylistCover summary={entry.local} /> : <ListMusic size={17} strokeWidth={1.8} />}
+          {entry.local ? <LocalPlaylistCover summary={entry.local} /> : <SfPlaylistPlay size={17} />}
         </span>
         <span className={navLabel}>{entry.title}</span>
         {isCurrent ? (
           <PlayingIndicator playing={playing} plate={false} className="ml-auto shrink-0 [color:var(--artist-icon,var(--keyColor))]" />
         ) : (
-          pinned && <Pin size={12} className="ml-auto flex-none text-secondary" aria-label={translateUi('pins.pinned')} />
+          pinned && <BcPin size={12} className="ml-auto flex-none text-secondary" aria-label={translateUi('pins.pinned')} />
         )}
       </SectionNavLink>
     </li>
@@ -282,7 +274,7 @@ function LibraryNav({ onNavigate }: { onNavigate: () => void }) {
           onClick={() => useNewPlaylistFlow.getState().open()}
           className="mr-1 grid size-6 place-items-center squircle-[6px] text-secondary opacity-0 transition-[opacity,color] duration-150 hover:text-primary focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100"
         >
-          <Plus size={14} strokeWidth={2} />
+          <MdAdd size={14} />
         </button>
       </div>
       <ul className={list} aria-label={translateUi('sidebar.playlists')}>
@@ -293,7 +285,7 @@ function LibraryNav({ onNavigate }: { onNavigate: () => void }) {
           <li>
             <SectionNavLink to="/library/playlists" end className={item} onNavigate={onNavigate}>
               <span className={icon}>
-                <AllPlaylistsIcon size={24} />
+                <SfPlaylistPlay size={24} />
               </span>
               <span className={navLabel}>{translateUi('sidebar.show_more')}</span>
             </SectionNavLink>
@@ -393,7 +385,7 @@ export function Sidebar() {
           {config.desktop && softwareUpdate?.available && (
             <button type="button" className={`${item} w-full text-left`} onClick={openUpdateDialog}>
               <span className={icon}>
-                <CircleArrowDown size={18} />
+                <SfDownload size={18} />
               </span>
               <span className={navLabel}>
                 {softwareUpdate.download.state === 'ready'
@@ -417,7 +409,7 @@ export function Sidebar() {
             ) : (
               <a className="inline-flex items-center gap-1 ps-1 type-callout text-primary hover:underline" href={config.androidAppUrl} target="_blank" rel="noreferrer">
                 <span>{translateUi('pc.get_the_android_app')}</span>
-                <ArrowUpRight size={14} strokeWidth={2} className="transition-colors duration-200 [color:var(--artist-icon,currentColor)]" />
+                <SfChevronRight size={14} className="transition-colors duration-200 [color:var(--artist-icon,currentColor)]" />
               </a>
             )}
             <PrefetchNavLink
@@ -433,7 +425,7 @@ export function Sidebar() {
                 close();
               }}
             >
-              <Settings size={17} strokeWidth={1.9} className="transition-colors duration-200 [color:var(--artist-icon,currentColor)]" />
+              <SfSettings size={17} className="transition-colors duration-200 [color:var(--artist-icon,currentColor)]" />
             </PrefetchNavLink>
           </div>
         </div>

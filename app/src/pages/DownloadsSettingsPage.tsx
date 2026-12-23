@@ -1,7 +1,7 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { ChevronRight, Database, Download, Folder, FolderOpen, FolderTree, HardDrive, Layers, Music2, Quote, RefreshCw, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
+import { BcLyricsQuote, MdAutoAwesome, MdDownload, MdRefresh, MdUndo, SfAppearance, SfChevronRight, SfFolder, SfMusicNote, SfStorage, SfTrash } from '@/components/icons/mobile';
 import { toast } from '@/state/toast';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { SegmentedPills } from '@/components/SegmentedPills';
@@ -154,7 +154,7 @@ export default function DownloadsSettingsPage() {
         <section className={settingsUi.group}>
           <label className={settingsUi.controlRow}>
             <span className={settingsUi.rowIcon} aria-hidden="true">
-              <Download size={18} />
+              <MdDownload size={18} />
             </span>
             <span className={settingsUi.rowText}>
               <span>{translateUi('pc.download_quality')}</span>
@@ -169,7 +169,7 @@ export default function DownloadsSettingsPage() {
           </label>
           <div className={`${settingsUi.controlRow} cursor-default`}>
             <span className={settingsUi.rowIcon} aria-hidden="true">
-              <Layers size={18} />
+              <SfAppearance size={18} />
             </span>
             <span className={settingsUi.rowText}>
               <span>{translateUi('set.dl_concurrency')}</span>
@@ -185,21 +185,21 @@ export default function DownloadsSettingsPage() {
           <Toggle
             label={translateUi('pc.download_lyrics_with_songs')}
             detail={translateUi('pc.save_synced_lyrics_alongside_downloaded_songs')}
-            icon={<Quote size={18} />}
+            icon={<BcLyricsQuote size={18} />}
             checked={downloadLyrics}
             onChange={(on) => setDownloadSettings({ downloadLyrics: on })}
           />
           <Toggle
             label={translateUi('pc.download_animated_song_art')}
             detail={translateUi('pc.save_apple_music_or_spotify_motion')}
-            icon={<Sparkles size={18} />}
+            icon={<MdAutoAwesome size={18} />}
             checked={downloadAnimatedArt}
             onChange={(on) => setDownloadSettings({ downloadAnimatedArt: on })}
           />
           <Toggle
             label={translateUi('set.sync_downloaded_lists')}
             detail={translateUi('set.sync_downloaded_lists_detail')}
-            icon={<RefreshCw size={18} />}
+            icon={<MdRefresh size={18} />}
             checked={syncDownloadedLists}
             onChange={(on) => setDownloadSettings({ syncDownloadedLists: on })}
           />
@@ -210,7 +210,7 @@ export default function DownloadsSettingsPage() {
             <h2 className={settingsUi.sectionHeader}>{translateUi('set.folder_destination')}</h2>
             <section className={settingsUi.group}>
               <ActionRow
-                icon={<Folder size={18} />}
+                icon={<SfFolder size={18} />}
                 title={translateUi('set.folder_destination')}
                 detail={folders ? (folders.currentAvailable ? folders.currentPath : `${folders.currentPath} · ${translateUi('set.folder_unavailable')}`) : null}
                 onClick={() => void bridge.pickFolder?.().then(afterFolderChange)}
@@ -218,7 +218,7 @@ export default function DownloadsSettingsPage() {
               />
               {folders && folders.currentPath !== folders.defaultPath && (
                 <ActionRow
-                  icon={<RotateCcw size={18} />}
+                  icon={<MdUndo size={18} />}
                   title={translateUi('set.folder_reset')}
                   detail={folders.defaultPath}
                   onClick={() => void bridge.resetFolder?.().then(afterFolderChange)}
@@ -229,7 +229,7 @@ export default function DownloadsSettingsPage() {
                 .map((f) => (
                   <div key={f.path} className={`${settingsUi.controlRow} cursor-default`}>
                     <span className={settingsUi.rowIcon} aria-hidden="true">
-                      <FolderOpen size={18} />
+                      <SfFolder size={18} />
                     </span>
                     <span className={settingsUi.rowText}>
                       <span>{f.isDefault ? translateUi('set.folder_default') : translateUi('set.folder_earlier')}</span>
@@ -246,7 +246,7 @@ export default function DownloadsSettingsPage() {
             <section className={settingsUi.group}>
               <label className={settingsUi.controlRow}>
                 <span className={settingsUi.rowIcon} aria-hidden="true">
-                  <FolderTree size={18} />
+                  <SfFolder size={18} />
                 </span>
                 <span className={settingsUi.rowText}>
                   <span>{translateUi('set.layout_title')}</span>
@@ -304,32 +304,32 @@ export default function DownloadsSettingsPage() {
         <h2 className={settingsUi.sectionHeader}>{translateUi('set.storage')}</h2>
         <section className={settingsUi.group}>
           <InfoRow
-            icon={<HardDrive size={18} />}
+            icon={<SfStorage size={18} />}
             title={translateUi('set.storage_downloads')}
             value={ids.length ? translateUi('set.storage_used', { size, count: ids.length }) : translateUi('set.storage_empty')}
           />
           {storage && (
             <>
-              <InfoRow icon={<Music2 size={18} />} title={translateUi('set.storage_songs')} value={formatBytes(storage.songs)} />
-              <InfoRow icon={<Quote size={18} />} title={translateUi('set.storage_lyrics')} value={formatBytes(storage.lyrics)} />
-              <InfoRow icon={<Sparkles size={18} />} title={translateUi('set.storage_covers')} value={formatBytes(storage.animatedCovers)} />
-              <InfoRow icon={<Database size={18} />} title={translateUi('set.storage_caches')} value={formatBytes(storage.caches)} />
+              <InfoRow icon={<SfMusicNote size={18} />} title={translateUi('set.storage_songs')} value={formatBytes(storage.songs)} />
+              <InfoRow icon={<BcLyricsQuote size={18} />} title={translateUi('set.storage_lyrics')} value={formatBytes(storage.lyrics)} />
+              <InfoRow icon={<MdAutoAwesome size={18} />} title={translateUi('set.storage_covers')} value={formatBytes(storage.animatedCovers)} />
+              <InfoRow icon={<SfStorage size={18} />} title={translateUi('set.storage_caches')} value={formatBytes(storage.caches)} />
             </>
           )}
           <ActionRow
-            icon={<Download size={18} />}
+            icon={<MdDownload size={18} />}
             title={translateUi('set.manage_downloads')}
             onClick={() => void navigate('/downloads')}
-            trailing={<ChevronRight size={16} className={settingsUi.chevron} />}
+            trailing={<SfChevronRight size={16} className={settingsUi.chevron} />}
           />
           {desktop?.downloads && (
-            <ActionRow icon={<FolderOpen size={18} />} title={translateUi('set.open_folder')} onClick={() => void desktop?.downloads?.reveal(null)} />
+            <ActionRow icon={<SfFolder size={18} />} title={translateUi('set.open_folder')} onClick={() => void desktop?.downloads?.reveal(null)} />
           )}
           {bridge?.clearCaches && (
-            <ActionRow icon={<Database size={18} />} title={translateUi('set.clear_caches')} onClick={() => setConfirmingCaches(true)} />
+            <ActionRow icon={<SfStorage size={18} />} title={translateUi('set.clear_caches')} onClick={() => setConfirmingCaches(true)} />
           )}
           <ActionRow
-            icon={<Trash2 size={18} />}
+            icon={<SfTrash size={18} />}
             title={translateUi('set.remove_downloads')}
             disabled={!ids.length}
             destructive
@@ -356,6 +356,7 @@ export default function DownloadsSettingsPage() {
         {confirming && (
           <ConfirmDialog
             title={translateUi('set.remove_downloads_title')}
+            destructive
             confirmLabel={translateUi('set.remove_all')}
             onConfirm={() => {
               setConfirming(false);

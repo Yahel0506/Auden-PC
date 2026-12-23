@@ -1,5 +1,5 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { X } from 'lucide-react';
+import { MdClose } from '@/components/icons/mobile';
 import type { ReactNode } from 'react';
 
 interface BannerProps {
@@ -38,7 +38,7 @@ export function Banner({ title, detail, action, onDismiss, variant = 'band' }: B
               onClick={onDismiss}
               aria-label={translateUi('ui.dismiss')}
             >
-              <X size={16} strokeWidth={2.2} />
+              <MdClose size={16} />
             </button>
           )}
         </div>
@@ -62,7 +62,7 @@ export function Banner({ title, detail, action, onDismiss, variant = 'band' }: B
           onClick={onDismiss}
           aria-label={translateUi('ui.dismiss')}
         >
-          <X size={16} strokeWidth={2.4} />
+          <MdClose size={16} />
         </button>
       )}
     </div>

@@ -1,5 +1,5 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { BcChevronRight, SfArrowBack } from '@/components/icons/mobile';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { shelfHeader, shelfKinds, shelfList, shelfSection, type ShelfKind } from '@/components/shelf';
@@ -86,7 +86,7 @@ export function ShelfArrows({
         disabled={edges.start}
         onClick={() => page(-1)}
       >
-        <ChevronLeft size={20} strokeWidth={2.4} />
+        <SfArrowBack size={20} />
       </button>
       <button
         className={`${arrow} right-1.5`}
@@ -94,7 +94,7 @@ export function ShelfArrows({
         disabled={edges.end}
         onClick={() => page(1)}
       >
-        <ChevronRight size={20} strokeWidth={2.4} />
+        <BcChevronRight size={20} />
       </button>
     </>
   );
@@ -158,7 +158,7 @@ export function ShelfTitle({ title, to, className }: { title: string; to?: strin
         {to ? (
           <PrefetchLink to={to} className="group/title inline-flex items-center gap-0.5">
             {title}
-            <ChevronRight size={18} strokeWidth={2.6} className="text-secondary group-hover/title:text-primary" />
+            <BcChevronRight size={18} className="text-secondary group-hover/title:text-primary" />
           </PrefetchLink>
         ) : (
           title

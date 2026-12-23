@@ -1,4 +1,4 @@
-import { Download, Plus } from 'lucide-react';
+import { MdAdd, MdDownload } from '@/components/icons/mobile';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useState } from 'react';
 import { PrefetchLink } from '@/components/PrefetchLink';
@@ -16,7 +16,7 @@ const tonalButton = 'inline-flex h-8 items-center gap-1.5 rounded-pill bg-quinar
 function NewPlaylistButton() {
   return (
     <button type="button" className={tonalButton} onClick={() => useNewPlaylistFlow.getState().open()}>
-      <Plus size={15} aria-hidden />
+      <MdAdd size={15} aria-hidden />
       {translateUi('playlists_tab.new_playlist')}
     </button>
   );
@@ -78,7 +78,7 @@ export function PlaylistsTab() {
       <div className="mx-(--body-gutter) flex flex-wrap items-center gap-4 pb-3">
         <NewPlaylistButton />
         <button type="button" className={importButton} onClick={() => useNewPlaylistFlow.getState().open('import')}>
-          <Download size={15} aria-hidden />
+          <MdDownload size={15} aria-hidden />
           {translateUi('playlists_tab.import')}
         </button>
       </div>

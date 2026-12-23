@@ -1,12 +1,12 @@
-import { Cast, Music } from 'lucide-react';
+import { MdCast, MdCompress, MdEqualizer, MdMemory, MdPhoneAndroid, MdRefresh, MdSpeaker, SfChevronRight, SfGraphicEq, SfHistory, SfMusicNote, SfPerformance, SfPlaylistPlay, SfSurroundSound, SfVolumeUp, SfWaves } from '@/components/icons/mobile';
 import { Link } from 'react-router';
-import { SlidersVertical, Volume2, ChevronRight, FastForward, Cpu, Waypoints, History } from 'lucide-react';
+
 import { useAudioDsp, type AutomixPerformance } from '@/state/audioDsp';
 import { useConnectSettings } from '@/auden/connect/store';
 import { AddonsLinkRow } from './SettingsPage';
 import { TransitionArt } from '@/auden/appearance/PreviewTiles';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { AudioLines, AudioWaveform, Gauge, ListMusic, MonitorSmartphone, RefreshCw, Speaker } from 'lucide-react';
+
 import { useEffect, useMemo } from 'react';
 import { PageHeader } from '@/components/PageHeader';
 import { Select } from '@/components/Select';
@@ -143,7 +143,7 @@ export default function PlaybackSettingsPage({ part = 'playback' }: { part?: 'pl
             <section className={settingsUi.group}>
               <Link to="/settings/audio?equalizer" className={`${settingsUi.controlRow} no-underline`}>
                 <span className={settingsUi.rowIcon} aria-hidden="true">
-                  <SlidersVertical size={18} />
+                  <MdEqualizer size={18} />
                 </span>
                 <span className={settingsUi.rowText}>
                   <span>{translateUi('audio.equalizer')}</span>
@@ -151,20 +151,20 @@ export default function PlaybackSettingsPage({ part = 'playback' }: { part?: 'pl
                 </span>
                 <span className={settingsUi.value}>
                   {translateUi(dsp.equalizerEnabled ? 'audio.equalizer_row_on' : 'audio.equalizer_row_off')}
-                  <ChevronRight size={16} aria-hidden="true" />
+                  <SfChevronRight size={16} aria-hidden="true" />
                 </span>
               </Link>
               <Toggle
                 label={translateUi('audio.loudness_normalization')}
                 detail={translateUi('audio.loudness_normalization_subtitle')}
-                icon={<Volume2 size={18} />}
+                icon={<SfVolumeUp size={18} />}
                 checked={dsp.loudnessNormalization}
                 onChange={(on) => dsp.set({ loudnessNormalization: on })}
               />
               <Toggle
                 label={translateUi('audio.skip_silence')}
                 detail={translateUi('audio.skip_silence_subtitle')}
-                icon={<FastForward size={18} />}
+                icon={<SfWaves size={18} />}
                 checked={dsp.skipSilence}
                 onChange={(on) => dsp.set({ skipSilence: on })}
               />
@@ -180,7 +180,7 @@ export default function PlaybackSettingsPage({ part = 'playback' }: { part?: 'pl
             className={`${settingsUi.controlRow} ${mixingHeld ? 'cursor-not-allowed opacity-50 hover:bg-transparent' : ''}`}
           >
             <span className={settingsUi.rowIcon} aria-hidden="true">
-              <AudioLines size={18} />
+              <SfGraphicEq size={18} />
             </span>
             <span className={settingsUi.rowText}>
               <span>{translateUi('pc.crossfade')}</span>
@@ -211,7 +211,7 @@ export default function PlaybackSettingsPage({ part = 'playback' }: { part?: 'pl
               className={`${settingsUi.controlRow} ${mixingHeld ? 'cursor-not-allowed opacity-50 hover:bg-transparent' : ''}`}
             >
               <span className={settingsUi.rowIcon} aria-hidden="true">
-                <AudioWaveform size={18} />
+                <MdCompress size={18} />
               </span>
               <span className={settingsUi.rowText}>
                 <span>{translateUi('pc.blend_length')}</span>
@@ -235,7 +235,7 @@ export default function PlaybackSettingsPage({ part = 'playback' }: { part?: 'pl
           <section className={`${settingsUi.group} mt-3 ${mixingHeld ? 'pointer-events-none opacity-50' : ''}`}>
             <label className={settingsUi.controlRow}>
               <span className={settingsUi.rowIcon} aria-hidden="true">
-                <Cpu size={18} />
+                <MdMemory size={18} />
               </span>
               <span className={settingsUi.rowText}>
                 <span>{translateUi('audio.automix_performance')}</span>
@@ -261,14 +261,14 @@ export default function PlaybackSettingsPage({ part = 'playback' }: { part?: 'pl
           <Toggle
             label={translateUi('pc.autoplay')}
             detail={translateUi('pc.when_the_queue_ends_keep_playing')}
-            icon={<ListMusic size={18} />}
+            icon={<SfPlaylistPlay size={18} />}
             checked={autoplay}
             onChange={setAutoplay}
           />
           <Toggle
             label={translateUi('audio.dont_repeat_songs')}
             detail={translateUi('audio.dont_repeat_songs_subtitle')}
-            icon={<History size={18} />}
+            icon={<SfHistory size={18} />}
             checked={dsp.dontRepeatSuggestions}
             onChange={(on) => dsp.set({ dontRepeatSuggestions: on })}
           />
@@ -279,14 +279,14 @@ export default function PlaybackSettingsPage({ part = 'playback' }: { part?: 'pl
           <Toggle
             label={translateUi('pc.prefer_music_only')}
             detail={translateUi('pc.music_videos_play_their_catalogue_song')}
-            icon={<Music size={18} />}
+            icon={<SfMusicNote size={18} />}
             checked={preferMusicOnly}
             onChange={(on) => usePlayer.getState().setPreferMusicOnly(on)}
           />
           <Toggle
             label={translateUi('audio.smart_version_alignment')}
             detail={translateUi('audio.smart_version_alignment_subtitle')}
-            icon={<Waypoints size={18} />}
+            icon={<SfSurroundSound size={18} />}
             checked={dsp.smartVersionAlignment}
             onChange={(on) => dsp.set({ smartVersionAlignment: on })}
           />
@@ -298,7 +298,7 @@ export default function PlaybackSettingsPage({ part = 'playback' }: { part?: 'pl
             <Toggle
               label={translateUi('settings_page.play_on_my_other_devices')}
               detail={translateUi('settings_page.shows_your_other_devices_with')}
-              icon={<Cast size={18} />}
+              icon={<MdCast size={18} />}
               checked={connectEnabled}
               onChange={setConnectEnabled}
             />
@@ -306,7 +306,7 @@ export default function PlaybackSettingsPage({ part = 'playback' }: { part?: 'pl
           <Toggle
             label={translateUi('pc.sync_song')}
             detail={translateUi('pc.sync_your_song_across_desktop_and')}
-            icon={<MonitorSmartphone size={18} />}
+            icon={<MdPhoneAndroid size={18} />}
             checked={syncSong}
             onChange={setSyncSong}
           />
@@ -317,7 +317,7 @@ export default function PlaybackSettingsPage({ part = 'playback' }: { part?: 'pl
             <Toggle
               label={translateUi('pc.show_stats_for_nerds')}
               detail={translateUi('pc.codec_bitrate_and_sample_rate_under')}
-              icon={<Gauge size={18} />}
+              icon={<SfPerformance size={18} />}
               checked={showNerdStats}
               onChange={setShowNerdStats}
             />
@@ -350,7 +350,7 @@ export default function PlaybackSettingsPage({ part = 'playback' }: { part?: 'pl
                   {exclusiveSupported.data && (
                     <label className={settingsUi.controlRow}>
                       <span className={settingsUi.rowIcon} aria-hidden="true">
-                        <Speaker size={18} />
+                        <MdSpeaker size={18} />
                       </span>
                       <span className={settingsUi.rowLabel}>{translateUi('pc.output_dac_speaker')}</span>
                       <Select<string>
@@ -367,7 +367,7 @@ export default function PlaybackSettingsPage({ part = 'playback' }: { part?: 'pl
 
                   <div className={settingsUi.controlRow}>
                     <span className={settingsUi.rowIcon} aria-hidden="true">
-                      <RefreshCw size={18} />
+                      <MdRefresh size={18} />
                     </span>
                     <span className={settingsUi.rowLabel}>
                       <span className="block">{translateUi('pc.status')}</span>

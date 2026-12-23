@@ -1,6 +1,6 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
+import { MdAdd, MdKeyboardArrowDown, MdKeyboardArrowUp, SfTrash } from '@/components/icons/mobile';
 import { useEffect, useState } from 'react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Dialog, DialogButton, dialogField } from '@/components/Dialog';
@@ -149,13 +149,13 @@ function AddonRow({ source, first, last }: { source: AddonConfig; first: boolean
           />
         )}
         <button className={iconButton} disabled={first} onClick={() => addonsEditor.move(source.id, -1)} aria-label={translateUi('pc.ask_it_earlier')}>
-          <ChevronUp size={16} />
+          <MdKeyboardArrowUp size={16} />
         </button>
         <button className={iconButton} disabled={last} onClick={() => addonsEditor.move(source.id, 1)} aria-label={translateUi('pc.ask_it_later')}>
-          <ChevronDown size={16} />
+          <MdKeyboardArrowDown size={16} />
         </button>
         <button className={iconButton} onClick={() => setConfirming(true)} aria-label={translateUi('pc.remove_name_2', { name: addonName(source) })}>
-          <Trash2 size={15} />
+          <SfTrash size={15} />
         </button>
         <input
           type="checkbox"
@@ -168,6 +168,7 @@ function AddonRow({ source, first, last }: { source: AddonConfig; first: boolean
       {confirming && (
         <ConfirmDialog
           title={translateUi('pc.remove_name', { name: addonName(source) })}
+          destructive
           confirmLabel={translateUi('pc.remove')}
           onConfirm={() => {
             setConfirming(false);
@@ -191,7 +192,7 @@ function AddAddon() {
     <>
       <button className={`${settingsUi.row} w-full cursor-pointer gap-3 text-start`} onClick={() => setOpen(true)}>
         <span className="grid size-7 flex-none place-items-center rounded-full bg-key-bg text-white" aria-hidden="true">
-          <Plus size={16} strokeWidth={2.4} />
+          <MdAdd size={16} />
         </span>
         <span className={settingsUi.rowText}>
           <span className="text-key">{translateUi('pc.add_an_addon')}</span>

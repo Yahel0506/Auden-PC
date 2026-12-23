@@ -1,4 +1,4 @@
-import { ChevronRight, MoreHorizontal, Search, X } from 'lucide-react';
+import { BcSearch, MdClose, MdMoreHoriz, SfChevronRight } from '@/components/icons/mobile';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Menu, MenuItem, MenuSeparator } from '@/components/Menu';
 import {
@@ -185,7 +185,7 @@ function AlbumMenuItems({
         <>
           <MenuItem
             icon={<AddToPlaylistIcon size={17} />}
-            trailing={<ChevronRight size={14} />}
+            trailing={<SfChevronRight size={14} />}
             onSelect={() => setView('playlists')}
           >
             {translateUi('selection.add_to_playlist')}
@@ -343,11 +343,11 @@ export function AlbumActions({
           title={translateUi('ui.search')}
           onClick={onOpenSearch}
         >
-          <Search size={17} strokeWidth={2.1} />
+          <BcSearch size={17} />
         </button>
         {searchOpen && (
           <div className="animate-fade absolute inset-0 flex items-center gap-1.5 rounded-pill pr-1.5 pl-3">
-            <Search size={15} strokeWidth={2.3} className="shrink-0 text-secondary" aria-hidden="true" />
+            <BcSearch size={15} className="shrink-0 text-secondary" aria-hidden="true" />
             <input
               ref={inputRef}
               type="text"
@@ -378,7 +378,7 @@ export function AlbumActions({
               title={translateUi('ui.close')}
               className="grid size-6 shrink-0 place-items-center rounded-full text-secondary transition-colors hover:bg-quaternary hover:text-primary"
             >
-              <X size={14} strokeWidth={2.2} />
+              <MdClose size={14} />
             </button>
           </div>
         )}
@@ -411,7 +411,7 @@ export function AlbumActions({
           setMoreAnchor(moreAnchor ? null : event.currentTarget);
         }}
       >
-        <MoreHorizontal size={18} strokeWidth={2} />
+        <MdMoreHoriz size={18} />
       </button>
       {sortAnchor && (
         <Menu
@@ -419,7 +419,7 @@ export function AlbumActions({
           placement="below-end"
           onClose={closeSort}
           label={translateUi('album_menu.order_of', { title: albumTitle })}
-          panelClassName="w-[228px]"
+         
         >
           <SortRows sort={sort} onChange={onChangeSort} onClose={closeSort} offerTrackNumber={tracks.some((t) => t.index != null)} />
         </Menu>
@@ -430,7 +430,7 @@ export function AlbumActions({
           placement="below-end"
           onClose={closeMore}
           label={albumTitle}
-          panelClassName="w-[240px]"
+         
         >
           <AlbumMenuItems
             albumId={albumId}

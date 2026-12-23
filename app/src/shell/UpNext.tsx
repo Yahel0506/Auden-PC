@@ -1,5 +1,6 @@
 ﻿import { party, useParty } from '@/party/listenTogether';
-import { AudioLines, ChevronRight, GripVertical, Infinity as InfinityIcon, ListStart, MoreHorizontal, Repeat, Repeat1, Shuffle, X } from 'lucide-react';
+import { RepeatOneIcon } from '@/components/icons/Transport';
+import { BcAutomix, BcInfinity, BcRepeat, BcShuffle, MdClose, MdDragHandle, MdGraphicEq, MdMoreHoriz, MdPlaylistPlay, SfChevronRight } from '@/components/icons/mobile';
 import type { MoodId } from '@/auden/autoplay/mood';
 import { useMoods } from '@/auden/autoplay/moodStore';
 import { newPlaylist } from '@/auden/playlists/actions';
@@ -136,7 +137,7 @@ function Row({
         <Artwork src={track.thumbnail} displayWidth={44} radius="6px" />
         {!history && (
           <span className="absolute inset-0 hidden cursor-grab place-items-center squircle-[6px] bg-black/45 text-white group-hover/row:grid" aria-hidden="true">
-            <GripVertical size={18} />
+            <MdDragHandle size={18} />
           </span>
         )}
       </div>
@@ -151,10 +152,10 @@ function Row({
           {!history && (
             <>
               <button className={rowAction} aria-label={translateUi('up_next.play_next')} title={translateUi('up_next.play_next')} onClick={toNext}>
-                <ListStart size={16} />
+                <MdPlaylistPlay size={16} />
               </button>
               <button className={rowAction} aria-label={translateUi('pc.remove_title', { title: track.title })} title={translateUi('up_next.remove')} onClick={remove}>
-                <X size={15} />
+                <MdClose size={15} />
               </button>
             </>
           )}
@@ -165,7 +166,7 @@ function Row({
             data-open={anchor !== null || undefined}
             onClick={(e) => (setPoint(null), setAnchor(anchor ? null : e.currentTarget))}
           >
-            <MoreHorizontal size={16} />
+            <MdMoreHoriz size={16} />
           </button>
         </div>
       </div>
@@ -568,7 +569,7 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
       <div className={`flex items-center gap-2 px-5 pb-3 ${sidePanel && hasWindowControls ? 'pt-[52px]' : 'pt-[23px]'}`}>
         <h3 className="min-w-0 flex-1 truncate type-title-2-emphasized">{translateUi('pc.up_next')}</h3>
         <button className={circleButton} aria-label={translateUi('up_next.playback_options')} aria-haspopup="menu" onClick={(e) => setAnchor(e.currentTarget)}>
-          <MoreHorizontal size={18} />
+          <MdMoreHoriz size={18} />
         </button>
         {anchor && (
           <Menu anchor={anchor} onClose={close} label={translateUi('up_next.playback_options')}>
@@ -602,17 +603,17 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
         {/* Beside the player bar the panel keeps to what the bar lacks: shuffle and repeat only while the bar is too narrow for them. */}
         <div className={`contents${sidePanel ? ' min-[1172px]:[&>button]:hidden' : ''}`}>
             <Mode label={translateUi('queue_modes.shuffle')} on={shuffle} panel={sidePanel} delay={0} onClick={toggleShuffle}>
-            <Shuffle size={20} />
+            <BcShuffle size={20} />
           </Mode>
           <Mode label={translateUi(repeat === 'one' ? 'queue_modes.repeat_one' : 'queue_modes.repeat')} on={repeat !== 'off'} panel={sidePanel} delay={30} onClick={cycleRepeat}>
-            {repeat === 'one' ? <Repeat1 size={20} /> : <Repeat size={20} />}
+            {repeat === 'one' ? <RepeatOneIcon size={20} /> : <BcRepeat size={20} />}
           </Mode>
       </div>
         <Mode label={translateUi('pc.autoplay')} on={autoplay} panel={sidePanel} delay={60} onClick={() => (inParty ? party.setAutoplay(!autoplay) : setAutoplay(!autoplay))}>
-          <InfinityIcon size={20} />
+          <BcInfinity size={20} />
         </Mode>
         <Mode label={translateUi('up_next.automix')} on={automix} disabled={mixerBypassed} panel={sidePanel} delay={90} onClick={() => (automix ? setAutomix(false) : automixWarning.turnOn())}>
-          <AudioLines size={20} />
+          <BcAutomix size={20} />
         </Mode>
       </div>
 
@@ -621,7 +622,7 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
           {played.length > 0 && (
             <>
               <button className={`${sectionTitle} text-secondary hover:text-primary`} aria-expanded={showHistory} onClick={() => setShowHistory((v) => !v)}>
-                <ChevronRight size={14} className={`transition-transform duration-200 ${showHistory ? 'rotate-90' : ''}`} /> {translateUi('queue_sections.history')}
+                <SfChevronRight size={14} className={`transition-transform duration-200 ${showHistory ? 'rotate-90' : ''}`} /> {translateUi('queue_sections.history')}
               </button>
               {showHistory && <ol className={list}>{rows(played, true)}</ol>}
             </>
@@ -654,7 +655,7 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
           {(afterAutoplay.length > 0 || (autoplay && !inParty && index >= 0 && repeat === 'off')) && (
             <>
               <h4 className={sectionTitle}>
-                <InfinityIcon size={14} strokeWidth={2.4} /> {translateUi('pc.autoplay')}
+                <BcInfinity size={14} /> {translateUi('pc.autoplay')}
               </h4>
               <p className="mx-2.5 mb-2 type-callout text-secondary">{translateUi('queue_sections.autoplay_note')}</p>
               {!inParty && <Chips panel={sidePanel} />}

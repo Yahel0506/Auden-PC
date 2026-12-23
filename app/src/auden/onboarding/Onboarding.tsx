@@ -1,4 +1,4 @@
-import { ChevronLeft, User } from 'lucide-react';
+import { SfArrowBack, SfPerson } from '@/components/icons/mobile';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { photoDataUrl, useProfile } from '@/auden/profile/store';
@@ -61,7 +61,7 @@ function Setup({ onDone }: { onDone: () => void }) {
             title={translateUi(photo ? 'setup.change_photo' : 'setup.photo_optional')}
             onClick={() => input.current?.click()}
           >
-            {photo ? <img src={photo} alt="" className="size-full object-cover" /> : <User size={40} aria-hidden />}
+            {photo ? <img src={photo} alt="" className="size-full object-cover" /> : <SfPerson size={40} aria-hidden />}
           </button>
           <input
             ref={input}
@@ -144,7 +144,7 @@ function Setup({ onDone }: { onDone: () => void }) {
     >
       {step > 0 && (
         <button type="button" className="absolute top-6 left-6 grid size-10 place-items-center rounded-full bg-white/10 hover:bg-white/18" aria-label={translateUi('setup.back')} onClick={() => setStep(step - 1)}>
-          <ChevronLeft size={20} />
+          <SfArrowBack size={20} />
         </button>
       )}
       <div key={step} className="animate-profile-in flex w-[min(100%,380px)] flex-col items-center gap-6 text-center motion-reduce:animate-none">

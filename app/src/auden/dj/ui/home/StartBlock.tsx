@@ -1,4 +1,4 @@
-import { Play, Send, Sparkles } from 'lucide-react';
+import { MdAutoAwesome, MdPlayArrow, MdSend } from '@/components/icons/mobile';
 import { useState, type FormEvent } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useNet, remoteBlockedOf } from '@/auden/offline/state';
@@ -25,7 +25,7 @@ export function StartBlock({ cards, actions, onTyped, running }: { cards: DjSetC
             <span className="text-[30px] leading-[36px] font-bold">{actions.title(forYou)}</span>
             <span className="mt-1 text-[14px] leading-[18px] text-white/85">{actions.reason(forYou)}</span>
             <span className="mt-4 inline-flex h-9 w-fit items-center gap-1 rounded-pill bg-white pr-4 pl-3 text-[14px] font-semibold text-[#14121C]">
-              <Play size={18} fill="currentColor" aria-hidden="true" />
+              <MdPlayArrow size={18} aria-hidden="true" />
               {translateUi('dj_shelves.play_short')}
             </span>
           </span>
@@ -34,7 +34,7 @@ export function StartBlock({ cards, actions, onTyped, running }: { cards: DjSetC
       <div className="flex flex-wrap gap-2">
         {surprise && (
           <SetButton card={surprise} actions={actions} index={0} className="group/chip inline-flex items-center gap-2 rounded-pill bg-white px-4 py-2.5 text-[15px] font-semibold text-[#14121C]">
-            <Sparkles size={18} aria-hidden="true" className="transition-transform duration-700 ease-(--spring-soft) group-active/chip:rotate-[360deg]" />
+            <MdAutoAwesome size={18} aria-hidden="true" className="transition-transform duration-700 ease-(--spring-soft) group-active/chip:rotate-[360deg]" />
             {actions.title(surprise)}
           </SetButton>
         )}
@@ -87,7 +87,7 @@ function AskField({ onSend }: { onSend: (text: string) => void }) {
         aria-label={translateUi('dj_shelves.ask_send')}
         className={`grid size-[38px] cursor-pointer place-items-center rounded-full transition-colors ${ready ? 'bg-white text-[#14121C]' : 'bg-white/18 text-white/60'}`}
       >
-        <Send size={19} aria-hidden="true" />
+        <MdSend size={19} aria-hidden="true" />
       </button>
     </form>
   );

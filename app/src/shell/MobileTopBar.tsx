@@ -1,5 +1,5 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { Menu } from 'lucide-react';
+import { SfReorder } from '@/components/icons/mobile';
 import { useLocation } from 'react-router';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { LogoMark } from '@/components/icons/LogoMark';
@@ -13,7 +13,7 @@ export function MobileTopBar() {
   return (
     <header className="hidden max-sm:absolute max-sm:inset-x-0 max-sm:top-0 max-sm:z-[calc(var(--z-web-chrome)-2)] max-sm:grid max-sm:h-(--mobile-top-bar-height) max-sm:grid-cols-[44px_1fr_44px] max-sm:items-center max-sm:px-3.5 max-sm:glass-material">
       <button className="grid size-11 place-items-center rounded-full" aria-label={translateUi('ui.open_menu')} onClick={() => setDrawerOpen(true)}>
-        <Menu size={22} strokeWidth={2} className="transition-colors duration-200 [color:var(--artist-icon,currentColor)]" />
+        <SfReorder size={22} className="transition-colors duration-200 [color:var(--artist-icon,currentColor)]" />
       </button>
       <PrefetchLink
         to="/home"

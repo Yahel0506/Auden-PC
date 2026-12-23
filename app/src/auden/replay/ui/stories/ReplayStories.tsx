@@ -1,5 +1,5 @@
 import { useStoryPalettes } from './storyPalette';
-import { X, Pause, Play, ChevronLeft, ChevronRight } from 'lucide-react';
+import { MdClose, MdPause, MdPlayArrow, SfArrowBack, SfChevronRight } from '@/components/icons/mobile';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { LogoMark } from '@/components/icons/LogoMark';
@@ -195,7 +195,7 @@ export function ReplayStories({ summary, start, onClose, onShare, paused = false
       className="ry-story fixed inset-0 z-[calc(var(--z-modal)-1)] flex items-center justify-center overflow-hidden bg-[#030304] text-white outline-none"
     >
       <NavButton label={sr('previous')} disabled={index === 0} onClick={() => step(false)} className="mr-[clamp(8px,2vw,32px)]">
-        <ChevronLeft size={22} strokeWidth={2.2} aria-hidden="true" />
+        <SfArrowBack size={22} aria-hidden="true" />
       </NavButton>
 
       <div
@@ -245,7 +245,7 @@ export function ReplayStories({ summary, start, onClose, onShare, paused = false
       </div>
 
       <NavButton label={sr('next')} disabled={index >= count - 1} onClick={() => step(true)} className="ml-[clamp(8px,2vw,32px)]">
-        <ChevronRight size={22} strokeWidth={2.2} aria-hidden="true" />
+        <SfChevronRight size={22} aria-hidden="true" />
       </NavButton>
     </div>,
     document.body,
@@ -270,11 +270,11 @@ function Chrome({ label, count, index, running, reduce, userPaused, onTogglePaus
       <div className="flex justify-end" style={{ gap: u(4) }}>
         {!reduce && (
           <ChromeButton label={userPaused ? sr('resume') : sr('pause')} onClick={onTogglePause}>
-            {userPaused ? <Play size={15} strokeWidth={2.4} fill="currentColor" aria-hidden="true" /> : <Pause size={15} strokeWidth={2.4} fill="currentColor" aria-hidden="true" />}
+            {userPaused ? <MdPlayArrow size={15} aria-hidden="true" /> : <MdPause size={15} aria-hidden="true" />}
           </ChromeButton>
         )}
         <ChromeButton label={sr('close')} onClick={onClose}>
-          <X size={18} strokeWidth={2.4} aria-hidden="true" />
+          <MdClose size={18} aria-hidden="true" />
         </ChromeButton>
       </div>
       <div className="flex" style={{ gap: u(4), marginTop: u(6) }}>

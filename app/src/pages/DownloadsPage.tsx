@@ -1,21 +1,5 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import {
-  AlertCircle,
-  Check,
-  CheckSquare,
-  Download,
-  FolderOpen,
-  Headphones,
-  LayoutGrid,
-  List,
-  MoreHorizontal,
-  RefreshCw,
-  Search,
-  Settings,
-  Shuffle,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { BcGridView, BcListView, BcShuffle, MdCheck, MdChecklist, MdClose, MdDownload, MdErrorOutline, MdHeadphones, MdMoreHoriz, MdSearch, MdSync, SfFolder, SfSettings, SfTrash } from '@/components/icons/mobile';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useDisplay } from '@/auden/appearance/display';
@@ -264,7 +248,7 @@ function DownloadQualitySymbol({ ext, className = 'text-secondary' }: { ext: str
       aria-label={label}
       className={`inline-flex shrink-0 items-center ${className}`}
     >
-      {lossless ? <LosslessWave /> : <Headphones size={12} strokeWidth={2.2} aria-hidden="true" />}
+      {lossless ? <LosslessWave /> : <MdHeadphones size={12} aria-hidden="true" />}
     </span>
   );
 }
@@ -334,7 +318,7 @@ function DownloadsHeroArt({
           aria-hidden="true"
         >
           <div className="grid size-22 place-items-center rounded-full border border-white/15 bg-white/10 text-primary shadow-lg backdrop-blur-md">
-            <Download size={38} strokeWidth={1.75} />
+            <MdDownload size={38} />
           </div>
         </div>
       )}
@@ -425,7 +409,7 @@ function ActiveDownloadsStrip({ entriesById }: { entriesById: Map<string, Downlo
         })}
         {failedEntries.map(([videoId, reason]) => (
           <div key={videoId} className="flex items-center gap-3 px-4 py-2.5">
-            <AlertCircle size={17} className="shrink-0 text-red" aria-hidden="true" />
+            <MdErrorOutline size={17} className="shrink-0 text-red" aria-hidden="true" />
             <div className="min-w-0 flex-1">
               <div className="truncate type-body text-primary">{activeMeta[videoId]?.title ?? videoId}</div>
               <div className="truncate type-caption-1 text-red">{reason}</div>
@@ -627,7 +611,7 @@ export default function DownloadsPage() {
               title={translateUi('ui.shuffle')}
               onClick={() => shuffleList(filteredTracks, DOWNLOADS_CONTEXT)}
             >
-              <Shuffle size={18} strokeWidth={2.2} />
+              <BcShuffle size={18} />
             </button>
             <button
               type="button"
@@ -649,7 +633,7 @@ export default function DownloadsPage() {
               aria-label={view === 'list' ? translateUi('ui.grid_view') : translateUi('ui.list_view')}
               title={view === 'list' ? translateUi('ui.switch_to_grid') : translateUi('ui.switch_to_list')}
             >
-              {view === 'list' ? <LayoutGrid size={16} strokeWidth={2} /> : <List size={16} strokeWidth={2} />}
+              {view === 'list' ? <BcGridView size={16} /> : <BcListView size={16} />}
             </button>
             )}
 
@@ -687,11 +671,11 @@ export default function DownloadsPage() {
                 title={translateUi('ui.search')}
                 onClick={() => setSearchOpen(true)}
               >
-                <Search size={17} strokeWidth={2.1} />
+                <MdSearch size={17} />
               </button>
               {searchOpen && (
                 <div className="animate-fade absolute inset-0 flex items-center gap-1.5 rounded-pill pr-1.5 pl-3">
-                  <Search size={15} strokeWidth={2.2} className="shrink-0 text-secondary" aria-hidden="true" />
+                  <MdSearch size={15} className="shrink-0 text-secondary" aria-hidden="true" />
                   <input
                     ref={searchInputRef}
                     type="text"
@@ -716,7 +700,7 @@ export default function DownloadsPage() {
                     aria-label={translateUi('ui.close_download_search')}
                     className="grid size-6 shrink-0 place-items-center rounded-full text-secondary hover:bg-quaternary hover:text-primary"
                   >
-                    <X size={14} strokeWidth={2.2} />
+                    <MdClose size={14} />
                   </button>
                 </div>
               )}
@@ -735,7 +719,7 @@ export default function DownloadsPage() {
                 setMoreAnchor(moreAnchor ? null : e.currentTarget);
               }}
             >
-              <MoreHorizontal size={18} strokeWidth={2} />
+              <MdMoreHoriz size={18} />
             </button>
           </div>
         </div>
@@ -828,7 +812,7 @@ export default function DownloadsPage() {
                   onClick={() => void deleteSelected()}
                   className="inline-flex items-center gap-1 rounded-pill bg-red/20 px-2.5 py-0.5 type-caption-1 font-semibold text-red hover:bg-red/30"
                 >
-                  <Trash2 size={12} />
+                  <SfTrash size={12} />
                   <span>{translateUi('ui.remove')}</span>
                 </button>
               </>
@@ -848,7 +832,7 @@ export default function DownloadsPage() {
       {allEntries.length === 0 ? (
         <div className="mx-(--body-gutter) flex flex-col items-center justify-center squircle-artwork-lg bg-[linear-gradient(180deg,color-mix(in_srgb,var(--keyColor)_7%,var(--systemQuinary)),var(--systemQuinary))] px-6 py-16 text-center artwork-stroke">
           <div className="mb-4 grid size-16 place-items-center rounded-full border border-white/15 bg-quaternary/80 text-primary shadow-md backdrop-blur-md">
-            <Download size={28} strokeWidth={1.75} />
+            <MdDownload size={28} />
           </div>
           <h2 className="type-title-2 text-primary">{translateUi('ui.no_downloaded_songs')}</h2>
           <p className="mt-1.5 max-w-[420px] type-body text-secondary">
@@ -869,7 +853,7 @@ export default function DownloadsPage() {
                 disabled={syncing}
                 className="inline-flex items-center gap-1.5 rounded-pill border-[0.75px] border-quaternary bg-quinary px-4 py-1.5 type-callout text-primary hover:bg-quaternary"
               >
-                <RefreshCw size={14} className={syncing ? 'animate-spin' : undefined} />
+                <MdSync size={14} className={syncing ? 'animate-spin' : undefined} />
                 <span>{translateUi('ui.scan_folder')}</span>
               </button>
             )}
@@ -910,7 +894,7 @@ export default function DownloadsPage() {
                             checked ? 'border-white bg-white text-black' : 'border-white/70 bg-black/45 text-transparent'
                           }`}
                         >
-                          <Check size={13} strokeWidth={3} />
+                          <MdCheck size={13} />
                         </span>
                       </button>
                     ) : (
@@ -1009,7 +993,7 @@ export default function DownloadsPage() {
                           checked ? 'border-primary bg-primary text-page' : 'border-tertiary text-transparent'
                         }`}
                       >
-                        <Check size={12} strokeWidth={3} />
+                        <MdCheck size={12} />
                       </button>
                     ) : null}
                     <div className="relative grid size-10 shrink-0 place-items-center overflow-hidden squircle-artwork-sm artwork-stroke">
@@ -1169,7 +1153,7 @@ export default function DownloadsPage() {
                   aria-label={`${translateUi('ui.remove')} ${group.title} downloads`}
                   title={translateUi('ui.remove_downloaded_songs')}
                 >
-                  <Trash2 size={14} />
+                  <SfTrash size={14} />
                 </button>
               </li>
             ) : (
@@ -1199,7 +1183,7 @@ export default function DownloadsPage() {
                     title={translateUi('ui.remove_downloaded_songs')}
                     className="absolute top-2 right-2 z-3 grid size-7 place-items-center rounded-full bg-thin-material text-white opacity-0 transition-opacity duration-100 ease-in group-hover/art:opacity-100 group-hover/art:[backdrop-filter:saturate(180%)_blur(16px)] hover:bg-red/85"
                   >
-                    <Trash2 size={13} />
+                    <SfTrash size={13} />
                   </button>
                 </div>
                 <div className="truncate type-callout-emphasized text-primary">
@@ -1318,7 +1302,7 @@ export default function DownloadsPage() {
 
       {/* Sort & Overflow Menus */}
       {sortAnchor && (
-        <Menu anchor={sortAnchor} placement="below-end" onClose={() => setSortAnchor(null)} label={translateUi('ui.sort_downloads')} panelClassName="w-[228px]">
+        <Menu anchor={sortAnchor} placement="below-end" onClose={() => setSortAnchor(null)} label={translateUi('ui.sort_downloads')}>
           <MenuHeader>{translateUi('ui.sort')}</MenuHeader>
           {SORT_OPTIONS.map((opt) => (
             <MenuItem
@@ -1336,9 +1320,9 @@ export default function DownloadsPage() {
       )}
 
       {moreAnchor && (
-        <Menu anchor={moreAnchor} placement="below-end" onClose={() => setMoreAnchor(null)} label={translateUi('ui.download_actions')} panelClassName="w-[240px]">
+        <Menu anchor={moreAnchor} placement="below-end" onClose={() => setMoreAnchor(null)} label={translateUi('ui.download_actions')}>
           <MenuItem
-            icon={<CheckSquare size={17} />}
+            icon={<MdChecklist size={17} />}
             disabled={filteredEntries.length === 0}
             onSelect={() => {
               setMoreAnchor(null);
@@ -1350,7 +1334,7 @@ export default function DownloadsPage() {
           </MenuItem>
           {desktop?.downloads?.list && (
             <MenuItem
-              icon={<RefreshCw size={17} />}
+              icon={<MdSync size={17} />}
               onSelect={() => {
                 setMoreAnchor(null);
                 void refreshDisk();
@@ -1361,7 +1345,7 @@ export default function DownloadsPage() {
           )}
           {desktop?.downloads?.reveal && (
             <MenuItem
-              icon={<FolderOpen size={17} />}
+              icon={<SfFolder size={17} />}
               onSelect={() => {
                 setMoreAnchor(null);
                 void desktop!.downloads!.reveal(null);
@@ -1371,7 +1355,7 @@ export default function DownloadsPage() {
             </MenuItem>
           )}
           <MenuItem
-            icon={<Settings size={17} />}
+            icon={<SfSettings size={17} />}
             onSelect={() => {
               setMoreAnchor(null);
               navigate('/settings/downloads');
@@ -1383,7 +1367,7 @@ export default function DownloadsPage() {
             <>
               <MenuSeparator />
               <MenuItem
-                icon={<Trash2 size={17} className="text-red" />}
+                icon={<SfTrash size={17} className="text-red" />}
                 onSelect={() => {
                   setMoreAnchor(null);
                   setConfirmClearAll(true);
@@ -1399,6 +1383,7 @@ export default function DownloadsPage() {
       {confirmClearAll && (
         <ConfirmDialog
           title={translateUi('ui.remove_all_downloaded_songs')}
+          destructive
           confirmLabel={translateUi('ui.remove_all')}
           onCancel={() => setConfirmClearAll(false)}
           onConfirm={() => {

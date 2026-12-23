@@ -1,4 +1,4 @@
-import { ChevronsUpDown } from 'lucide-react';
+import { MdKeyboardArrowDown } from '@/components/icons/mobile';
 import { useCallback, useState } from 'react';
 import { Menu, MenuItem } from './Menu';
 
@@ -41,7 +41,7 @@ export function Select<T extends string | number>({ value, options, onChange, la
         }}
       >
         <span className="min-w-0 truncate">{current?.label ?? ''}</span>
-        <ChevronsUpDown size={13} strokeWidth={2.4} className="flex-none text-secondary" />
+        <MdKeyboardArrowDown size={13} className="flex-none text-secondary" />
       </button>
       {!disabled && anchor && (
         <Menu anchor={anchor} onClose={close} label={label} matchWidth>

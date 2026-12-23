@@ -244,7 +244,7 @@ describe('ReplayStories', () => {
   it('draws the waveform placeholder for a cover that is missing, and a share button only when it can share', () => {
     const onShare = vi.fn();
     mount(monthFixture(), { start: 'SONGS', onShare });
-    expect(document.querySelector('.ry-card svg.lucide-audio-lines')).not.toBeNull();
+    expect(document.querySelector('.ry-card svg')).not.toBeNull();
     const share = document.querySelector<HTMLButtonElement>(`button[aria-label="${sr('share')}"]`);
     act(() => share!.click());
     expect(onShare).toHaveBeenCalledWith('SONGS');

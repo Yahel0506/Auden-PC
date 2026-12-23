@@ -1,5 +1,5 @@
 ﻿import { lazy, Suspense, useEffect, useState } from 'react';
-import { AudioLines, ChevronRight, FolderTree, ListFilter, Image, Square, Type, Blend, Droplet, Gauge, Layers, Link2, Palette, PenTool, Quote, ShieldCheck } from 'lucide-react';
+import { BcLyricsQuote, MdCropSquare, MdImage, MdTextFields, SfAppearance, SfBlurOn, SfChevronRight, SfDraw, SfEdDrop, SfEdLink, SfEdPalette, SfFilterAlt, SfFolder, SfGraphicEq, SfPerformance, SfVisibilityOff } from '@/components/icons/mobile';
 import { config } from '@/config';
 import { useDisplay, type AppFont } from '@/auden/appearance/display';
 import { useHomeSettings } from '@/auden/home/settings';
@@ -50,7 +50,7 @@ function AccentRow() {
   const setAccent = useAccent((s) => s.setAccent);
   return (
     <div className={`${settingsUi.row} flex-wrap gap-4`}>
-      <span className={settingsUi.rowIcon} aria-hidden="true"><Droplet size={18} /></span>
+      <span className={settingsUi.rowIcon} aria-hidden="true"><SfEdDrop size={18} /></span>
       <span className={settingsUi.rowLabel}>{translateUi('accent.title')}</span>
       <div role="radiogroup" aria-label={translateUi('accent.title')} className="flex flex-wrap gap-2">
         {(Object.keys(ACCENTS) as Accent[]).map((key) => (
@@ -77,7 +77,7 @@ function GlassRows() {
   return (
     <>
       <div className={`${settingsUi.row} gap-4`}>
-        <span className={settingsUi.rowIcon} aria-hidden="true"><Blend size={18} /></span>
+        <span className={settingsUi.rowIcon} aria-hidden="true"><SfBlurOn size={18} /></span>
         <span className={settingsUi.rowLabel}>{translateUi('glass.material')}</span>
         <PreviewTiles
           label={translateUi('glass.material')}
@@ -91,7 +91,7 @@ function GlassRows() {
       </div>
       {!solid && (
         <div className={`${settingsUi.row} gap-4`}>
-          <span className={settingsUi.rowIcon} aria-hidden="true"><Gauge size={18} /></span>
+          <span className={settingsUi.rowIcon} aria-hidden="true"><SfPerformance size={18} /></span>
           <span className={settingsUi.rowLabel}>{translateUi('glass.opacity')}</span>
           <span className="w-56 flex-none">
             <Slider min={OPACITY_MIN} max={OPACITY_MAX} step={OPACITY_STEP} value={opacity} valueText={`${opacityPercent(opacity)}%`} onChange={setOpacity} label={translateUi('glass.opacity')} />
@@ -146,14 +146,14 @@ function ArtistSignatureSettings() {
       <Toggle
         label={translateUi('pc.artist_signatures')}
         detail={translateUi('pc.shows_a_handwritten_signature_when_apple')}
-        icon={<PenTool size={18} />}
+        icon={<SfDraw size={18} />}
         checked={enabled}
         onChange={setEnabled}
       />
       {enabled && (
         <div className="relative flex flex-col items-stretch gap-2 px-4 py-[11px] hairline-[16px]">
           <div className="flex items-center gap-2">
-            <span className={settingsUi.rowIcon} aria-hidden="true"><Link2 size={18} /></span>
+            <span className={settingsUi.rowIcon} aria-hidden="true"><SfEdLink size={18} /></span>
             <input
               type="url"
               value={draft}
@@ -231,7 +231,7 @@ export default function AppearanceSettingsPage() {
       <div className={settingsUi.body}>
         <section className={settingsUi.group}>
           <div className={`${settingsUi.row} gap-4`}>
-            <span className={settingsUi.rowIcon} aria-hidden="true"><Palette size={18} /></span>
+            <span className={settingsUi.rowIcon} aria-hidden="true"><SfEdPalette size={18} /></span>
             <span className={settingsUi.rowLabel}>{translateUi('pc.theme')}</span>
             <PreviewTiles
               label={translateUi('pc.theme')}
@@ -246,7 +246,7 @@ export default function AppearanceSettingsPage() {
 
         <section className={`${settingsUi.group} mt-3`}>
           <label className={settingsUi.controlRow}>
-            <span className={settingsUi.rowIcon} aria-hidden="true"><Type size={18} /></span>
+            <span className={settingsUi.rowIcon} aria-hidden="true"><MdTextFields size={18} /></span>
             <span className={settingsUi.rowText}>
               <span>{translateUi('set.font')}</span>
               <span className={settingsUi.rowDetail}>{display.font === 'system' ? translateUi('set.font_system_detail') : translateUi('set.font_default_detail')}</span>
@@ -264,28 +264,28 @@ export default function AppearanceSettingsPage() {
           <Toggle
             label={translateUi('set.full_bleed_detail')}
             detail={translateUi('set.full_bleed_detail_detail')}
-            icon={<Image size={18} />}
+            icon={<MdImage size={18} />}
             checked={display.fullBleedDetail}
             onChange={display.setFullBleedDetail}
           />
           <Toggle
             label={translateUi('set.filter_local')}
             detail={translateUi('set.filter_local_detail')}
-            icon={<ListFilter size={18} />}
+            icon={<SfFilterAlt size={18} />}
             checked={display.filterLocalMusic}
             onChange={display.setFilterLocalMusic}
           />
           <Toggle
             label={translateUi('set.separate_local')}
             detail={translateUi('set.separate_local_detail')}
-            icon={<FolderTree size={18} />}
+            icon={<SfFolder size={18} />}
             checked={display.separateLocalFolders}
             onChange={display.setSeparateLocalFolders}
           />
           <Toggle
             label={translateUi('set.square_videos')}
             detail={translateUi('set.square_videos_detail')}
-            icon={<Square size={18} />}
+            icon={<MdCropSquare size={18} />}
             checked={squareVideos}
             onChange={setSquareVideos}
           />
@@ -295,7 +295,7 @@ export default function AppearanceSettingsPage() {
           <AppleMusicToggles />
           {motion && (
             <div className={`${settingsUi.row} gap-4`}>
-              <span className={settingsUi.rowIcon} aria-hidden="true"><Gauge size={18} /></span>
+              <span className={settingsUi.rowIcon} aria-hidden="true"><SfPerformance size={18} /></span>
               <span className={settingsUi.rowText}>
                 <span>{translateUi('pc.animated_artwork_quality')}</span>
                 <span className={settingsUi.rowDetail}>{translateUi('pc.auto_adjusts_to_your_connection_speed')}</span>
@@ -309,7 +309,7 @@ export default function AppearanceSettingsPage() {
             </div>
           )}
           <div className={`${settingsUi.row} gap-4`}>
-            <span className={settingsUi.rowIcon} aria-hidden="true"><Layers size={18} /></span>
+            <span className={settingsUi.rowIcon} aria-hidden="true"><SfAppearance size={18} /></span>
             <span className={settingsUi.rowLabel}>{translateUi('pc.full_screen_theme')}</span>
             <PreviewTiles
               label={translateUi('pc.full_screen_theme')}
@@ -323,7 +323,7 @@ export default function AppearanceSettingsPage() {
         {!config.desktop && (
           <section className={`${settingsUi.group} mt-3`}>
             <div className={settingsUi.integration}>
-              <span className={settingsUi.rowIcon} aria-hidden="true"><ShieldCheck size={18} /></span>
+              <span className={settingsUi.rowIcon} aria-hidden="true"><SfVisibilityOff size={18} /></span>
               <span className={settingsUi.integrationName}>{translateUi('pc.lyric_sources_access')}</span>
               {present ? <LyricSourcesAccess /> : <span className={settingsUi.value}>{translateUi('pc.needs_the_extension')}</span>}
             </div>
@@ -337,12 +337,12 @@ export default function AppearanceSettingsPage() {
             className={`${settingsUi.controlRow} w-full text-start`}
             onClick={() => setLyrics(true)}
           >
-            <span className={settingsUi.rowIcon} aria-hidden="true"><Quote size={18} /></span>
+            <span className={settingsUi.rowIcon} aria-hidden="true"><BcLyricsQuote size={18} /></span>
             <span className={settingsUi.rowText}>
               <span>{translateUi('pc.lyric_sources')}</span>
               <span className={settingsUi.rowDetail}>{translateUi('pc.order_and_enabled_providers')}</span>
             </span>
-            <ChevronRight size={16} className={settingsUi.chevron} />
+            <SfChevronRight size={16} className={settingsUi.chevron} />
           </button>
         </section>
 
@@ -350,7 +350,7 @@ export default function AppearanceSettingsPage() {
           <Toggle
             label={translateUi('pc.prefer_syllable_timing')}
             detail={translateUi('pc.keep_looking_past_a_line_timed')}
-            icon={<AudioLines size={18} />}
+            icon={<SfGraphicEq size={18} />}
             checked={preferSyllables}
             onChange={setPreferSyllables}
           />

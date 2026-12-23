@@ -1,4 +1,6 @@
-import { ArrowRightLeft, BarChart3, ChevronRight, CloudOff, Info, PartyPopper, Settings, UserRound, X } from 'lucide-react';
+import { GlassRim } from '@/auden/appearance/glass/GlassRim';
+import { enterPopup, leavePopup, menuMotion } from '@/components/popup';
+import { SfChevronRight, SfClose, SfCloudOff, SfInfo, SfPartyPopper, SfPerson, SfSettings, SfShowChart, SfTransfer } from '@/components/icons/mobile';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { config } from '@/config';
@@ -13,7 +15,7 @@ import { useParty } from '@/party/listenTogether';
 import { MAX_NAME, photoDataUrl, useProfile } from './store';
 
 const row = 'flex w-full items-center gap-3.5 px-3.5 py-3 text-start type-body text-primary hover:bg-quaternary focus-visible:bg-quaternary ';
-const card = 'shrink-0 overflow-hidden squircle-[14px] bg-quinary';
+const card = 'shrink-0 overflow-hidden squircle-[20px] bg-(--alert-field)';
 
 function Picture({ size }: { size: number }) {
   const photo = useProfile((s) => s.photo);
@@ -25,7 +27,7 @@ function Picture({ size }: { size: number }) {
       ) : name ? (
         <span style={{ fontSize: size * 0.45, fontWeight: 600 }}>{name.slice(0, 1).toUpperCase()}</span>
       ) : (
-        <UserRound size={size * 0.56} />
+        <SfPerson size={size * 0.56} />
       )}
     </span>
   );
@@ -39,7 +41,7 @@ function Row({ icon, label, value, onClick, expanded }: { icon: ReactNode; label
       <span className="grid w-[22px] place-items-center" aria-hidden="true">{icon}</span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {value && <span className="type-callout text-secondary">{value}</span>}
-      <ChevronRight size={14} className={`text-tertiary transition-transform duration-200 ${expanded ? 'rotate-90' : ''}`} aria-hidden="true" />
+      <SfChevronRight size={14} className={`text-tertiary transition-transform duration-200 ${expanded ? 'rotate-90' : ''}`} aria-hidden="true" />
     </button>
   );
 }
@@ -114,7 +116,13 @@ function Panel({ anchor, onClose }: { anchor: HTMLElement; onClose: () => void }
     return { left: Math.max(8, rect.left), bottom: window.innerHeight - rect.top + 8 };
   });
 
-  useLayoutEffect(() => ref.current?.focus(), []);
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    el.focus();
+    const motion = menuMotion('bottom left');
+    enterPopup(el, null, motion);
+    return () => leavePopup(el, motion);
+  }, []);
   useEffect(() => {
     const down = (e: PointerEvent) => {
       if (!ref.current?.contains(e.target as Node) && !anchor.contains(e.target as Node)) onClose();
@@ -150,13 +158,16 @@ function Panel({ anchor, onClose }: { anchor: HTMLElement; onClose: () => void }
       tabIndex={-1}
       role="dialog"
       aria-label={translateUi('profile.account')}
-      className="fixed z-(--z-contextual-menus) flex max-h-[calc(100dvh-90px)] w-[320px] origin-bottom-left animate-profile-in flex-col gap-2.5 overflow-y-auto squircle-[22px] border border-quaternary bg-page p-2.5 text-primary shadow-glass outline-none motion-reduce:animate-none"
+      data-popup-card=""
+      className="glass-alert fixed z-(--z-contextual-menus) flex w-[320px] flex-col rounded-[34px] text-primary outline-none"
       style={{ ...at, maxHeight: `calc(100dvh - ${at.bottom}px - 12px)` }}
     >
+      <GlassRim />
+      <div className="flex min-h-0 flex-col gap-2.5 overflow-y-auto rounded-inherit p-3.5 [scrollbar-width:none]">
       <div className="flex items-center gap-2 px-1.5 pt-0.5">
         <h2 className="min-w-0 flex-1 type-body-emphasized">{translateUi('profile.account')}</h2>
-        <button type="button" className="grid size-7 place-items-center rounded-full bg-quinary text-secondary hover:text-primary " aria-label={translateUi('profile.close')} onClick={onClose}>
-          <X size={14} />
+        <button type="button" className="grid size-7 place-items-center rounded-full bg-(--alert-quiet) text-primary" aria-label={translateUi('profile.close')} onClick={onClose}>
+          <SfClose size={14} />
         </button>
       </div>
       <div className={card}>
@@ -166,33 +177,34 @@ function Panel({ anchor, onClose }: { anchor: HTMLElement; onClose: () => void }
             <span className="truncate type-body-emphasized">{name || translateUi('profile.default_name')}</span>
             <span className="type-callout text-secondary">{translateUi('profile.account_sub')}</span>
           </span>
-          <ChevronRight size={14} className={`text-tertiary transition-transform duration-200 ${editing ? 'rotate-90' : ''}`} aria-hidden="true" />
+          <SfChevronRight size={14} className={`text-tertiary transition-transform duration-200 ${editing ? 'rotate-90' : ''}`} aria-hidden="true" />
         </button>
         {editing && <Edit />}
       </div>
       <div className={card}>
-        <Row icon={<ArrowRightLeft size={19} />} label={translateUi('profile.transfer')} onClick={() => go('/transfer')} />
+        <Row icon={<SfTransfer size={19} />} label={translateUi('profile.transfer')} onClick={() => go('/transfer')} />
         <Rule />
-        <Row icon={<BarChart3 size={19} />} label={translateUi('profile.statistics')} onClick={() => go('/replay')} />
+        <Row icon={<SfShowChart size={19} />} label={translateUi('profile.statistics')} onClick={() => go('/replay')} />
         <Rule />
-        <Row icon={<PartyPopper size={19} />} label={translateUi('profile.listen_together')} value={code} onClick={() => go('/settings/listen-together')} />
+        <Row icon={<SfPartyPopper size={19} />} label={translateUi('profile.listen_together')} value={code} onClick={() => go('/settings/listen-together')} />
       </div>
       <div className={card}>
         <div className="flex items-center gap-3.5 px-3.5 py-2.5">
-          <span className="grid w-[22px] place-items-center" aria-hidden="true"><CloudOff size={19} /></span>
+          <span className="grid w-[22px] place-items-center" aria-hidden="true"><SfCloudOff size={19} /></span>
           <span className="min-w-0 flex-1 truncate type-body">{translateUi('offline.mode')}</span>
           <LiquidSwitch label={translateUi('offline.mode')} checked={manual} onChange={(on) => useNet.getState().setManual(on)} />
         </div>
       </div>
       <div className={card}>
-        <Row icon={<Info size={19} />} label={translateUi('profile.about')} expanded={about} onClick={() => setAbout((v) => !v)} />
+        <Row icon={<SfInfo size={19} />} label={translateUi('profile.about')} expanded={about} onClick={() => setAbout((v) => !v)} />
         {about && <p className="px-3.5 pb-3 pl-[52px] type-callout text-secondary">{translateUi('profile.version', { version: __APP_VERSION__ })}</p>}
       </div>
       <div className={card}>
         <button type="button" className={`${row} text-key`} onClick={() => go('/settings')}>
-          <Settings size={19} aria-hidden="true" className="mx-[1.5px]" />
+          <SfSettings size={19} aria-hidden="true" className="mx-[1.5px]" />
           <span className="text-key">{translateUi('profile.auden_settings')}</span>
         </button>
+      </div>
       </div>
     </div>,
     document.body,

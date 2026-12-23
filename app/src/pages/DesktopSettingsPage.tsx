@@ -1,5 +1,5 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { Gauge, Languages, Monitor, Wind } from 'lucide-react';
+import { SfAnimation, SfAppearance, SfLanguage, SfPerformance } from '@/components/icons/mobile';
 import { Select } from '@/components/Select';
 import { chosenLanguage, LANGUAGES, locale, setLanguage } from '@/auden/backup/ui/i18n';
 import { setReduceAnimation, useReduceAnimationSetting } from '@/lib/reduceMotion';
@@ -30,7 +30,7 @@ export default function DesktopSettingsPage() {
         <section className={settingsUi.group}>
           <label className={settingsUi.controlRow}>
             <span className={settingsUi.rowIcon} aria-hidden="true">
-              <Languages size={18} />
+              <SfLanguage size={18} />
             </span>
             <span className={settingsUi.rowText}>
               <span>{translateUi('set.language')}</span>
@@ -46,7 +46,7 @@ export default function DesktopSettingsPage() {
           <Toggle
             label={translateUi('set.reduce_animation')}
             detail={translateUi('set.reduce_animation_detail')}
-            icon={<Wind size={18} />}
+            icon={<SfAnimation size={18} />}
             checked={reduceAnimation}
             onChange={setReduceAnimation}
           />
@@ -58,7 +58,7 @@ export default function DesktopSettingsPage() {
                 ? translateUi('pc.closing_the_window_keeps_the_music_2')
                 : translateUi('pc.closing_the_window_keeps_the_music')
             }
-            icon={<Monitor size={18} />}
+            icon={<SfAppearance size={18} />}
             checked={settings.data?.closeToTray ?? true}
             onChange={(on) => set.mutate({ closeToTray: on })}
           />
@@ -66,7 +66,7 @@ export default function DesktopSettingsPage() {
           <Toggle
             label={translateUi('pc.show_stats_for_nerds')}
             detail={translateUi('pc.codec_bitrate_and_sample_rate_under')}
-            icon={<Gauge size={18} />}
+            icon={<SfPerformance size={18} />}
             checked={showNerdStats}
             onChange={(on) => usePlayer.getState().setShowNerdStats(on)}
           />

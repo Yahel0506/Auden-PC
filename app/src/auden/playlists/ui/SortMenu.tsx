@@ -1,4 +1,4 @@
-import { ArrowUp } from 'lucide-react';
+import { MdArrowUpward } from '@/components/icons/mobile';
 import { useMemo, useState } from 'react';
 import { Menu, MenuHeader, MenuItem } from '@/components/Menu';
 import { SortIcon } from '@/components/icons/MenuIcons';
@@ -39,9 +39,9 @@ function DirectionRow({ label, active, descending, onSelect }: { label: string; 
       active={active}
       onSelect={onSelect}
       trailing={
-        <ArrowUp
+        <MdArrowUpward
           size={15}
-          strokeWidth={2.4}
+         
           aria-hidden="true"
           className={`transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${active ? 'text-key' : 'opacity-40'} ${descending ? 'rotate-180' : ''}`}
         />
@@ -112,7 +112,7 @@ export function SortButton({ sort, onChange, label }: { sort: ListSort; onChange
         <SortIcon size={17} />
       </button>
       {anchor && (
-        <Menu anchor={anchor} placement="below-end" onClose={close} label={label} panelClassName="w-[228px]">
+        <Menu anchor={anchor} placement="below-end" onClose={close} label={label}>
           <SortRows sort={sort} onChange={onChange} onClose={close} />
         </Menu>
       )}

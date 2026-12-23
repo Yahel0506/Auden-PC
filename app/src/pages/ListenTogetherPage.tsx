@@ -1,6 +1,6 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Check, Copy, Crown, LogOut, UserMinus } from 'lucide-react';
+import { MdCheck, MdContentCopy, MdRemoveCircleOutline, SfLogout } from '@/components/icons/mobile';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/PageHeader';
@@ -227,7 +227,7 @@ function InParty() {
           onClick={() => void navigator.clipboard.writeText(link).then(() => setCopied(true))}
           title={link}
         >
-          {copied ? <Check size={15} /> : <Copy size={15} />}
+          {copied ? <MdCheck size={15} /> : <MdContentCopy size={15} />}
           {copied ? translateUi('pc.copied') : translateUi('pc.copy_invite_link')}
         </button>
       </div>
@@ -244,11 +244,11 @@ function InParty() {
               {m.memberId === state.you?.memberId && <span className="text-secondary"> {translateUi('pc.you')}</span>}
             </span>
             <span className={settingsUi.value}>
-              {m.isHost && <Crown size={14} aria-label={translateUi('pc.host')} />}
+              {m.isHost && translateUi('pc.host')}
               <span className="size-2 rounded-full bg-quaternary data-on:bg-green" data-on={m.connected || undefined} title={m.connected ? translateUi('pc.connected') : translateUi('pc.reconnecting')} />
               {isHost && m.memberId !== state.you?.memberId && (
                 <button className={settingsUi.inlineButton} onClick={() => party.kick(m.memberId)} title={translateUi('pc.remove_from_the_party')}>
-                  <UserMinus size={13} />
+                  <MdRemoveCircleOutline size={13} />
                 </button>
               )}
             </span>
@@ -295,7 +295,7 @@ function InParty() {
       )}
 
       <button className="mx-4 mt-6 inline-flex items-center gap-1.5 type-body-emphasized text-red" onClick={() => void leaveParty().then(() => navigate('/settings/listen-together'))}>
-        <LogOut size={15} />
+        <SfLogout size={15} />
         {translateUi('pc.leave_party')}
       </button>
     </>

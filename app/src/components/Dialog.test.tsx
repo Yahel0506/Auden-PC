@@ -47,11 +47,13 @@ describe('Dialog frame', () => {
     expect(footer.textContent).toBe('Create');
   });
 
-  it('is under the modal scrim (portalled to the body, above the page chrome)', () => {
+  it('sits beside the modal scrim (portalled to the body, above the page chrome)', () => {
     act(() => root.render(<Dialog title="T" actions={null} onClose={() => {}} />));
-    const scrim = document.querySelector('[role=dialog]')!.parentElement!;
-    expect(scrim.className).toContain('z-(--z-modal)');
-    expect(scrim.className).toContain('bg-scrim');
-    expect(scrim.parentElement).toBe(document.body);
+    const card = document.querySelector('[role=dialog]')!;
+    const layer = card.parentElement!;
+    expect(layer.className).toContain('z-(--z-modal)');
+    expect(layer.parentElement).toBe(document.body);
+    // Around the card, the scrim would be what its glass sees instead of the page.
+    expect(layer.querySelector('[data-popup-scrim]')!.contains(card)).toBe(false);
   });
 });

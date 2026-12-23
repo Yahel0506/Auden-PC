@@ -1,5 +1,5 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { Plus } from 'lucide-react';
+import { MdAdd } from '@/components/icons/mobile';
 import { useState } from 'react';
 import { detailButton } from '@/components/music/DetailHeader';
 
@@ -17,7 +17,7 @@ export function SaveToDeviceButton({ onSave }: { onSave: () => Promise<unknown> 
         void onSave().finally(() => setBusy(false));
       }}
     >
-      <Plus size={18} strokeWidth={2.4} className={busy ? 'opacity-40' : undefined} aria-hidden="true" />
+      <MdAdd size={18} className={busy ? 'opacity-40' : undefined} aria-hidden="true" />
     </button>
   );
 }

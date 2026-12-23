@@ -1,6 +1,6 @@
 // The distinct shape of each section of the DJ's page (DjScreen.kt): tall covers, glass rows, wide cards with a fan of
 // covers, a featured moment tile, and round artists / square albums / chips. Sizes, veils and fonts are the phone's.
-import { Play, RefreshCw } from 'lucide-react';
+import { MdPlayArrow, MdRefresh } from '@/components/icons/mobile';
 import { type RefObject, useEffect, useRef } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useUi } from '@/state/ui';
@@ -183,12 +183,12 @@ function MomentTile({ card, actions, featured, index }: { card: DjSetCard; actio
       </span>
       {featured ? (
         <span className="absolute end-3.5 top-3.5 flex items-center gap-1 rounded-pill bg-white py-2 ps-3 pe-4 text-[14px] font-semibold text-[#14121c]" aria-hidden="true">
-          <Play size={18} fill="currentColor" />
+          <MdPlayArrow size={18} />
           {translateUi('dj_shelves.play_short')}
         </span>
       ) : (
         <span className="absolute end-2.5 top-2.5 grid size-8 place-items-center rounded-full bg-white/22 text-white" aria-hidden="true">
-          <Play size={16} fill="currentColor" />
+          <MdPlayArrow size={16} />
         </span>
       )}
     </SetButton>
@@ -266,7 +266,7 @@ export function ExploreBlock({ cards, actions, onShuffle }: ShapeProps & { onShu
               onClick={onShuffle}
               className={`grid size-10 place-items-center rounded-full ${GLASS} text-white transition-transform duration-200 hover:scale-105 active:scale-95 motion-reduce:transition-none`}
             >
-              <RefreshCw size={18} aria-hidden="true" />
+              <MdRefresh size={18} aria-hidden="true" />
             </button>
           </li>
         </ul>

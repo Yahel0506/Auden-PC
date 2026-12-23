@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Check, Download, Loader2, Search, Trash2, X } from 'lucide-react';
+import { MdCheck, MdClose, MdDownload, MdSearch, SfTrash } from '@/components/icons/mobile';
+import { Spinner } from '@/components/icons/MenuIcons';
 import { useState } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { audenKey } from '@/auden/db/queries';
@@ -89,7 +90,7 @@ export function LyricsProviderDialog({
             onClick={() => pick(null)}
           >
             <span className={`grid size-9 flex-none place-items-center rounded-full ${!chosen ? 'bg-key/20 text-key' : 'bg-quaternary text-secondary'}`}>
-              {!chosen ? <Check size={18} /> : <Search size={17} />}
+              {!chosen ? <MdCheck size={18} /> : <MdSearch size={17} />}
             </span>
             <span className="min-w-0 flex-1">
               <span className={`block truncate type-body-emphasized ${!chosen ? '' : 'text-secondary'}`}>{translateUi('lyrics_panel.best_available')}</span>
@@ -121,13 +122,13 @@ export function LyricsProviderDialog({
                       ? translateUi('lyrics_panel.provider_fetching')
                       : translateUi('lyrics_panel.provider_not_fetched');
           const icon = state === 'pending' && !current ? (
-            <Loader2 size={17} className="animate-spin" />
+            <Spinner size={17} />
           ) : current || state === 'found' ? (
-            <Check size={18} />
+            <MdCheck size={18} />
           ) : state === 'missing' ? (
-            <X size={17} />
+            <MdClose size={17} />
           ) : (
-            <Search size={17} />
+            <MdSearch size={17} />
           );
           const canDownload = !!songKey && !stored && !isDownloading && state !== 'missing';
           return (
@@ -156,11 +157,11 @@ export function LyricsProviderDialog({
                   title={translateUi('lyrics_panel.remove_download')}
                   onClick={() => remove(toStoredProvider(id))}
                 >
-                  <Trash2 size={16} />
+                  <SfTrash size={16} />
                 </button>
               ) : isDownloading ? (
                 <span className="grid size-8 flex-none place-items-center">
-                  <Loader2 size={16} className="animate-spin text-secondary" />
+                  <Spinner size={16} className="text-secondary" />
                 </span>
               ) : (
                 <button
@@ -171,7 +172,7 @@ export function LyricsProviderDialog({
                   disabled={!canDownload}
                   onClick={() => void download(id)}
                 >
-                  <Download size={16} />
+                  <MdDownload size={16} />
                 </button>
               )}
             </li>
@@ -209,7 +210,7 @@ export function LyricsProviderDialog({
                     title={translateUi('lyrics_panel.remove_download')}
                     onClick={() => remove(variant.provider)}
                   >
-                    <Trash2 size={16} />
+                    <SfTrash size={16} />
                   </button>
                 </li>
               );

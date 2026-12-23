@@ -1,4 +1,4 @@
-import { Bookmark, BookmarkCheck, ListPlus } from 'lucide-react';
+import { MdBookmark, MdBookmarkBorder, MdPlaylistAdd } from '@/components/icons/mobile';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import type { SessionEntry } from '../../savedSets';
 import { cardWords } from '../cardWords';
@@ -51,11 +51,11 @@ function SessionRow({ entry, saved, disabled, onStart, onSave, onPlaylist }: { e
       </span>
       {!!entry.tracks?.length && (
         <button type="button" className={`${round} relative`} aria-label={translateUi('dj_shelves.to_playlist')} onClick={() => onPlaylist(entry)}>
-          <ListPlus size={18} aria-hidden="true" />
+          <MdPlaylistAdd size={18} aria-hidden="true" />
         </button>
       )}
       <button type="button" className={`${round} relative`} aria-label={translateUi(saved ? 'dj_shelves.unsave' : 'dj_shelves.save')} aria-pressed={saved} onClick={() => onSave(entry)}>
-        {saved ? <BookmarkCheck size={18} aria-hidden="true" /> : <Bookmark size={18} aria-hidden="true" />}
+        {saved ? <MdBookmark size={18} aria-hidden="true" /> : <MdBookmarkBorder size={18} aria-hidden="true" />}
       </button>
     </div>
   );

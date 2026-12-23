@@ -1,4 +1,4 @@
-import { AudioLines } from 'lucide-react';
+import { SfGraphicEq } from '@/components/icons/mobile';
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { sizedArtwork } from '@/lib/artwork';
@@ -154,7 +154,7 @@ export function Cover({ url, size, round = 'squircle-[8px]', className = '', alt
   if (!url || broken) {
     return (
       <div aria-hidden={alt ? undefined : true} className={`flex items-center justify-center bg-white/10 text-white/70 ${round} ${className}`.trim()} style={style}>
-        <AudioLines size={Math.round(size * 0.4)} strokeWidth={1.8} />
+        <SfGraphicEq size={Math.round(size * 0.4)} />
       </div>
     );
   }

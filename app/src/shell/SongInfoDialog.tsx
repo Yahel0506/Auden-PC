@@ -1,8 +1,10 @@
+import { Modal } from '@/components/Modal';
+import { DialogButton } from '@/components/Dialog';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useQuery } from '@tanstack/react-query';
-import { Copy, Loader2 } from 'lucide-react';
+import { MdContentCopy } from '@/components/icons/mobile';
+import { Spinner } from '@/components/icons/MenuIcons';
 import { useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import { create } from 'zustand';
 import { formatDuration } from '@/components/music/links';
 import { compactCount, fetchSongInfo, type SongInfoData } from '@/data/music/songInfo';
@@ -94,31 +96,26 @@ function SongInfoCard({ track }: { track: Track }) {
   ];
 
   return (
-    <div
-      className="relative flex w-[min(390px,calc(100vw-32px))] animate-zoom flex-col overflow-hidden squircle-[26px] border border-white/22 bg-[rgba(24,24,28,0.58)] bg-[linear-gradient(180deg,rgba(255,255,255,0.10)_0%,rgba(255,255,255,0.02)_38%,rgba(0,0,0,0.06)_100%)] text-white shadow-[inset_0_0.5px_0_rgba(255,255,255,0.35),0_24px_64px_rgba(0,0,0,0.52)] [backdrop-filter:blur(28px)_saturate(180%)]"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="song-info-title"
-    >
+    <Modal role="dialog" aria-labelledby="song-info-title" width={340} onClose={close}>
       <div className="px-5 pt-4 pb-3.5 text-center">
         <h2 id="song-info-title" className="text-[17px] leading-[22px] font-bold tracking-[-0.01em]">
           {translateUi('ui.song_info')}
         </h2>
-        <p className="mt-1 line-clamp-2 text-[13px] leading-[17px] font-medium text-white/95">{track.title}</p>
-        {artists && <p className="truncate text-[13px] leading-[17px] text-white/60">{artists}</p>}
+        <p className="mt-1 line-clamp-2 text-[13px] leading-[17px] font-medium text-primary">{track.title}</p>
+        {artists && <p className="truncate text-[13px] leading-[17px] text-secondary">{artists}</p>}
       </div>
 
-      <dl className="max-h-[min(460px,calc(100vh-200px))] overflow-y-auto border-t border-white/12 px-5 pb-2 [scrollbar-width:none]">
+      <dl className="min-h-0 max-h-[460px] overflow-y-auto border-t border-(--menu-separator) px-5 pb-2 [scrollbar-width:none]">
         {standardRows.map(([label, value]) => (
-          <div key={label} className="flex items-baseline justify-between gap-4 border-t border-white/10 py-2.5 first:border-t-0">
-            <dt className="w-[116px] shrink-0 text-[13px] leading-[18px] text-white/60">{label}</dt>
+          <div key={label} className="flex items-baseline justify-between gap-4 border-t border-(--menu-separator) py-2.5 first:border-t-0">
+            <dt className="w-[116px] shrink-0 text-[13px] leading-[18px] text-secondary">{label}</dt>
             <dd className="min-w-0 flex-1 text-right text-[13px] leading-[18px] break-words select-text">
               {value ? (
-                <span className="text-white">{value}</span>
+                <span className="text-primary">{value}</span>
               ) : loading ? (
-                <Loader2 size={14} className="ml-auto inline-block align-[-2px] animate-spin text-white/50" aria-label={`${translateUi('ui.loading')} ${label}`} />
+                <Spinner size={14} className="ml-auto inline-block align-[-2px] text-secondary" aria-label={`${translateUi('ui.loading')} ${label}`} />
               ) : (
-                <span className="text-white/45">{translateUi('ui.unavailable')}</span>
+                <span className="text-tertiary">{translateUi('ui.unavailable')}</span>
               )}
             </dd>
           </div>
@@ -127,17 +124,17 @@ function SongInfoCard({ track }: { track: Track }) {
         {extraRows
           .filter(([, value]) => value)
           .map(([label, value, copyable]) => (
-            <div key={label} className="flex items-baseline justify-between gap-4 border-t border-white/10 py-2.5">
-              <dt className="w-[116px] shrink-0 text-[13px] leading-[18px] text-white/60">{label}</dt>
-              <dd className="min-w-0 flex-1 text-right text-[13px] leading-[18px] break-words text-white select-text">
+            <div key={label} className="flex items-baseline justify-between gap-4 border-t border-(--menu-separator) py-2.5">
+              <dt className="w-[116px] shrink-0 text-[13px] leading-[18px] text-secondary">{label}</dt>
+              <dd className="min-w-0 flex-1 text-right text-[13px] leading-[18px] break-words text-primary select-text">
                 {copyable ? (
                   <span className="inline-flex max-w-full items-center justify-end gap-1.5">
                     <button
-                      className="shrink-0 rounded-full p-1 text-white/55 transition-colors hover:bg-white/12 hover:text-white"
+                      className="shrink-0 rounded-full p-1 text-secondary transition-colors hover:bg-(--menu-pressed) hover:text-primary"
                       aria-label={`${translateUi('ui.copy')} ${label}`}
                       onClick={() => void copyText(value!, translateUi('song_info.copied', { label }))}
                     >
-                      <Copy size={13} />
+                      <MdContentCopy size={13} />
                     </button>
                     <span className="min-w-0 break-all">{value}</span>
                   </span>
@@ -149,9 +146,9 @@ function SongInfoCard({ track }: { track: Track }) {
           ))}
 
         {info?.credits.map((credit) => (
-          <div key={`${credit.role}-${credit.text}`} className="flex items-baseline justify-between gap-4 border-t border-white/10 py-2.5">
-            <dt className="w-[116px] shrink-0 text-[13px] leading-[18px] text-white/60">{credit.role}</dt>
-            <dd className="min-w-0 flex-1 text-right text-[13px] leading-[18px] break-words text-white select-text">
+          <div key={`${credit.role}-${credit.text}`} className="flex items-baseline justify-between gap-4 border-t border-(--menu-separator) py-2.5">
+            <dt className="w-[116px] shrink-0 text-[13px] leading-[18px] text-secondary">{credit.role}</dt>
+            <dd className="min-w-0 flex-1 text-right text-[13px] leading-[18px] break-words text-primary select-text">
               {credit.text}
             </dd>
           </div>
@@ -162,25 +159,13 @@ function SongInfoCard({ track }: { track: Track }) {
         )}
       </dl>
 
-      {info?.failed && (
-        <div className="border-t border-white/12 p-2 pb-0">
-          <button
-            className="w-full squircle-[18px] py-2 text-[15px] font-medium text-white/90 hover:bg-white/10"
-            onClick={() => void query.refetch()}
-          >
-            {translateUi('ui.retry')}
-          </button>
-        </div>
-      )}
-      <div className="border-t border-white/12 p-2">
-        <button
-          className="w-full squircle-[18px] py-2.5 text-[15px] font-semibold text-white hover:bg-white/10"
-          onClick={close}
-        >
+      <div className="flex shrink-0 flex-col gap-1.5 px-3.5 pt-3.5 pb-3.5">
+        {info?.failed && <DialogButton onClick={() => void query.refetch()}>{translateUi('ui.retry')}</DialogButton>}
+        <DialogButton tone="primary" onClick={close}>
           {translateUi('ui.done')}
-        </button>
+        </DialogButton>
       </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -202,17 +187,5 @@ export function SongInfoDialog() {
 
   if (!track) return null;
 
-  return createPortal(
-    <div className="fixed inset-0 z-(--z-modal) grid place-items-center p-4">
-      {/* The screen's dim and blur sit beside the card, not around it: an ancestor with a
-          backdrop-filter would become the card's backdrop root, leaving the card nothing to blur. */}
-      <div
-        className="absolute inset-0 animate-fade bg-black/32 backdrop-blur-[10px] backdrop-saturate-[120%]"
-        onPointerDown={close}
-        aria-hidden="true"
-      />
-      <SongInfoCard key={track.videoId} track={track} />
-    </div>,
-    document.body,
-  );
+  return <SongInfoCard key={track.videoId} track={track} />;
 }

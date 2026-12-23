@@ -1,4 +1,4 @@
-import { BarChart3, Clock, Film, Smile, Star } from 'lucide-react';
+import { MdEmojiEmotions, SfBarChart, SfClock, SfEdFilm, SfStar } from '@/components/icons/mobile';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useHomeSettings } from '@/auden/home/settings';
 import { LOCAL_SHELF_KINDS, type LocalShelfKind } from '@/auden/home/shelves';
@@ -25,17 +25,17 @@ export default function HomeSettingsPage() {
       <div className={settingsUi.body}>
         <h2 className={settingsUi.sectionHeaderFirst}>{translateUi('set.home_sections')}</h2>
         <section className={settingsUi.group}>
-          <Toggle label={translateUi('set.hide_recents')} icon={<Clock size={18} />} checked={home.hideRecents} onChange={home.setHideRecents} />
+          <Toggle label={translateUi('set.hide_recents')} icon={<SfClock size={18} />} checked={home.hideRecents} onChange={home.setHideRecents} />
           <Toggle
             label={translateUi('set.hide_videos')}
             detail={translateUi('set.hide_videos_detail')}
-            icon={<Film size={18} />}
+            icon={<SfEdFilm size={18} />}
             checked={home.hideVideos}
             onChange={home.setHideVideos}
           />
-          <Toggle label={translateUi('set.hide_top_picks')} icon={<Star size={18} />} checked={home.hideTopPicks} onChange={home.setHideTopPicks} />
-          <Toggle label={translateUi('set.library_stats')} detail={translateUi('set.library_stats_detail')} icon={<BarChart3 size={18} />} checked={home.showLibraryStats} onChange={home.setShowLibraryStats} />
-          <Toggle label={translateUi('set.hide_moods')} icon={<Smile size={18} />} checked={home.hideMoods} onChange={home.setHideMoods} />
+          <Toggle label={translateUi('set.hide_top_picks')} icon={<SfStar size={18} />} checked={home.hideTopPicks} onChange={home.setHideTopPicks} />
+          <Toggle label={translateUi('set.library_stats')} detail={translateUi('set.library_stats_detail')} icon={<SfBarChart size={18} />} checked={home.showLibraryStats} onChange={home.setShowLibraryStats} />
+          <Toggle label={translateUi('set.hide_moods')} icon={<MdEmojiEmotions size={18} />} checked={home.hideMoods} onChange={home.setHideMoods} />
         </section>
 
         <h2 className={settingsUi.sectionHeader}>{translateUi('set.home_mix_block')}</h2>

@@ -1,7 +1,8 @@
+import { DialogButton } from '@/components/Dialog';
+import { Modal } from '@/components/Modal';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { AudioLines, Cpu, FileText, SlidersHorizontal, Volume2 } from 'lucide-react';
+import { MdGraphicEq, MdInsertDriveFile, MdMemory, MdTune, MdVolumeUp } from '@/components/icons/mobile';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useUpgrades } from '@/addons/upgrade';
 import { config } from '@/config';
 import { desktop } from '@/desktop';
@@ -15,12 +16,12 @@ const NODE_RADIUS = 11.5;
 const ICON_CENTER_X = 28; // 16px left padding + 12px half of 24px icon slot
 const SCROLL_PROXIMITY_PX = 48;
 
-const STAGE_ICONS: Record<PipelineStageId, typeof FileText> = {
-  track: FileText,
-  decoder: Cpu,
-  resampler: SlidersHorizontal,
-  dsp: AudioLines,
-  output: Volume2,
+const STAGE_ICONS: Record<PipelineStageId, typeof MdInsertDriveFile> = {
+  track: MdInsertDriveFile,
+  decoder: MdMemory,
+  resampler: MdTune,
+  dsp: MdGraphicEq,
+  output: MdVolumeUp,
 };
 
 function cleanDeviceLabel(raw: string): string {
@@ -423,22 +424,15 @@ function AudioPipelineModal() {
   const thumbTop = maxScroll > 0 && trackHeight > thumbHeight ? Math.round((scrollBox.top / maxScroll) * (trackHeight - thumbHeight)) : 0;
   const showPill = edgeActive || draggingScroll;
 
-  return createPortal(
-    <div className="fixed inset-0 z-(--z-modal) grid place-items-center p-4">
-      {/* The screen's dim and blur sit beside the card, not around it: an ancestor with a
-          backdrop-filter would become the card's backdrop root, leaving the card nothing to blur. */}
-      <div
-        className="absolute inset-0 animate-fade bg-black/32 backdrop-blur-[10px] backdrop-saturate-[120%]"
-        onPointerDown={close}
-        aria-hidden="true"
-      />
-      <div
-        className="relative flex w-[min(350px,calc(100vw-32px))] animate-zoom flex-col overflow-hidden squircle-[26px] border border-white/22 bg-[rgba(24,24,28,0.58)] bg-[linear-gradient(180deg,rgba(255,255,255,0.10)_0%,rgba(255,255,255,0.02)_38%,rgba(0,0,0,0.06)_100%)] text-white shadow-[inset_0_0.5px_0_rgba(255,255,255,0.35),0_24px_64px_rgba(0,0,0,0.52)] [backdrop-filter:blur(28px)_saturate(180%)]"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="audio-pipeline-title"
-        aria-describedby="audio-pipeline-subtitle"
-      >
+  return (
+    <Modal
+      role="dialog"
+      dark
+      width={350}
+      onClose={close}
+      aria-labelledby="audio-pipeline-title"
+      aria-describedby="audio-pipeline-subtitle"
+    >
         <div className="px-5 pt-4 pb-3 text-center">
           <h2 id="audio-pipeline-title" className="text-[17px] leading-[22px] font-bold tracking-[-0.01em] text-white">
             {translateUi('ui.audio_pipeline')}
@@ -597,18 +591,12 @@ function AudioPipelineModal() {
           )}
         </div>
 
-        <div className="h-px bg-white/16" />
-        <button
-          type="button"
-          onClick={close}
-          autoFocus
-          className="w-full cursor-pointer py-3.5 text-[16px] leading-[22px] font-semibold text-white transition-colors hover:bg-white/8 focus-visible:bg-white/10 active:bg-white/12"
-        >
-          {translateUi('ui.done')}
-        </button>
-      </div>
-    </div>,
-    document.body,
+        <div className="shrink-0 px-3.5 pt-2 pb-3.5">
+          <DialogButton tone="primary" onClick={close} autoFocus>
+            {translateUi('ui.done')}
+          </DialogButton>
+        </div>
+    </Modal>
   );
 }
 

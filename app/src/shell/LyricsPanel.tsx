@@ -1,6 +1,7 @@
 // Registers <am-lyrics>.
 import '@uimaxbai/am-lyrics/am-lyrics.js';
-import { ChevronDown, Languages, Loader2, Settings2, Speech, Timer , Share } from 'lucide-react';
+import { MdIosShare, MdKeyboardArrowDown, MdLanguage, MdTranslate, SfClock, SfSliders } from '@/components/icons/mobile';
+import { Spinner } from '@/components/icons/MenuIcons';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { useCanvas } from '@/data/spotify/canvas';
 import { desktop } from '@/desktop';
@@ -562,7 +563,7 @@ function HeaderDisc({
       aria-pressed={on}
       onClick={onClick}
     >
-      {busy ? <Loader2 size={14} className="animate-spin" /> : children}
+      {busy ? <Spinner size={14} /> : children}
     </button>
   );
 }
@@ -633,7 +634,7 @@ function LyricsHeader({
         onClick={() => setProviders(true)}
       >
         <span>{label}</span>
-        <ChevronDown size={14} />
+        <MdKeyboardArrowDown size={14} />
       </button>
       <HeaderDisc
         label={translateUi(translateOn ? 'lyrics_panel.show_original' : 'lyrics_panel.translate')}
@@ -644,22 +645,22 @@ function LyricsHeader({
           useLyricsSettings.getState().setTranslateLyrics(!translateOn);
         }}
       >
-        <Languages size={16} />
+        <MdTranslate size={16} />
       </HeaderDisc>
       <HeaderDisc
         label={translateUi(romanizeOn ? 'lyrics_panel.show_original' : 'lyrics_panel.romanize')}
         on={romanizeOn}
         onClick={() => useLyricsSettings.getState().setRomanizeLyrics(!romanizeOn)}
       >
-        <Speech size={16} />
+        <MdLanguage size={16} />
       </HeaderDisc>
       <HeaderDisc label={translateUi('lyrics_panel.timing')} on={offset.effective !== 0} onClick={() => setTiming(true)}>
-        <Timer size={16} />
+        <SfClock size={16} />
       </HeaderDisc>
       <KaraokeControl singable={singable} />
       {result && result.lines.length > 0 && (
         <HeaderDisc label={translateUi('lyrics_share.title')} on={false} onClick={() => setSharing(true)}>
-          <Share size={16} />
+          <MdIosShare size={16} />
         </HeaderDisc>
       )}
       <button
@@ -669,7 +670,7 @@ function LyricsHeader({
         title={translateUi('lyrics_panel.lyric_settings')}
         onClick={() => setSettings(true)}
       >
-        <Settings2 size={16} />
+        <SfSliders size={16} />
       </button>
     </div>
   );

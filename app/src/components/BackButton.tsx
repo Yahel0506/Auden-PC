@@ -1,5 +1,5 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { ChevronLeft } from 'lucide-react';
+import { SfArrowBack } from '@/components/icons/mobile';
 import { useNavigate } from 'react-router';
 
 const base =
@@ -45,7 +45,7 @@ export function BackButton({
         else navigate(fallback);
       }}
     >
-      <ChevronLeft size={20} strokeWidth={2.2} />
+      <SfArrowBack size={20} />
     </button>
   );
 }

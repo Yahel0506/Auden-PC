@@ -53,7 +53,7 @@ export function navGlassTint(theme: GlassTheme, o: number): Rgba {
 }
 
 const ALERT_FILM_GAIN = 1.28;
-/** alertTint(): the film of an alert or a menu, the nav bar's denser. */
+/** alertTint(): the film of an alert, the nav bar's denser. */
 export function alertTint(theme: GlassTheme, o: number): Rgba {
   const t = navGlassTint(theme, o);
   return { ...t, a: Math.min(t.a * ALERT_FILM_GAIN, 0.96) };
@@ -103,9 +103,16 @@ export const barBlur = (o: number) => BLUR_RADIUS_DP * NAV_GLASS_BLUR * glassBlu
 /** colorControls(saturation = 1 + 0.5 * vibrancy * scale): the matrix 0.213/0.715/0.072 is CSS saturate(). */
 export const glassSaturate = (o: number) => 1 + 0.5 * NAV_GLASS_VIBRANCY * glassSaturationScale(o);
 
-/** navGlassHazeStyle's blurRadius, for what is blurred rather than bent: menus, alerts, panels. */
+/** navGlassHazeStyle's blurRadius, for the side panels. */
 export const SURFACE_BLUR_DP = 14;
 export const surfaceBlur = (o: number) => SURFACE_BLUR_DP * Math.max(1, Math.min(glassBlurScale(o), 24 / SURFACE_BLUR_DP));
+
+/** menuBackdropFrost(): MENU_BLUR 18 dp, MENU_GLASS_SATURATION, and the nav tint at MENU_FILM_SHARE of its strength. */
+export const MENU_BLUR_DP = 18;
+export const MENU_SATURATION = 2.3;
+export const MENU_FILM_SHARE = 0.86;
+/** alertGlass(blur = 0.7): the bar's saturation over a softer blur. */
+export const alertBlur = (o: number) => BLUR_RADIUS_DP * 0.7 * glassBlurScale(o);
 
 /** The bar's lens, in dp: refractionHeight, refractionAmount, chromatic aberration on at its default strength. */
 export function barLens(o: number) {
@@ -169,7 +176,6 @@ const rgb = (c: Rgba, a = c.a) => `rgb(${c.r} ${c.g} ${c.b} / ${a.toFixed(4)})`;
 export function glassVars(theme: GlassTheme, o: number): Record<string, string> {
   const film = navFilm(theme, o);
   const flat = navGlassTint(theme, o);
-  const menu = alertTint(theme, o);
   return {
     '--glass-film-edge': rgb(film.color, film.edge),
     '--glass-film-mid': rgb(film.color, film.middle),
@@ -178,10 +184,12 @@ export function glassVars(theme: GlassTheme, o: number): Record<string, string> 
     '--glass-core-edge': rgb(film.color, coreAlpha(film.edge)),
     '--glass-core-mid': rgb(film.color, coreAlpha(film.middle)),
     '--glass-film-flat': rgb(flat),
-    '--glass-film-menu': rgb(menu),
+    '--glass-film-menu': rgb(flat, flat.a * MENU_FILM_SHARE),
+    '--glass-film-alert': rgb(alertTint(theme, o)),
     '--glass-saturate': glassSaturate(o).toFixed(4),
     '--glass-blur-bar': `${barBlur(o).toFixed(3)}px`,
-    '--glass-blur-menu': `${surfaceBlur(o).toFixed(2)}px`,
+    '--glass-blur-panel': `${surfaceBlur(o).toFixed(2)}px`,
+    '--glass-blur-alert': `${alertBlur(o).toFixed(3)}px`,
   };
 }
 
@@ -221,7 +229,8 @@ export function glassCss(solid: boolean, opacity: number): string {
     );
     return (
       ':root:root{--glassMaterialBackground:var(--pageBG);--glassMaterialBackdropFilter:none;--liquidGlassTint:var(--pageBG);--menuMaterialBackground:color-mix(in srgb,var(--systemPrimary) 9%,var(--pageBG));--systemStandardThinMaterialSover:color-mix(in srgb,var(--systemPrimary) 4%,var(--pageBG));--systemStandardThickMaterialSover:color-mix(in srgb,var(--systemPrimary) 6%,var(--pageBG));--systemHeaderMaterialSover:var(--pageBG);' +
-      `${Object.entries({ ...film, '--glass-film-menu': 'color-mix(in srgb,var(--systemPrimary) 9%,var(--pageBG))' }).map(([k, v]) => `${k}:${v};`).join('')}}` +
+      `${Object.entries({ ...film, '--glass-film-menu': 'var(--menu-fill)', '--glass-film-alert': 'var(--menu-fill)' }).map(([k, v]) => `${k}:${v};`).join('')}}` +
+      '.glass-dark{--glass-film-alert:#1c1c1e;}' +
       rimRule(true) +
       '*,*::before,*::after{backdrop-filter:none!important;}'
     );
@@ -229,7 +238,7 @@ export function glassCss(solid: boolean, opacity: number): string {
   const { keep, add } = legacyKeepAdd(o);
   return (
     block(':root', { ...glassVars('light', o), '--glass-keep': `${keep}%`, '--glass-add': `${add}%` }) +
-    block(":root[data-theme='dark']", glassVars('dark', o)) +
+    block(":root[data-theme='dark'],.glass-dark", glassVars('dark', o)) +
     rimRule(false)
   );
 }

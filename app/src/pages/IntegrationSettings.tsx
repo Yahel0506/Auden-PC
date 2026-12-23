@@ -1,6 +1,6 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import type { DiscordPresenceOptions } from '@bitchord/shared/bridge';
-import { Clapperboard, Image, Sparkles } from 'lucide-react';
+import { MdAutoAwesome, MdImage, SfEdFilm } from '@/components/icons/mobile';
 import type { ReactNode } from 'react';
 import { APPLE_ORIGINS, useAppleAccess } from '@/data/apple/artistArt';
 import { useAppleSettings } from '@/data/apple/motionArt';
@@ -56,14 +56,14 @@ export function AppleMusicToggles() {
       <Toggle
         label={translateUi('pc.artist_art')}
         detail={translateUi('pc.artist_pages_take_apple_music_s')}
-        icon={<Image size={18} />}
+        icon={<MdImage size={18} />}
         checked={artistArt}
         onChange={setArtistArt}
       />
       <Toggle
         label={translateUi('pc.animated_artwork')}
         detail={translateUi('pc.apple_music_s_moving_covers_in')}
-        icon={<Sparkles size={18} />}
+        icon={<MdAutoAwesome size={18} />}
         checked={motion}
         onChange={setMotion}
       />
@@ -189,7 +189,7 @@ export function CanvasToggle() {
     <Toggle
       label={translateUi('pc.spotify_canvas')}
       detail={translateUi('pc.spotify_s_looping_clip_behind_the')}
-      icon={<Clapperboard size={18} />}
+      icon={<SfEdFilm size={18} />}
       checked={canvas}
       onChange={setCanvas}
     />

@@ -1,4 +1,4 @@
-import { Check, Copy, Download } from 'lucide-react';
+import { MdCheck, MdContentCopy, MdDownload } from '@/components/icons/mobile';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { loadArt } from '@/auden/lyrics/share';
@@ -67,10 +67,10 @@ export function ReplayShareDialog({ summary, page, onClose }: { summary: ReplayS
         </div>
         <div className="flex gap-2">
           <button type="button" className={`${pill} bg-key text-white`} disabled={!ready || saved} onClick={() => void save()}>
-            {saved ? <Check size={15} /> : <Download size={15} />} {translateUi(saved ? 'replay.share_saved' : 'replay.share_save')}
+            {saved ? <MdCheck size={15} /> : <MdDownload size={15} />} {translateUi(saved ? 'replay.share_saved' : 'replay.share_save')}
           </button>
           <button type="button" className={`${pill} bg-quinary text-primary`} disabled={!ready} onClick={() => void copy()}>
-            <Copy size={15} /> {translateUi('replay.share_copy')}
+            <MdContentCopy size={15} /> {translateUi('replay.share_copy')}
           </button>
         </div>
       </div>

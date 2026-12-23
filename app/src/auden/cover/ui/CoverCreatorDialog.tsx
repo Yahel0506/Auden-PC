@@ -1,6 +1,7 @@
+import { Modal } from '@/components/Modal';
 import { useEffect, useId, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Image as ImageIcon, Paintbrush, Smile, Tag, Type, type LucideIcon } from 'lucide-react';
+import { MdEmojiEmotions, MdGradient, MdImage, MdLocalOffer, MdTextFields, type MobileIcon } from '@/components/icons/mobile';
 import { t } from '@/auden/backup/ui/i18n';
 import { type CoverLayer, newImageLayer, newTextLayer, serializeDesign } from '../design';
 import { renderCoverToBlob } from '../render';
@@ -27,12 +28,12 @@ export function CoverCreatorDialog(props: CoverCreatorProps): ReactNode {
   return createPortal(<CreatorSession {...props} />, document.body);
 }
 
-const TABS: { id: CoverTab; icon: LucideIcon; label: string }[] = [
-  { id: 'background', icon: Paintbrush, label: 'cover_creator.tab_background' },
-  { id: 'text', icon: Type, label: 'cover_creator.tab_text' },
-  { id: 'image', icon: ImageIcon, label: 'cover_creator.tab_image' },
-  { id: 'labels', icon: Tag, label: 'cover_creator.tab_labels' },
-  { id: 'stickers', icon: Smile, label: 'cover_creator.tab_stickers' },
+const TABS: { id: CoverTab; icon: MobileIcon; label: string }[] = [
+  { id: 'background', icon: MdGradient, label: 'cover_creator.tab_background' },
+  { id: 'text', icon: MdTextFields, label: 'cover_creator.tab_text' },
+  { id: 'image', icon: MdImage, label: 'cover_creator.tab_image' },
+  { id: 'labels', icon: MdLocalOffer, label: 'cover_creator.tab_labels' },
+  { id: 'stickers', icon: MdEmojiEmotions, label: 'cover_creator.tab_stickers' },
 ];
 
 /** The pixels a saved cover is drawn at: the size the picture is stored at. */
@@ -151,19 +152,10 @@ function CreatorSession({ playlistTitle, songCount, initialDesign, images: initi
   };
 
   return (
-    <div
-      className="fixed inset-0 z-(--z-modal) grid animate-fade place-items-center bg-scrim"
-      onPointerDown={(e) => e.target === e.currentTarget && onCancel()}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="flex max-h-[min(640px,calc(100vh-96px))] w-[min(880px,calc(100vw-32px))] animate-zoom flex-col overflow-hidden squircle-[14px] bg-page shadow-glass"
-      >
+    <Modal role="dialog" aria-labelledby={titleId} width={880} onClose={onCancel} className="max-h-[min(640px,calc(100vh-96px))]">
         <header className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 py-3">
           <div className="justify-self-start">
-            <button type="button" onClick={onCancel} className="squircle-[10px] px-3 py-1.5 type-callout-emphasized text-primary hover:bg-quinary">
+            <button type="button" onClick={onCancel} className="h-9 rounded-pill bg-(--alert-quiet) px-4 type-body-emphasized text-primary hover:brightness-110">
               {t('cover_creator.cancel')}
             </button>
           </div>
@@ -175,7 +167,7 @@ function CreatorSession({ playlistTitle, songCount, initialDesign, images: initi
               type="button"
               disabled={saving}
               onClick={() => void save()}
-              className="squircle-[10px] px-3 py-1.5 type-callout-emphasized text-key hover:bg-quinary disabled:opacity-45"
+              className="h-9 rounded-pill bg-key px-4 type-body-emphasized text-white hover:brightness-110 disabled:opacity-40"
             >
               {t('cover_creator.save')}
             </button>
@@ -205,7 +197,7 @@ function CreatorSession({ playlistTitle, songCount, initialDesign, images: initi
           </div>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
             {/* Columns sized to their labels, spread across the row: "Background" is not cut to "Backgr..." in a fifth of the width. */}
-            <div role="group" aria-label={t('cover_creator.title')} className="grid shrink-0 grid-cols-[repeat(5,auto)] justify-between gap-1 squircle-[14px] bg-quinary p-1">
+            <div role="group" aria-label={t('cover_creator.title')} className="grid shrink-0 grid-cols-[repeat(5,auto)] justify-between gap-1 squircle-[14px] bg-(--alert-field) p-1">
               {TABS.map(({ id, icon: Icon, label }) => {
                 const on = state.tab === id;
                 return (
@@ -215,7 +207,7 @@ function CreatorSession({ playlistTitle, songCount, initialDesign, images: initi
                     aria-pressed={on}
                     onClick={() => dispatch({ type: 'tab', tab: id })}
                     className={`flex flex-col items-center gap-1 squircle-[10px] px-1 py-2 transition-colors ${
-                      on ? 'bg-page text-key shadow-glass' : 'text-secondary hover:text-primary'
+                      on ? 'bg-(--alert-quiet) text-key' : 'text-secondary hover:text-primary'
                     }`}
                   >
                     <Icon size={18} aria-hidden="true" />
@@ -237,8 +229,7 @@ function CreatorSession({ playlistTitle, songCount, initialDesign, images: initi
             </div>
           </div>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }
 

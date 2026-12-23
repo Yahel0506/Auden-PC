@@ -1,4 +1,4 @@
-import { ArrowUp } from 'lucide-react';
+import { MdArrowUpward } from '@/components/icons/mobile';
 import { useMemo, useState } from 'react';
 import { Menu, MenuHeader, MenuItem } from '@/components/Menu';
 import { SortIcon } from '@/components/icons/MenuIcons';
@@ -14,9 +14,9 @@ function Row({ label, active, descending, onSelect }: { label: string; active: b
       active={active}
       onSelect={onSelect}
       trailing={
-        <ArrowUp
+        <MdArrowUpward
           size={15}
-          strokeWidth={2.4}
+         
           aria-hidden="true"
           className={`transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${active ? 'text-key' : 'opacity-40'} ${descending ? 'rotate-180' : ''}`}
         />
@@ -46,7 +46,7 @@ export function LocalSortButton({ sort, onChange }: { sort: LocalSort; onChange:
         <SortIcon size={17} />
       </button>
       {anchor && (
-        <Menu anchor={anchor} placement="below-end" onClose={close} label={translateUi('album_menu.order')} panelClassName="w-[240px]">
+        <Menu anchor={anchor} placement="below-end" onClose={close} label={translateUi('album_menu.order')}>
           <MenuHeader>{translateUi('album_menu.order')}</MenuHeader>
           <Row label={translateUi('sort_menu.title')} active={sort === 'title-asc' || sort === 'title-desc'} descending={sort === 'title-desc'} onSelect={() => onChange(sort === 'title-asc' ? 'title-desc' : 'title-asc')} />
           <Row label={translateUi('sort_menu.date_added')} active={sort === 'added' || sort === 'added-oldest'} descending={sort !== 'added-oldest'} onSelect={() => onChange(sort === 'added' ? 'added-oldest' : 'added')} />

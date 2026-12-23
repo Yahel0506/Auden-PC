@@ -1,6 +1,6 @@
+import { Modal } from '@/components/Modal';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import type { Track } from '@/data/music/types';
 import { artworkAtPixels } from '@/lib/artwork';
 import { useParty } from '@/party/listenTogether';
@@ -549,19 +549,8 @@ function AutomixOverviewModal() {
 
   if (!view) {
     if (inParty || !automix) return null;
-    return createPortal(
-      <div className="fixed inset-0 z-(--z-modal) grid place-items-center p-4">
-        <div
-          className="absolute inset-0 animate-fade bg-black/60 backdrop-blur-[10px]"
-          onPointerDown={close}
-          aria-hidden="true"
-        />
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={translateUi('ui.automix_overview')}
-          className="relative flex w-[min(480px,calc(100vw-32px))] animate-zoom flex-col items-center gap-3 squircle-[24px] bg-[#0D0D0D]/94 py-3.5 text-white shadow-[0_24px_64px_rgba(0,0,0,0.65)] ring-1 ring-white/10 backdrop-blur-2xl"
-        >
+    return (
+<Modal role="dialog" dark width={480} onClose={close} aria-label={translateUi('ui.automix_overview')} className="items-center gap-3 py-3.5">
           <DeckHeader
             deck={{
               videoId: scheduledOutTrack?.videoId ?? '',
@@ -604,32 +593,16 @@ function AutomixOverviewModal() {
               high: new Float32Array(0),
             }}
           />
-        </div>
-      </div>,
-      document.body,
-    );
+        </Modal>
+  );
   }
 
-  return createPortal(
-    <div className="fixed inset-0 z-(--z-modal) grid place-items-center p-4">
-      <div
-        className="absolute inset-0 animate-fade bg-black/60 backdrop-blur-[10px]"
-        onPointerDown={close}
-        aria-hidden="true"
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={translateUi('ui.automix_overview')}
-        data-automix-overview
-        className="relative flex w-[min(480px,calc(100vw-32px))] animate-zoom flex-col items-center gap-3 squircle-[24px] bg-[#0D0D0D]/94 py-3.5 text-white shadow-[0_24px_64px_rgba(0,0,0,0.65)] ring-1 ring-white/10 backdrop-blur-2xl"
-      >
+  return (
+<Modal role="dialog" dark width={480} onClose={close} aria-label={translateUi('ui.automix_overview')} data-automix-overview="" className="items-center gap-3 py-3.5">
         <DeckHeader deck={view.outgoing} />
         <MixDecks view={view} outPalette={outPalette} inPalette={inPalette} />
         <DeckHeader deck={view.incoming} />
-      </div>
-    </div>,
-    document.body,
+      </Modal>
   );
 }
 

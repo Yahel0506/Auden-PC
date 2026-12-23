@@ -1,5 +1,5 @@
 import { GlassRim } from '@/auden/appearance/glass/GlassRim';
-import { MoreHorizontal } from 'lucide-react';
+import { MdMoreHoriz } from '@/components/icons/mobile';
 import { useEffect, useState, type ReactNode } from 'react';
 import { t } from '@/auden/backup/ui/i18n';
 import { addToPlaylist, newPlaylist } from '@/auden/playlists/actions';
@@ -153,7 +153,7 @@ export function SelectionBar() {
             onClick={(e) => setMoreAnchor(moreAnchor ? null : e.currentTarget)}
             className="grid size-9 flex-none place-items-center rounded-full text-primary transition-colors enabled:hover:bg-quinary disabled:text-tertiary"
           >
-            <MoreHorizontal size={18} strokeWidth={2} aria-hidden="true" />
+            <MdMoreHoriz size={18} aria-hidden="true" />
           </button>
         )}
         <span className="mx-1 h-5 w-px flex-none bg-divider" aria-hidden="true" />
@@ -167,7 +167,7 @@ export function SelectionBar() {
       </div>
 
       {playlistAnchor && (
-        <Menu anchor={playlistAnchor} placement="above-end" onClose={() => setPlaylistAnchor(null)} label={t('selection.add_to_playlist')} panelClassName="w-[240px]">
+        <Menu anchor={playlistAnchor} placement="above-end" onClose={() => setPlaylistAnchor(null)} label={t('selection.add_to_playlist')}>
           <MenuItem icon={<AddToPlaylistIcon size={17} />} onSelect={newPlaylistWithPicks}>
             {t('playlists_tab.new_playlist_2')}
           </MenuItem>
@@ -180,7 +180,7 @@ export function SelectionBar() {
       )}
 
       {moreAnchor && (
-        <Menu anchor={moreAnchor} placement="above-end" onClose={() => setMoreAnchor(null)} label={t('selection.more')} panelClassName="w-[200px]">
+        <Menu anchor={moreAnchor} placement="above-end" onClose={() => setMoreAnchor(null)} label={t('selection.more')}>
           <MenuItem
             icon={<DownloadIcon size={17} />}
             onSelect={() => {

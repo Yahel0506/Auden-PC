@@ -1,5 +1,5 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { MonitorSpeaker } from 'lucide-react';
+import { BcAudioOutput } from '@/components/icons/mobile';
 import { useCallback, useState } from 'react';
 import type { ConnectPlatform } from '@bitchord/shared/auden-connect';
 import { config } from '@/config';
@@ -73,7 +73,7 @@ export function DevicePicker({
         aria-pressed={elsewhere}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
       >
-        {elsewhere && remote ? connectPlatformIcon(remote.platform, 18) : <MonitorSpeaker size={18} />}
+        {elsewhere && remote ? connectPlatformIcon(remote.platform, 18) : <BcAudioOutput size={18} />}
       </button>
       {anchor && (
         <Menu

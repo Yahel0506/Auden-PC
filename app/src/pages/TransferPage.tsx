@@ -1,4 +1,4 @@
-import { ArrowRightLeft, Check, ChevronDown, FileMusic, Music2, RotateCcw } from 'lucide-react';
+import { MdCheck, MdDescription, MdKeyboardArrowDown, MdUndo, SfMusicNote, SfTransfer } from '@/components/icons/mobile';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useMatchReview } from '@/auden/playlists/matchReview';
@@ -41,7 +41,7 @@ function Choice({ pressed, onPick, title, detail, icon }: { pressed: boolean; on
         <span className={settingsUi.rowDetail}>{detail}</span>
       </span>
       <span className={`grid size-5 flex-none place-items-center rounded-full ring-1 ring-inset ${pressed ? 'bg-key-bg text-white ring-transparent' : 'ring-tertiary/60'}`} aria-hidden="true">
-        {pressed && <Check size={13} strokeWidth={3} />}
+        {pressed && <MdCheck size={13} />}
       </span>
     </button>
   );
@@ -98,21 +98,21 @@ function Start() {
                 onPick={() => set(s, targetsFor(s)[0]!)}
                 title={sourceName(s)}
                 detail={translateUi('transfer.connected')}
-                icon={<Music2 size={18} />}
+                icon={<SfMusicNote size={18} />}
               />
             </li>
           ) : (
             <Unavailable
               key={s}
               title={sourceName(s)}
-              icon={<Music2 size={18} />}
+              icon={<SfMusicNote size={18} />}
               reason={s === 'ytmusic' ? translateUi('transfer.sign_in_ytmusic') : !hasExtension ? translateUi('transfer.extension_needed') : translateUi('transfer.sign_in_spotify')}
               action={s === 'spotify' && hasExtension ? <button type="button" className={secondary} onClick={() => openSpotifySignIn()}>{translateUi('transfer.open_spotify_sign_in')}</button> : undefined}
             />
           ),
         )}
         <li className={choiceRow}>
-          <Choice pressed={source === 'files'} onPick={() => set('files', 'device')} title={sourceName('files')} detail={translateUi('transfer.source_files_detail')} icon={<FileMusic size={18} />} />
+          <Choice pressed={source === 'files'} onPick={() => set('files', 'device')} title={sourceName('files')} detail={translateUi('transfer.source_files_detail')} icon={<MdDescription size={18} />} />
         </li>
       </ul>
 
@@ -127,7 +127,7 @@ function Start() {
                   onPick={() => set(source, t)}
                   title={targetName(t)}
                   detail={translateUi(t === 'ytmusic' ? 'transfer.target_ytmusic_detail' : 'transfer.target_device_detail')}
-                  icon={<ArrowRightLeft size={18} />}
+                  icon={<SfTransfer size={18} />}
                 />
               </li>
             ))}
@@ -160,7 +160,7 @@ function Start() {
       <h2 className={settingsUi.sectionHeader}>{translateUi('transfer.not_applicable')}</h2>
       <ul className={settingsUi.group}>
         {['Apple Music', 'Tidal'].map((service) => (
-          <Unavailable key={service} title={service} icon={<Music2 size={18} />} reason={translateUi('transfer.no_signin_service')} />
+          <Unavailable key={service} title={service} icon={<SfMusicNote size={18} />} reason={translateUi('transfer.no_signin_service')} />
         ))}
       </ul>
     </>
@@ -172,7 +172,7 @@ function Tick({ checked, onChange, children, label }: { checked: boolean; onChan
     <label className={`${settingsUi.row} cursor-pointer gap-3`}>
       <input type="checkbox" className="peer sr-only" checked={checked} onChange={onChange} aria-label={label} />
       <span className="grid size-5 flex-none place-items-center squircle-[6px] text-transparent ring-1 ring-inset ring-tertiary/60 peer-checked:bg-key-bg peer-checked:text-white peer-checked:ring-transparent " aria-hidden="true">
-        <Check size={13} strokeWidth={3} />
+        <MdCheck size={13} />
       </span>
       {children}
     </label>
@@ -320,7 +320,7 @@ function Missing({ names }: { names: string[] }) {
     <div className="mt-2">
       <button type="button" aria-expanded={open} className="inline-flex cursor-pointer items-center gap-1 type-callout text-key " onClick={() => setOpen(!open)}>
         {translateUi('transfer.not_found_count', { count: names.length })}
-        <ChevronDown size={14} className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        <MdKeyboardArrowDown size={14} className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {open && (
         <ul className="mt-2 max-h-64 overflow-y-auto squircle-[10px] bg-quaternary/60 px-3 py-2 type-callout text-secondary" aria-label={translateUi('transfer.not_found')}>
@@ -365,7 +365,7 @@ function Done() {
       <div className="mt-6 flex items-center gap-3">
         {resumable && (
           <button type="button" className={secondary} onClick={() => useTransfer.getState().resume()}>
-            <RotateCcw size={14} className="me-1.5 inline" aria-hidden="true" />
+            <MdUndo size={14} className="me-1.5 inline" aria-hidden="true" />
             {translateUi('transfer.retry_failed')}
           </button>
         )}

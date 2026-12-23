@@ -1,7 +1,7 @@
 import { LIKED_PLAYLIST_ID } from '@/auden/library/deviceLikes';
 import { isAlbumList } from '@/auden/library/listKind';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { Ellipsis } from 'lucide-react';
+import { MdMoreHoriz } from '@/components/icons/mobile';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { DetailHeader, detailButton } from '@/components/music/DetailHeader';
@@ -135,13 +135,13 @@ export default function LocalPlaylistPage() {
               data-open={menu !== null || undefined}
               onClick={(e) => setMenu(menu ? null : e.currentTarget)}
             >
-              <Ellipsis size={18} strokeWidth={2} aria-hidden="true" />
+              <MdMoreHoriz size={18} aria-hidden="true" />
             </button>
           </>
         }
       />
       {menu && (
-        <Menu anchor={menu} placement="below-end" onClose={closeMenu} label={title} panelClassName="w-[270px]">
+        <Menu anchor={menu} placement="below-end" onClose={closeMenu} label={title}>
           {!selecting && items.length > 0 && (
             <>
               <MenuItem onSelect={() => (closeMenu(), useSelection.getState().enter())}>{translateUi('selection.select')}</MenuItem>
@@ -174,6 +174,7 @@ export default function LocalPlaylistPage() {
       {deleting && (
         <ConfirmDialog
           title={translateUi('local_playlist_page.delete')}
+          destructive
           confirmLabel={translateUi('local_playlist_page.delete')}
           onConfirm={() => (setDeleting(false), void removePlaylist(id).then(() => navigate(album ? '/library/albums' : '/library/playlists')))}
           onCancel={() => setDeleting(false)}

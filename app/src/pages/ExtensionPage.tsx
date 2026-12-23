@@ -1,5 +1,5 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { ChevronRight } from 'lucide-react';
+import { SfChevronRight } from '@/components/icons/mobile';
 import { useState, type ComponentType } from 'react';
 import { FaChrome, FaFirefoxBrowser } from 'react-icons/fa';
 import { SiDiscord, SiSpotify, SiYoutubemusic } from 'react-icons/si';
@@ -173,7 +173,7 @@ export default function ExtensionPage() {
                   {translateUi('pc.build_then_reload_the_extension')}
                 </span>
               </span>
-              <ChevronRight size={16} strokeWidth={2.4} className={settingsUi.chevron} />
+              <SfChevronRight size={16} className={settingsUi.chevron} />
             </a>
             {updating && (
               <ol className={settingsUi.steps}>
@@ -206,7 +206,7 @@ export default function ExtensionPage() {
                   {browser === currentBrowser && translateUi('pc.this_browser')}
                 </span>
               </span>
-              <ChevronRight size={16} strokeWidth={2.4} className={settingsUi.chevron} />
+              <SfChevronRight size={16} className={settingsUi.chevron} />
             </a>
           ))}
         </section>

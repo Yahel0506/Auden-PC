@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { Share } from 'lucide-react';
+import { MdIosShare } from '@/components/icons/mobile';
 import { locale as appLocale, t as translateUi } from '@/auden/backup/ui/i18n';
 import { Artwork } from '@/components/music/Artwork';
 import { albumRows, artistRows, formatDay, formatListening, formatMinutes, genreRows, grouped, songRows, storyHeadline, type ReplayRow, type ReplayStoryPage } from '../../rows';
@@ -237,7 +237,7 @@ export function ShareButton({ onClick }: { onClick: () => void }) {
   const style: CSSProperties = { width: u(44), height: u(44), background: 'rgba(255,255,255,.18)' };
   return (
     <button type="button" aria-label={sr('share')} onClick={onClick} className="grid place-items-center rounded-full text-white hover:bg-white/25" style={style}>
-      <Share size={20} strokeWidth={2} aria-hidden="true" />
+      <MdIosShare size={20} aria-hidden="true" />
     </button>
   );
 }

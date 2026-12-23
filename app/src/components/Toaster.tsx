@@ -1,3 +1,4 @@
+import { GlassRim } from '@/auden/appearance/glass/GlassRim';
 import { createPortal } from 'react-dom';
 import { useToast } from '@/state/toast';
 import { useUi } from '@/state/ui';
@@ -15,12 +16,13 @@ export function Toaster() {
         key={current.id}
         role="status"
         aria-live="polite"
-        className="pointer-events-auto flex max-w-[min(480px,100%)] animate-zoom items-center gap-3 rounded-pill bg-[rgba(30,30,34,0.92)] py-2.5 ps-5 pe-5 type-callout-medium text-white shadow-glass ring-1 ring-white/10 has-[button]:py-1.5 has-[button]:pe-1.5 [backdrop-filter:blur(20px)_saturate(180%)]"
+        className="pointer-events-auto relative flex max-w-[min(480px,100%)] animate-zoom items-center gap-3 glass-alert rounded-pill px-5 py-2.5 type-callout-medium text-primary has-[button]:py-1.5 has-[button]:pe-1.5"
       >
+        <GlassRim />
         <span className="min-w-0 truncate">{current.message}</span>
         {current.action ? (
           <button
-            className="shrink-0 rounded-pill bg-white/14 px-3.5 py-1.5 type-callout-emphasized text-white hover:bg-white/22"
+            className="shrink-0 rounded-pill bg-(--alert-quiet) px-3.5 py-1.5 type-callout-emphasized text-primary hover:brightness-110"
             onClick={() => {
               current.action!.run();
               dismiss();

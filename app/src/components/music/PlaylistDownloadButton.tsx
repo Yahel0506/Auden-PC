@@ -110,6 +110,7 @@ export function PlaylistDownloadButton({
       {confirming && (
         <ConfirmDialog
           title={translateUi('pl_dl.remove_title')}
+          destructive
           confirmLabel={translateUi('track_menu.remove')}
           cancelLabel={translateUi('ui.cancel')}
           onConfirm={() => {

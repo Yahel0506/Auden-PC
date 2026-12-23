@@ -1,4 +1,4 @@
-import { Search, X } from 'lucide-react';
+import { BcSearch, MdClose } from '@/components/icons/mobile';
 import { useEffect, useRef, useState } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import type { Track } from '@/data/music/types';
@@ -27,13 +27,13 @@ export function ListSearch({ query, onChange }: { query: string; onChange: (quer
   if (!open) {
     return (
       <button type="button" className={detailButton.circle} aria-label={translateUi('list_search.label')} title={translateUi('list_search.label')} onClick={() => setOpen(true)}>
-        <Search size={17} strokeWidth={2.1} aria-hidden="true" />
+        <BcSearch size={17} aria-hidden="true" />
       </button>
     );
   }
   return (
     <div className="flex h-9 w-[150px] animate-fade items-center gap-1.5 rounded-pill bg-quinary pr-1.5 pl-3 shadow-[inset_0_0_0_0.75px_var(--systemQuaternary)]">
-      <Search size={15} strokeWidth={2.2} className="shrink-0 text-secondary" aria-hidden="true" />
+      <BcSearch size={15} className="shrink-0 text-secondary" aria-hidden="true" />
       <input
         ref={input}
         type="text"
@@ -46,7 +46,7 @@ export function ListSearch({ query, onChange }: { query: string; onChange: (quer
         className="m-0 min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 type-body text-primary outline-none placeholder:text-tertiary"
       />
       <button type="button" onClick={close} aria-label={translateUi('list_search.close')} className="grid size-6 shrink-0 place-items-center rounded-full text-secondary hover:bg-quaternary hover:text-primary">
-        <X size={14} strokeWidth={2.2} aria-hidden="true" />
+        <MdClose size={14} aria-hidden="true" />
       </button>
     </div>
   );

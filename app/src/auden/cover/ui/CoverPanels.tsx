@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type Dispatch, type ReactNode } from 'react';
-import { Minus, Plus, Shuffle } from 'lucide-react';
+import { MdAddCircleOutline, MdRemoveCircleOutline, MdShuffle } from '@/components/icons/mobile';
 import { t } from '@/auden/backup/ui/i18n';
 import {
   BACKGROUND_STYLES, COVER_FONTS, CoverPalette, IMAGE_EFFECTS, IMAGE_SHAPES, LABEL_STYLES, STICKER_GROUPS,
@@ -176,7 +176,7 @@ function Slider({ label, value, min, max, step, display, onChange }: {
 function EmptyPanel({ button, hint, onClick }: { button: string; hint: string; onClick: () => void }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
-      <Pill onClick={onClick} icon={<Plus size={18} />}>{button}</Pill>
+      <Pill onClick={onClick} icon={<MdAddCircleOutline size={18} />}>{button}</Pill>
       <p className="type-callout text-secondary">{hint}</p>
     </div>
   );
@@ -224,7 +224,7 @@ function BackgroundPanel({ bg, onChange }: { bg: CoverBackground; onChange: (bg:
                   setStop(0);
                 }}
               >
-                <Minus size={18} />
+                <MdRemoveCircleOutline size={18} />
               </IconButton>
             )}
             {colors.length < 4 && (
@@ -235,7 +235,7 @@ function BackgroundPanel({ bg, onChange }: { bg: CoverBackground; onChange: (bg:
                   setStop(colors.length);
                 }}
               >
-                <Plus size={18} />
+                <MdAddCircleOutline size={18} />
               </IconButton>
             )}
             <span className="flex-1" />
@@ -243,7 +243,7 @@ function BackgroundPanel({ bg, onChange }: { bg: CoverBackground; onChange: (bg:
               label={t('cover_creator.shuffle_colors')}
               onClick={() => onChange({ ...bg, colors: colors.map(() => CoverPalette.random(Math.random)) })}
             >
-              <Shuffle size={18} />
+              <MdShuffle size={18} />
             </IconButton>
           </div>
           <ColorPicker
@@ -270,11 +270,11 @@ function BackgroundPanel({ bg, onChange }: { bg: CoverBackground; onChange: (bg:
               label={t('cover_creator.reroll')}
               onClick={() => onChange({ ...bg, seed: Math.floor(Math.random() * 10_000) })}
             >
-              <Shuffle size={18} />
+              <MdShuffle size={18} />
             </IconButton>
           </div>
           <div>
-            <Pill onClick={() => onChange(randomBackground(Math.random))} icon={<Shuffle size={16} />}>
+            <Pill onClick={() => onChange(randomBackground(Math.random))} icon={<MdShuffle size={16} />}>
               {t('cover_creator.randomize')}
             </Pill>
           </div>
@@ -410,7 +410,7 @@ function TextPanel({ layer, dispatch, textFocus, onAddText }: PanelProps & { lay
           <Slider label={t('cover_creator.opacity')} value={layer.opacity} min={0.1} max={1} step={0.01} display={percent(layer.opacity)} onChange={(opacity) => set({ opacity })} />
           <div className="flex items-center gap-3 pt-1">
             <Chip on={layer.caps} onClick={() => set({ caps: !layer.caps })}>{t('cover_creator.caps')}</Chip>
-            <Pill onClick={() => set(randomizeText(layer, Math.random))} icon={<Shuffle size={16} />}>{t('cover_creator.randomize')}</Pill>
+            <Pill onClick={() => set(randomizeText(layer, Math.random))} icon={<MdShuffle size={16} />}>{t('cover_creator.randomize')}</Pill>
           </div>
         </div>
       )}
@@ -441,7 +441,7 @@ function TextPanel({ layer, dispatch, textFocus, onAddText }: PanelProps & { lay
                   setMode('fill');
                 }}
               >
-                <Minus size={18} />
+                <MdRemoveCircleOutline size={18} />
               </IconButton>
             )}
           </div>
@@ -539,7 +539,7 @@ function ImagePanel({ layer, dispatch, onPickImage }: PanelProps & { layer: Imag
     <div className="flex flex-col gap-4">
       {input}
       <div>
-        <Pill onClick={pick} icon={<Plus size={16} />}>{t('cover_creator.add_image')}</Pill>
+        <Pill onClick={pick} icon={<MdAddCircleOutline size={16} />}>{t('cover_creator.add_image')}</Pill>
       </div>
       <section aria-label={t('cover_creator.effects')} className="flex flex-col gap-3">
         <div className="flex flex-wrap gap-2">

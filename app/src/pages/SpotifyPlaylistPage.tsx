@@ -1,6 +1,6 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useMutation } from '@tanstack/react-query';
-import { ListPlus } from 'lucide-react';
+import { MdPlaylistAdd } from '@/components/icons/mobile';
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { DetailHeader, detailButton } from '@/components/music/DetailHeader';
@@ -123,7 +123,7 @@ function ImportButton({ title, videoIds, ready }: { title: string; videoIds: str
       onClick={() => (confirming ? (setConfirming(false), create.mutate()) : setConfirming(true))}
       onBlur={() => setConfirming(false)}
     >
-      <ListPlus size={18} strokeWidth={2.2} />
+      <MdPlaylistAdd size={18} />
       {confirming && <span>{translateUi('ui.make_playlist')}</span>}
     </button>
   );

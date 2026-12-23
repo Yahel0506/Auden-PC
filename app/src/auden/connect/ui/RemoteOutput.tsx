@@ -1,15 +1,15 @@
-import { Laptop, Smartphone, Tv, Watch, type LucideIcon } from 'lucide-react';
+import { MdComputer, MdPhoneAndroid, MdTv, MdWatch, type MobileIcon } from '@/components/icons/mobile';
 import type { ConnectPlatform } from '@bitchord/shared/auden-connect';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useConnect } from '../store';
 
 /** The icon of each kind of device, as the Audio Output button and its rows show it. */
-export const CONNECT_PLATFORM_ICONS: Record<ConnectPlatform, LucideIcon> = {
-  web: Laptop,
-  pc: Laptop,
-  android: Smartphone,
-  tv: Tv,
-  watch: Watch,
+export const CONNECT_PLATFORM_ICONS: Record<ConnectPlatform, MobileIcon> = {
+  web: MdComputer,
+  pc: MdComputer,
+  android: MdPhoneAndroid,
+  tv: MdTv,
+  watch: MdWatch,
 };
 
 export function connectPlatformIcon(platform: ConnectPlatform, size: number) {

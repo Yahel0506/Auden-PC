@@ -1,5 +1,5 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { Sparkles } from 'lucide-react';
+import { MdAutoAwesome } from '@/components/icons/mobile';
 import { useEffect, useMemo, useState } from 'react';
 import { Menu, MenuItem, MenuSeparator } from '@/components/Menu';
 import { usePlayer } from '@/state/player';
@@ -46,7 +46,7 @@ export function DjButton({ className, holdScreen = false }: { className?: string
           setAnchor(e.currentTarget);
         }}
       >
-        <Sparkles size={18} />
+        <MdAutoAwesome size={18} />
       </button>
       {anchor && (
         <Menu anchor={anchor} placement="above-end" onClose={close} label={translateUi("dj_menu.auden_dj")}>

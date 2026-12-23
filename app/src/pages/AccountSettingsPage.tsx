@@ -1,7 +1,7 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { SiDiscord, SiSpotify, SiYoutubemusic } from 'react-icons/si';
 import { MdOutlineExtension } from 'react-icons/md';
-import { History, Sparkles } from 'lucide-react';
+import { MdAutoAwesome, SfHistory } from '@/components/icons/mobile';
 import { config } from '@/config';
 import { PageHeader } from '@/components/PageHeader';
 import { PrefetchLink } from '@/components/PrefetchLink';
@@ -79,7 +79,7 @@ export default function AccountSettingsPage() {
                 ? translateUi('pc.update_the_auden_extension_to_share')
                 : translateUi('pc.songs_you_play_here_go_to')
             }
-            icon={<History size={18} />}
+            icon={<SfHistory size={18} />}
             checked={shareHistory}
             onChange={setShareHistory}
           />
@@ -88,7 +88,7 @@ export default function AccountSettingsPage() {
             <Toggle
               label={translateUi('pc.youtube_premium_audio')}
               detail={translateUi('pc.i_have_premium_stream_the_higher')}
-              icon={<Sparkles size={18} />}
+              icon={<MdAutoAwesome size={18} />}
               checked={premiumAudio}
               onChange={setPremiumAudio}
             />

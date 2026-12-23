@@ -1,5 +1,6 @@
+import { GlassRim } from '@/auden/appearance/glass/GlassRim';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { History, Search, X } from 'lucide-react';
+import { MdClose, MdHistory, MdSearch } from '@/components/icons/mobile';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useSuggestions } from '@/data/music/queries';
@@ -85,7 +86,7 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
           pick(active >= 0 ? options[active] : undefined);
         }}
       >
-        <Search size={15} strokeWidth={2.4} className="pointer-events-none absolute left-2.5 text-secondary" aria-hidden="true" />
+        <MdSearch size={15} className="pointer-events-none absolute left-2.5 text-secondary" aria-hidden="true" />
         <input
           ref={input}
           className="h-[38px] w-full rounded-pill border border-search-border bg-page pt-1.5 pr-[30px] pb-[5px] pl-7 type-body text-primary placeholder:text-tertiary [&::-webkit-search-cancel-button]:hidden"
@@ -131,15 +132,17 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
               input.current?.focus();
             }}
           >
-            <X size={12} strokeWidth={3} />
+            <MdClose size={12} />
           </button>
         )}
       </form>
       {showList && (
         // The dropdown: 302px of glass, 3px under the field.
+        <div className="glass-menu absolute top-[calc(100%+6px)] left-0 z-(--z-contextual-menus) w-[302px] rounded-[33px]">
+        <GlassRim />
         <ul
           id={listId}
-          className="absolute top-[calc(100%+3px)] left-0 z-(--z-contextual-menus) max-h-[min(700px,70vh)] w-[302px] overflow-y-auto squircle-[9px] border border-[#00000033] bg-thick-material py-1.5 shadow-[inset_0_0_0_1px_#ffffff33,0_8px_40px_#0000008c] [backdrop-filter:blur(60px)_saturate(2.2)]"
+          className="max-h-[min(700px,70vh)] overflow-y-auto rounded-inherit px-2 py-2 [scrollbar-width:none]"
           role="listbox"
           aria-label={typing ? translateUi('ui.search') : translateUi('search.recent_searches')}
         >
@@ -173,7 +176,7 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
             >
               {option.kind === 'recent' ? (
                 <>
-                  <History size={13} strokeWidth={2.4} aria-hidden="true" />
+                  <MdHistory size={13} aria-hidden="true" />
                   <span className="truncate">{option.text}</span>
                   <button
                     type="button"
@@ -185,12 +188,12 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
                       forgetQuery(option.text);
                     }}
                   >
-                    <X size={12} strokeWidth={3} />
+                    <MdClose size={12} />
                   </button>
                 </>
               ) : option.kind === 'query' ? (
                 <>
-                  <Search size={13} strokeWidth={2.4} aria-hidden="true" />
+                  <MdSearch size={13} aria-hidden="true" />
                   <span className="truncate">
                     {option.parts.map((part, n) => (
                       <span key={n} className={part.typed ? 'text-primary group-data-active/option:text-white' : undefined}>{part.text}</span>
@@ -223,6 +226,7 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
             );
           })}
         </ul>
+        </div>
       )}
     </div>
   );

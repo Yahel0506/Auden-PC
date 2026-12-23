@@ -1,7 +1,7 @@
 import { lazy, Suspense, useId, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { Dialog, DialogButton, dialogField } from '@/components/Dialog';
-import { Image as ImageIcon, ImageOff, Sparkles } from 'lucide-react';
+import { MdAutoAwesome, MdHideImage, MdPhotoLibrary } from '@/components/icons/mobile';
 import { toast } from '@/state/toast';
 import { refreshCoverFor } from '../covers';
 import type { PlaylistRow } from '@/auden/db/schema';
@@ -89,13 +89,13 @@ export function EditPlaylistDialog({ playlist, cover, songCount, onClose }: Edit
           <h3 className="type-callout-emphasized text-secondary">{translateUi('playlist_editor.cover')}</h3>
           <div className="flex items-center gap-4">
             <div className="grid size-[120px] shrink-0 place-items-center overflow-hidden squircle-[14px] bg-quinary">
-              {cover ? <img src={cover} alt="" className="size-full object-cover" /> : <ImageIcon size={32} className="text-tertiary" aria-hidden="true" />}
+              {cover ? <img src={cover} alt="" className="size-full object-cover" /> : <MdPhotoLibrary size={32} className="text-tertiary" aria-hidden="true" />}
             </div>
             <div className="flex min-w-0 flex-1 flex-col overflow-hidden squircle-[12px] bg-quinary">
-              <CoverRow icon={<ImageIcon size={18} />} label={translateUi('playlist_editor.choose_photo')} onClick={() => picker.current?.click()} />
-              <CoverRow icon={<Sparkles size={18} />} label={translateUi('playlist_editor.create_cover')} onClick={() => void openCreator()} divided />
+              <CoverRow icon={<MdPhotoLibrary size={18} />} label={translateUi('playlist_editor.choose_photo')} onClick={() => picker.current?.click()} />
+              <CoverRow icon={<MdAutoAwesome size={18} />} label={translateUi('playlist_editor.create_cover')} onClick={() => void openCreator()} divided />
               {ownCover && (
-                <CoverRow icon={<ImageOff size={18} />} label={translateUi('playlist_editor.remove_cover')} onClick={() => void removeCover()} divided destructive />
+                <CoverRow icon={<MdHideImage size={18} />} label={translateUi('playlist_editor.remove_cover')} onClick={() => void removeCover()} divided destructive />
               )}
             </div>
           </div>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type Dispatch, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { ArrowDown, ArrowUp, Copy, Pencil, Trash2 } from 'lucide-react';
+import { MdContentCopy, MdDelete, MdKeyboardArrowDown, MdKeyboardArrowUp, MdTextFields } from '@/components/icons/mobile';
 import { t } from '@/auden/backup/ui/i18n';
 import type { CoverDesign, CoverLayer } from '../design';
 import { renderCover } from '../render';
@@ -173,20 +173,20 @@ export function CoverCanvas({ design, selectedId, images, imageVersion, env, dis
         >
           {selected.kind === 'text' && (
             <ToolButton label={t('cover_creator.edit_text')} onClick={() => onEditText(selected.id)}>
-              <Pencil size={18} />
+              <MdTextFields size={18} />
             </ToolButton>
           )}
           <ToolButton label={t('cover_creator.bring_forward')} disabled={top === selected.id} onClick={() => dispatch({ type: 'forward', id: selected.id })}>
-            <ArrowUp size={18} />
+            <MdKeyboardArrowUp size={18} />
           </ToolButton>
           <ToolButton label={t('cover_creator.send_backward')} disabled={bottom === selected.id} onClick={() => dispatch({ type: 'backward', id: selected.id })}>
-            <ArrowDown size={18} />
+            <MdKeyboardArrowDown size={18} />
           </ToolButton>
           <ToolButton label={t('cover_creator.duplicate')} onClick={() => dispatch({ type: 'duplicate', id: selected.id })}>
-            <Copy size={18} />
+            <MdContentCopy size={18} />
           </ToolButton>
           <ToolButton label={t('cover_creator.delete')} tone="text-destructive" onClick={() => dispatch({ type: 'delete', id: selected.id })}>
-            <Trash2 size={18} />
+            <MdDelete size={18} />
           </ToolButton>
         </div>
       )}

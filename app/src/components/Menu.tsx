@@ -1,8 +1,8 @@
-import { Check } from 'lucide-react';
+import { SfCheck } from '@/components/icons/mobile';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { GlassRim } from '@/auden/appearance/glass/GlassRim';
-import { prefersReducedMotion } from '@/lib/reduceMotion';
+import { enterPopup, leavePopup, menuMotion } from './popup';
 
 export type MenuPlacement = 'above-start' | 'above-end' | 'below-start' | 'below-end';
 
@@ -14,7 +14,7 @@ interface MenuProps {
   label: string;
   /** At least as wide as the anchor (a pop-up button's menu). */
   matchWidth?: boolean;
-  /** Width constraints for the popover panel. */
+  /** Extra classes for the panel. */
   panelClassName?: string;
   /**
    * An element the menu must stay clear of (the player pill): for the 'above-*' placements the menu's bottom
@@ -31,7 +31,7 @@ export interface MenuPoint {
   y: number;
 }
 
-const MENU_RADIUS = 16;
+/** IosMenuPopover keeps this far from the window's edges. */
 const EDGE = 8;
 
 function originFor(placement: MenuPlacement): string {
@@ -41,28 +41,17 @@ function originFor(placement: MenuPlacement): string {
   return 'top right';
 }
 
-function anchorRadiusPx(anchor: HTMLElement, rect: DOMRect): number {
-  const raw = parseFloat(getComputedStyle(anchor).borderRadius) || 0;
-  const maxR = Math.min(rect.width, rect.height) / 2;
-  return Math.min(maxR, raw > 0 ? raw : 10);
-}
-
 /**
- * When the menu sits clear of its anchor, the morph starts from the anchor's box: translate the panel so its
- * bottom-right corner (the anchored corner) lands on the anchor's bottom-right corner, then slide back to rest.
+ * The app's menu (IosMenuPopover on the phone): a 256 px panel of glass over the button, or the pointer, that opened it,
+ * growing from that corner.
  */
-function morphOffset(panelRect: DOMRect, anchorRect: DOMRect): string {
-  return `translate(${anchorRect.right - panelRect.right}px, ${anchorRect.bottom - panelRect.bottom}px)`;
-}
-
-/** Contextual glass menu that morphs from its trigger button's bounds. */
 export function Menu({
   anchor,
   placement = 'below-end',
   onClose,
   label,
   matchWidth,
-  panelClassName = 'max-w-[300px] min-w-[185px]',
+  panelClassName = '',
   clearOf,
   at,
   children,
@@ -73,13 +62,10 @@ export function Menu({
     [anchor, point],
   );
   const panel = useRef<HTMLDivElement>(null);
-  const content = useRef<HTMLDivElement>(null);
-  const closingRef = useRef(false);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const revealAnchorTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [closing, setClosing] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const scrim = useRef<HTMLDivElement>(null);
+  const origin = originFor(point ? 'below-start' : placement);
 
-  // Anchor the menu's corner directly onto the trigger button so the circle expands out of its exact spot.
   const [position] = useState<React.CSSProperties>(() => {
     const rect = originRect();
     const pad = EDGE;
@@ -102,174 +88,35 @@ export function Menu({
 
   const requestClose = useCallback(
     (refocus = false) => {
-      if (closingRef.current) return;
-      closingRef.current = true;
-      setClosing(true);
-
-      const el = panel.current;
-      const inner = content.current;
-      const reducedMotion = prefersReducedMotion();
-      if (!el || reducedMotion) {
-        anchor.style.opacity = '';
-        onClose();
-        if (refocus) anchor.focus();
-        return;
-      }
-
-      const menuRect = el.getBoundingClientRect();
-      const anchorRect = originRect();
-      const targetR = anchorRadiusPx(anchor, anchorRect);
-      const offset = clearOf ? morphOffset(menuRect, anchorRect) : '';
-
-      // Lock inner width so items don't wrap while collapsing.
-      if (inner) {
-        inner.style.width = `${inner.offsetWidth}px`;
-      }
-      el.style.transition = 'none';
-      el.style.minWidth = '0px';
-      el.style.width = `${menuRect.width}px`;
-      el.style.height = `${menuRect.height}px`;
-      el.style.borderRadius = `${MENU_RADIUS}px`;
-      el.style.overflow = 'hidden';
-      void el.offsetHeight;
-
-      el.style.willChange = 'width, height, border-radius, opacity, transform';
-      el.style.transition =
-        'width 0.3s var(--spring-close), height 0.3s var(--spring-close), border-radius 0.26s ease-out, opacity 0.1s ease-out 0.2s, transform 0.3s var(--spring-close)';
-      el.style.width = `${anchorRect.width}px`;
-      el.style.height = `${anchorRect.height}px`;
-      el.style.borderRadius = `${targetR}px`;
-      el.style.opacity = '0';
-      if (offset) el.style.transform = offset;
-
-      if (inner) {
-        inner.style.transition = 'opacity 0.1s ease-in, transform 0.22s ease-in';
-        inner.style.opacity = '0';
-        inner.style.transform = 'scale(0.86)';
-      }
-
-      revealAnchorTimer.current = setTimeout(() => {
-        anchor.style.opacity = '';
-      }, 190);
-
-      closeTimer.current = setTimeout(() => {
-        onClose();
-        if (refocus) anchor.focus();
-      }, 310);
+      onClose();
+      if (refocus) anchor.focus();
     },
-    [anchor, onClose, clearOf, originRect],
+    [anchor, onClose],
   );
 
   useLayoutEffect(() => {
     const el = panel.current;
-    const inner = content.current;
     if (!el) return;
-
     // Keep it whole inside the window: slide it up (and, at a pointer, left) by just what its real size needs.
     if (point || placement.startsWith('below')) {
       const top = Math.max(EDGE, Math.min(originRect().top, window.innerHeight - EDGE - el.offsetHeight));
       el.style.top = `${top}px`;
       el.style.maxHeight = `${window.innerHeight - top - EDGE}px`;
-      if (point) el.style.left = `${Math.max(EDGE, Math.min(point.x, window.innerWidth - EDGE - el.offsetWidth))}px`;
     }
-
-    const reducedMotion = prefersReducedMotion();
-    const prevAnchorTransition = anchor.style.transition;
-
-    if (!point) {
-      anchor.style.transition = 'none';
-      anchor.style.opacity = '0';
+    const left = el.offsetLeft;
+    const inside = Math.max(EDGE, Math.min(left, window.innerWidth - EDGE - el.offsetWidth));
+    if (inside !== left) {
+      el.style.right = 'auto';
+      el.style.left = `${inside}px`;
     }
+  }, [originRect, placement, point]);
 
-    if (reducedMotion) {
-      return () => {
-        anchor.style.opacity = '';
-        anchor.style.transition = prevAnchorTransition;
-      };
-    }
-
-    // Clear prior inline dimensions before measuring (React StrictMode mounts twice).
-    el.style.transition = 'none';
-    el.style.width = '';
-    el.style.height = '';
-    el.style.minWidth = '';
-    el.style.overflow = '';
-    el.style.transform = '';
-    if (inner) inner.style.width = '';
-
-    const fullW = el.offsetWidth;
-    const fullH = el.offsetHeight;
-    const anchorRect = originRect();
-    const startR = anchorRadiusPx(anchor, anchorRect);
-    const offset = clearOf ? morphOffset(el.getBoundingClientRect(), anchorRect) : '';
-
-    if (inner) {
-      inner.style.width = `${inner.offsetWidth}px`;
-      inner.style.transition = 'none';
-      inner.style.opacity = '0';
-      inner.style.transform = 'scale(0.86)';
-    }
-
-    el.style.willChange = 'width, height, border-radius';
-    el.style.transition = 'none';
-    el.style.minWidth = '0px';
-    el.style.overflow = 'hidden';
-    el.style.width = `${anchorRect.width}px`;
-    el.style.height = `${anchorRect.height}px`;
-    el.style.borderRadius = `${startR}px`;
-    if (offset) el.style.transform = offset;
-
-    void el.offsetHeight;
-
-    let settleTimer: ReturnType<typeof setTimeout> | null = null;
-    const raf = requestAnimationFrame(() => {
-      el.style.transition =
-        'width 0.5s var(--spring-hero), height 0.5s var(--spring-hero), border-radius 0.34s ease-out, transform 0.5s var(--spring-hero)';
-      el.style.width = `${fullW}px`;
-      el.style.height = `${fullH}px`;
-      el.style.borderRadius = `${MENU_RADIUS}px`;
-      if (offset) el.style.transform = 'translate(0px, 0px)';
-
-      if (inner) {
-        inner.style.transition = 'opacity 0.22s ease-out 0.06s, transform 0.46s var(--spring-soft) 0.03s';
-        inner.style.opacity = '1';
-        inner.style.transform = 'scale(1)';
-      }
-
-      // Release fixed dimensions after settling so submenus can resize.
-      settleTimer = setTimeout(() => {
-        if (!closingRef.current) {
-          el.style.width = '';
-          el.style.height = '';
-          el.style.minWidth = '';
-          el.style.overflow = '';
-          el.style.willChange = 'auto';
-          if (inner) inner.style.width = '';
-        }
-      }, 520);
-    });
-
-    return () => {
-      cancelAnimationFrame(raf);
-      if (settleTimer) clearTimeout(settleTimer);
-      if (closeTimer.current) clearTimeout(closeTimer.current);
-      if (revealAnchorTimer.current) clearTimeout(revealAnchorTimer.current);
-      el.style.width = '';
-      el.style.height = '';
-      el.style.minWidth = '';
-      el.style.overflow = '';
-      el.style.borderRadius = '';
-      el.style.transform = '';
-      el.style.willChange = '';
-      if (inner) {
-        inner.style.width = '';
-        inner.style.opacity = '';
-        inner.style.transform = '';
-      }
-      anchor.style.opacity = '';
-      anchor.style.transition = prevAnchorTransition;
-    };
-  }, [anchor, clearOf, originRect, placement, point]);
+  useLayoutEffect(() => {
+    const layer = root.current!;
+    const motion = menuMotion(origin);
+    enterPopup(panel.current!, scrim.current, motion);
+    return () => leavePopup(layer, motion);
+  }, [origin]);
 
   useEffect(() => {
     // A menu with a field of its own (autoFocus) keeps it: on an item, the first space typed would choose that item.
@@ -308,28 +155,21 @@ export function Menu({
   }, [requestClose]);
 
   return createPortal(
-    <>
-      <div
-        className={`fixed inset-0 z-[calc(var(--z-contextual-menus)-1)] ${closing ? 'pointer-events-none' : ''}`}
-        onPointerDown={() => requestClose()}
-        aria-hidden="true"
-      />
+    <div ref={root} className="fixed inset-0 z-(--z-contextual-menus)">
+      <div ref={scrim} data-popup-scrim="" className="absolute inset-0 bg-black/14 in-data-[theme=dark]:bg-black/30" onPointerDown={() => requestClose()} aria-hidden="true" />
       <div
         ref={panel}
-        className={`fixed z-(--z-contextual-menus) flex flex-col glass-menu squircle-[16px] [contain:layout_style] ${panelClassName} ${closing ? 'pointer-events-none' : ''}`}
+        data-popup-card=""
+        className={`glass-menu fixed flex w-64 flex-col rounded-[33px] ${panelClassName}`}
         style={position}
         role="menu"
         aria-label={label}
       >
         {/* The rim sits on the panel, which does not scroll; the items scroll inside it. */}
         <GlassRim />
-        <div className="min-h-0 flex-1 overflow-y-auto rounded-inherit p-[6px]">
-          <div ref={content} style={{ transformOrigin: originFor(point ? 'below-start' : placement) }}>
-            {children}
-          </div>
-        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto rounded-inherit py-2 [scrollbar-width:none]">{children}</div>
       </div>
-    </>,
+    </div>,
     document.body,
   );
 }
@@ -361,29 +201,30 @@ export function MenuItem({
   trailing,
   children,
 }: MenuItemProps) {
+  const check = checked ? <SfCheck size={21} className="text-key" /> : null;
   return (
     <button
-      className="flex min-h-7 w-full items-center gap-2 squircle-[9px] px-2 py-1 text-start type-body text-primary transition-colors duration-100 enabled:hover:bg-quinary focus-visible:bg-quinary disabled:text-tertiary data-destructive:text-destructive"
+      className="mx-2 flex min-h-11 w-[calc(100%-16px)] items-center squircle-[17px] py-[11px] ps-3 pe-3.5 text-start text-(--menu-label) enabled:hover:bg-(--menu-pressed) focus-visible:bg-(--menu-pressed) disabled:opacity-40 data-destructive:text-destructive"
       role={checked === undefined ? 'menuitem' : 'menuitemradio'}
       aria-checked={checked === undefined ? undefined : !!checked}
       data-destructive={destructive || undefined}
       disabled={disabled}
       onClick={onSelect}
     >
-      {checked !== undefined && <span className="inline-grid w-3.5 flex-none place-items-center text-key">{checked && <Check size={14} strokeWidth={2.6} />}</span>}
-      {icon && <span className="inline-grid w-5 flex-none place-items-center text-secondary">{icon}</span>}
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className={`truncate${active ? ' text-key' : ''}`}>{children}</span>
-        {description && <span className="line-clamp-2 text-[11px] leading-[14px] text-secondary">{description}</span>}
+      <span className="me-2.5 inline-grid w-7 flex-none place-items-center [&_svg]:size-[21px]">{icon ?? check}</span>
+      <span className="flex min-w-0 flex-1 flex-col gap-px">
+        <span className={`line-clamp-2 text-[17px] leading-[21px] tracking-[-0.3px]${active ? ' text-key' : ''}`}>{children}</span>
+        {description && <span className="truncate text-[14px] leading-[17px] text-(--menu-secondary)">{description}</span>}
       </span>
-      {trailing && <span className="flex-none text-secondary">{trailing}</span>}
+      {trailing && <span className="ms-2.5 flex-none text-[15px] text-(--menu-secondary)">{trailing}</span>}
+      {icon && check && <span className="ms-2.5 flex-none">{check}</span>}
     </button>
   );
 }
 
 /** Side-by-side quick action tiles across the top of a track menu (Android's IosMenuQuickActions). */
 export function MenuQuickActions({ children }: { children: ReactNode }) {
-  return <div className="grid auto-cols-fr grid-flow-col gap-1 px-0.5 py-0.5">{children}</div>;
+  return <div className="grid auto-cols-fr grid-flow-col gap-1 px-2.5">{children}</div>;
 }
 
 /** One tile of MenuQuickActions: icon stacked over a short centered label. */
@@ -406,19 +247,19 @@ export function MenuQuickAction({
       role="menuitem"
       disabled={disabled}
       onClick={onSelect}
-      className="flex flex-col items-center justify-center gap-1 squircle-[10px] px-1.5 py-2 text-center transition-colors duration-100 enabled:hover:bg-quinary focus-visible:bg-quinary disabled:opacity-45"
+      className="flex h-[66px] min-w-0 flex-col items-center justify-center gap-1.5 squircle-[19px] px-1 py-2 text-center text-(--menu-label) enabled:hover:bg-(--menu-pressed) focus-visible:bg-(--menu-pressed) disabled:opacity-40"
     >
-      <span className={active ? 'text-key' : 'text-primary'}>{icon}</span>
-      <span className="max-w-full truncate text-[11px] leading-[14px] font-medium text-primary">{label}</span>
+      <span className={`[&_svg]:size-[23px] ${active ? 'text-key' : ''}`}>{icon}</span>
+      <span className="max-w-full truncate text-[12px] leading-[15px] font-medium">{label}</span>
     </button>
   );
 }
 
 export function MenuSeparator() {
-  return <div className="mx-2 my-[5px] border-t-[0.5px] border-t-vibrant-divider" role="separator" />;
+  return <div className="mx-[18px] my-2 h-px shrink-0 bg-(--menu-separator)" role="separator" />;
 }
 
 /** A non-interactive heading inside a menu. */
 export function MenuHeader({ children }: { children: ReactNode }) {
-  return <div className="px-2 pt-1.5 pb-1 type-subhead-emphasized text-secondary">{children}</div>;
+  return <div className="px-5 pt-1.5 pb-1 text-[14px] leading-[17px] text-(--menu-secondary)">{children}</div>;
 }

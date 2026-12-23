@@ -1,4 +1,4 @@
-import { Copy, Download, Video } from 'lucide-react';
+import { MdContentCopy, MdDownload, SfVideo } from '@/components/icons/mobile';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { drawCard, fitsOnCard, loadArt, passage } from '@/auden/lyrics/share';
@@ -119,14 +119,14 @@ export function LyricsShareDialog({ lines, starts = [], ends = [], offsetMs = 0,
             {full ? translateUi('lyrics_share.limit') : `${taken}/250`}
           </p>
           <button type="button" className={`${pill} bg-quinary text-primary`} disabled={!picked.size || progress !== null} onClick={() => void video()}>
-            <Video size={15} /> {progress === null ? translateUi('lyrics_share.video') : translateUi('lyrics_share.recording', { percent: Math.round(progress * 100) })}
+            <SfVideo size={15} /> {progress === null ? translateUi('lyrics_share.video') : translateUi('lyrics_share.recording', { percent: Math.round(progress * 100) })}
           </button>
           <div className="flex gap-2">
             <button type="button" className={`${pill} bg-key text-white`} disabled={!picked.size} onClick={() => void save()}>
-              <Download size={15} /> {translateUi('lyrics_share.save')}
+              <MdDownload size={15} /> {translateUi('lyrics_share.save')}
             </button>
             <button type="button" className={`${pill} bg-quinary text-primary`} disabled={!picked.size} onClick={() => void copy()}>
-              <Copy size={15} /> {translateUi('lyrics_share.copy')}
+              <MdContentCopy size={15} /> {translateUi('lyrics_share.copy')}
             </button>
           </div>
         </div>

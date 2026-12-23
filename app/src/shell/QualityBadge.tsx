@@ -1,5 +1,5 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { Headphones } from 'lucide-react';
+import { MdHeadphones } from '@/components/icons/mobile';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { useUpgrades } from '@/addons/upgrade';
 import { getCachedExclusiveCapabilities, useDesktopSettings, useExclusiveCapabilities } from '@/desktop';
@@ -322,7 +322,7 @@ export function QualityBadge({ className = '', compact = false }: { className?: 
     ) : quality === 'dolby' ? (
       <DolbyMark className={`animate-enter motion-reduce:animate-none ${iconClass}`} />
     ) : quality === 'high' ? (
-      <Headphones size={12} strokeWidth={2.4} className={`animate-enter motion-reduce:animate-none ${iconClass}`} aria-hidden="true" />
+      <MdHeadphones size={12} className={`animate-enter motion-reduce:animate-none ${iconClass}`} aria-hidden="true" />
     ) : (
       <LosslessWave className={iconClass} animated={upgradingWave} trackKey={videoId} />
     );

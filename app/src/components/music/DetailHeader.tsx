@@ -1,5 +1,5 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { Check, Plus, Shuffle } from 'lucide-react';
+import { BcShuffle, MdAdd, MdCheck } from '@/components/icons/mobile';
 import { useState } from 'react';
 import { BackButton } from '@/components/BackButton';
 import { PrefetchLink } from '@/components/PrefetchLink';
@@ -142,7 +142,7 @@ export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightAct
         )}
         <div className="mt-3.5 flex flex-wrap items-center gap-3.5 self-end [grid-area:actions] max-md:mt-5 max-md:justify-center">
           <button className={detailButton.circle} aria-label={translateUi('ui.shuffle')} onClick={onShuffle} disabled={!canPlay}>
-            <Shuffle size={18} strokeWidth={2.2} />
+            <BcShuffle size={18} />
           </button>
           <button className={detailButton.pill} onClick={onPlay} disabled={!canPlay}>
             <PlayIcon size={18} />
@@ -157,7 +157,7 @@ export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightAct
               disabled={setSaved.isPending}
               onClick={() => setSaved.mutate({ playlistId: library.playlistId, saved: !library.saved })}
             >
-              {library.saved ? <Check size={18} strokeWidth={2.4} /> : <Plus size={18} strokeWidth={2.4} />}
+              {library.saved ? <MdCheck size={18} /> : <MdAdd size={18} />}
             </button>
           )}
           {extra}

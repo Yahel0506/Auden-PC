@@ -52,13 +52,9 @@
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
   --animate-matching: matching 1.4s ease-in-out infinite alternate;
   --animate-pill-wave: pill-wave 0.96s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-  --animate-skip-in: skip-in 0.52s var(--spring-soft) both;
-  --animate-skip-mid: skip-mid 0.52s var(--spring-soft) both;
-  --animate-skip-out: skip-out 0.42s ease-out both;
-  --animate-repeat-spin: repeat-spin 0.58s var(--spring-hero) both;
-  --animate-repeat-badge: repeat-badge 0.5s var(--spring-hero) 0.15s both;
-  --animate-shuffle-draw: shuffle-draw 0.48s var(--ease-out-panel) both;
-  --animate-shuffle-head: shuffle-head 0.42s var(--spring-hero) both;
+  --animate-skip-in: skip-in 0.6s linear both;
+  --animate-skip-mid: skip-mid 0.6s linear both;
+  --animate-skip-out: skip-out 0.6s linear both;
   /* The player's quality badge (the phone's ShimmerText, upgrading wave and pulse). */
   --animate-badge-shine: badge-shine 3s linear infinite;
   --animate-badge-pulse: badge-pulse 0.9s ease-in-out infinite alternate;
@@ -186,69 +182,75 @@
       transform: translate3d(0, 0, 0) scale(1);
     }
   }
+  /* The phone's skip (PlayerSkipMotion): its pose every 30 ms of the 600. */
   @keyframes skip-in {
-    from {
-      opacity: 0;
-      transform: translate3d(-6px, 0, 0) scale(0.2);
-    }
-    to {
-      opacity: 1;
-      transform: translate3d(0, 0, 0) scale(1);
-    }
+    0% { opacity: 0.0000; transform: scale(0.0000); }
+    5% { opacity: 0.0000; transform: scale(0.0000); }
+    10% { opacity: 0.0000; transform: scale(0.0000); }
+    15% { opacity: 0.0000; transform: scale(0.0000); }
+    20% { opacity: 0.0000; transform: scale(0.0000); }
+    25% { opacity: 0.0000; transform: scale(0.0000); }
+    30% { opacity: 0.0031; transform: scale(0.0031); }
+    35% { opacity: 0.0354; transform: scale(0.0354); }
+    40% { opacity: 0.0979; transform: scale(0.0979); }
+    45% { opacity: 0.1843; transform: scale(0.1843); }
+    50% { opacity: 0.2884; transform: scale(0.2884); }
+    55% { opacity: 0.4038; transform: scale(0.4038); }
+    60% { opacity: 0.5242; transform: scale(0.5242); }
+    65% { opacity: 0.6433; transform: scale(0.6433); }
+    70% { opacity: 0.7550; transform: scale(0.7550); }
+    75% { opacity: 0.8527; transform: scale(0.8527); }
+    80% { opacity: 0.9303; transform: scale(0.9303); }
+    85% { opacity: 0.9815; transform: scale(0.9815); }
+    90% { opacity: 1.0000; transform: scale(1.0000); }
+    95% { opacity: 1.0000; transform: scale(1.0000); }
+    100% { opacity: 1.0000; transform: scale(1.0000); }
   }
   @keyframes skip-mid {
-    from {
-      transform: translate3d(0, 0, 0);
-    }
-    to {
-      transform: translate3d(11.795px, 0, 0);
-    }
+    0% { transform: translate3d(0.00px, 0, 0); }
+    5% { transform: translate3d(24.51px, 0, 0); }
+    10% { transform: translate3d(51.18px, 0, 0); }
+    15% { transform: translate3d(79.58px, 0, 0); }
+    20% { transform: translate3d(109.27px, 0, 0); }
+    25% { transform: translate3d(139.82px, 0, 0); }
+    30% { transform: translate3d(170.81px, 0, 0); }
+    35% { transform: translate3d(201.79px, 0, 0); }
+    40% { transform: translate3d(232.34px, 0, 0); }
+    45% { transform: translate3d(262.03px, 0, 0); }
+    50% { transform: translate3d(290.43px, 0, 0); }
+    55% { transform: translate3d(317.10px, 0, 0); }
+    60% { transform: translate3d(341.61px, 0, 0); }
+    65% { transform: translate3d(363.54px, 0, 0); }
+    70% { transform: translate3d(382.44px, 0, 0); }
+    75% { transform: translate3d(397.90px, 0, 0); }
+    80% { transform: translate3d(409.47px, 0, 0); }
+    85% { transform: translate3d(416.73px, 0, 0); }
+    90% { transform: translate3d(419.25px, 0, 0); }
+    95% { transform: translate3d(419.25px, 0, 0); }
+    100% { transform: translate3d(419.25px, 0, 0); }
   }
   @keyframes skip-out {
-    from {
-      opacity: 1;
-      transform: translate3d(11.795px, 0, 0) scale(1);
-    }
-    to {
-      opacity: 0;
-      transform: translate3d(18px, 0, 0) scale(0.2);
-    }
-  }
-  @keyframes repeat-spin {
-    from {
-      transform: rotate(-180deg);
-    }
-    to {
-      transform: rotate(0deg);
-    }
-  }
-  @keyframes repeat-badge {
-    from {
-      opacity: 0;
-      transform: scale(0.2);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-  @keyframes shuffle-draw {
-    from {
-      stroke-dashoffset: 1;
-    }
-    to {
-      stroke-dashoffset: 0;
-    }
-  }
-  @keyframes shuffle-head {
-    from {
-      opacity: 0;
-      transform: translate3d(-3px, 0, 0) scale(0.45);
-    }
-    to {
-      opacity: 1;
-      transform: translate3d(0, 0, 0) scale(1);
-    }
+    0% { opacity: 1.0000; transform: scale(1.0000); }
+    5% { opacity: 0.9988; transform: scale(0.9446); }
+    10% { opacity: 0.9811; transform: scale(0.8017); }
+    15% { opacity: 0.9112; transform: scale(0.6064); }
+    20% { opacity: 0.7498; transform: scale(0.3936); }
+    25% { opacity: 0.4847; transform: scale(0.1983); }
+    30% { opacity: 0.1738; transform: scale(0.0554); }
+    35% { opacity: 0.0000; transform: scale(0.0000); }
+    40% { opacity: 0.0000; transform: scale(0.0000); }
+    45% { opacity: 0.0000; transform: scale(0.0000); }
+    50% { opacity: 0.0000; transform: scale(0.0000); }
+    55% { opacity: 0.0000; transform: scale(0.0000); }
+    60% { opacity: 0.0000; transform: scale(0.0000); }
+    65% { opacity: 0.0000; transform: scale(0.0000); }
+    70% { opacity: 0.0000; transform: scale(0.0000); }
+    75% { opacity: 0.0000; transform: scale(0.0000); }
+    80% { opacity: 0.0000; transform: scale(0.0000); }
+    85% { opacity: 0.0000; transform: scale(0.0000); }
+    90% { opacity: 0.0000; transform: scale(0.0000); }
+    95% { opacity: 0.0000; transform: scale(0.0000); }
+    100% { opacity: 0.0000; transform: scale(0.0000); }
   }
   /* A highlight band crossing the word, left to right, then a rest. */
   @keyframes badge-shine {
@@ -469,7 +471,7 @@
  *  - glass-bar: the player bar's. Film thicker at the top and bottom, rim, edge tint, shadow, and the lens when a
  *    component sets --glass-refraction (useGlassRefraction). glass-layer is the same without the shadow, for a
  *    layer placed under other content; glass-rim is just the rim, for anything that wears it (opacity: --rim-alpha).
- *  - glass-menu: menus and alerts. The denser film, the same rim, blurred, never bent.
+ *  - glass-menu, glass-alert: menus and dialogs. A flat film, the same rim, blurred, never bent.
  *  - glass-material / glass-pill: panels (sidebar, side panel), flat film.
  * Nested backdrop-filter: an element with one is a backdrop root, its children see only what is inside it. Put glass on
  * an element whose children have none (or on a sibling layer under them).
@@ -499,11 +501,45 @@
   box-shadow: 0 4px 28px rgb(0 0 0 / 0.1);
 }
 
+/* iosMenuShadow (24 dp, black 30 %): menus and alerts. */
 @utility glass-menu {
   --glass-r: 33px;
   isolation: isolate;
   border-shape: var(--sq, none);
+  box-shadow: 0 10px 34px rgb(0 0 0 / 0.3);
+}
+
+@utility glass-alert {
+  --glass-r: 34px;
+  isolation: isolate;
+  border-shape: var(--sq, none);
   box-shadow: 0 4px 28px rgb(0 0 0 / 0.1);
+}
+
+/* IosMenuColors and the alerts' fills. The phone adds the labels onto a dark panel (Plus); here they are as light as that comes out. */
+:root {
+  --menu-fill: #f6f6f7;
+  --menu-label: #1a1a1a;
+  --menu-secondary: rgb(26 26 26 / 0.55);
+  --menu-separator: rgb(0 0 0 / 0.09);
+  --menu-pressed: rgb(0 0 0 / 0.07);
+  --alert-quiet: rgb(0 0 0 / 0.12);
+  --alert-field: rgb(120 120 128 / 0.16);
+}
+:root[data-theme='dark'],
+.glass-dark {
+  --menu-fill: #1c1c1e;
+  --menu-label: rgb(255 255 255 / 0.92);
+  --menu-secondary: rgb(255 255 255 / 0.6);
+  --menu-separator: rgb(255 255 255 / 0.1);
+  --menu-pressed: rgb(255 255 255 / 0.1);
+  --alert-quiet: rgb(255 255 255 / 0.12);
+  --alert-field: rgb(120 120 128 / 0.28);
+}
+.popup-ghost,
+.popup-ghost * {
+  animation: none;
+  pointer-events: none;
 }
 
 .glass-back,
@@ -529,12 +565,16 @@
   clip-path: var(--glass-core, inset(1.2px round max(calc(var(--glass-r) - 1.2px), 0px)));
   background: linear-gradient(180deg, var(--glass-core-edge) 0, var(--glass-core-mid) 36%, var(--glass-core-mid) 64%, var(--glass-core-edge) 100%);
 }
-/* Menus and alerts: the denser film, flat, blurred and never bent. */
+/* Menus and alerts: a flat film, blurred and never bent, with no tint along the edge. */
 .glass-menu > .glass-back {
   background: var(--glass-film-menu);
-  backdrop-filter: saturate(var(--glass-saturate)) blur(var(--glass-blur-menu));
+  backdrop-filter: saturate(2.3) blur(18px);
 }
-.glass-menu > .glass-back > .glass-core {
+.glass-alert > .glass-back {
+  background: var(--glass-film-alert);
+  backdrop-filter: saturate(var(--glass-saturate)) blur(var(--glass-blur-alert));
+}
+:is(.glass-menu, .glass-alert) > .glass-back > :is(.glass-core, .glass-rim-tint) {
   display: none;
 }
 
@@ -579,6 +619,7 @@
     --glass-core-mid: var(--pageBG);
     --glass-film-flat: var(--pageBG);
     --glass-film-menu: var(--pageBG);
+    --glass-film-alert: var(--pageBG);
   }
   .glass-back,
   .glass-material {

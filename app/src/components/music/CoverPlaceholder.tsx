@@ -1,4 +1,4 @@
-import { AudioLines } from 'lucide-react';
+import { MdMusicNote } from '@/components/icons/mobile';
 
 /**
  * What stands in for a cover that is not there (mobile's CoverPlaceholder / the DJ mosaic): a quiet diagonal
@@ -10,7 +10,7 @@ export function CoverPlaceholder({ className }: { className?: string }) {
       aria-hidden="true"
       className={`absolute inset-0 grid place-items-center bg-[linear-gradient(135deg,color-mix(in_oklab,var(--systemPrimary)_16%,var(--pageBG)),color-mix(in_oklab,var(--systemPrimary)_5%,var(--pageBG)))]${className ? ` ${className}` : ''}`}
     >
-      <AudioLines className="size-[36%] text-primary opacity-50" strokeWidth={1.8} />
+      <MdMusicNote className="size-[36%] text-primary opacity-50" />
     </div>
   );
 }

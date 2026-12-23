@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, ChevronLeft, ChevronRight, Minus, MoreHorizontal, Plus, Search, Unlink } from 'lucide-react';
+import { MdAdd, MdMoreHoriz, MdSearch, SfArrowBack, SfChevronRight, SfEdMinus, SfErrorOutline, SfRevert } from '@/components/icons/mobile';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
@@ -126,7 +126,7 @@ export function PlaylistChoices({
     <>
       {onBack && (
         <>
-          <MenuItem icon={<ChevronLeft size={14} />} onSelect={onBack}>
+          <MenuItem icon={<SfArrowBack size={14} />} onSelect={onBack}>
             {translateUi('device_playlist_choices.back')}
           </MenuItem>
           <MenuSeparator />
@@ -197,7 +197,7 @@ function SleepTimerChoices({ onBack, onDone }: { onBack: () => void; onDone: () 
 
   return (
     <>
-      <MenuItem icon={<ChevronLeft size={14} />} onSelect={onBack}>
+      <MenuItem icon={<SfArrowBack size={14} />} onSelect={onBack}>
         {translateUi('device_playlist_choices.back')}
       </MenuItem>
       <MenuSeparator />
@@ -233,7 +233,7 @@ function SleepTimerChoices({ onBack, onDone }: { onBack: () => void; onDone: () 
           disabled={customMinutes <= CUSTOM_MIN}
           onClick={() => setCustomMinutes(customMinutes - CUSTOM_STEP)}
         >
-          <Minus size={13} />
+          <SfEdMinus size={13} />
         </button>
         <button
           className="grid size-6 flex-none place-items-center rounded-full text-secondary hover:bg-quinary hover:text-primary disabled:opacity-40"
@@ -241,7 +241,7 @@ function SleepTimerChoices({ onBack, onDone }: { onBack: () => void; onDone: () 
           disabled={customMinutes >= CUSTOM_MAX}
           onClick={() => setCustomMinutes(customMinutes + CUSTOM_STEP)}
         >
-          <Plus size={13} />
+          <MdAdd size={13} />
         </button>
       </div>
       <MenuSeparator />
@@ -283,7 +283,7 @@ function LyricsOffsetChoices({ onBack }: { onBack: () => void }) {
 
   return (
     <>
-      <MenuItem icon={<ChevronLeft size={14} />} onSelect={onBack}>
+      <MenuItem icon={<SfArrowBack size={14} />} onSelect={onBack}>
         {translateUi('device_playlist_choices.back')}
       </MenuItem>
       <MenuSeparator />
@@ -303,7 +303,7 @@ function LyricsOffsetChoices({ onBack }: { onBack: () => void }) {
               disabled={offsetMs <= MIN_LYRICS_OFFSET_MS}
               onClick={() => setOffsetMs(offsetMs - LYRICS_OFFSET_STEP_MS)}
             >
-              <Minus size={14} strokeWidth={2.2} />
+              <SfEdMinus size={14} />
             </button>
             <div
               role="slider"
@@ -359,7 +359,7 @@ function LyricsOffsetChoices({ onBack }: { onBack: () => void }) {
               disabled={offsetMs >= MAX_LYRICS_OFFSET_MS}
               onClick={() => setOffsetMs(offsetMs + LYRICS_OFFSET_STEP_MS)}
             >
-              <Plus size={14} strokeWidth={2.2} />
+              <MdAdd size={14} />
             </button>
           </div>
         </div>
@@ -599,7 +599,7 @@ function DownloadMenuRow({ track, onClose }: { track: Track; onClose: () => void
   if (failure) {
     return (
       <MenuItem
-        icon={<AlertCircle size={17} className="text-red" />}
+        icon={<SfErrorOutline size={17} className="text-red" />}
         trailing={<span className="type-caption-1 font-semibold text-red">{translateUi('track_menu.retry')}</span>}
         description={failure}
         onSelect={() => void downloadTrack(track)}
@@ -648,7 +648,7 @@ function UnlinkMenuItem({ track, onClose }: { track: Track; onClose: () => void 
   });
   if (!row.data?.videoId) return null;
   return (
-    <MenuItem icon={<Unlink size={17} />} onSelect={() => (onClose(), void unlinkWithUndo(rowId))}>
+    <MenuItem icon={<SfRevert size={17} />} onSelect={() => (onClose(), void unlinkWithUndo(rowId))}>
       {translateUi('track_menu.unlink_wrong_match')}
     </MenuItem>
   );
@@ -715,7 +715,7 @@ function TrackMenuItems({
   // A Spotify row with no YouTube Music song yet has nothing to queue, like or look lyrics up for: only its match can be fixed.
   if (track.spotifyId && track.unavailable) {
     return (
-      <MenuItem icon={<Search size={17} />} onSelect={() => (onClose(), useMatchDialog.getState().show(track))}>
+      <MenuItem icon={<MdSearch size={17} />} onSelect={() => (onClose(), useMatchDialog.getState().show(track))}>
         {translateUi('track_menu.fix_spotify_match')}
       </MenuItem>
     );
@@ -754,7 +754,7 @@ function TrackMenuItems({
       {nowPlaying && <NowPlayingItems track={track} onClose={onClose} />}
 
       <MenuSeparator />
-      <MenuItem icon={<AddToPlaylistIcon size={17} />} trailing={<ChevronRight size={14} />} onSelect={() => setView('playlists')}>
+      <MenuItem icon={<AddToPlaylistIcon size={17} />} trailing={<SfChevronRight size={14} />} onSelect={() => setView('playlists')}>
         {translateUi('selection.add_to_playlist')}
       </MenuItem>
       {removal && (
@@ -809,7 +809,7 @@ function TrackMenuItems({
         </MenuItem>
       )}
       {track.spotifyId && (
-        <MenuItem icon={<Search size={17} />} onSelect={() => (onClose(), useMatchDialog.getState().show(track))}>
+        <MenuItem icon={<MdSearch size={17} />} onSelect={() => (onClose(), useMatchDialog.getState().show(track))}>
           {translateUi('track_menu.fix_spotify_match')}
         </MenuItem>
       )}
@@ -844,7 +844,7 @@ function TrackMenuItems({
           <MenuItem
             icon={<SlidersIcon size={17} />}
             description={lyricsOffsetMs !== 0 ? formatLyricsOffset(lyricsOffsetMs) : null}
-            trailing={<ChevronRight size={14} />}
+            trailing={<SfChevronRight size={14} />}
             onSelect={() => setView('lyrics-offset')}
           >
             {translateUi('lyrics_panel.offset')}
@@ -852,7 +852,7 @@ function TrackMenuItems({
           <MenuItem
             icon={<SleepTimerIcon size={17} />}
             description={sleepEndsAt !== null ? translateUi('track_menu.on') : sleepAfterTrack ? translateUi('track_menu.after_this_song') : null}
-            trailing={<ChevronRight size={14} />}
+            trailing={<SfChevronRight size={14} />}
             onSelect={() => setView('sleep-timer')}
           >
             {translateUi('track_menu.sleep_timer')}
@@ -935,7 +935,7 @@ export function TrackMenu({
         }}
         onDoubleClick={(event) => event.stopPropagation()}
       >
-        <MoreHorizontal size={18} strokeWidth={2} />
+        <MdMoreHoriz size={18} />
       </button>
       {anchor && (
         <Menu
@@ -945,7 +945,7 @@ export function TrackMenu({
           placement={placement}
           onClose={close}
           label={track.title}
-          panelClassName="w-[252px]"
+         
           clearOf={clearBar ? document.querySelector<HTMLElement>('[data-player-pill]') : undefined}
         >
           <TrackMenuItems track={track} variant={variant} source={source} onClose={close} />

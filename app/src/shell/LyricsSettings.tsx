@@ -1,6 +1,6 @@
-import { ArrowDown, ArrowUp, ChevronRight, X } from 'lucide-react';
+import { Modal } from '@/components/Modal';
+import { MdClose, MdKeyboardArrowDown, MdKeyboardArrowUp, SfChevronRight } from '@/components/icons/mobile';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { config } from '@/config';
 import { LiquidSwitch } from '@/components/LiquidSwitch';
@@ -11,11 +11,10 @@ import { sourceById, sourceDetail } from '@/lyrics/sources';
 import { useUi } from '@/state/ui';
 import { LyricsDialogHeader } from './LyricsModal';
 import { LyricsManage } from './LyricsManage';
-import { prefersReducedMotion } from '@/lib/reduceMotion';
 
 const section = 'mx-1 mt-5 mb-1.5 type-subhead-emphasized uppercase tracking-[0.06em] text-secondary';
 const note = 'mx-1 mb-2.5 type-callout text-secondary';
-const group = 'overflow-hidden squircle-[14px] bg-quinary ring-1 ring-white/10';
+const group = 'overflow-hidden squircle-[14px] bg-(--alert-field)';
 const row = 'flex items-center justify-between gap-4 px-4 py-3 transition-colors duration-150 hover:bg-white/[0.03]';
 const moveButton =
   'grid size-7 flex-none place-items-center rounded-full text-secondary transition-colors duration-100 enabled:hover:bg-quaternary enabled:hover:text-primary disabled:opacity-30';
@@ -27,70 +26,17 @@ const moveButton =
 export function LyricsSettings({ onClose }: { onClose: () => void }) {
   const { order, disabled, setEnabled, move, reset } = useLyricsSettings();
   const [granted, setGranted] = useState<string[] | null>(null);
-  const [closing, setClosing] = useState(false);
   // Manage lyrics is a second page of this same dialog: it slides in over the main one, and back.
   const [managing, setManaging] = useState(false);
   const managingRef = useRef(false);
   managingRef.current = managing;
-  const closingRef = useRef(false);
-  const backdropRef = useRef<HTMLDivElement>(null);
-  const cardRef = useRef<HTMLDivElement>(null);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const requestClose = useCallback(() => {
-    if (closingRef.current) return;
-    closingRef.current = true;
-    setClosing(true);
-    // Start springing the background surface forward immediately as the modal dismisses.
-    useUi.getState().popModalDepth();
+  const requestClose = onClose;
 
-    const backdrop = backdropRef.current;
-    const card = cardRef.current;
-    const reducedMotion = prefersReducedMotion();
-    if (!backdrop || !card || reducedMotion) {
-      onClose();
-      return;
-    }
-
-    backdrop.style.transition = 'opacity 0.22s ease-in';
-    backdrop.style.opacity = '0';
-    card.style.transition = 'transform 0.24s var(--spring-close), opacity 0.2s ease-in';
-    card.style.transform = 'translate3d(0, 14px, 0) scale(0.92)';
-    card.style.opacity = '0';
-
-    closeTimer.current = setTimeout(() => onClose(), 240);
-  }, [onClose]);
-
-  // Push background depth on mount; pop on unmount only if not already popped by requestClose.
+  // The page behind steps back while this is up.
   useEffect(() => {
     useUi.getState().pushModalDepth();
-    return () => {
-      if (closeTimer.current) clearTimeout(closeTimer.current);
-      if (!closingRef.current) useUi.getState().popModalDepth();
-    };
-  }, []);
-
-  useLayoutEffect(() => {
-    const backdrop = backdropRef.current;
-    const card = cardRef.current;
-    if (!backdrop || !card) return;
-    if (prefersReducedMotion()) return;
-
-    backdrop.style.transition = 'none';
-    backdrop.style.opacity = '0';
-    card.style.transition = 'none';
-    card.style.opacity = '0';
-    card.style.transform = 'translate3d(0, 18px, 0) scale(0.92)';
-    void card.offsetHeight;
-
-    const raf = requestAnimationFrame(() => {
-      backdrop.style.transition = 'opacity 0.28s ease-out';
-      backdrop.style.opacity = '1';
-      card.style.transition = 'transform 0.48s var(--spring-hero), opacity 0.22s ease-out';
-      card.style.transform = 'translate3d(0, 0, 0) scale(1)';
-      card.style.opacity = '1';
-    });
-    return () => cancelAnimationFrame(raf);
+    return () => useUi.getState().popModalDepth();
   }, []);
 
   useEffect(() => {
@@ -117,19 +63,13 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
 
   const missing = granted ? EXTENSION_ORIGINS.filter((o) => !granted.includes(o)) : [];
 
-  const card = createPortal(
-    <div
-      ref={backdropRef}
-      className={`fixed inset-0 z-(--z-modal) grid place-items-center bg-scrim pt-12${closing ? ' pointer-events-none' : ''}`}
-      onPointerDown={(e) => e.target === e.currentTarget && requestClose()}
+  const card = (
+    <Modal
+      role="dialog"
+      aria-label={translateUi(managing ? 'lyrics_manage.title' : 'lyrics_panel.lyric_settings')}
+      width={540}
+      onClose={requestClose}
     >
-      <div
-        ref={cardRef}
-        className="flex max-h-[min(720px,calc(100vh-48px))] w-[min(540px,calc(100vw-32px))] flex-col overflow-hidden squircle-[20px] border-[0.5px] border-vibrant-divider bg-page shadow-[0_24px_64px_var(--dialogShadowColor)]"
-        role="dialog"
-        aria-modal="true"
-        aria-label={translateUi(managing ? 'lyrics_manage.title' : 'lyrics_panel.lyric_settings')}
-      >
         <LyricsDialogHeader
           title={translateUi(managing ? 'lyrics_manage.title' : 'lyrics_settings.title')}
           onBack={managing ? () => setManaging(false) : undefined}
@@ -169,7 +109,7 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
                         disabled={index === 0}
                         onClick={() => move(id, -1)}
                       >
-                        <ArrowUp size={14} />
+                        <MdKeyboardArrowUp size={14} />
                       </button>
                       <button
                         type="button"
@@ -178,7 +118,7 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
                         disabled={index === order.length - 1}
                         onClick={() => move(id, 1)}
                       >
-                        <ArrowDown size={14} />
+                        <MdKeyboardArrowDown size={14} />
                       </button>
                     </span>
                     <LiquidSwitch checked={on} onChange={(next) => setEnabled(id, next)} />
@@ -218,7 +158,7 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
                 <span className="type-body-emphasized">{translateUi('lyrics_manage.title')}</span>
                 <span className="type-callout text-secondary">{translateUi('lyrics_manage.manage_hint')}</span>
               </span>
-              <ChevronRight size={16} className="flex-none text-secondary" />
+              <SfChevronRight size={16} className="flex-none text-secondary" />
             </button>
           </div>
           <div className="mt-4 flex justify-end">
@@ -241,9 +181,7 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
             <LyricsManage />
           </div>
         </div>
-      </div>
-    </div>,
-    document.body,
+    </Modal>
   );
 
   return card;

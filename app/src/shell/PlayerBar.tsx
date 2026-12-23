@@ -200,7 +200,7 @@ export function PlayerBar() {
             aria-pressed={shuffle}
             onClick={() => (setShufflePulse((n) => n + 1), toggleShuffle())}
           >
-            <ShuffleIcon size={28} pulse={shufflePulse} />
+            <ShuffleIcon size={21} pulse={shufflePulse} />
           </button>
           <div className="flex items-center gap-1.5">
             <button
@@ -229,7 +229,7 @@ export function PlayerBar() {
             aria-pressed={repeat !== 'off'}
             onClick={() => (setRepeatPulse((n) => n + 1), cycleRepeat())}
           >
-            {repeat === 'one' ? <RepeatOneIcon size={28} pulse={repeatPulse} /> : <RepeatIcon size={28} pulse={repeatPulse} />}
+            {repeat === 'one' ? <RepeatOneIcon size={21} pulse={repeatPulse} /> : <RepeatIcon size={21} pulse={repeatPulse} />}
           </button>
         </div>
 

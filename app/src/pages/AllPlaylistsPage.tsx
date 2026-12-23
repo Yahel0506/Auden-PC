@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ListMusic, Plus } from 'lucide-react';
+import { MdAdd, SfPlaylistPlay } from '@/components/icons/mobile';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { Menu, type MenuPoint } from '@/components/Menu';
 import { PageHeader } from '@/components/PageHeader';
@@ -25,7 +25,7 @@ function Cover({ entry }: { entry: PlaylistEntry }) {
     <Artwork src={src} displayWidth={280} radius="var(--radius-artwork-medium)" />
   ) : (
     <span className="grid aspect-square w-full place-items-center squircle-artwork-md bg-quinary text-secondary">
-      <ListMusic size={34} strokeWidth={1.6} />
+      <SfPlaylistPlay size={34} />
     </span>
   );
 }
@@ -46,7 +46,7 @@ export default function AllPlaylistsPage() {
             {/* Spotify's own page: signing in and the connection live there, which this list does not have. */}
             <PrefetchLink to="/spotify" className={action}>Spotify</PrefetchLink>
             <button type="button" className={action} onClick={() => useNewPlaylistFlow.getState().open()}>
-              <Plus size={14} strokeWidth={2.2} />
+              <MdAdd size={14} />
               {translateUi('library.new_playlist')}
             </button>
           </>

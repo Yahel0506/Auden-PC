@@ -1,13 +1,13 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { useEffect, useId, type ButtonHTMLAttributes, type FormEvent, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
-import { ArrowLeft } from 'lucide-react';
+import { useEffect, useId, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { SfArrowBack } from '@/components/icons/mobile';
+import { ALERT_WIDTH, Modal } from './Modal';
 
 /**
- * The app's popup: a scrim, a 14px card that fades in with a slight zoom, a
- * title, its content and a row of buttons on the right. ConfirmDialog (the
+ * The app's alert (GlassAlertDialog on the phone): a centred title and text, the
+ * content, and each answer its own capsule, stacked, the action on top. ConfirmDialog (the
  * Automix warning, removing an addon) is one; so is anything that asks for
- * input (adding an addon). Rendered into <body>, so it can sit anywhere.
+ * input (adding an addon). The frame is Modal.
  *
  * Escape and a click on the scrim call [onClose]. Given [onSubmit], the card
  * is a form: Enter in a field submits it, and the primary button should be
@@ -27,6 +27,8 @@ export interface DialogProps {
   /** Given, a back arrow sits to the left of the title and calls this. */
   onBack?: () => void;
   backLabel?: string;
+  /** 270 for a question, 400 for a task, unless its content needs another. */
+  width?: number;
 }
 
 export function Dialog({
@@ -39,6 +41,7 @@ export function Dialog({
   role = 'dialog',
   onBack,
   backLabel = translateUi('setup.back'),
+  width,
 }: DialogProps) {
   const id = useId();
 
@@ -50,87 +53,48 @@ export function Dialog({
 
   // The card never outgrows the viewport (48px clear above and below): the title and the buttons stay
   // put, and the description and the content scroll between them.
-  const card =
-    'flex max-h-[calc(100vh-96px)] w-[min(420px,calc(100vw-32px))] animate-zoom flex-col gap-3 squircle-[14px] bg-page p-5 shadow-glass';
-  const heading = (
-    <h2 id={`${id}-title`} className="type-title-2-emphasized">
-      {title}
-    </h2>
-  );
-  const header = (
-    <div className="shrink-0">
-      {onBack ? (
-        <div className="flex items-center gap-2">
+  return (
+    <Modal
+      role={role}
+      width={width ?? (role === 'alertdialog' ? ALERT_WIDTH : 400)}
+      onClose={onClose}
+      onSubmit={onSubmit}
+      aria-labelledby={`${id}-title`}
+      aria-describedby={description ? `${id}-body` : undefined}
+    >
+      <div className="relative shrink-0 px-4 pt-[19px] text-center">
+        {onBack && (
           <button
             type="button"
             aria-label={backLabel}
             onClick={onBack}
-            className="-ml-1 grid size-7 shrink-0 place-items-center rounded-full text-secondary hover:bg-quinary"
+            className="absolute top-3.5 left-3.5 grid size-8 place-items-center rounded-full bg-(--alert-quiet) text-primary"
           >
-            <ArrowLeft size={18} aria-hidden />
+            <SfArrowBack size={18} aria-hidden />
           </button>
-          {heading}
-        </div>
-      ) : (
-        heading
-      )}
-    </div>
-  );
-  const scrolling = description || children;
-  const scrollBody = scrolling && (
-    <div className="-mx-1 flex min-h-0 flex-col gap-3 overflow-y-auto px-1 py-0.5">
-      {description && (
-        <div id={`${id}-body`} className="flex flex-col gap-2 type-body text-secondary">
-          {description}
-        </div>
-      )}
-      {children}
-    </div>
-  );
-  const body = (
-    <>
-      {header}
-      {scrollBody}
-      <div className="flex shrink-0 justify-end gap-2">{actions}</div>
-    </>
-  );
-  const labelling = {
-    role,
-    'aria-modal': true,
-    'aria-labelledby': `${id}-title`,
-    'aria-describedby': description ? `${id}-body` : undefined,
-  } as const;
-
-  return createPortal(
-    <div
-      className="fixed inset-0 z-(--z-modal) grid animate-fade place-items-center bg-scrim"
-      onPointerDown={(e) => e.target === e.currentTarget && onClose()}
-    >
-      {onSubmit ? (
-        <form
-          className={card}
-          {...labelling}
-          onSubmit={(e: FormEvent) => {
-            e.preventDefault();
-            onSubmit();
-          }}
-        >
-          {body}
-        </form>
-      ) : (
-        <div className={card} {...labelling}>
-          {body}
-        </div>
-      )}
-    </div>,
-    document.body,
+        )}
+        <h2 id={`${id}-title`} className={`type-[600_17px/22px] ${onBack ? 'px-9' : ''}`}>
+          {title}
+        </h2>
+      </div>
+      <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pt-1.5 pb-[19px]">
+        {description && (
+          <div id={`${id}-body`} className="flex flex-col gap-2 text-center type-[400_13px/17px] text-primary">
+            {description}
+          </div>
+        )}
+        {children}
+      </div>
+      {/* Written Cancel first; drawn as the phone stacks them, the answer on top. */}
+      {actions && <div className="flex shrink-0 flex-col-reverse gap-1.5 px-3.5 pt-[3px] pb-3.5">{actions}</div>}
+    </Modal>
   );
 }
 
 const BUTTON_TONES = {
-  primary: 'bg-key text-white hover:opacity-90',
-  secondary: 'bg-quinary text-primary hover:bg-quaternary',
-  destructive: 'bg-destructive text-white hover:opacity-90',
+  primary: 'bg-key font-semibold text-white',
+  secondary: 'bg-(--alert-quiet) font-medium text-primary',
+  destructive: 'bg-destructive font-semibold text-white',
 } as const;
 
 /** A dialog's button: Cancel is `secondary`, the action `primary` (or `destructive`). */
@@ -143,12 +107,12 @@ export function DialogButton({
   return (
     <button
       type={type}
-      className={`squircle-[14px] px-3.5 py-1.5 type-callout-emphasized disabled:opacity-45 disabled:hover:opacity-45 ${BUTTON_TONES[tone]} ${className}`}
+      className={`relative h-[46px] w-full shrink-0 rounded-pill px-4 text-[17px] tracking-[-0.01em] enabled:hover:brightness-110 enabled:active:brightness-90 disabled:opacity-40 ${BUTTON_TONES[tone]} ${className}`}
       {...props}
     />
   );
 }
 
-/** A text field inside a dialog: full width, the settings fields' look. */
+/** A text field inside a dialog (PillTextField on the phone). */
 export const dialogField =
-  'w-full squircle-[10px] border-0 bg-quinary px-3 py-[9px] type-body text-primary shadow-[inset_0_1px_2px_rgb(0_0_0/0.12)] outline-none placeholder:text-tertiary ';
+  'w-full min-h-10 squircle-[11px] border-0 bg-(--alert-field) px-3 py-2.5 [font-family:inherit] text-[15px] leading-5 text-primary outline-none placeholder:text-secondary ';
