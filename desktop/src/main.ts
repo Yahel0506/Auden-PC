@@ -1,7 +1,7 @@
 // First: the `browser` global the extension's lib code expects.
 import { chromeUserAgent, EXTENSION_ORIGIN, extensionStorage, setTabsHost } from './browserShim';
 
-import { app, BrowserWindow, ipcMain, net, protocol, session } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, net, protocol, session } from 'electron';
 import { existsSync, statSync } from 'node:fs';
 import { join, normalize, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -16,7 +16,7 @@ import { releaseMemoryWhileHidden } from './memory';
 import { attachTrayWindow, closeToTray, flushDesktopSettings, onSessionEnd, resolveTrayRpc, settingsNow, setUpTray, updateTrayPlayback } from './tray';
 import { setUpThumbar, type ThumbarController } from './thumbar';
 import { ensureAppFolders } from './appPaths';
-import { deleteDownload, downloadExists, findAnimatedArt, handleLocalAudioRequest, handleLocalThumbRequest, listDownloads, readDownloadCover, readLyrics, revealDownload, saveAnimatedArt, saveDownload, saveLyrics } from './downloads';
+import { clearCacheFolder, deleteDownload, downloadExists, downloadFolderStatus, downloadsStorage, findAnimatedArt, handleLocalAudioRequest, handleLocalThumbRequest, listDownloads, listDownloadsWithStatus, readDownloadCover, readLyrics, revealDownload, saveAnimatedArt, saveDownload, saveLyrics, setDownloadFolder } from './downloads';
 import { configFlush, configGet, configSet } from './configStore';
 import { playbackFlush, playbackGet, playbackSaveNow, playbackSet } from './playbackStore';
 import { browserWindows, closeBrowserWindow, openBrowserWindow, openExternally, opensInApp } from './windows';
@@ -392,20 +392,48 @@ app.whenReady().then(async () => {
   ipcMain.handle('bitchord-downloads:save', (event, name: unknown, extension: unknown, bytes: unknown) =>
     fromPage(event) ? saveDownload(name, extension, bytes) : null,
   );
-  ipcMain.handle('bitchord-downloads:save-lyrics', (event, name: unknown, extension: unknown, content: unknown) =>
-    fromPage(event) ? saveLyrics(name, extension, content) : null,
+  ipcMain.handle('bitchord-downloads:save-lyrics', (event, name: unknown, extension: unknown, content: unknown, songPath?: unknown) =>
+    fromPage(event) ? saveLyrics(name, extension, content, songPath) : null,
   );
   ipcMain.handle('bitchord-downloads:read-lyrics', (event, path: unknown) =>
     fromPage(event) ? readLyrics(path) : null,
   );
-  ipcMain.handle('bitchord-downloads:save-animated-art', (event, name: unknown, extension: unknown, bytes: unknown) =>
-    fromPage(event) ? saveAnimatedArt(name, extension, bytes) : null,
+  ipcMain.handle('bitchord-downloads:save-animated-art', (event, name: unknown, extension: unknown, bytes: unknown, songPath?: unknown) =>
+    fromPage(event) ? saveAnimatedArt(name, extension, bytes, songPath) : null,
   );
   ipcMain.handle('bitchord-downloads:find-animated-art', (event, query: unknown) =>
     fromPage(event) ? findAnimatedArt(query) : null,
   );
   ipcMain.handle('bitchord-downloads:exists', (event, path: unknown) => (fromPage(event) ? downloadExists(path) : false));
   ipcMain.handle('bitchord-downloads:list', (event) => (fromPage(event) ? listDownloads() : []));
+  ipcMain.handle('bitchord-downloads:list-status', (event) =>
+    fromPage(event) ? listDownloadsWithStatus() : { files: [], unavailable: [] },
+  );
+  ipcMain.handle('bitchord-downloads:folder-status', (event) => (fromPage(event) ? downloadFolderStatus() : null));
+  ipcMain.handle('bitchord-downloads:pick-folder', async (event) => {
+    if (!fromPage(event)) return null;
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const options: Electron.OpenDialogOptions = {
+      properties: ['openDirectory', 'createDirectory'],
+      defaultPath: downloadFolderStatus().currentPath,
+    };
+    const picked = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
+    if (picked.canceled || !picked.filePaths[0]) return { ok: false, reason: 'canceled' };
+    return setDownloadFolder(picked.filePaths[0]);
+  });
+  ipcMain.handle('bitchord-downloads:reset-folder', (event) => (fromPage(event) ? setDownloadFolder(null) : null));
+  ipcMain.handle('bitchord-downloads:storage', async (event) => {
+    if (!fromPage(event)) return null;
+    const storage = await downloadsStorage();
+    const windowCache = await session.defaultSession.getCacheSize().catch(() => 0);
+    return { ...storage, caches: storage.caches + windowCache };
+  });
+  ipcMain.handle('bitchord-downloads:clear-caches', async (event) => {
+    if (!fromPage(event)) return false;
+    await clearCacheFolder();
+    await session.defaultSession.clearCache().catch(() => {});
+    return true;
+  });
   ipcMain.handle('bitchord-downloads:remove', (event, path: unknown) => (fromPage(event) ? deleteDownload(path) : false));
   ipcMain.handle('bitchord-downloads:reveal', (event, path: unknown) => (fromPage(event) ? revealDownload(path) : false));
   ipcMain.handle('bitchord-config:get', (event) => (fromPage(event) ? configGet() : null));

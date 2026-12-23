@@ -111,10 +111,13 @@ export function setDownloadedEntry(videoId: string, path: string | null, entryMe
   });
 }
 
-/** Custom scheme URL served directly from `Music/BitChord/songs` by the desktop main process. */
+/**
+ * Custom scheme URL served by the desktop main process from a managed songs folder. It carries the full path (the
+ * main process checks it lies inside a managed folder): two albums can both hold "01 - Intro.flac". An old record
+ * that holds only a bare file name still resolves by name.
+ */
 export function localDownloadUrlForPath(savedPath: string): string {
-  const fileName = savedPath.split(/[/\\]/).pop() ?? savedPath;
-  return `bitchord-local://track/${encodeURIComponent(fileName)}`;
+  return `bitchord-local://track/${encodeURIComponent(savedPath)}`;
 }
 
 /** Fast synchronous check for whether [videoId] has a local downloaded copy on desktop. */
@@ -146,4 +149,60 @@ export async function resolveLocalDownload(videoId: string): Promise<ResolvedLoc
     ext: meta?.ext || extFromPath,
     meta,
   };
+}
+
+const DOWNLOADED_LISTS_KEY = 'bitchord:downloaded-lists';
+
+/** A list whose every song finished downloading: what "Keep downloaded lists in sync" follows. */
+export interface DownloadedList {
+  id: string;
+  title: string;
+  /** A playlist of the library (followed by the sync) or an album (kept for the record, never changes). */
+  source: 'playlist' | 'album';
+  /** The songs of the list that were dealt with: downloaded, or already downloaded. Only ever grows. */
+  trackIds: string[];
+  completedAt: number;
+}
+
+export function loadDownloadedLists(): Record<string, DownloadedList> {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(DOWNLOADED_LISTS_KEY) ?? '{}') as Record<string, unknown>;
+    const out: Record<string, DownloadedList> = {};
+    for (const [id, value] of Object.entries(parsed)) {
+      const v = value as Partial<DownloadedList> | null;
+      if (v && typeof v === 'object' && Array.isArray(v.trackIds) && typeof v.title === 'string') {
+        out[id] = {
+          id,
+          title: v.title,
+          source: v.source === 'album' ? 'album' : 'playlist',
+          trackIds: v.trackIds.filter((t): t is string => typeof t === 'string'),
+          completedAt: typeof v.completedAt === 'number' ? v.completedAt : 0,
+        };
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function saveDownloadedLists(lists: Record<string, DownloadedList>): void {
+  try {
+    localStorage.setItem(DOWNLOADED_LISTS_KEY, JSON.stringify(lists));
+  } catch {
+    // Storage full or unavailable.
+  }
+}
+
+/** Remembers that [list] finished downloading whole. */
+export function recordDownloadedList(list: DownloadedList): void {
+  saveDownloadedLists({ ...loadDownloadedLists(), [list.id]: list });
+}
+
+/** Adds songs to a record; it never removes any, so a song that leaves the list is not forgotten and not re-fetched. */
+export function addToDownloadedList(id: string, trackIds: string[]): void {
+  const lists = loadDownloadedLists();
+  const list = lists[id];
+  if (!list) return;
+  saveDownloadedLists({ ...lists, [id]: { ...list, trackIds: Array.from(new Set([...list.trackIds, ...trackIds])) } });
 }

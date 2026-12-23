@@ -195,11 +195,11 @@ interface DesktopApi {
     /** Saves into Music/BitChord/songs; the full path, or null when refused. */
     save(name: string, extension: string, bytes: Uint8Array): Promise<string | null>;
     /** Saves lyrics (`.ttml` or `.lrc`) into Music/BitChord/lyrics; the full path, or null when refused. */
-    saveLyrics?(name: string, extension: 'ttml' | 'lrc', content: string): Promise<string | null>;
+    saveLyrics?(name: string, extension: 'ttml' | 'lrc', content: string, songPath?: string): Promise<string | null>;
     /** Reads sidecar lyrics (`.ttml` or `.lrc`) saved in Music/BitChord/lyrics for a downloaded track path. */
     readLyrics?(path: string): Promise<{ ext: 'ttml' | 'lrc'; content: string } | null>;
     /** Saves animated cover art (`.mp4` / `.ts`) into Music/BitChord/thumbnails; the full path, or null when refused. */
-    saveAnimatedArt?(name: string, extension: string, bytes: Uint8Array): Promise<string | null>;
+    saveAnimatedArt?(name: string, extension: string, bytes: Uint8Array, songPath?: string): Promise<string | null>;
     /** Looks up saved animated art in Music/BitChord/thumbnails by song path, album, or title/artist. */
     findAnimatedArt?(query: {
       songPath?: string | null;
@@ -211,6 +211,18 @@ interface DesktopApi {
     exists?(path: string): Promise<boolean>;
     /** Lists saved songs on disk inside Music/BitChord/songs. */
     list?(): Promise<ListedDownloadFile[]>;
+    /** Like list, plus the folders used before that can't be reached now (their songs are not in `files`). */
+    listWithStatus?(): Promise<{ files: ListedDownloadFile[]; unavailable: string[] }>;
+    /** The folder new downloads go to and every folder used before, with whether each is reachable. */
+    folderStatus?(): Promise<DownloadFolderStatus | null>;
+    /** Opens the system folder dialog and makes the pick the folder for new downloads. */
+    pickFolder?(): Promise<SetDownloadFolderResult | null>;
+    /** Goes back to Music/BitChord for new downloads; earlier folders stay known. */
+    resetFolder?(): Promise<SetDownloadFolderResult | null>;
+    /** Sizes by type over every reachable folder (caches include the window's). */
+    storage?(): Promise<DownloadsStorage | null>;
+    /** Empties real caches only (never songs, playlists, history or settings). */
+    clearCaches?(): Promise<boolean>;
     /** Removes a saved song file (and matching sidecar lyrics) from disk. */
     remove?(path: string): Promise<boolean>;
     /** Shows a saved file in the file manager (the songs folder, given null). */
@@ -287,6 +299,23 @@ export interface UpdateSnapshot {
   download: UpdateDownload;
   /** How Install works here: nsis (Windows), dmg (macOS), appimage or deb (Linux). */
   installKind: 'nsis' | 'dmg' | 'appimage' | 'deb';
+}
+
+export interface DownloadFolderStatus {
+  defaultPath: string;
+  currentPath: string;
+  currentAvailable: boolean;
+  folders: { path: string; available: boolean; isDefault: boolean; current: boolean }[];
+}
+export type SetDownloadFolderResult =
+  | { ok: true; status: DownloadFolderStatus }
+  | { ok: false; reason: 'invalid' | 'missing' | 'not-writable' | 'canceled' };
+export interface DownloadsStorage {
+  songs: number;
+  songCount: number;
+  lyrics: number;
+  animatedCovers: number;
+  caches: number;
 }
 
 export const desktop: DesktopApi | null =

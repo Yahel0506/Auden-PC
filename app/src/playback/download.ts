@@ -5,7 +5,7 @@ import { addonStreamFor, isAddonKey, streamForKey, type ResolvedAddonStream } fr
 import { isLossless } from '@/addons/format';
 import { fetchTrackLinks } from '@/data/music/api';
 import type { Track } from '@/data/music/types';
-import { desktop } from '@/desktop';
+import { desktop, type DownloadFolderStatus, type DownloadsStorage, type SetDownloadFolderResult } from '@/desktop';
 import { queryClient } from '@/lib/queryClient';
 import { writeLrc } from '@/lyrics/lrc';
 import { lookupLyrics, type LyricsResult } from '@/lyrics/repository';
@@ -21,6 +21,7 @@ import {
   localDownloadUrlForPath,
   persistDownloaded,
   persistDownloadedMeta,
+  recordDownloadedList,
   resolveLocalDownload,
   setDownloadedEntry,
   useDownloads,
@@ -61,6 +62,91 @@ export interface DownloadSettings {
   downloadAnimatedArt: boolean;
   /** How many songs of an album or playlist download at once (1-4). */
   concurrency: number;
+  /** A downloaded playlist that gains songs in the library downloads them too (the phone's "sync downloaded playlists"). */
+  syncDownloadedLists: boolean;
+  /** Where a new download is filed inside the download folder (the phone's folder structure). */
+  folderTemplate: string;
+}
+
+/** The phone's default: `Artist/Album/03 - Song.flac`. */
+export const DEFAULT_FOLDER_TEMPLATE = '{albumArtist}/{album}/{track} - {title}';
+/** The old flat naming. */
+export const FLAT_FOLDER_TEMPLATE = '{artist} - {title}';
+/** Named layouts offered in settings; anything else is a custom template. */
+export const FOLDER_PRESETS = [DEFAULT_FOLDER_TEMPLATE, '{album}/{track} - {title}', FLAT_FOLDER_TEMPLATE] as const;
+
+const TEMPLATE_TOKENS = new Set(['title', 'artist', 'albumArtist', 'album', 'year', 'track', 'disc', 'videoId']);
+const SINGLES = 'Singles';
+const UNKNOWN_ARTIST = 'Unknown Artist';
+const MAX_SEGMENT = 100;
+const MAX_NAME = 200;
+
+/** A template that would produce nothing useful is replaced by the default (the phone's rules). */
+export function validFolderTemplate(template: string): boolean {
+  const tokens = [...template.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!);
+  return (
+    tokens.every((t) => TEMPLATE_TOKENS.has(t)) &&
+    (template.includes('{title}') || template.includes('{videoId}')) &&
+    !template.startsWith('/') &&
+    !template.includes('..') &&
+    !template.endsWith('/') &&
+    !template.includes('\\')
+  );
+}
+
+export interface FolderInfo {
+  title: string;
+  artist: string;
+  album?: string | null;
+  albumArtist?: string | null;
+  year?: number | null;
+  track?: number | null;
+  disc?: number | null;
+  videoId?: string;
+}
+
+const pad2 = (n: number | null | undefined) => (n && n > 0 ? String(n).padStart(2, '0') : '');
+
+/**
+ * The path below the download folder for a track, with `/` between folders and no extension (the desktop app adds
+ * it and sanitises every segment again before writing). Same rules as the phone's DownloadLayout.relativeName.
+ */
+export function relativeTrackName(template: string, info: FolderInfo): string {
+  const use = validFolderTemplate(template) ? template : DEFAULT_FOLDER_TEMPLATE;
+  const videoId = info.videoId ?? '';
+  const artist = info.artist.trim() || UNKNOWN_ARTIST;
+  const values: Record<string, string> = {
+    title: info.title.trim() || videoId,
+    artist,
+    albumArtist: info.albumArtist?.trim() || artist,
+    album: info.album?.trim() || SINGLES,
+    year: info.year ? String(info.year) : '',
+    track: pad2(info.track),
+    disc: pad2(info.disc),
+    videoId,
+  };
+  for (const key of Object.keys(values)) values[key] = values[key]!.replace(/\//g, ' ');
+  const fill = (segment: string) =>
+    segment
+      .replace(/\{(\w+)\}/g, (_, token: string) => values[token] ?? '')
+      .replace(/[\\:*?"<>|\u0000-\u001f]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/^[ \-_.,]+/, '')
+      .replace(/[ \-_.,]+$/, '')
+      .trim()
+      .slice(0, MAX_SEGMENT)
+      .trim();
+  const parts = use.split('/');
+  const folders = parts.slice(0, -1).map(fill).filter(Boolean);
+  const stem = fill(parts[parts.length - 1]!) || videoId || 'track';
+  const name = [...folders, stem].join('/');
+  return name.length <= MAX_NAME ? name : [...folders.slice(0, 2), stem.slice(0, MAX_SEGMENT)].join('/');
+}
+
+/** A track as the settings preview shows it. */
+export function previewFolderTemplate(template: string): string {
+  return `${relativeTrackName(template, { title: 'Song Title', artist: 'Artist', album: 'Album Name', albumArtist: 'Artist', year: 2021, track: 3, disc: 1 })}.flac`;
 }
 
 const PREFS_KEY = 'bitchord:downloads';
@@ -84,9 +170,14 @@ function loadSettings(): DownloadSettings {
       downloadLyrics: typeof saved.downloadLyrics === 'boolean' ? saved.downloadLyrics : true,
       downloadAnimatedArt: typeof saved.downloadAnimatedArt === 'boolean' ? saved.downloadAnimatedArt : false,
       concurrency: clampConcurrency(saved.concurrency),
+      syncDownloadedLists: typeof saved.syncDownloadedLists === 'boolean' ? saved.syncDownloadedLists : true,
+      folderTemplate:
+        typeof saved.folderTemplate === 'string' && validFolderTemplate(saved.folderTemplate)
+          ? saved.folderTemplate
+          : DEFAULT_FOLDER_TEMPLATE,
     };
   } catch {
-    return { quality: 'auto', downloadLyrics: true, downloadAnimatedArt: false, concurrency: DEFAULT_CONCURRENCY };
+    return { quality: 'auto', downloadLyrics: true, downloadAnimatedArt: false, concurrency: DEFAULT_CONCURRENCY, syncDownloadedLists: true, folderTemplate: DEFAULT_FOLDER_TEMPLATE };
   }
 }
 
@@ -95,6 +186,28 @@ export const useDownloadSettings = create<DownloadSettings>()(() => loadSettings
 export function setDownloadSettings(change: Partial<DownloadSettings>): void {
   useDownloadSettings.setState(change);
   localStorage.setItem(PREFS_KEY, JSON.stringify(useDownloadSettings.getState()));
+}
+
+export type { DownloadFolderStatus, DownloadsStorage };
+export type SetFolderResult = SetDownloadFolderResult;
+
+/** The desktop's downloads bridge, when running in the desktop app. */
+export function folderBridge() {
+  return desktop?.downloads ?? null;
+}
+
+const sameSeparators = (path: string) => path.replace(/\\/g, '/').toLowerCase();
+
+/** Whether [path] is inside one of the folders that can't be reached right now (an unplugged disk). */
+export function isUnderAny(path: string, folders: string[]): boolean {
+  const p = sameSeparators(path);
+  return folders.some((f) => p.startsWith(`${sameSeparators(f).replace(/\/+$/, '')}/`));
+}
+
+/** Folders used before that are not reachable now. Empty when unknown. */
+async function unavailableFolders(): Promise<string[]> {
+  const status = await folderBridge()?.folderStatus?.().catch(() => null);
+  return status?.folders.filter((f) => !f.available).map((f) => f.path) ?? [];
 }
 
 const controllers = new Map<string, AbortController>();
@@ -163,14 +276,19 @@ export async function verifyDownloadedTrack(videoId: string): Promise<void> {
   const savedPath = useDownloads.getState().downloaded[videoId];
   if (!savedPath || !desktop?.downloads?.exists) return;
   const stillThere = await desktop.downloads.exists(savedPath).catch(() => true);
-  if (!stillThere) setDownloadedEntry(videoId, null);
+  // A song on a disk that is not plugged in is not gone: its record stays.
+  if (!stillThere && !isUnderAny(savedPath, await unavailableFolders())) setDownloadedEntry(videoId, null);
 }
 
 /** Removes multiple downloaded tracks and their lyrics/animated-art sidecars cleanly. */
 export async function removeDownloadsByIds(videoIds: string[], toastMessage?: string): Promise<void> {
   const uniqueIds = Array.from(new Set(videoIds.filter(Boolean)));
   const current = useDownloads.getState().downloaded;
-  const targets = uniqueIds.filter((id) => id in current).map((id) => ({ id, path: current[id]! }));
+  const away = await unavailableFolders();
+  const all = uniqueIds.filter((id) => id in current).map((id) => ({ id, path: current[id]! }));
+  // A song on a folder that can't be reached can't be deleted: it keeps its record and says why.
+  const targets = all.filter(({ path }) => !isUnderAny(path, away));
+  if (all.length > targets.length) toast(translateUi('set.folder_unavailable_toast'));
   if (!targets.length) return;
 
   useDownloads.setState((s) => {
@@ -206,10 +324,13 @@ export async function removeAlbumDownloads(albumTitle: string, tracks: Track[]):
 
 /** Reconciles the Downloads store against actual audio files stored in `Music/BitChord/songs`. */
 export async function syncDownloadsWithDisk(): Promise<void> {
-  const list = desktop?.downloads?.list;
-  if (!list) return;
-  const files = await list().catch(() => null);
-  if (!files) return;
+  const bridge = folderBridge();
+  if (!desktop?.downloads?.list) return;
+  const listed = bridge?.listWithStatus
+    ? await bridge.listWithStatus().catch(() => null)
+    : await desktop.downloads.list().then((files) => ({ files, unavailable: [] as string[] }), () => null);
+  if (!listed) return;
+  const { files, unavailable } = listed;
 
   const { downloaded, meta } = useDownloads.getState();
   const byPath = new Map<string, string>();
@@ -217,6 +338,13 @@ export async function syncDownloadsWithDisk(): Promise<void> {
 
   const nextDownloaded: Record<string, string> = {};
   const nextMeta: Record<string, DownloadedTrackMeta> = {};
+
+  // Songs on a folder that can't be reached stay exactly as they were: their records are never dropped.
+  for (const [id, path] of Object.entries(downloaded)) {
+    if (!isUnderAny(path, unavailable)) continue;
+    nextDownloaded[id] = path;
+    if (meta[id]) nextMeta[id] = meta[id]!;
+  }
 
   for (const file of files) {
     const knownId = byPath.get(file.path) ?? `disk:${file.fileName}`;
@@ -476,7 +604,7 @@ async function saveResolvedLyrics(
     const content = useTtml ? lyrics.ttml : (lyrics.lrc ?? writeLrc(lyrics.lines));
     if (!content.trim()) return null;
     const baseName = baseNameOfPath(savedPath, fallbackName);
-    const lyricsPath = await saveLyrics(baseName, ext, content);
+    const lyricsPath = await saveLyrics(baseName, ext, content, savedPath);
     if (lyricsPath) {
       trackLog.i(`download: saved lyrics (${lyrics.label}, .${ext})`, track.videoId);
       return ext;
@@ -560,7 +688,7 @@ async function saveAnimatedArtSidecar(
       album: albumName,
       albumArtist: artist || null,
     });
-    const savedArtPath = await saveArt(baseName, art.ext, bytes);
+    const savedArtPath = await (albumName ? saveArt(baseName, art.ext, bytes) : saveArt(baseName, art.ext, bytes, savedPath));
     if (savedArtPath) {
       trackLog.i(`download: saved animated art (.${art.ext})`, track.videoId);
       void queryClient.invalidateQueries({ queryKey: ['apple', 'motion'] });
@@ -598,7 +726,7 @@ async function save(
       animatedArtExt,
     });
     if (!silent) {
-      toast(`${translateUi('ui.downloaded')}${name}”`, { label: translateUi('ui.show'), run: () => void desktop!.downloads!.reveal(path) }, 5000);
+      toast(`${translateUi('ui.downloaded')}${name.split('/').pop()}”`, { label: translateUi('ui.show'), run: () => void desktop!.downloads!.reveal(path) }, 5000);
     }
     return;
   }
@@ -632,6 +760,15 @@ export async function downloadTrack(track: Track, options?: DownloadTrackOptions
   if (id in useDownloads.getState().active) {
     if (!silent) toast(translateUi('ui.already_downloading'));
     return false;
+  }
+  // The chosen folder is on a disk that is not there: say so now, never fall back to another folder in silence.
+  if (desktop?.downloads) {
+    const folder = await folderBridge()?.folderStatus?.().catch(() => null);
+    if (folder && !folder.currentAvailable) {
+      setFailure(id, translateUi('set.folder_unavailable_toast'));
+      toast(translateUi('set.folder_unavailable_toast'));
+      return false;
+    }
   }
   const abort = new AbortController();
   const onParentAbort = () => abort.abort();
@@ -704,7 +841,18 @@ export async function downloadTrack(track: Track, options?: DownloadTrackOptions
     if (abort.signal.aborted) return false;
 
     const artist = enriched.artists.map((a) => a.name).join(', ') || initialArtists;
-    const fileName = artist ? `${artist} - ${enriched.title}` : fallbackName;
+    const flatName = artist ? `${artist} - ${enriched.title}` : fallbackName;
+    // On the desktop the folder structure applies; a browser download is one flat name.
+    const fileName = desktop?.downloads
+      ? relativeTrackName(useDownloadSettings.getState().folderTemplate, {
+          title: enriched.title,
+          artist,
+          album: enriched.album?.name ?? null,
+          albumArtist: enriched.artists[0]?.name ?? null,
+          track: enriched.index,
+          videoId: enriched.videoId,
+        })
+      : flatName;
     const plainLyrics = resolvedLyrics?.lines.length
       ? (resolvedLyrics.lrc ?? writeLrc(resolvedLyrics.lines))
       : null;
@@ -740,6 +888,19 @@ export async function downloadTrack(track: Track, options?: DownloadTrackOptions
   }
 }
 
+/** The whole list is on this computer: remember it, so a list that gains songs can be brought up to date. */
+function recordWholeList(id: string, title: string, tracks: Track[]): void {
+  const have = useDownloads.getState().downloaded;
+  if (!tracks.length || !tracks.every((t) => t.videoId in have)) return;
+  recordDownloadedList({
+    id,
+    title,
+    source: id.startsWith('local:playlist:') ? 'playlist' : 'album',
+    trackIds: tracks.map((t) => t.videoId),
+    completedAt: Date.now(),
+  });
+}
+
 /**
  * Downloads all missing playable tracks of an album concurrently with batch
  * cancellation and live collection progress tracking.
@@ -761,6 +922,7 @@ export async function downloadAlbum(albumId: string, albumTitle: string, tracks:
   const downloadedNow = useDownloads.getState().downloaded;
   const pending = unique.filter((t) => !(t.videoId in downloadedNow));
   if (!pending.length) {
+    recordWholeList(albumId, albumTitle, unique);
     toast(translateUi('dl.already', { title: albumTitle }));
     return;
   }
@@ -816,8 +978,15 @@ export async function downloadAlbum(albumId: string, albumTitle: string, tracks:
     return;
   }
   if (failed === 0) {
+    recordWholeList(albumId, albumTitle, unique);
     toast(`${translateUi('ui.downloaded')}${albumTitle}”`);
     return;
   }
   toast(translateUi('dl.album_partial', { done: completed, total: pending.length, title: albumTitle }));
+}
+
+// Keep downloaded lists in sync (playback/downloadSync.ts): started with the app, loaded on demand so the two
+// modules never wait on each other while loading.
+if (typeof window !== 'undefined' && desktop?.downloads && import.meta.env.MODE !== 'test') {
+  void import('./downloadSync').then((m) => m.startDownloadListSync());
 }

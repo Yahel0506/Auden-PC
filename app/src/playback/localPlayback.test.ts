@@ -234,7 +234,7 @@ describe('local download playback & transitions', () => {
     expect(localLoaded.stream.mode).toBe('local');
     expect(localLoaded.stream.codec).toBe('FLAC');
     expect(localLoaded.client).toBe('Local Storage');
-    expect(audio.src).toContain('bitchord-local://track/Artist%20-%20Local%20Song.flac');
+    expect(audio.src).toContain('bitchord-local://track/C%3A%5CMusic%5CBitChord%5Csongs%5CArtist%20-%20Local%20Song.flac');
     expect(mockGetInnertube).not.toHaveBeenCalled();
 
     // 2. Switching to an online addon stream clears local audio and re-attaches Shaka seamlessly.
@@ -262,7 +262,7 @@ describe('local download playback & transitions', () => {
     expect(backLocal.stream.mode).toBe('local');
     expect(mockShakaUnload).toHaveBeenCalled();
     expect(mockShakaDetach).toHaveBeenCalledTimes(1);
-    expect(audio.src).toContain('bitchord-local://track/Artist%20-%20Local%20Song.flac');
+    expect(audio.src).toContain('bitchord-local://track/C%3A%5CMusic%5CBitChord%5Csongs%5CArtist%20-%20Local%20Song.flac');
   });
 
   it('reads local download bytes directly in fetchTrackAudio for Automix transitions', async () => {
@@ -278,7 +278,7 @@ describe('local download playback & transitions', () => {
     vi.stubGlobal('fetch', mockFetch);
 
     const res = await fetchTrackAudio('yt-local');
-    expect(mockFetch).toHaveBeenCalledWith('bitchord-local://track/Mix%20Track.m4a', expect.any(Object));
+    expect(mockFetch).toHaveBeenCalledWith('bitchord-local://track/C%3A%5CMusic%5CBitChord%5Csongs%5CMix%20Track.m4a', expect.any(Object));
     expect(mockGetInnertube).not.toHaveBeenCalled();
     expect(new Uint8Array(res.bytes)).toEqual(localBytes);
   });

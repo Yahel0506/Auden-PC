@@ -34,15 +34,21 @@ contextBridge.exposeInMainWorld('bitchordDesktop', {
   downloads: {
     save: (name: string, extension: string, bytes: Uint8Array) =>
       ipcRenderer.invoke('bitchord-downloads:save', name, extension, bytes),
-    saveLyrics: (name: string, extension: string, content: string) =>
-      ipcRenderer.invoke('bitchord-downloads:save-lyrics', name, extension, content),
+    saveLyrics: (name: string, extension: string, content: string, songPath?: string) =>
+      ipcRenderer.invoke('bitchord-downloads:save-lyrics', name, extension, content, songPath),
     readLyrics: (path: string) => ipcRenderer.invoke('bitchord-downloads:read-lyrics', path),
-    saveAnimatedArt: (name: string, extension: string, bytes: Uint8Array) =>
-      ipcRenderer.invoke('bitchord-downloads:save-animated-art', name, extension, bytes),
+    saveAnimatedArt: (name: string, extension: string, bytes: Uint8Array, songPath?: string) =>
+      ipcRenderer.invoke('bitchord-downloads:save-animated-art', name, extension, bytes, songPath),
     findAnimatedArt: (query: { songPath?: string | null; title?: string | null; artist?: string | null; album?: string | null }) =>
       ipcRenderer.invoke('bitchord-downloads:find-animated-art', query),
     exists: (path: string) => ipcRenderer.invoke('bitchord-downloads:exists', path),
     list: () => ipcRenderer.invoke('bitchord-downloads:list'),
+    listWithStatus: () => ipcRenderer.invoke('bitchord-downloads:list-status'),
+    folderStatus: () => ipcRenderer.invoke('bitchord-downloads:folder-status'),
+    pickFolder: () => ipcRenderer.invoke('bitchord-downloads:pick-folder'),
+    resetFolder: () => ipcRenderer.invoke('bitchord-downloads:reset-folder'),
+    storage: () => ipcRenderer.invoke('bitchord-downloads:storage'),
+    clearCaches: () => ipcRenderer.invoke('bitchord-downloads:clear-caches'),
     remove: (path: string) => ipcRenderer.invoke('bitchord-downloads:remove', path),
     reveal: (path: string | null) => ipcRenderer.invoke('bitchord-downloads:reveal', path),
   },

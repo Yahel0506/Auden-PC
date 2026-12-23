@@ -8,6 +8,7 @@ import type { ResolvedAddonStream } from '@/addons/resolve';
 import type { Track } from '@/data/music/types';
 import type { LyricsResult } from '@/lyrics/repository';
 import { writeLrc } from '@/lyrics/lrc';
+import { DEFAULT_FOLDER_TEMPLATE, isUnderAny, previewFolderTemplate, relativeTrackName, validFolderTemplate } from './download';
 import { assembleFlacFromCmaf, parseDashSegments, parseHlsSegments } from './manifestFile';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -326,11 +327,12 @@ describe('downloadTrack', () => {
       expect.any(AbortSignal),
       expect.objectContaining({ preferM4a: true }),
     );
-    expect(mockDesktopSave).toHaveBeenCalledWith('Rick Astley - Never Gonna Give You Up', 'm4a', expect.any(Uint8Array));
+    expect(mockDesktopSave).toHaveBeenCalledWith('Rick Astley/Whenever You Need Somebody/01 - Never Gonna Give You Up', 'm4a', expect.any(Uint8Array));
     expect(mockDesktopSaveLyrics).toHaveBeenCalledWith(
-      'Rick Astley - Never Gonna Give You Up',
+      '01 - Never Gonna Give You Up',
       'ttml',
       '<tt><body><div><p begin="1.000">We are no strangers to love</p></div></body></tt>',
+      expect.stringContaining('01 - Never Gonna Give You Up.'),
     );
   });
 
@@ -377,16 +379,17 @@ describe('downloadTrack', () => {
 
     expect(mockFetchTrackAudio).not.toHaveBeenCalled();
     expect(mockDesktopSave).toHaveBeenCalledWith(
-      'Rick Astley - Never Gonna Give You Up',
+      'Rick Astley/Whenever You Need Somebody/01 - Never Gonna Give You Up',
       'flac',
       expect.any(Uint8Array),
     );
     const savedBytes = mockDesktopSave.mock.calls[0]![2] as Uint8Array;
     expect(String.fromCharCode(...savedBytes.slice(0, 4))).toBe('fLaC');
     expect(mockDesktopSaveLyrics).toHaveBeenCalledWith(
-      'Rick Astley - Never Gonna Give You Up',
+      '01 - Never Gonna Give You Up',
       'lrc',
       '[00:01.00]Never gonna give you up',
+      expect.stringContaining('01 - Never Gonna Give You Up.'),
     );
   });
 
@@ -434,7 +437,7 @@ describe('downloadTrack', () => {
 
     expect(mockFetchTrackLinks).toHaveBeenCalledWith(track.videoId);
     expect(mockDesktopSave).toHaveBeenCalledWith(
-      'Rick Astley - Never Gonna Give You Up',
+      'Rick Astley/Whenever You Need Somebody/01 - Never Gonna Give You Up',
       'm4a',
       expect.any(Uint8Array),
     );
@@ -683,7 +686,8 @@ describe('TrackMenu download UI lifecycle', () => {
     expect(host.textContent).toContain('Download animated song art');
 
     const switches = Array.from(host.querySelectorAll('input[type="checkbox"]')) as HTMLInputElement[];
-    expect(switches).toHaveLength(2);
+    expect(switches).toHaveLength(3);
+    expect(switches[2]!.checked).toBe(true);
     expect(switches[0]!.checked).toBe(true);
     expect(switches[1]!.checked).toBe(false);
 
@@ -695,5 +699,36 @@ describe('TrackMenu download UI lifecycle', () => {
       downloadLyrics: false,
       downloadAnimatedArt: true,
     });
+  });
+});
+
+
+describe('folder structure template', () => {
+  const info = { title: 'Song Title', artist: 'Artist', album: 'Album Name', albumArtist: 'Artist', year: 2021, track: 3, disc: 1 };
+
+  it('uses the phone\'s default and presets', () => {
+    expect(DEFAULT_FOLDER_TEMPLATE).toBe('{albumArtist}/{album}/{track} - {title}');
+    expect(previewFolderTemplate(DEFAULT_FOLDER_TEMPLATE)).toBe('Artist/Album Name/03 - Song Title.flac');
+    expect(previewFolderTemplate('{album}/{track} - {title}')).toBe('Album Name/03 - Song Title.flac');
+    expect(previewFolderTemplate('{artist} - {title}')).toBe('Artist - Song Title.flac');
+  });
+
+  it('fills the gaps the way the phone does and keeps a name one segment', () => {
+    expect(relativeTrackName(DEFAULT_FOLDER_TEMPLATE, { title: 'Single', artist: 'AC/DC' })).toBe('AC DC/Singles/Single');
+    expect(relativeTrackName(DEFAULT_FOLDER_TEMPLATE, { title: '', artist: '', videoId: 'abc123' })).toBe('Unknown Artist/Singles/abc123');
+    expect(relativeTrackName('{artist}/{title}', { ...info, title: 'A: B?' })).toBe('Artist/A B');
+  });
+
+  it('refuses templates that could escape or name nothing', () => {
+    for (const bad of ['{title}/..', '/{title}', '{title}/', '{artist}', '{nope}/{title}', '..\\{title}', '{album}\\{title}']) {
+      expect(validFolderTemplate(bad)).toBe(false);
+    }
+    expect(relativeTrackName('../{title}', info)).toBe('Artist/Album Name/03 - Song Title');
+  });
+
+  it('matches a folder prefix on either kind of separator', () => {
+    expect(isUnderAny('E:\\Music\\a.flac', ['e:/music'])).toBe(true);
+    expect(isUnderAny('/mnt/disk2/songs/a.flac', ['/mnt/disk'])).toBe(false);
+    expect(isUnderAny('/mnt/disk/songs/a.flac', ['/mnt/disk/'])).toBe(true);
   });
 });

@@ -55,3 +55,11 @@ function scheduleFlush(): void {
     configFlush();
   }, 250);
 }
+
+/** Forgets the loaded config and any pending write, so a test can point the store at another folder. */
+export function configReset(): void {
+  if (writing) clearTimeout(writing);
+  writing = undefined;
+  cache = {};
+  loaded = false;
+}
