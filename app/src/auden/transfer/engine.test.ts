@@ -9,7 +9,7 @@ describe('to this computer', () => {
     const deps = fakeDeps();
     const results = await runTransfer(deps, { ...base, source: 'ytmusic', target: 'device', units: [unit('likes', 'liked', 'Liked'), unit('playlist', 'VLPL1'), unit('album', 'MPREb_x')] });
     expect(results.map((r) => r.status)).toEqual(['done', 'done', 'done']);
-    expect(deps.saveYouTubeCopy.mock.calls.map((c) => c[0])).toEqual(['VLLM', 'VLPL1', 'MPREb_x']);
+    expect(vi.mocked(deps.saveYouTubeCopy).mock.calls.map((c) => c[0])).toEqual(['VLLM', 'VLPL1', 'MPREb_x']);
     expect(deps.createAccountPlaylist).not.toHaveBeenCalled();
     expect(deps.likeInAccount).not.toHaveBeenCalled();
   });
@@ -46,7 +46,7 @@ describe('to the account', () => {
   it('likes the matched songs one by one', async () => {
     const deps = fakeDeps();
     const [r] = await runTransfer(deps, { ...base, source: 'spotify', target: 'ytmusic', units: [unit('likes', 'liked', 'Likes')] });
-    expect(deps.likeInAccount.mock.calls.map((c) => c[0])).toEqual(['yt-s1', 'yt-s2']);
+    expect(vi.mocked(deps.likeInAccount).mock.calls.map((c) => c[0])).toEqual(['yt-s1', 'yt-s2']);
     expect(r).toMatchObject({ status: 'done', matched: 2 });
   });
 
@@ -78,7 +78,7 @@ describe('progress and resuming', () => {
     const seen: number[] = [];
     const units = [unit('playlist', 'a'), unit('playlist', 'b'), unit('playlist', 'c')];
     const results = await runTransfer(deps, { ...base, source: 'ytmusic', target: 'device', units, skip: new Set([units[0]!.id]), onProgress: (p) => seen.push(p.fraction) });
-    expect(deps.saveYouTubeCopy.mock.calls.map((c) => c[0])).toEqual(['b', 'c']);
+    expect(vi.mocked(deps.saveYouTubeCopy).mock.calls.map((c) => c[0])).toEqual(['b', 'c']);
     expect(results).toHaveLength(2);
     expect(seen.every((f) => f < 1)).toBe(true);
     expect(seen).toEqual([...seen].sort((a, b) => a - b));

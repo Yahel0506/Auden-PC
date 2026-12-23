@@ -68,7 +68,7 @@ describe('stopping and resuming', () => {
   it('a stop keeps what was done, and the resume asks again and skips it', async () => {
     let calls = 0;
     const deps = fakeDeps();
-    deps.saveYouTubeCopy.mockImplementation(async (_id: string, title: string) => {
+    vi.mocked(deps.saveYouTubeCopy).mockImplementation(async (_id: string, title: string) => {
       if (++calls === 2) useTransfer.getState().cancel();
       return { playlistId: `c-${title}`, created: true, added: 1, removed: 0, name: title, unmatched: 0 };
     });
@@ -80,7 +80,7 @@ describe('stopping and resuming', () => {
     expect(saved!.done.length).toBeGreaterThanOrEqual(1);
     expect(saved!.units).toHaveLength(3);
 
-    deps.saveYouTubeCopy.mockClear();
+    vi.mocked(deps.saveYouTubeCopy).mockClear();
     useTransfer.getState().reset();
     expect(useTransfer.getState().resumable).not.toBeNull();
     useTransfer.getState().resume();
