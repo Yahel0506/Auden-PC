@@ -3,7 +3,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Track } from '@/data/music/types';
 import { closeAudenDb } from '../db/schema';
-import { entriesOf, getPlaylist, listPlaylists } from '../playlists/store';
+import { createPlaylist, entriesOf, getPlaylist, listPlaylists } from '../playlists/store';
 import { isDeviceLiked, LIKED_PLAYLIST_ID, setDeviceLiked, usesDeviceLikes } from './deviceLikes';
 
 beforeEach(() => {
@@ -29,6 +29,13 @@ describe('who is liked on the device', () => {
 });
 
 describe('device likes', () => {
+  it('are listed before every other playlist, newer ones included', async () => {
+    await setDeviceLiked(song('aaaaaaaaaaa'), true);
+    await new Promise((r) => setTimeout(r, 5));
+    await createPlaylist('Newer', []);
+    expect((await listPlaylists()).map((p) => p.playlist.title)).toEqual(['Liked songs', 'Newer']);
+  });
+
   it('make the "Liked songs" playlist on the first like, newest first, and show as liked', async () => {
     expect(await getPlaylist(LIKED_PLAYLIST_ID)).toBeUndefined();
     expect(await setDeviceLiked(song('aaaaaaaaaaa', 'One'), true)).toBe(true);

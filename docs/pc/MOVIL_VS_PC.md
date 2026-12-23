@@ -74,7 +74,7 @@ sin que él lo decida; se compara contra una referencia con recortes ampliados y
 | Pieza | Qué lleva | Estado |
 |---|---|---|
 | A. Barra del reproductor | Liquid glass completo, con refracción | Hecho y comparado con el teléfono. Única diferencia conocida: el desenfoque de 0,2 dp del borde, que CSS no permite junto con la mezcla Plus; el brillo se apaga un píxel antes |
-| B. Menús flotantes | Estética y desenfoque de fondo, sin refracción | Hecho y visto en claro y oscuro sobre fondos de color; falta ver uno más alto que la ventana |
+| B. Menús flotantes | Estética y desenfoque de fondo, sin refracción | Hecho y visto en claro y oscuro sobre fondos de color; en una ventana baja suben y se ven enteros |
 | C. Barra lateral | Despegada de los bordes, esquinas redondeadas, semitransparente según el control de opacidad, con el borde del cristal. En pantallas como la del DJ toda la app se tiñe y se nota a través de ella | Hecho y visto en claro, oscuro y sólido |
 | D. Selector de la barra lateral | Efecto de gota del navbar del móvil al cambiar de sección, con su propio lente | Hecho; misma secuencia que en el video del teléfono |
 
@@ -140,16 +140,19 @@ La voz del DJ **no funcionará en el escritorio** hasta que el proxy de voz del 
 
 ## Sin probar a mano
 
-Audio real (AutoMix, DJ con voz, Cast no aplica), Auden Connect entre dos dispositivos, gesto de trackpad, menú de playlists fijadas, detección sin conexión con la red real cortada y el AppImage arrancado.
+Audio real (AutoMix, DJ con voz, Cast no aplica), Auden Connect entre dos dispositivos, gesto de trackpad, transferencias y descargas reales, selector de carpeta, copia de seguridad del PC restaurada en el teléfono, menú de playlists fijadas, detección sin conexión con la red real cortada y el AppImage arrancado.
 
-## Orden de trabajo desde el 2026-12-22, 21:20 (una cosa a la vez)
+### Cierre (2026-12-22)
 
-Por decisión de Angel: Opus dirige y revisa, un solo Sonnet ejecuta. Lo que quedó a medias está en la carpeta, sin commit.
+| Pantalla | Diferencia con el móvil | Estado |
+|---|---|---|
+| Me gusta sin cuenta | No existían en archivos, descargas, addons ni sin sesión | Hecho: playlist «Canciones que te gustan», nada se envía a una cuenta |
+| Me gusta en la copia de seguridad | Los del teléfono no entraban ni volvían | Hecho en los dos sentidos, con tests del formato de Kotlin. Sin probar con un teléfono real |
+| Me gusta de la cuenta al iniciar sesión | El móvil los copió una vez al dispositivo (`AccountLikesMigration`) | No aplicable: en el PC los de YouTube Music siguen en la cuenta y se leen de ella |
+| Orden de las playlists | «Canciones que te gustan» iba por fecha | Hecho: siempre primera, como en el móvil |
+| Clic derecho en canciones | Solo la cola | Hecho en todas las filas con «•••», en el puntero. Con el ratón, visto solo en un álbum |
+| Foco al cerrar los proveedores de letras | Se perdía | Hecho, con tests |
+| Tamaños del transporte | Botones menores que en el móvil | No aplicable: densidad de escritorio |
 
-1. **Cristal**: hecho (`faea707`, `9e28218`).
-2. **Barra lateral y artista**: hecho (`9e28218`, `e69b44a`).
-3. **Me gusta en el dispositivo** (en marcha): `auden/library/deviceLikes.ts` y su test, `FavoriteButton.tsx`, `TrackMenu.tsx`,
-   `FullScreenPlayer.tsx`. Foco al cerrar los proveedores de letras: `useReturnFocus.ts`, `LyricsPanel.tsx`,
-   `LyricsProviderDialog.test.tsx`. Tamaños del transporte frente a `PlayerControls`.
-   Clic derecho en las filas de canciones: hoy solo abre el menú en la cola.
-4. **Cierre**: borrar `scripts/_cap-*.mjs`, suite completa, tipos, compilación e informe final.
+Comprobado al cerrar: suite completa (shared 34, desktop 42, app 1770), tipos de todo el workspace, compilación de todos los
+paquetes y de la app de escritorio (`VITE_PARTY_SERVER_URL=http://127.0.0.1:9`), y arranque de la app compilada con un perfil nuevo.

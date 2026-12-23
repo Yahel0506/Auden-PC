@@ -797,7 +797,9 @@ export async function listPlaylists(): Promise<PlaylistSummary[]> {
       }
       out.push({ playlist, count: entries.length, thumbnails });
     }
-    return out.sort((a, b) => Number(b.playlist.pinned) - Number(a.playlist.pinned) || b.playlist.createdAt - a.playlist.createdAt);
+    // Liked is always first, as on the phone.
+    const liked = (p: PlaylistSummary) => Number(p.playlist.id === LIKED_PLAYLIST_ID);
+    return out.sort((a, b) => liked(b) - liked(a) || Number(b.playlist.pinned) - Number(a.playlist.pinned) || b.playlist.createdAt - a.playlist.createdAt);
   });
 }
 
