@@ -7,7 +7,7 @@ import { clipTrackId } from '@/playback/source';
 import { djPlayer } from '@/state/player';
 import { useParty } from '@/party/listenTogether';
 import { DjLedger, INITIAL_SPOKEN_IN_A_ROW, type DjEntry, nextSpokenInARow, planNextDue, shouldSpeak, unqueuedClips } from './djQueue';
-import { type DjBlock, type DjRequest, type DjTrack, djTrack, leadArtist, themeKey, understood } from './model';
+import { type DjBlock, type DjRequest, type DjTrack, djTrack, leadArtist, understood } from './model';
 import { interpret } from './interpreter';
 import { namesGenre } from './parser';
 import { phrasesFor } from './phrases';
@@ -170,8 +170,23 @@ const clipEnvelopes = new Map<string, Clip>();
 const voiceNotice = (failed: string): string =>
   failed === 'no_key' ? translateUi('dj.no_voice') : failed === 'rate_limited' ? translateUi('dj.voice_busy') : translateUi('dj.voice_failed');
 
-function theme(block: DjBlock): string {
-  return themeKey(block.theme).split(':')[0] ?? '';
+const capitalized = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** What the set is about, in the listener's words (Android DjSession.label): shown on the DJ's page and screen. */
+export function themeLabel({ theme }: Pick<DjBlock, 'theme'>): string {
+  switch (theme.type) {
+    case 'artist': return theme.artist;
+    case 'album': return theme.album;
+    case 'playlist': return theme.name;
+    case 'genre': return capitalized(theme.genre);
+    case 'request': return capitalized(theme.text);
+    case 'decade': return translateUi('dj_shelves.decade', { decade: theme.decade >= 2000 ? String(theme.decade) : String(theme.decade % 100) });
+    case 'mood': return translateUi(`dj_shelves.mood_${theme.mood.toLowerCase()}`);
+    case 'favorites': return translateUi('dj_shelves.favorites');
+    case 'rediscover': return translateUi('dj.theme_rediscover');
+    case 'fresh': return translateUi('dj.theme_fresh');
+    case 'discover': return translateUi('dj.theme_discover');
+  }
 }
 
 /** Plans one set and queues it (append) or cuts to it (steer). Never throws into the player. */
@@ -208,7 +223,7 @@ async function planAndQueue(r: Run, how: { kind: 'append' } | { kind: 'steer'; c
     r.ledger.record(entries, ids);
     entries.forEach((e, i) => ids[i] && r.entryTrack.set(ids[i]!, r.byId.get(e.track.videoId) ?? djTrack({ id: e.track.videoId, title: e.track.title, artist: 'Auden DJ' })));
     r.previous = block;
-    useDj.setState({ theme: theme(block) });
+    useDj.setState({ theme: themeLabel(block) });
     return true;
   } catch (error) {
     console.error('DJ: could not plan the next set', error);
@@ -407,7 +422,7 @@ export async function startDj(loadPool: DjDeps['loadPool'], text = '', deps: DjD
     const ids = djPlayer.entryIdsOf(entries);
     r.ledger.record(entries, ids);
     entries.forEach((e, i) => ids[i] && r.entryTrack.set(ids[i]!, r.byId.get(e.track.videoId) ?? djTrack({ id: e.track.videoId, title: e.track.title, artist: 'Auden DJ' })));
-    useDj.setState({ phase: 'on', pending: false, request: null, line, wordsOnly: !!line && !entries.some((e) => e.clipId), theme: theme(first) });
+    useDj.setState({ phase: 'on', pending: false, request: null, line, wordsOnly: !!line && !entries.some((e) => e.clipId), theme: themeLabel(first) });
     void line;
     return { ok: true };
   } catch (error) {

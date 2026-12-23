@@ -46,12 +46,12 @@ vi.mock('@/lib/queryClient', () => ({ queryClient: { getQueryData: () => ({ info
 vi.mock('@/data/music/api', () => ({ fetchRadio: async () => ({ candidates: [], seedIsVideo: false }) }));
 
 const { usePlayer } = await import('@/state/player');
-const { startDj, stopDj, steerDj, useDj, resetDjForTests } = await import('@/auden/dj/session');
+const { startDj, stopDj, steerDj, useDj, resetDjForTests, themeLabel } = await import('@/auden/dj/session');
 const { useDjSettings } = await import('@/auden/dj/settings');
 const { useDjSets } = await import('@/auden/dj/savedSets');
 const { useParty } = await import('@/party/listenTogether');
 const { heldClipCount } = await import('@/playback/clips');
-const { djTrack } = await import('@/auden/dj/model');
+const { djTrack, DjMood } = await import('@/auden/dj/model');
 import type { DjDeps } from '@/auden/dj/session';
 import type { Clip } from '@/auden/dj/voice';
 
@@ -142,6 +142,16 @@ describe('starting', () => {
     const songs = usePlayer.getState().queue.filter((e) => e.track.source !== 'clip').map((e) => e.track.artists[0]!.name);
     expect(songs.length).toBeGreaterThan(0);
     expect(songs.slice(0, 5).every((a) => a === 'Cy')).toBe(true);
+  });
+});
+
+describe('the name of a set', () => {
+  it('is words, never the theme’s own key', () => {
+    expect(themeLabel({ theme: { type: 'playlist', name: 'Road songs' } })).toBe('Road songs');
+    expect(themeLabel({ theme: { type: 'request', text: 'rock de los 90' } })).toBe('Rock de los 90');
+    for (const theme of [...Object.values(DjMood).map((mood) => ({ type: 'mood', mood }) as const), { type: 'favorites' }, { type: 'rediscover' }, { type: 'fresh' }, { type: 'discover' }, { type: 'decade', decade: 1990 }] as const) {
+      expect(themeLabel({ theme })).not.toMatch(/[._]|^[a-z]/);
+    }
   });
 });
 
