@@ -167,7 +167,7 @@ export interface SearchResults {
 
 export interface Suggestions {
   /** Text completions; `typed` is the part matching the input (shown primary), the rest secondary. */
-  queries: { text: string; typed: string; rest: string }[];
+  queries: { text: string; parts: { text: string; typed: boolean }[] }[];
   items: MusicItem[];
 }
 

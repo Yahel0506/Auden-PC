@@ -445,10 +445,9 @@ export function mapSuggestions(sections: readonly unknown[]): Suggestions {
           runs?: { text: string; bold?: boolean }[];
         };
         const runs = suggestion.runs ?? [{ text: suggestion.text ?? '', bold: false }];
-        // YouTube bolds the part that was typed.
-        const typed = runs.filter((r) => r.bold).map((r) => r.text).join('');
-        const rest = runs.filter((r) => !r.bold).map((r) => r.text).join('');
-        out.queries.push({ text: suggestion.text ?? typed + rest, typed, rest });
+        // YouTube bolds what was typed, wherever it falls in the line: the parts stay in its order.
+        const parts = runs.map((r) => ({ text: r.text, typed: Boolean(r.bold) }));
+        out.queries.push({ text: suggestion.text ?? parts.map((p) => p.text).join(''), parts });
       } else {
         const item = mapItem(node);
         if (item) out.items.push(item);

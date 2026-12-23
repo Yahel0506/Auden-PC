@@ -144,7 +144,15 @@ describe('suggestions', () => {
     const parsed = Parser.parseResponse(fixture('search-suggestions'));
     const suggestions = mapSuggestions(parsed.contents_memo!.getType(YTNodes.SearchSuggestionsSection));
     expect(suggestions.queries.length).toBeGreaterThan(0);
-    expect(suggestions.queries[0]!.typed + suggestions.queries[0]!.rest).toBe(suggestions.queries[0]!.text);
+    for (const q of suggestions.queries) expect(q.parts.map((p) => p.text).join('')).toBe(q.text);
+  });
+
+  it('keeps the words in order when the typed ones are not at the start', () => {
+    const runs = [{ text: 'numeros ' }, { text: 'de', bold: true }, { text: ' la ' }, { text: 'cancion', bold: true }];
+    const node = { type: 'SearchSuggestion', suggestion: { text: 'numeros de la cancion', runs } };
+    const [query] = mapSuggestions([{ contents: [node] }]).queries;
+    expect(query!.parts.map((p) => p.text).join('')).toBe('numeros de la cancion');
+    expect(query!.parts.map((p) => p.typed)).toEqual([false, true, false, true]);
   });
 });
 

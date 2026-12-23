@@ -11,7 +11,7 @@ import { TrackMenu } from './TrackMenu';
 import { useRecentSearches } from './recentSearches';
 
 type Option =
-  | { kind: 'query'; text: string; typed: string; rest: string }
+  | { kind: 'query'; text: string; parts: { text: string; typed: boolean }[] }
   | { kind: 'item'; item: MusicItem }
   | { kind: 'recent'; text: string };
 
@@ -192,8 +192,9 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
                 <>
                   <Search size={13} strokeWidth={2.4} aria-hidden="true" />
                   <span className="truncate">
-                    <span className="text-primary group-data-active/option:text-white">{option.typed}</span>
-                    <span>{option.rest}</span>
+                    {option.parts.map((part, n) => (
+                      <span key={n} className={part.typed ? 'text-primary group-data-active/option:text-white' : undefined}>{part.text}</span>
+                    ))}
                   </span>
                 </>
               ) : (
