@@ -49,7 +49,7 @@ function Byline({ item }: { item: MusicItem }) {
 function PlayPlatter({ item }: { item: MusicItem }) {
   return (
     <button
-      className="pointer-events-auto absolute bottom-2.5 left-2.5 grid size-[30px] place-items-center rounded-full bg-thin-material text-white group-hover/art:[backdrop-filter:saturate(180%)_blur(16px)] group-focus-visible/art:[backdrop-filter:saturate(180%)_blur(16px)] hover:bg-key-bg"
+      className="glass-round glass-dark lens-30 glass-fade glass-hidden group-hover/art:glass-shown focus-visible:glass-shown hover:wash-key absolute bottom-2.5 left-2.5 z-3 grid size-[30px] place-items-center text-white"
       aria-label={`${translateUi('ui.play')} ${item.title}`}
       onClick={(e) => {
         e.preventDefault();
@@ -89,14 +89,15 @@ function LockupArtwork({ item, width, aspect }: { item: MusicItem; width: number
         <button className={overlayLink} aria-label={`${translateUi('ui.play')} ${item.title}`} onClick={() => playTrack(item)} />
       )}
       {/* Hover scrim and platter (report §2: --lockupHoverBGColor, opacity .1s ease-in). */}
-      <div className="pointer-events-none absolute inset-0 z-2 rounded-inherit bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-focus-visible/art:opacity-100 group-hover/art:opacity-100">{isPlayable(item) && <PlayPlatter item={item} />}</div>
+      <div className="pointer-events-none absolute inset-0 z-2 rounded-inherit bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-focus-visible/art:opacity-100 group-hover/art:opacity-100" />
+      {isPlayable(item) && <PlayPlatter item={item} />}
       {/* The track menu (report §14) for playable items: top-right, the
           platter's counterpart in the same glass, revealed with the scrim
           and held visible while its menu is open. */}
       {isPlayable(item) && (
         <TrackMenu
           track={toTrack(item)}
-          className="absolute top-2 right-2 z-3 grid size-7 place-items-center rounded-full bg-thin-material text-white opacity-0 transition-opacity duration-100 ease-in group-hover/art:opacity-100 group-hover/art:[backdrop-filter:saturate(180%)_blur(16px)] focus-visible:opacity-100 focus-visible:[backdrop-filter:saturate(180%)_blur(16px)] hover:bg-key-bg data-open:opacity-100 data-open:[backdrop-filter:saturate(180%)_blur(16px)]"
+          className="glass-round glass-dark lens-28 glass-fade glass-hidden group-hover/art:glass-shown focus-visible:glass-shown data-open:glass-shown hover:wash-key absolute top-2 right-2 z-3 grid size-7 place-items-center text-white"
         />
       )}
     </div>

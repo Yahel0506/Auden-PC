@@ -38,6 +38,7 @@
   --animate-*: initial;
   --animate-menu-in: menu-in 0.12s ease-out;
   --animate-slide-in: slide-in var(--duration-panel) var(--ease-out-panel) forwards;
+  --animate-slide-out: slide-out var(--duration-panel) var(--ease-out-panel) forwards;
   --animate-fade: fade 0.15s ease-out;
   --animate-zoom: zoom 0.2s ease-out;
   --animate-fade-in: fade-in 0.4s ease;
@@ -77,6 +78,11 @@
   }
   @keyframes slide-in {
     from {
+      transform: translate3d(calc(100% + var(--sidebar-inset)), 0, 0);
+    }
+  }
+  @keyframes slide-out {
+    to {
       transform: translate3d(calc(100% + var(--sidebar-inset)), 0, 0);
     }
   }
@@ -630,9 +636,111 @@
     --glass-film-alert: var(--pageBG);
   }
   .glass-back,
+  .glass-round::before,
   .glass-material {
     backdrop-filter: none!important;
   }
+}
+
+/*
+ * glass-round: the small round buttons (back, close, share, a shelf's arrows, a card's play), the bar's own glass drawn
+ * by the button's two pseudo-elements. A backdrop-filter follows border-radius and ignores border-shape, so these are
+ * plain circles and pills: with border-shape alone the blur showed as a square behind the button.
+ *  - lens-32: the bend for its size (glass/roundLenses.ts). Over a picture it also wears glass-dark.
+ *  - glass-hidden / glass-shown: out of sight and back (a card's buttons). Not opacity: under 1 it hides the page from
+ *    the glass. glass-fade makes the way between them a fade.
+ */
+/*
+ * The room the page leaves for the side panel, on what sits beside it (`page-inset`: the page column, the selection bar,
+ * a notice). It opens and closes along with the panel's own slide, so the page gives way as the panel comes in.
+ */
+@property --page-inset-right {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+.page-inset {
+  transition: --page-inset-right var(--duration-panel) var(--ease-out-panel);
+}
+@property --glass-show {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+@layer components {
+  .glass-round {
+    --glass-r: 50%;
+    position: relative;
+    isolation: isolate;
+    border-radius: 1000px;
+  }
+  .glass-round::before,
+  .glass-round::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: var(--glass-show);
+  }
+  .glass-round::before {
+    background:
+      linear-gradient(var(--glass-wash, transparent) 0 0),
+      linear-gradient(180deg, var(--glass-film-edge) 0, var(--glass-film-mid) 36%, var(--glass-film-mid) 64%, var(--glass-film-edge) 100%);
+    backdrop-filter: var(--glass-filter, saturate(var(--glass-saturate)) blur(var(--glass-blur-bar)) var(--glass-lens,));
+    box-shadow: 0 4px 28px rgb(0 0 0 / 0.1);
+  }
+  .glass-round::after {
+    padding: 0.67px;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  .glass-round:enabled:hover {
+    --glass-wash: var(--systemQuaternary);
+  }
+  .glass-fade {
+    transition: --glass-show 0.12s ease-in;
+  }
+  .glass-fade > * {
+    opacity: var(--glass-show);
+  }
+}
+@utility lens-28 {
+  --glass-lens: var(--round-lens-28,);
+}
+@utility lens-30 {
+  --glass-lens: var(--round-lens-30,);
+}
+@utility lens-32 {
+  --glass-lens: var(--round-lens-32,);
+}
+@utility lens-36 {
+  --glass-lens: var(--round-lens-36,);
+}
+@utility lens-40 {
+  --glass-lens: var(--round-lens-40,);
+}
+@utility lens-arrow {
+  --glass-lens: var(--round-lens-arrow,);
+}
+/* The colour a round button takes under the pointer in place of the plain wash: play, remove. */
+@utility wash-key {
+  --glass-wash: var(--keyColorBG)!important;
+}
+@utility wash-red {
+  --glass-wash: rgb(255 59 48 / 0.85)!important;
+}
+@utility glass-hidden {
+  --glass-show: 0;
+  --glass-filter: none;
+}
+@utility glass-shown {
+  --glass-show: 1;
+  --glass-filter: initial;
+}
+/* A pill that blurs what is behind it by itself: round for the blur too (see glass-round). */
+@utility blur-pill {
+  border-radius: 1000px;
 }
 
 /* Artwork's 0.5px inner stroke (report §1, "Inner stroke"), Apple's "has-borders". */
@@ -756,8 +864,20 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    /* Apple's player is an app, not a document: no rubber-band on the page. */
+    /* Apple's player is an app, not a document: no rubber-band on the page, and a drag selects no text. */
     overscroll-behavior: none;
+    user-select: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable='true'] {
+    user-select: text;
+  }
+
+  /* Nor does it carry a link or a picture away. What the app itself lets be dragged (songs, the queue) says so. */
+  :is(a, img):not([draggable='true']) {
+    -webkit-user-drag: none;
   }
 
   #root {
@@ -981,17 +1101,6 @@
 :root[data-font='system'] {
   --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
-.sidebar-drop-glow {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 186px;
-  height: 186px;
-  border-radius: 50%;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(circle closest-side, rgb(255 255 255 / 0.26) 0%, rgb(255 255 255 / 0.08) 50%, transparent 100%);
-}
 
 /*
  * For a page's own full-bleed backdrop (the DJ's mesh, a hero): reaches under the floating sidebar instead of starting at
@@ -1021,6 +1130,11 @@ select,
 [role='menu'],
 [role='listbox'] {
   -webkit-app-region: no-drag;
+}
+
+/* The first-run setup comes before the app its menus belong to; the window's own buttons stay. */
+:root:has([data-onboarding]) .title-bar-menus {
+  visibility: hidden;
 }
 
 /* The Replay banner (ReplayYearBanner.kt). The rim: rings of light turning about the card's centre, seven seconds a turn. */

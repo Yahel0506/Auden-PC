@@ -103,11 +103,10 @@ export function SetButton({ card, actions, index, className = '', style, childre
 }
 
 /** The two small actions a set has besides starting: another version (turns once), and keeping it (pops). A sibling overlay of SetButton. */
-export function SmallActions({ card, actions, onDark = true }: { card: DjSetCard; actions: SetActions; onDark?: boolean }) {
+export function SmallActions({ card, actions }: { card: DjSetCard; actions: SetActions }) {
   const saved = actions.isSaved(card);
   const [turns, setTurns] = useState(0);
-  const fill = onDark ? 'bg-black/38 hover:bg-black/50' : 'bg-white/16 hover:bg-white/24';
-  const round = `grid size-8 cursor-pointer place-items-center rounded-full text-white transition-colors ${fill}`;
+  const round = 'glass-round glass-dark lens-32 grid size-8 cursor-pointer place-items-center text-white';
   return (
     <span className="flex gap-1.5">
       {card.regenerable && card.request && (
@@ -128,7 +127,7 @@ export function SmallActions({ card, actions, onDark = true }: { card: DjSetCard
   );
 }
 
-const arrow = 'absolute top-1/2 z-2 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-white opacity-0 shadow-[0_2px_10px_rgb(0_0_0/0.3)] transition-opacity group-hover/hs:opacity-100 focus-visible:opacity-100';
+const arrow = 'glass-round glass-dark lens-36 glass-fade glass-hidden group-hover/hs:glass-shown focus-visible:glass-shown absolute top-1/2 z-3 grid size-9 -translate-y-1/2 place-items-center text-white';
 
 /** A horizontal row: snap, arrows under the pointer at whichever end has more, left/right keys move between its items. */
 export function HScroll({ label, children, className = '' }: { label: string; children: ReactNode; className?: string }) {

@@ -71,7 +71,7 @@ export function LyricsDialogHeader({
             type="button"
             aria-label={translateUi('lyrics_manage.back')}
             onClick={onBack}
-            className="-ml-1 grid size-7 flex-none place-items-center rounded-full text-secondary transition-colors duration-100 hover:bg-quinary hover:text-primary"
+            className="glass-round lens-28 -ml-1 grid size-7 flex-none place-items-center text-secondary hover:text-primary"
           >
             <SfArrowBack size={18} aria-hidden />
           </button>
@@ -83,7 +83,7 @@ export function LyricsDialogHeader({
       </div>
       <button
         type="button"
-        className="grid size-[30px] flex-none place-items-center rounded-full bg-(--alert-quiet) text-primary transition-colors duration-100 hover:bg-tertiary/30 hover:text-primary"
+        className="glass-round lens-30 grid size-[30px] flex-none place-items-center text-primary"
         aria-label={translateUi('lyrics_manage.close')}
         onClick={onClose}
       >

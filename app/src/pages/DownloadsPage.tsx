@@ -597,7 +597,7 @@ export default function DownloadsPage() {
               ref={searchPillRef}
               className={`relative flex h-9 items-center justify-end overflow-hidden rounded-pill [transition:width_280ms_cubic-bezier(0.22,1,0.36,1),background-color_200ms_ease] ${
                 searchOpen
-                  ? 'w-[min(220px,calc(100vw-110px))] bg-quinary shadow-[inset_0_0_0_0.75px_var(--systemQuaternary)] [backdrop-filter:blur(16px)] sm:w-[240px]'
+                  ? 'w-[min(220px,calc(100vw-110px))] bg-quinary shadow-[inset_0_0_0_0.75px_var(--systemQuaternary)] sm:w-[240px]'
                   : 'w-[82px] bg-transparent'
               }`}
             >
@@ -861,23 +861,22 @@ export default function DownloadsPage() {
                           aria-label={isPlaying ? `${translateUi('ui.pause')} ${entry.track.title}` : `${translateUi('ui.play')} ${entry.track.title}`}
                           className="absolute inset-0 z-1 rounded-inherit"
                         />
-                        <div className="pointer-events-none absolute inset-0 z-2 rounded-inherit bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-focus-visible/art:opacity-100 group-hover/art:opacity-100">
-                          <button
-                            type="button"
-                            className="pointer-events-auto absolute bottom-2.5 left-2.5 grid size-[30px] place-items-center rounded-full bg-thin-material text-white group-hover/art:[backdrop-filter:saturate(180%)_blur(16px)] group-focus-visible/art:[backdrop-filter:saturate(180%)_blur(16px)] hover:bg-key-bg"
-                            aria-label={isPlaying ? `${translateUi('ui.pause')} ${entry.track.title}` : `${translateUi('ui.play')} ${entry.track.title}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onTogglePlay();
-                            }}
-                          >
-                            {isPlaying ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
-                          </button>
-                        </div>
+                        <div className="pointer-events-none absolute inset-0 z-2 rounded-inherit bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-focus-visible/art:opacity-100 group-hover/art:opacity-100" />
+                        <button
+                          type="button"
+                          className="glass-round glass-dark lens-30 glass-fade glass-hidden group-hover/art:glass-shown focus-visible:glass-shown hover:wash-key absolute bottom-2.5 left-2.5 z-3 grid size-[30px] place-items-center text-white"
+                          aria-label={isPlaying ? `${translateUi('ui.pause')} ${entry.track.title}` : `${translateUi('ui.play')} ${entry.track.title}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onTogglePlay();
+                          }}
+                        >
+                          {isPlaying ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
+                        </button>
                         <TrackMenu
                           track={entry.track}
                           source={DOWNLOADS_SOURCE}
-                          className="absolute top-2 right-2 z-3 grid size-7 place-items-center rounded-full bg-thin-material text-white opacity-0 transition-opacity duration-100 ease-in group-hover/art:opacity-100 group-hover/art:[backdrop-filter:saturate(180%)_blur(16px)] focus-visible:opacity-100 focus-visible:[backdrop-filter:saturate(180%)_blur(16px)] hover:bg-key-bg data-open:opacity-100 data-open:[backdrop-filter:saturate(180%)_blur(16px)]"
+                          className="glass-round glass-dark lens-28 glass-fade glass-hidden group-hover/art:glass-shown focus-visible:glass-shown data-open:glass-shown hover:wash-key absolute top-2 right-2 z-3 grid size-7 place-items-center text-white"
                         />
                       </>
                     )}
@@ -1096,7 +1095,7 @@ export default function DownloadsPage() {
                 <button
                   type="button"
                   onClick={() => (isGroupCurrent ? togglePlay() : playList(group.tracks, 0, DOWNLOADS_CONTEXT))}
-                  className="grid size-8 place-items-center rounded-full bg-quaternary text-primary hover:brightness-125"
+                  className="glass-round lens-32 grid size-8 place-items-center text-primary"
                   aria-label={isGroupPlaying ? `${translateUi('ui.pause')} ${group.title}` : `${translateUi('ui.play')} ${group.title}`}
                   title={isGroupPlaying ? translateUi('ui.pause') : translateUi('ui.play_downloaded_songs')}
                 >
@@ -1105,7 +1104,7 @@ export default function DownloadsPage() {
                 <button
                   type="button"
                   onClick={() => void removeAlbumDownloads(group.title, group.tracks)}
-                  className="grid size-8 place-items-center rounded-full bg-quinary text-secondary hover:bg-red/20 hover:text-red"
+                  className="glass-round lens-32 grid size-8 place-items-center text-secondary hover:text-red"
                   aria-label={`${translateUi('ui.remove')} ${group.title} downloads`}
                   title={translateUi('ui.remove_downloaded_songs')}
                 >
@@ -1122,22 +1121,21 @@ export default function DownloadsPage() {
                       className="pointer-events-none absolute bottom-2.5 left-2.5 z-1 group-hover/art:invisible"
                     />
                   )}
-                  <div className="pointer-events-none absolute inset-0 z-2 rounded-inherit bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-focus-visible/art:opacity-100 group-hover/art:opacity-100">
-                    <button
-                      type="button"
-                      onClick={() => (isGroupCurrent ? togglePlay() : playList(group.tracks, 0, DOWNLOADS_CONTEXT))}
-                      aria-label={isGroupPlaying ? `${translateUi('ui.pause')} ${group.title}` : `${translateUi('ui.play')} ${group.title}`}
-                      className="pointer-events-auto absolute bottom-2.5 left-2.5 grid size-[30px] place-items-center rounded-full bg-thin-material text-white group-hover/art:[backdrop-filter:saturate(180%)_blur(16px)] hover:bg-key-bg"
-                    >
-                      {isGroupPlaying ? <PauseIcon size={15} /> : <PlayIcon size={15} />}
-                    </button>
-                  </div>
+                  <div className="pointer-events-none absolute inset-0 z-2 rounded-inherit bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-focus-visible/art:opacity-100 group-hover/art:opacity-100" />
+                  <button
+                    type="button"
+                    onClick={() => (isGroupCurrent ? togglePlay() : playList(group.tracks, 0, DOWNLOADS_CONTEXT))}
+                    aria-label={isGroupPlaying ? `${translateUi('ui.pause')} ${group.title}` : `${translateUi('ui.play')} ${group.title}`}
+                    className="glass-round glass-dark lens-30 glass-fade glass-hidden group-hover/art:glass-shown focus-visible:glass-shown hover:wash-key absolute bottom-2.5 left-2.5 z-3 grid size-[30px] place-items-center text-white"
+                  >
+                    {isGroupPlaying ? <PauseIcon size={15} /> : <PlayIcon size={15} />}
+                  </button>
                   <button
                     type="button"
                     onClick={() => void removeAlbumDownloads(group.title, group.tracks)}
                     aria-label={`${translateUi('ui.remove')} ${group.title} downloads`}
                     title={translateUi('ui.remove_downloaded_songs')}
-                    className="absolute top-2 right-2 z-3 grid size-7 place-items-center rounded-full bg-thin-material text-white opacity-0 transition-opacity duration-100 ease-in group-hover/art:opacity-100 group-hover/art:[backdrop-filter:saturate(180%)_blur(16px)] hover:bg-red/85"
+                    className="glass-round glass-dark lens-28 glass-fade glass-hidden group-hover/art:glass-shown focus-visible:glass-shown hover:wash-red absolute top-2 right-2 z-3 grid size-7 place-items-center text-white"
                   >
                     <SfTrash size={13} />
                   </button>
@@ -1204,7 +1202,7 @@ export default function DownloadsPage() {
                 <button
                   type="button"
                   onClick={() => (isArtistCurrent ? togglePlay() : playList(group.tracks, 0, DOWNLOADS_CONTEXT))}
-                  className="grid size-8 place-items-center rounded-full bg-quaternary text-primary hover:brightness-125"
+                  className="glass-round lens-32 grid size-8 place-items-center text-primary"
                   aria-label={isArtistPlaying ? `${translateUi('ui.pause_songs_by')} ${group.name}` : `${translateUi('ui.play_songs_by')} ${group.name}`}
                   title={isArtistPlaying ? translateUi('ui.pause') : translateUi('ui.play_downloaded_songs')}
                 >
@@ -1221,12 +1219,13 @@ export default function DownloadsPage() {
                       className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-1 group-hover/art:invisible"
                     />
                   )}
-                  <div className="pointer-events-none absolute inset-0 z-2 grid place-items-center rounded-full bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-focus-visible/art:opacity-100 group-hover/art:opacity-100">
+                  <div className="pointer-events-none absolute inset-0 z-2 rounded-full bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-focus-visible/art:opacity-100 group-hover/art:opacity-100" />
+                  <div className="pointer-events-none absolute inset-0 z-3 grid place-items-center">
                     <button
                       type="button"
                       onClick={() => (isArtistCurrent ? togglePlay() : playList(group.tracks, 0, DOWNLOADS_CONTEXT))}
                       aria-label={isArtistPlaying ? `${translateUi('ui.pause_songs_by')} ${group.name}` : `${translateUi('ui.play_songs_by')} ${group.name}`}
-                      className="pointer-events-auto grid size-10 place-items-center rounded-full bg-thin-material text-white group-hover/art:[backdrop-filter:saturate(180%)_blur(16px)] hover:bg-key-bg"
+                      className="glass-round glass-dark lens-40 glass-fade glass-hidden group-hover/art:glass-shown focus-visible:glass-shown hover:wash-key pointer-events-auto grid size-10 place-items-center text-white"
                     >
                       {isArtistPlaying ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
                     </button>

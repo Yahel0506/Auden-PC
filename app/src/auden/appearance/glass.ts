@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { clampOpacity, glassCss, OPACITY_DEFAULT } from './glass/material';
+import { applyRoundLenses } from './glass/roundLenses';
 
 // The phone's "reduce blur" and "glass opacity" (AppSettings): solid surfaces, or how milky the glass is. The material
 // itself (tint, film, blur, saturation, refraction, rim) is glass/material.ts; the lens is glass/lens.ts.
@@ -19,6 +20,7 @@ export function applyGlass(solid: boolean, opacity: number): void {
     document.head.appendChild(style);
   }
   style.textContent = glassCss(solid, opacity);
+  applyRoundLenses(solid, opacity);
 }
 
 const stored = (key: string) => (typeof localStorage === 'undefined' ? null : localStorage.getItem(key));

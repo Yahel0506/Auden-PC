@@ -250,7 +250,7 @@ function LatestReleaseCard({ item }: { item: MusicItem }) {
           <div className="pointer-events-none absolute inset-0 z-2 rounded-inherit bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-hover/art:opacity-100" />
           <button
             type="button"
-            className="pointer-events-auto absolute bottom-2.5 left-2.5 z-3 grid size-8 place-items-center rounded-full bg-[#00000066] text-white opacity-0 shadow-[0_2px_8px_#0000004d] ring-1 ring-white/15 [backdrop-filter:saturate(180%)_blur(16px)] transition-[opacity,transform,background-color] duration-150 group-hover/art:opacity-100 focus-visible:opacity-100 hover:scale-105 hover:bg-(--artist-icon,var(--keyColorBG)) active:scale-95 disabled:opacity-45"
+            className="glass-round glass-dark lens-32 glass-fade glass-hidden group-hover/art:glass-shown focus-visible:glass-shown hover:wash-key pointer-events-auto absolute bottom-2.5 left-2.5 z-3 grid size-8 place-items-center text-white disabled:opacity-45"
             aria-label={`${translateUi('ui.play')} ${item.title}`}
             disabled={playing}
             onClick={(e) => {
@@ -522,7 +522,6 @@ export default function ArtistPage() {
     appleMatch ?? (apple ? { width: apple.heroAspect, height: 1 } : null),
   );
 
-  const hasWindowControls = Boolean(desktop?.windowControls && desktop.platform !== 'darwin');
   const shareUrl = data.id.startsWith('UC')
     ? `https://music.youtube.com/channel/${data.id}`
     : `https://music.youtube.com/browse/${data.id}`;
@@ -542,7 +541,7 @@ export default function ArtistPage() {
         <BackButton variant="overlay" className="absolute top-4 left-(--body-gutter) z-2" />
         <button
           type="button"
-          className={`${overlayGlassButtonClass} absolute ${hasWindowControls ? 'top-[52px]' : 'top-4'} right-(--body-gutter) z-2`}
+          className={`${overlayGlassButtonClass} absolute top-4 right-(--body-gutter) z-2`}
           style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
           aria-label={translateUi('ui.share_artist')}
           title={translateUi('ui.share')}
@@ -653,7 +652,7 @@ export default function ArtistPage() {
           </button>
           {!apple && appleUngranted.length > 0 && (
             // The lyrics panel's permission notice, as a pill over the photograph.
-            <div className="mt-3 flex items-center gap-2.5 rounded-pill bg-[#0000004d] py-1.5 pr-2 pl-3.5 type-callout text-[#ffffffcc] [backdrop-filter:blur(20px)_saturate(1.6)]">
+            <div className="mt-3 flex items-center gap-2.5 blur-pill bg-[#0000004d] py-1.5 pr-2 pl-3.5 type-callout text-[#ffffffcc] [backdrop-filter:blur(20px)_saturate(1.6)]">
               <span>{translateUi('ui.apple_music_artist_art_needs_the_extensi')}</span>
               <button
                 className="flex-none rounded-pill bg-[#ffffff26] px-2.5 py-1 type-callout-emphasized text-white hover:bg-[#ffffff40]"

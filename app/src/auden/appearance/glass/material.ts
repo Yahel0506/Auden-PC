@@ -207,10 +207,10 @@ export function legacyKeepAdd(o: number): { keep: number; add: number } {
 export function rimRule(solid: boolean): string {
   if (solid) {
     // GLASS_EDGE: the hairline of what is not glass.
-    return '.glass-rim-side,.glass-rim::after{background:rgb(255 255 255 / 0.055);}.glass-rim-plus,.glass-rim-tint{display:none;}';
+    return '.glass-rim-side,.glass-rim::after,.glass-round::after{background:rgb(255 255 255 / 0.055);}.glass-rim-plus,.glass-rim-tint{display:none;}';
   }
   const { white, black } = rimStops();
-  return `.glass-rim-side{background:${black};}.glass-rim::after{background:${white},${black};}.glass-rim-plus{background:${white};}`;
+  return `.glass-rim-side{background:${black};}.glass-rim::after,.glass-round::after{background:${white},${black};}.glass-rim-plus{background:${white};}`;
 }
 
 const block = (selector: string, vars: Record<string, string>) =>

@@ -17,7 +17,7 @@ import { prefersReducedMotion } from '@/lib/reduceMotion';
 
 // The full screen's circles; the panel's use the theme's surfaces.
 const circleButton =
-  'grid size-8 flex-none place-items-center rounded-full bg-quinary text-primary transition-colors duration-100 hover:bg-quaternary';
+  'glass-round lens-32 grid size-8 flex-none place-items-center text-primary';
 const list = 'flex flex-col';
 
 /** How far from the list's top or bottom a drag starts scrolling it, and how fast. */

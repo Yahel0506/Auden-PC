@@ -244,8 +244,7 @@ function Transport() {
 }
 
 // Close, browser full screen, the column toggles and the speaker, in the corners.
-const chromeButton =
-  'grid size-8 place-items-center rounded-full text-secondary transition-[background-color,color] duration-100 ease-in hover:bg-quinary hover:text-primary';
+const chromeButton = 'glass-round lens-32 grid size-8 place-items-center text-secondary transition-[color] duration-100 ease-in hover:text-primary';
 const chrome = `absolute z-1 ${chromeButton}`;
 const artworkLayer = 'absolute inset-0 size-full rounded-inherit object-cover opacity-0 transition-opacity duration-300 ease-in';
 
@@ -845,13 +844,7 @@ export function FullScreenPlayer() {
   // ...and hides the controls and the pointer while it plays undisturbed.
   const hidden = theater && playing && idle ? ' pointer-events-none opacity-0' : '';
   const glassy = fullScreenTheme === 'glassy' && !theater;
-  const chromeStyle = glassy
-    ? 'grid size-8 place-items-center rounded-full bg-white/10 text-secondary ring-1 ring-white/18 [backdrop-filter:blur(18px)_saturate(1.5)] shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-[background-color,color] duration-100 ease-in hover:bg-white/18 hover:text-primary'
-    : chromeButton;
-  const actionPillStyle = glassy
-    ? 'grid size-8 flex-none place-items-center rounded-full bg-white/12 text-primary ring-1 ring-white/20 [backdrop-filter:blur(18px)_saturate(1.5)] shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] hover:bg-white/20'
-    : 'grid size-8 flex-none place-items-center rounded-full bg-quinary text-primary hover:bg-quaternary';
-  const corner = `absolute z-3 ${chromeStyle} transition-[background-color,color,opacity,right] duration-300 ease-panel${hidden}`;
+  const corner = `absolute z-3 ${chromeButton} transition-[background-color,color,opacity,right] duration-300 ease-panel${hidden}`;
   const showWindowFullScreen =
     !(windowMaximized && !windowFullScreen) && (Boolean(desktop?.window) || document.fullscreenEnabled);
 
@@ -1081,7 +1074,7 @@ export function FullScreenPlayer() {
             </div>
             <FavoriteButton
               videoId={nowPlaying.videoId}
-              className={actionPillStyle}
+              className={`${chromeButton} flex-none`}
               size={18}
               alwaysShow
               track={track}
@@ -1089,7 +1082,7 @@ export function FullScreenPlayer() {
             {track && (
               <TrackMenu
                 track={track}
-                className={actionPillStyle}
+                className={`${chromeButton} flex-none`}
                 placement="above-end"
                 variant="now-playing"
               />
@@ -1173,7 +1166,7 @@ export function FullScreenPlayer() {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setVolumeOpen(false);
         }}
       >
-        <DevicePicker className={`${chromeStyle} ${fadeForVolume}`} />
+        <DevicePicker className={`${chromeButton} ${fadeForVolume}`} />
         <div className="relative">
           <VolumeControl
             open={volumeOpen}
@@ -1184,16 +1177,16 @@ export function FullScreenPlayer() {
               }
               setVolumeOpen(true);
             }}
-            className={chromeStyle}
+            className={chromeButton}
             iconSize={18}
           />
         </div>
         {/* One place, two buttons, as on the phone: the DJ's while it is on, the queue's otherwise. */}
         {djOn ? (
-          <DjButton holdScreen={dj} className={`${chromeStyle} aria-expanded:text-primary`} />
+          <DjButton holdScreen={dj} className={`${chromeButton} aria-expanded:text-primary`} />
         ) : (
           <button
-            className={`${chromeStyle} aria-pressed:text-primary`}
+            className={`${chromeButton} aria-pressed:text-primary`}
             aria-label={translateUi('ui.up_next')}
             aria-pressed={showQueue}
             onClick={() => togglePanel('queue')}

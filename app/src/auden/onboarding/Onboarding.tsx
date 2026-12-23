@@ -143,7 +143,7 @@ function Setup({ onDone }: { onDone: () => void }) {
       data-onboarding
     >
       {step > 0 && (
-        <button type="button" className="absolute top-6 left-6 grid size-10 place-items-center rounded-full bg-white/10 hover:bg-white/18" aria-label={translateUi('setup.back')} onClick={() => setStep(step - 1)}>
+        <button type="button" className="glass-round glass-dark lens-40 absolute top-14 left-6 grid size-10 place-items-center" aria-label={translateUi('setup.back')} onClick={() => setStep(step - 1)}>
           <SfArrowBack size={20} />
         </button>
       )}

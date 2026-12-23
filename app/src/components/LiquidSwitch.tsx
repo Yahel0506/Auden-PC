@@ -25,6 +25,7 @@ export function LiquidSwitch({ checked, onChange, disabled = false, label }: Liq
   const [dragRatio, setDragRatio] = useState<number | null>(null);
   const dragRef = useRef<{ startX: number; startRatio: number; moved: boolean } | null>(null);
   const suppressClickRef = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const pulseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -73,6 +74,7 @@ export function LiquidSwitch({ checked, onChange, disabled = false, label }: Liq
       onPointerDown={(e) => {
         if (disabled || e.button !== 0) return;
         e.currentTarget.setPointerCapture(e.pointerId);
+        suppressClickRef.current = false;
         setHolding(true);
         dragRef.current = { startX: e.clientX, startRatio: checked ? 1 : 0, moved: false };
       }}
@@ -108,13 +110,16 @@ export function LiquidSwitch({ checked, onChange, disabled = false, label }: Liq
         setDragRatio(null);
       }}
       onClick={(e) => {
-        if (suppressClickRef.current) {
-          suppressClickRef.current = false;
-          e.preventDefault();
-        }
+        // The keyboard and a <label>'s own text click the input itself: that is the change, and it goes on.
+        if (e.target === inputRef.current) return;
+        // A press on the drawing. The pointer is captured here, so nothing else turns it into a change.
+        e.preventDefault();
+        if (suppressClickRef.current) suppressClickRef.current = false;
+        else inputRef.current?.click();
       }}
     >
       <input
+        ref={inputRef}
         type="checkbox"
         role="switch"
         aria-label={label}
@@ -123,10 +128,6 @@ export function LiquidSwitch({ checked, onChange, disabled = false, label }: Liq
         disabled={disabled}
         onChange={(e) => {
           if (disabled) return;
-          if (suppressClickRef.current) {
-            suppressClickRef.current = false;
-            return;
-          }
           triggerPulse();
           onChange(e.currentTarget.checked);
         }}
@@ -140,7 +141,7 @@ export function LiquidSwitch({ checked, onChange, disabled = false, label }: Liq
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute rounded-pill"
+        className="pointer-events-none absolute blur-pill"
         style={{
           width: thumbW,
           height: thumbH,

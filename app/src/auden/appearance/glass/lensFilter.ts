@@ -73,8 +73,9 @@ export function buildLensFilter(id: string, spec: LensSpec, compensate = true): 
     if (maps!.length === 1) { taps.push(`d${i}`); return; }
     // Every tap is opaque (the page behind is): the arithmetic sum works on premultiplied colour, so a 1/7 alpha would
     // darken it. The shader's alpha weights add up to 1, which the clamped sum of opaque layers reaches too.
+    // Where there is no page behind (inside a layer that fades or moves on its own) the lens stays clear, not black.
     const [r, g, b] = m.weights;
-    filter.append(el('feColorMatrix', { in: `d${i}`, type: 'matrix', values: `${r} 0 0 0 0  0 ${g} 0 0 0  0 0 ${b} 0 0  0 0 0 0 1`, result: `c${i}` }));
+    filter.append(el('feColorMatrix', { in: `d${i}`, type: 'matrix', values: `${r} 0 0 0 0  0 ${g} 0 0 0  0 0 ${b} 0 0  0 0 0 1 0`, result: `c${i}` }));
     taps.push(`c${i}`);
   });
   let sum = taps[0]!;

@@ -6,7 +6,7 @@ import { GLASS, Mosaic } from './parts';
 
 const RECENT_SHOWN = 5;
 
-const round = 'grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-white/16 text-white transition-colors hover:bg-white/24 ';
+const round = 'glass-round glass-dark lens-32 grid size-8 shrink-0 cursor-pointer place-items-center text-white';
 const label = (text: string) => <h3 className="text-[13px] font-semibold text-white/75">{text}</h3>;
 
 /** Your sessions: what was kept and what was started lately, as slim rows (DjScreen.kt SessionList). */

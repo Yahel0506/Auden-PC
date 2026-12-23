@@ -68,7 +68,7 @@ export function Dialog({
             type="button"
             aria-label={backLabel}
             onClick={onBack}
-            className="absolute top-3.5 left-3.5 grid size-8 place-items-center rounded-full bg-(--alert-quiet) text-primary"
+            className="absolute top-3.5 left-3.5 glass-round lens-32 grid size-8 place-items-center text-primary"
           >
             <SfArrowBack size={18} aria-hidden />
           </button>

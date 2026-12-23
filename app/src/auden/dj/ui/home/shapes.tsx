@@ -76,7 +76,7 @@ function TallCover({ card, actions, index, covered }: { card: DjSetCard; actions
         </span>
       </SetButton>
       <div className="absolute top-2.5 right-2.5">
-        <SmallActions card={card} actions={actions} onDark />
+        <SmallActions card={card} actions={actions} />
       </div>
     </div>
   );
@@ -111,7 +111,7 @@ export function RowList({ cards, actions }: ShapeProps) {
               </span>
             </SetButton>
             <div className="absolute end-2.5 top-1/2 -translate-y-1/2">
-              <SmallActions card={card} actions={actions} onDark={false} />
+              <SmallActions card={card} actions={actions} />
             </div>
           </li>
         ))}
@@ -147,7 +147,7 @@ function WideCard({ card, actions, index }: { card: DjSetCard; actions: SetActio
         </span>
       </SetButton>
       <div className="absolute start-3.5 bottom-2.5">
-        <SmallActions card={card} actions={actions} onDark />
+        <SmallActions card={card} actions={actions} />
       </div>
     </div>
   );
@@ -264,7 +264,7 @@ export function ExploreBlock({ cards, actions, onShuffle }: ShapeProps & { onShu
               aria-label={translateUi('dj_shelves.again')}
               title={translateUi('dj_shelves.again')}
               onClick={onShuffle}
-              className={`grid size-10 place-items-center rounded-full ${GLASS} text-white transition-transform duration-200 hover:scale-105 active:scale-95 motion-reduce:transition-none`}
+              className={`glass-round glass-dark lens-40 grid size-10 place-items-center text-white transition-transform duration-200 hover:scale-105 active:scale-95 motion-reduce:transition-none`}
             >
               <MdRefresh size={18} aria-hidden="true" />
             </button>
