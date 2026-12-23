@@ -3,6 +3,8 @@ import { useRef, useState } from 'react';
 import { t as translateUi, locale as appLocale } from '@/auden/backup/ui/i18n';
 import { Artwork } from '@/components/music/Artwork';
 import { Menu, MenuItem } from '@/components/Menu';
+import { artworkAtPixels } from '@/lib/artwork';
+import { findArtistImage } from '@/data/music/api';
 import { newPlaylist } from '@/auden/playlists/actions';
 import { toast } from '@/state/toast';
 import { PageHeader } from '@/components/PageHeader';
@@ -246,7 +248,17 @@ function ClosingCard({ summary }: { summary: ReplaySummary }) {
   const artists = `${summary.artists.slice(0, 5).map((a) => a.title).join(', ')}${summary.artists.length > 5 ? '…' : ''}`;
   const total = listeningText(formatListening(songs.reduce((sum, s) => sum + s.ms, 0)));
   const keep = async () => {
-    const id = await newPlaylist(songs.map((s) => songTrack(s.song)), name);
+    const allTime = summary.period === ReplayPeriod.ALL_TIME;
+    const lead = summary.artists[0];
+    const photo = lead ? ((await findArtistImage(lead.title).catch(() => null)) ?? lead.artworkUrl) : null;
+    // Its own cover, the banner itself, on it before anything shows it.
+    const id = await newPlaylist(songs.map((s) => songTrack(s.song)), name, {
+      word: translateUi('replay.title'),
+      big: allTime ? '∞' : (summary.rangeEnd ?? new Date().toISOString()).slice(0, 4),
+      period: allTime || summary.period === ReplayPeriod.YEAR ? null : label,
+      artists,
+      photo: photo ? artworkAtPixels(photo, 600) : null,
+    });
     if (id) toast(translateUi('dj_shelves.playlist_saved', { name }));
   };
   return (

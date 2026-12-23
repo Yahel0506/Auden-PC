@@ -532,11 +532,20 @@ export async function moveEntry(playlistId: string, entryId: number, beforeEntry
 
 /** The tag a cover the listener chose or made carries (`playlist:<id>:custom-<tag>`); a mosaic's tag is a hash. */
 const CUSTOM_TAG = 'custom-';
+/** The tag of the cover a playlist kept from a Replay wears (replayCover.ts). */
+export const REPLAY_TAG = 'replay-';
+
+const tagOf = (coverUrl: string | null | undefined): string | null => {
+  const key = artKeyFromUrl(coverUrl);
+  return key?.startsWith('playlist:') ? key.slice(key.lastIndexOf(':') + 1) : null;
+};
+
+/** Whether a cover is one the app drew for this very playlist, which the mosaic of its songs never replaces. */
+export const isReplayCover = (coverUrl: string | null | undefined): boolean => !!tagOf(coverUrl)?.startsWith(REPLAY_TAG);
 
 /** Whether a cover is the listener's own picture (chosen or made), not the mosaic of the songs' artwork. */
 export function isCustomCover(coverUrl: string | null | undefined): boolean {
-  const key = artKeyFromUrl(coverUrl);
-  return !!key?.startsWith('playlist:') && key.slice(key.lastIndexOf(':') + 1).startsWith(CUSTOM_TAG);
+  return !!tagOf(coverUrl)?.startsWith(CUSTOM_TAG);
 }
 
 /**

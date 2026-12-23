@@ -1,3 +1,4 @@
+import { wearReplayCover, type ReplayCover } from './replayCover';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { searchSongs } from '@/data/music/api';
 import { best } from '@/data/match/trackMatcher';
@@ -14,11 +15,11 @@ import { askName } from './ui/askName';
 /** The UI's entry points: each does the store call, then refreshes the mosaic (once, off the critical path). */
 
 /** A new playlist: named by the listener in a small prompt, unless the name is already decided ([name], e.g. the flow). */
-export async function newPlaylist(tracks: Array<Track | number> = [], name?: string): Promise<string | null> {
+export async function newPlaylist(tracks: Array<Track | number> = [], name?: string, replay?: ReplayCover): Promise<string | null> {
   const title = name ?? (await askName(translateUi('playlists_actions.new_playlist'), '', translateUi('playlists_actions.create')));
   if (!title) return null;
   const { id } = await createPlaylist(title, tracks);
-  void refreshCoverFor(id);
+  if (!replay || !(await wearReplayCover(id, replay).catch(() => false))) void refreshCoverFor(id);
   return id;
 }
 

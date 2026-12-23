@@ -1,7 +1,7 @@
 import { localArt } from '../db/libraryDao';
 import { openAudenDb } from '../db/schema';
 import { ART_SCHEME } from '../library/scan/diff';
-import { isCustomCover, writePlaylistArt } from './store';
+import { isCustomCover, isReplayCover, writePlaylistArt } from './store';
 
 /**
  * The 2x2 mosaic cover of a playlist (Android PlaylistCovers): the first four distinct thumbnails, only with at
@@ -67,7 +67,7 @@ export async function drawMosaic(sources: readonly string[], fetchImage: (url: s
   return { bytes: await blob.arrayBuffer(), mime: 'image/jpeg' };
 }
 
-async function fetchBitmap(url: string): Promise<ImageBitmap> {
+export async function fetchBitmap(url: string): Promise<ImageBitmap> {
   // A local song's cover lives in `local_art`, not on the network.
   if (url.startsWith(ART_SCHEME)) {
     const row = await localArt.get(decodeURIComponent(url.slice(ART_SCHEME.length)));
@@ -96,6 +96,7 @@ export async function refreshMosaic(
   if (!playlist) return null;
   if (playlist.coverUrl && !playlist.coverUrl.startsWith(ART_SCHEME)) return playlist.coverUrl;
   if (isCustomCover(playlist.coverUrl)) return playlist.coverUrl; // the listener's own picture wins over the mosaic
+  if (isReplayCover(playlist.coverUrl)) return playlist.coverUrl; // so does the banner of a Replay kept as a playlist
   const sources = mosaicSources(thumbnails);
   if (!sources.length) {
     if (playlist.coverUrl) await writePlaylistArt(playlistId, null);
