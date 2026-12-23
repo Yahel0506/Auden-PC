@@ -19,7 +19,7 @@ export function LocalShelfView({ shelf, tracks }: { shelf: LocalShelf; tracks: R
           {shelf.items.map((item) => (
             <li key={item.id}>
               <PrefetchLink to={`/local/playlist/${encodeURIComponent(item.id)}`} className="group/square flex min-w-0 flex-col gap-2.5">
-                <Artwork src={item.art} displayWidth={200} radius="var(--radius-artwork)" />
+                <Artwork src={item.art} displayWidth={200} radius="var(--radius-artwork-medium)" />
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate type-body group-hover/square:underline">{item.title}</span>
                   <span className="truncate type-callout text-secondary">{item.subtitle}</span>
