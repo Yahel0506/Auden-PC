@@ -104,12 +104,17 @@ function useLyricFont(): boolean {
 }
 
 /**
- * The phone's unsung alpha (UNSUNG_ALPHA, 0.45): every line that is not the one being sung, or the one just before
- * it, sits at that alpha, and the library's own gradient of fades over the neighbours is left to the library's
- * !important rules (scrolling by hand, unsynced lyrics). Light panels keep their own palette (LIGHT_THEME).
+ * The phone's fall-off by distance from the line being sung (LINE_FALLOFF_ALPHA: 1, 0.8, 0.7, 0.58, 0.46): the library
+ * already puts prev-N / next-N (and post-/next-active-line) classes on the neighbours when the active line changes,
+ * so this is plain CSS with no work per frame. Far lines rest at the last step. Scrolling by hand is the library's own
+ * !important rule (0.8 on every line, the phone's BROWSING_ALPHA). Light panels keep their own palette (LIGHT_THEME).
  */
 const UNSUNG =
-  ':host(:not([data-light])) .lyrics-line:not(.active):not(.pre-active):not(.lyrics-gap) { opacity: 0.45; }';
+  ':host(:not([data-light])) .lyrics-line:not(.active):not(.pre-active):not(.lyrics-gap) { opacity: 0.46; }' +
+  ':host(:not([data-light])) .lyrics-line.prev-1:not(.active):not(.pre-active), :host(:not([data-light])) .lyrics-line.next-1:not(.active):not(.pre-active), ' +
+  ':host(:not([data-light])) .lyrics-line.post-active-line:not(.active):not(.pre-active), :host(:not([data-light])) .lyrics-line.next-active-line:not(.active):not(.pre-active) { opacity: 0.8; }' +
+  ':host(:not([data-light])) .lyrics-line.prev-2:not(.active):not(.pre-active), :host(:not([data-light])) .lyrics-line.next-2:not(.active):not(.pre-active) { opacity: 0.7; }' +
+  ':host(:not([data-light])) .lyrics-line.prev-3:not(.active):not(.pre-active), :host(:not([data-light])) .lyrics-line.next-3:not(.active):not(.pre-active) { opacity: 0.58; }';
 
 /**
  * Lines well away from the one being sung hold no transition, blur or compositing layer of their own: on a
@@ -824,7 +829,14 @@ export function LyricsPanel({
   const ungranted = useUngranted();
   const canvas = useCanvas();
   const fontReady = useLyricFont();
-  const [providersOpen, setProvidersOpen] = useState(false);
+  const [providersOpen, setProvidersState] = useState(false);
+  // The provider list is a dialog: closing it hands focus back to what opened it.
+  const providersReturn = useRef<HTMLElement | null>(null);
+  const setProvidersOpen = (open: boolean) => {
+    if (open) providersReturn.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    else requestAnimationFrame(() => providersReturn.current?.focus());
+    setProvidersState(open);
+  };
   const [mountReady, setMountReady] = useState(deferMs === 0);
   useEffect(() => {
     if (mountReady) return;

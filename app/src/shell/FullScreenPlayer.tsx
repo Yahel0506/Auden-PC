@@ -1,4 +1,5 @@
 ﻿import { CoverPlaceholder } from '@/components/music/CoverPlaceholder';
+import { prefersReducedMotion } from '@/lib/reduceMotion';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { ChevronDown, Maximize, Minimize } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -443,7 +444,7 @@ export function FullScreenPlayer() {
       animsRef.current = [];
     };
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reducedMotion = prefersReducedMotion();
 
     const launchOpen = (fromClip: string, fromArt: string | null, fromOpacity = 1) => {
       hasOpenedRef.current = true;
@@ -619,7 +620,7 @@ export function FullScreenPlayer() {
       settledPlayerLeftRef.current = !video && el ? el.getBoundingClientRect().left : null;
       return;
     }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (prefersReducedMotion()) {
       settledPlayerLeftRef.current = el.getBoundingClientRect().left;
       return;
     }
@@ -1046,12 +1047,12 @@ export function FullScreenPlayer() {
             </div>
 
           <div data-fs-controls className="will-change-[transform,opacity]">
-            <div className={`flex items-center gap-3${theater ? '' : ' mt-[clamp(20px,3.2vh,32px)]'}${column ? ' max-md:mt-0' : ''}`}>
+            <div className={`flex items-center gap-2${theater ? '' : ' mt-[clamp(20px,3.2vh,32px)]'}${column ? ' max-md:mt-0' : ''}`}>
             {/* As the mini player's: the title opens the album, each credited name its artist. */}
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <div className="mr-0.5 flex min-w-0 flex-1 flex-col gap-0.5">
               <div className="flex min-w-0 items-center">
                 <PageLink
-                  className={`min-w-0 max-w-full self-start truncate type-[600_17px/22px] ${pageLink}`}
+                  className={`min-w-0 max-w-full self-start truncate type-[700_20px/24px] ${pageLink}`}
                   href={albumHref(album?.id ?? null)}
                   resolve={() => albumPageFor(videoId, album, [title, artist].filter(Boolean).join(' '))}
                 >
@@ -1059,7 +1060,7 @@ export function FullScreenPlayer() {
                 </PageLink>
                 {track?.explicit && <ExplicitBadge size={14} />}
               </div>
-              <span className="truncate type-title-3 text-secondary">
+              <span className="truncate type-[500_16px/20px] text-secondary">
                 {artist && <Credits videoId={videoId} line={artist} artists={track?.artists ?? []} className={pageLink} />}
                 {artist && album?.name && (
                   <span aria-hidden="true" className="mx-1 inline-block align-[-0.06em] text-[1.45em] font-semibold leading-none">
@@ -1082,6 +1083,7 @@ export function FullScreenPlayer() {
               videoId={nowPlaying.videoId}
               className={actionPillStyle}
               size={18}
+              alwaysShow
             />
             {track && (
               <TrackMenu

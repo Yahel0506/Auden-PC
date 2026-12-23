@@ -8,6 +8,12 @@ import { useDj } from '@/auden/dj/session';
 import { usePlayer } from '@/state/player';
 import { useUi } from '@/state/ui';
 import { FullScreenPlayer } from './FullScreenPlayer';
+import { useKeyboardShortcuts } from './useKeyboardShortcuts';
+
+function Shortcuts() {
+  useKeyboardShortcuts();
+  return null;
+}
 
 vi.mock('@/auden/dj/ui/DjMeshBackdrop', () => ({ DjMeshBackdrop: () => null }));
 vi.mock('@/auden/dj/ui/DjRing', () => ({ DjRing: () => null }));
@@ -26,7 +32,7 @@ describe('the full player with nothing queued', () => {
     const host = document.createElement('div');
     document.body.append(host);
     const root = createRoot(host);
-    act(() => root.render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><FullScreenPlayer /></MemoryRouter></QueryClientProvider>));
+    act(() => root.render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><Shortcuts /><FullScreenPlayer /></MemoryRouter></QueryClientProvider>));
     expect(host.querySelector('[role="dialog"] [data-dj-screen]')).not.toBeNull();
     act(() => root.unmount());
     host.remove();
@@ -40,7 +46,7 @@ describe('the full player with nothing queued', () => {
       const host = document.createElement('div');
       document.body.append(host);
       const root = createRoot(host);
-      act(() => root.render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><FullScreenPlayer /></MemoryRouter></QueryClientProvider>));
+      act(() => root.render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><Shortcuts /><FullScreenPlayer /></MemoryRouter></QueryClientProvider>));
       return () => {
         act(() => root.unmount());
         host.remove();
@@ -56,6 +62,16 @@ describe('the full player with nothing queued', () => {
       press();
       expect(useUi.getState().fullScreenPanel).toBeNull();
       expect(useUi.getState().fullScreen).toBe(true);
+      unmount();
+    });
+
+    it('a second Escape closes the player itself', () => {
+      const unmount = mount();
+      press();
+      expect(useUi.getState().fullScreenPanel).toBeNull();
+      expect(useUi.getState().fullScreen).toBe(true);
+      press();
+      expect(useUi.getState().fullScreenPhase).toBe('closing');
       unmount();
     });
 
