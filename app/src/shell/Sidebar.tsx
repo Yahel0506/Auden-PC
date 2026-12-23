@@ -400,12 +400,12 @@ export function Sidebar() {
               </span>
             </button>
           )}
-          <ProfileButton />
-          {!config.desktop && <AccountButton />}
+          {!config.desktop && <ProfileButton />}
+          <AccountButton />
           <div className="flex items-center justify-between gap-2">
             {config.desktop ? (
               <div className="min-w-0 flex-1">
-                <AccountButton />
+                <ProfileButton />
               </div>
             ) : (
               <a className="inline-flex items-center gap-1 ps-1 type-callout text-primary hover:underline" href={config.androidAppUrl} target="_blank" rel="noreferrer">

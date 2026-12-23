@@ -1,6 +1,7 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { MdKeyboardArrowDown, SfAdd, SfChevronRight, SfLogout } from '@/components/icons/mobile';
 import { useCallback, useState } from 'react';
+import { config } from '@/config';
 import { Menu, MenuHeader, MenuItem, MenuSeparator } from '@/components/Menu';
 import { useRefreshYtAuth, useSelectChannel, useSetConnected, useYtAuth } from '@/extension/useYtAuth';
 
@@ -49,7 +50,7 @@ function Avatar({ src, name, size }: { src: string | null; name: string; size: n
 
 /**
  * The sidebar's account control: avatar and name when signed in,
- * or a white "Continue with Google" capsule when signed out.
+ * or a white "Continue with Google" capsule when signed out (on the web only).
  *
  * There is no sign-in form (prompt §5.3): BitChord uses the YouTube session
  * this browser already has, through the extension. "Continue with Google" opens
@@ -67,6 +68,8 @@ export function AccountButton() {
   const { auth } = status;
 
   if (!auth.browserSignedIn) {
+    // The desktop sidebar has no sign-in button: the Auden account (ProfileButton) has that place.
+    if (config.desktop) return null;
     return (
       <a className={googlePill} href={SIGN_IN_URL} target="_blank" rel="noreferrer">
         <GoogleIcon size={18} />
