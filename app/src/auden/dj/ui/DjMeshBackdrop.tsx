@@ -77,10 +77,12 @@ interface Renderer {
  * 8-bit step that changes every frame. That last part is what keeps smooth
  * dark gradients from banding without the visible grain a fixed texture gives.
  */
+const SETTLE_MS = 150;
 const VERTEX = `attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
 const FRAGMENT = `
 precision highp float;
 uniform vec2 uRes;
+uniform vec2 uStep;
 uniform vec3 uBase;
 uniform vec3 uCol[${GRID * GRID}];
 uniform vec3 uBlob[${GRID * GRID}];
@@ -94,7 +96,7 @@ float hash(vec2 p) {
 }
 
 void main() {
-  vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 px = vec2(gl_FragCoord.x * uStep.x, uRes.y - gl_FragCoord.y * uStep.y);
   float side = max(uRes.x, uRes.y);
   // Continuation: the blobs reach up to ~2x wider by halfway down, so the foot is blurrier than the head
   // (Android bakes blur radius 1 at the top to 3 by half way) for the price of one multiply per pixel.
@@ -139,8 +141,10 @@ function webglRenderer(canvas: HTMLCanvasElement): Renderer | null {
   gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
 
   const at = (name: string) => gl.getUniformLocation(program, name);
-  const [uRes, uBase, uCol, uBlob, uFrame, uSoft] = ['uRes', 'uBase', 'uCol', 'uBlob', 'uFrame', 'uSoft'].map(at);
+  const [uRes, uStep, uBase, uCol, uBlob, uFrame, uSoft] = ['uRes', 'uStep', 'uBase', 'uCol', 'uBlob', 'uFrame', 'uSoft'].map(at);
   let frame = 0;
+  let size = '';
+  let changedAt = -Infinity;
 
   return {
     draw(cells, seconds, soft) {
@@ -148,12 +152,21 @@ function webglRenderer(canvas: HTMLCanvasElement): Renderer | null {
       const scale = Math.min(window.devicePixelRatio || 1, 1);
       const width = Math.max(1, Math.round(canvas.clientWidth * scale));
       const height = Math.max(1, Math.round(canvas.clientHeight * scale));
-      if (canvas.width !== width || canvas.height !== height) {
+      const now = performance.now();
+      if (size !== `${width}x${height}`) {
+        // The first size is taken at once.
+        changedAt = size ? now : -Infinity;
+        size = `${width}x${height}`;
+      }
+      // A new canvas buffer stalls the page for longer than a frame, so while the size keeps changing (the side panel
+      // sliding in, the window being resized) the one there is stretches, and the mesh is worked out for the real size.
+      if (now - changedAt >= SETTLE_MS && (canvas.width !== width || canvas.height !== height)) {
         canvas.width = width;
         canvas.height = height;
       }
-      gl.viewport(0, 0, width, height);
+      gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform2f(uRes!, width, height);
+      gl.uniform2f(uStep!, width / canvas.width, height / canvas.height);
       gl.uniform3fv(uBase!, average(cells).map((v) => v / 255));
       gl.uniform3fv(uCol!, cells.flatMap((c) => c.map((v) => v / 255)));
       gl.uniform3fv(uBlob!, blobsAt(seconds).flat());
@@ -297,8 +310,13 @@ export function DjMeshBackdrop({
         frame = requestFrame(tick);
       }
     };
-    // A paused mesh still has to follow the window's size.
-    const resized = new ResizeObserver(() => s.wake());
+    // A paused mesh still has to follow the window's size, and be drawn once more when that has settled.
+    let settled: ReturnType<typeof setTimeout> | undefined;
+    const resized = new ResizeObserver(() => {
+      s.wake();
+      clearTimeout(settled);
+      settled = setTimeout(() => s.wake(), SETTLE_MS + 50);
+    });
     resized.observe(el);
     const lost = (e: Event) => {
       e.preventDefault();
@@ -308,6 +326,7 @@ export function DjMeshBackdrop({
     s.wake();
     return () => {
       cancelFrame(frame);
+      clearTimeout(settled);
       resized.disconnect();
       el.removeEventListener('webglcontextlost', lost);
       renderer.dispose();

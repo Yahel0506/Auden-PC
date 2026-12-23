@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import drops from '@/assets/video/replay-drops.mp4?url';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
+import { cancelFrame, requestFrame } from '@/lib/frames';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { useReducedMotion } from '@/lib/reduceMotion';
 import { useOnStage } from '@/lib/useOnStage';
@@ -37,20 +38,95 @@ const RIM_ARCS = [
   { width: 2.2, span: 0.18, strength: 0.65, back: true },
 ];
 
-const turn = (share: number) => `${(share * 360).toFixed(1)}deg`;
+/** Once round the card. */
+const RIM_TURN_MS = 7000;
+/** Sixty a second is smooth for a turn this slow: a faster screen is not drawn for twice as often. */
+const RIM_FRAME_MS = 1000 / 60;
 
-/** The glass edge: a bright arc of light goes round the card's rim, thin at its ends and thickest at its middle. */
-function Rim() {
-  return RIM_ARCS.map(({ width, span, strength, back }) => (
-    <span key={`${width}${back}`} aria-hidden="true" className="replay-rim squircle-[26px]" style={{ padding: width }}>
-      <span
-        data-back={back ? '' : undefined}
-        style={{
-          background: `conic-gradient(from 90deg, transparent ${turn(0.25 - span / 2)}, rgb(255 255 255 / ${strength}) 90deg, transparent ${turn(0.25 + span / 2)})`,
-        }}
-      />
-    </span>
-  ));
+/** The card's corner (squircle-[26px] in global.css): its radius, and superellipse(1.824) as an exponent. */
+const CORNER = 26 * 1.607;
+const CORNER_POWER = 2 ** 1.824;
+const CORNER_STEPS = 16;
+
+/** What lies within [edge] of a w × h card's outline, all in canvas pixels: the card less the same shape that much smaller. */
+function rimPath(w: number, h: number, ratio: number, edge: number): Path2D {
+  const radius = Math.max(0, Math.min(CORNER * ratio, w / 2, h / 2) - edge);
+  const path = new Path2D();
+  path.rect(0, 0, w, h);
+  // Clockwise from the top right corner; each corner's curve starts where the straight side ends.
+  for (const [sx, sy, swap] of [[1, -1, false], [1, 1, true], [-1, 1, false], [-1, -1, true]] as const) {
+    for (let i = 0; i <= CORNER_STEPS; i++) {
+      const angle = ((swap ? CORNER_STEPS - i : i) / CORNER_STEPS) * (Math.PI / 2);
+      const along = Math.sin(angle) ** (2 / CORNER_POWER);
+      const down = Math.cos(angle) ** (2 / CORNER_POWER);
+      const x = w / 2 + sx * (w / 2 - edge - radius + radius * along);
+      const y = h / 2 + sy * (h / 2 - edge - radius + radius * down);
+      if (sx === 1 && sy === -1 && i === 0) path.moveTo(x, y);
+      else path.lineTo(x, y);
+    }
+  }
+  path.closePath();
+  return path;
+}
+
+/** The five stretches of light on [ctx], each within its own rim, [share] of the way round. */
+function drawRim(ctx: CanvasRenderingContext2D, paths: Path2D[], share: number): void {
+  const { width: w, height: h } = ctx.canvas;
+  ctx.clearRect(0, 0, w, h);
+  RIM_ARCS.forEach(({ span, strength, back }, i) => {
+    const light = ctx.createConicGradient((back ? -1 : 1) * share * 2 * Math.PI, w / 2, h / 2);
+    light.addColorStop(0, 'rgb(255 255 255 / 0)');
+    light.addColorStop(0.25 - span / 2, 'rgb(255 255 255 / 0)');
+    light.addColorStop(0.25, `rgb(255 255 255 / ${strength})`);
+    light.addColorStop(0.25 + span / 2, 'rgb(255 255 255 / 0)');
+    ctx.fillStyle = light;
+    ctx.fill(paths[i]!, 'evenodd');
+  });
+}
+
+/**
+ * The glass edge: a bright arc of light goes round the card's rim, thin at its ends and thickest at its middle. One canvas
+ * the card's size: as five turning layers more than twice as wide as the card, all painted anew at each new width, they
+ * took half of Home's frames while the side panel slid in or the window was resized.
+ */
+function Rim({ moving }: { moving: boolean }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const turned = useRef(0);
+  useEffect(() => {
+    const el = canvas.current;
+    const ctx = el?.getContext('2d');
+    if (!el || !ctx || typeof ctx.createConicGradient !== 'function') return;
+    let paths: Path2D[] = [];
+    const draw = () => drawRim(ctx, paths, turned.current / RIM_TURN_MS);
+    const fit = () => {
+      const ratio = window.devicePixelRatio || 1;
+      const w = Math.max(1, Math.round(el.clientWidth * ratio));
+      const h = Math.max(1, Math.round(el.clientHeight * ratio));
+      if (paths.length && el.width === w && el.height === h) return;
+      el.width = w;
+      el.height = h;
+      paths = RIM_ARCS.map(({ width }) => rimPath(w, h, ratio, Math.round(width * ratio)));
+      draw();
+    };
+    fit();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
+    observer?.observe(el);
+    let frame = 0;
+    let last = 0;
+    const tick = (now: number) => {
+      frame = requestFrame(tick);
+      if (last && now - last < RIM_FRAME_MS - 1) return;
+      if (last) turned.current = (turned.current + now - last) % RIM_TURN_MS;
+      last = now;
+      draw();
+    };
+    if (moving) frame = requestFrame(tick);
+    return () => {
+      cancelFrame(frame);
+      observer?.disconnect();
+    };
+  }, [moving]);
+  return <canvas ref={canvas} aria-hidden="true" className="replay-rim pointer-events-none absolute inset-0 size-full squircle-[26px]" />;
 }
 
 /**
@@ -92,7 +168,7 @@ export function ReplayYearBanner({ year }: { year: number }) {
           <span className="text-[15px] leading-5 font-black tracking-[2px]">REPLAY</span>
           <span className="translate-y-[-0.13em] leading-none font-black tracking-[-3px] [font-size:min(132px,35cqw)]">{year}</span>
         </div>
-        <Rim />
+        <Rim moving={moving} />
       </div>
     </PrefetchLink>
   );
