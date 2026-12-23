@@ -75,21 +75,21 @@ function transportLabel(isDesktop: boolean, platform: string | null): string {
 function qualitySubtitle(input: AudioPipelineInput): string {
   const { nowPlaying, upgrading } = input;
   const stream = nowPlaying?.stream ?? null;
-  if (upgrading && !stream) return 'Upgrading quality…';
-  if (!stream) return 'Playback signal path';
+  if (upgrading && !stream) return `${translateUi('quality.upgrading')}…`;
+  if (!stream) return translateUi('quality.signal_path');
 
   const tier = qualityOf(stream, upgrading);
   const tierName =
     tier === 'upgrading'
-      ? 'Upgrading quality'
+      ? translateUi('quality.upgrading')
       : tier === 'dolby'
         ? 'Dolby Atmos'
         : tier === 'hi-res'
-          ? 'Hi-Res Lossless'
+          ? translateUi('quality.hi_res')
           : tier === 'lossless'
-            ? 'Lossless'
+            ? translateUi('quality.lossless')
             : tier === 'high'
-              ? 'High quality'
+              ? translateUi('quality.high')
               : (stream.codec ?? 'Audio');
 
   const details: string[] = [];
@@ -113,14 +113,14 @@ function bitExactVerdict(input: AudioPipelineInput): string {
     return `Yes — ${caps.backendLabel} (${ext.outputBitDepth}-bit · ${formatSampleRate(ext.outputSampleRateHz)})`;
   }
   if (!isLosslessCodec(stream.codec, stream.bitDepth)) {
-    return 'No — lossy compressed source';
+    return translateUi('quality.no_lossy');
   }
-  if (muted) return 'No — output muted';
+  if (muted) return translateUi('quality.no_muted');
   const volumePct = Math.round(Math.min(1, Math.max(0, volume)) * 100);
-  if (volumePct < 100) return `No — digital volume (${volumePct}%)`;
-  if (mixing || runtime.deckGain < 0.999) return 'No — active mix gain';
+  if (volumePct < 100) return translateUi('quality.no_volume', { percent: volumePct });
+  if (mixing || runtime.deckGain < 0.999) return translateUi('quality.no_gain');
   if (runtime.playbackRate != null && Math.abs(runtime.playbackRate - 1) > 0.001) {
-    return 'No — phase-lock rate nudge';
+    return translateUi('quality.no_rate');
   }
   if (runtime.exclusiveFallbackReason) {
     return `No — ${runtime.exclusiveFallbackReason}`;
@@ -132,7 +132,7 @@ function bitExactVerdict(input: AudioPipelineInput): string {
   ) {
     return `No — resampled (${formatSampleRate(stream.sampleRateHz)} → ${formatSampleRate(runtime.outputSampleRateHz)})`;
   }
-  return runtime.webAudioActive ? 'No — Chromium Float32 OS mixer' : 'No — shared OS audio mixer';
+  return runtime.webAudioActive ? translateUi('quality.no_float_mixer') : translateUi('quality.no_mixer');
 }
 
 export function buildAudioPipeline(input: AudioPipelineInput): AudioPipelineModel {

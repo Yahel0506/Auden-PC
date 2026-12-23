@@ -1964,5 +1964,19 @@
   "playback_error.terminated": "El canal de esta canción fue cancelado",
   "playback_error.premium": "Esta canción necesita YouTube Music Premium",
   "playback_error.removed": "Esta canción se eliminó de YouTube",
-  "playback_error.clip_gone": "Este clip ya no está disponible."
+  "playback_error.clip_gone": "Este clip ya no está disponible.",
+  "quality.upgrading": "Mejorando calidad",
+  "quality.hi_res": "Hi-Res sin pérdida",
+  "quality.lossless": "Sin pérdida",
+  "quality.high": "Alta calidad",
+  "quality.signal_path": "Recorrido de la señal",
+  "quality.no_lossy": "No: la fuente está comprimida",
+  "quality.no_muted": "No: la salida está silenciada",
+  "quality.no_volume": "No: volumen digital ({percent} %)",
+  "quality.no_gain": "No: hay una ganancia aplicada",
+  "quality.no_rate": "No: la velocidad está ajustada",
+  "quality.no_mixer": "No: mezclador de audio del sistema",
+  "quality.no_float_mixer": "No: mezclador Float32 de Chromium",
+  "automix.bars_one": "1 compás",
+  "automix.bars": "{bars} compases"
 }

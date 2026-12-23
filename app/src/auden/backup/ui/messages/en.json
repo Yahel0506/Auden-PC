@@ -1964,5 +1964,19 @@
   "playback_error.terminated": "The channel behind this track was terminated",
   "playback_error.premium": "This track needs YouTube Music Premium",
   "playback_error.removed": "This track was removed from YouTube",
-  "playback_error.clip_gone": "This clip is no longer available."
+  "playback_error.clip_gone": "This clip is no longer available.",
+  "quality.upgrading": "Upgrading quality",
+  "quality.hi_res": "Hi-Res Lossless",
+  "quality.lossless": "Lossless",
+  "quality.high": "High quality",
+  "quality.signal_path": "Playback signal path",
+  "quality.no_lossy": "No — lossy compressed source",
+  "quality.no_muted": "No — output muted",
+  "quality.no_volume": "No — digital volume ({percent}%)",
+  "quality.no_gain": "No — active mix gain",
+  "quality.no_rate": "No — phase-lock rate nudge",
+  "quality.no_mixer": "No — shared OS audio mixer",
+  "quality.no_float_mixer": "No — Chromium Float32 OS mixer",
+  "automix.bars_one": "1 Bar",
+  "automix.bars": "{bars} Bars"
 }

@@ -257,7 +257,7 @@ const LOSSLESS_EXTS = new Set(['flac', 'alac', 'wav']);
 function DownloadQualitySymbol({ ext, className = 'text-secondary' }: { ext: string; className?: string }) {
   const upper = ext.toUpperCase();
   const lossless = LOSSLESS_EXTS.has(ext.toLowerCase());
-  const label = lossless ? `Lossless (${upper})` : `High quality (${upper})`;
+  const label = `${translateUi(lossless ? 'quality.lossless' : 'quality.high')} (${upper})`;
   return (
     <span
       title={label}

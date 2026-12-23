@@ -357,8 +357,8 @@ function MixDecks({
     view.beats <= 0
       ? `${Math.max(1, Math.round(view.outEnd - view.outStart))} sec`
       : bars === 1
-        ? '1 Bar'
-        : `${bars} Bars`;
+        ? translateUi('automix.bars_one')
+        : translateUi('automix.bars', { bars });
 
   return (
     <div ref={hostRef} className="relative w-full" style={{ height: DECK_AREA_HEIGHT }}>
