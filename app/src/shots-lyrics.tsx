@@ -2,6 +2,7 @@
 // It mounts the real AppShell (the side panel, the player bar and the lyrics UI), with the song's saved
 // lyrics seeded through the app's own store and a paused local playback position. No network: the
 // translation endpoint is answered in place, and no other request leaves the page.
+import '@/auden/appearance/shape/start';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';

@@ -76,7 +76,7 @@ function HeroCards({ summary, onOpen }: { summary: ReplaySummary; onOpen: (page:
             type="button"
             aria-label={`${kindLabel(card.kind)}: ${card.value}`}
             onClick={(e) => onOpen(card.page, e.currentTarget)}
-            className="flex w-full min-w-0 items-center gap-4 rounded-[20px] bg-quaternary p-4 text-start transition-[background-color] hover:bg-quinary "
+            className="flex w-full min-w-0 items-center gap-4 squircle-[20px] bg-quaternary p-4 text-start transition-[background-color] hover:bg-quinary "
           >
           {/* The wrapper sets the width: Artwork's own frame is full width, and would win over a class put on it here. */}
           <div className="w-[88px] flex-none">
@@ -209,7 +209,7 @@ function Milestones({ summary }: { summary: ReplaySummary }) {
           const progress = Math.min(Math.max(m.value / m.next, 0), 1);
           const colors = MILESTONE_COLORS[m.kind]!;
           return (
-            <li key={m.kind} className="flex min-w-0 flex-col items-center rounded-[22px] bg-quaternary px-3 py-5">
+            <li key={m.kind} className="flex min-w-0 flex-col items-center squircle-[22px] bg-quaternary px-3 py-5">
               <div className="relative size-[112px]">
                 <svg viewBox="0 0 112 112" className="size-full -rotate-90" aria-hidden>
                   {colors.map((color, i) => {
@@ -255,7 +255,7 @@ function ClosingCard({ summary }: { summary: ReplaySummary }) {
       <button
         type="button"
         onClick={() => void keep()}
-        className="mx-(--body-gutter) flex aspect-[2.6] w-[calc(100%-2*var(--body-gutter))] max-w-[640px] flex-col justify-between rounded-[30px] bg-[linear-gradient(180deg,#FFC107_0%,#FFA000_40%,#FF3D2E_62%,#B04A12_100%)] p-6 text-start text-white transition-transform duration-150 hover:scale-[1.01] "
+        className="mx-(--body-gutter) flex aspect-[2.6] w-[calc(100%-2*var(--body-gutter))] max-w-[640px] flex-col justify-between squircle-[30px] bg-[linear-gradient(180deg,#FFC107_0%,#FFA000_40%,#FF3D2E_62%,#B04A12_100%)] p-6 text-start text-white transition-transform duration-150 hover:scale-[1.01] "
       >
         <span className="flex items-center justify-between gap-4">
           <span className="type-header-emphasized">{translateUi('replay.title')}</span>
@@ -500,7 +500,7 @@ export function ReplayView({ summary, loading, period, offset, back, onPeriod, o
                     [translateUi('replay.albums'), summary.distinctAlbums],
                   ] as const
                 ).map(([label, value]) => (
-                  <div key={label} className="rounded-[18px] bg-quaternary p-4">
+                  <div key={label} className="squircle-[18px] bg-quaternary p-4">
                     <dt className="type-callout text-secondary">{label}</dt>
                     <dd className="m-0 type-title-1-emphasized">{grouped(value)}</dd>
                   </div>

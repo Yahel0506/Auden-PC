@@ -376,7 +376,7 @@ export default function PlaybackSettingsPage({ part = 'playback' }: { part?: 'pl
                     {exclusiveSupported.data && (
                       <button
                         type="button"
-                        className="cursor-pointer rounded-[6px] bg-quaternary px-2.5 py-1 type-caption-1 text-primary hover:brightness-125"
+                        className="cursor-pointer squircle-[6px] bg-quaternary px-2.5 py-1 type-caption-1 text-primary hover:brightness-125"
                         onClick={() => void devices.refetch()}
                       >
                         {translateUi('pc.refresh')}

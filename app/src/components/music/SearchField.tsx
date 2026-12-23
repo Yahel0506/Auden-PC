@@ -139,7 +139,7 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
         // The dropdown: 302px of glass, 3px under the field.
         <ul
           id={listId}
-          className="absolute top-[calc(100%+3px)] left-0 z-(--z-contextual-menus) max-h-[min(700px,70vh)] w-[302px] overflow-y-auto rounded-[9px] border border-[#00000033] bg-thick-material py-1.5 shadow-[inset_0_0_0_1px_#ffffff33,0_8px_40px_#0000008c] [backdrop-filter:blur(60px)_saturate(2.2)]"
+          className="absolute top-[calc(100%+3px)] left-0 z-(--z-contextual-menus) max-h-[min(700px,70vh)] w-[302px] overflow-y-auto squircle-[9px] border border-[#00000033] bg-thick-material py-1.5 shadow-[inset_0_0_0_1px_#ffffff33,0_8px_40px_#0000008c] [backdrop-filter:blur(60px)_saturate(2.2)]"
           role="listbox"
           aria-label={typing ? translateUi('ui.search') : translateUi('search.recent_searches')}
         >
@@ -229,7 +229,7 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
 }
 
 // A suggestion row; hover or keyboard selection paints it in the key colour, white text.
-const optionRow = 'group/option mx-1.5 cursor-default rounded-[3px] data-active:bg-key-bg data-active:text-white';
+const optionRow = 'group/option mx-1.5 cursor-default squircle-[3px] data-active:bg-key-bg data-active:text-white';
 const hint = `${optionRow} grid grid-cols-[16px_minmax(0,1fr)_auto] items-center gap-x-1 p-1 type-body text-secondary`;
 const lockup = `${optionRow} mt-1.5 grid items-center gap-x-2.5 p-1.5`;
 const lockupCols = 'grid-cols-[46px_minmax(0,1fr)]';

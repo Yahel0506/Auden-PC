@@ -2,6 +2,7 @@
 // It mounts the real routes (the real AppShell, Home, Replay and the year story) on the path given by ?route=,
 // after seeding Auden's IndexedDB with a deterministic year of listening (December last year to now) and the
 // library rows those months refer to. Covers are drawn here, on a canvas: no network, no files.
+import '@/auden/appearance/shape/start';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';

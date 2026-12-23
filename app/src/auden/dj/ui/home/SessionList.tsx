@@ -35,16 +35,16 @@ function SessionRow({ entry, saved, disabled, onStart, onSave, onPlaylist }: { e
   const [title, reason] = entry.title ? [entry.title, entry.reason ?? ''] : cardWords(entry);
   const words = entry.typed ? translateUi('dj_shelves.session_typed') : entry.reason ?? reason;
   return (
-    <div className={`group/row relative flex items-center gap-3.5 rounded-[27px] p-2 text-white transition-[background-color,scale] duration-200 hover:bg-white/20 focus-within:bg-white/20 ${GLASS}`}>
+    <div className={`group/row relative flex items-center gap-3.5 squircle-[27px] p-2 text-white transition-[background-color,scale] duration-200 hover:bg-white/20 focus-within:bg-white/20 ${GLASS}`}>
       {/* The whole row starts the session; the buttons are siblings over its end, not inside it. */}
       <button
         type="button"
         disabled={disabled}
         aria-label={`${title}. ${words}`}
         onClick={() => onStart(entry)}
-        className="absolute inset-0 cursor-pointer rounded-[27px] active:scale-[0.98] disabled:cursor-default motion-reduce:transition-none"
+        className="absolute inset-0 cursor-pointer squircle-[27px] active:scale-[0.98] disabled:cursor-default motion-reduce:transition-none"
       />
-      <Mosaic covers={entry.covers.slice(0, 3)} className="pointer-events-none size-12 shrink-0 rounded-[12px]" />
+      <Mosaic covers={entry.covers.slice(0, 3)} className="pointer-events-none size-12 shrink-0 squircle-[12px]" />
       <span className="pointer-events-none flex min-w-0 flex-1 flex-col">
         <span className="truncate text-[15px] font-semibold">{title}</span>
         <span className="truncate text-[12px] text-white/70">{words}</span>

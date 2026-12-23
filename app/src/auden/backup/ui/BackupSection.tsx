@@ -7,7 +7,7 @@ import { importBackup, isRestoring, previewImport, type ImportPreview, type Impo
 import { readHeldSettings } from '../passthrough';
 
 const button =
-  'rounded-[8px] bg-quaternary px-3 py-1.5 type-callout-emphasized text-primary enabled:hover:bg-tertiary disabled:opacity-40';
+  'squircle-[8px] bg-quaternary px-3 py-1.5 type-callout-emphasized text-primary enabled:hover:bg-tertiary disabled:opacity-40';
 const note = 'px-4 pb-3 type-callout text-secondary';
 
 const count = (n: number, key: 'songs' | 'playlists' | 'months' | 'lyrics' | 'entries' | 'folders' | 'settings' | 'items') =>

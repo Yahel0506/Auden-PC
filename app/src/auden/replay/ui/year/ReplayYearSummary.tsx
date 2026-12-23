@@ -58,7 +58,7 @@ export function SummaryCard({ year, hue, accent }: { year: ReplayYear; hue: numb
       <div className="h-6" />
       <SummaryList title={tr('summary_artists')} rows={model.artists} round="rounded-full" at={950} accent={accent} />
       <div className="h-4" />
-      <SummaryList title={tr('summary_songs')} rows={model.songs} round="rounded-md" at={1200} accent={accent} />
+      <SummaryList title={tr('summary_songs')} rows={model.songs} round="squircle-[6px]" at={1200} accent={accent} />
       <div className="h-6" />
       <Appear at={1500}>
         <button

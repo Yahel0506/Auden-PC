@@ -438,6 +438,33 @@
 }
 
 /*
+ * Corners (auden/appearance/shape/squircle.ts): every rounded rectangle is Apple's continuous corner, as on the phone.
+ *  - squircle-[14px], squircle-artwork-md: a rectangle of that radius, drawn by CSS alone.
+ *  - rounded-pill, squircle-exact, glass-*: the exact outline for their size, written by shape/observe.ts in --sq.
+ *  - rounded-full: a circle (a square box only: anything wider is a pill).
+ *  - rounded-inherit: a layer that fills its parent, whatever the parent's shape.
+ */
+@property --sq {
+  syntax: '*';
+  inherits: false;
+}
+@utility squircle-* {
+  border-radius: min(calc(--value(--radius-*, [length]) * 1.607), 50%);
+  corner-shape: superellipse(1.824);
+}
+@utility squircle-exact {
+  border-shape: var(--sq, none);
+}
+@utility rounded-pill {
+  border-shape: var(--sq, none);
+}
+@utility rounded-inherit {
+  border-radius: inherit;
+  corner-shape: inherit;
+  border-shape: inherit;
+}
+
+/*
  * Glass (auden/appearance/glass/material.ts, after the Android app's navGlass). Three surfaces, one material:
  *  - glass-bar: the player bar's. Film thicker at the top and bottom, rim, edge tint, shadow, and the lens when a
  *    component sets --glass-refraction (useGlassRefraction). glass-layer is the same without the shadow, for a
@@ -453,123 +480,92 @@
 }
 
 /* The sidebar's glass until it moves to glass-layer: flat film with 0.5px inner stroke. */
-@utility glass-pill {
-  background-color: var(--glassMaterialBackground);
-  backdrop-filter: var(--glassMaterialBackdropFilter);
-  box-shadow: 0 10px 40px var(--glassMaterialShadowColor);
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    box-shadow:
-      inset 0.5px 0.5px 0 var(--glassMaterialInnerStroke),
-      inset 0.5px -0.5px 0 var(--glassMaterialInnerStroke),
-      inset -0.5px 0.5px 0 var(--glassMaterialInnerStroke),
-      inset -0.5px -0.5px 0 var(--glassMaterialInnerStroke);
-    opacity: var(--glassMaterialInnerStrokeAlpha);
-  }
-}
-
+/*
+ * The surface holds only its shape and shadow; what is drawn is in the layers of <GlassRim /> placed inside it, each
+ * clipped to the exact outline (a backdrop-filter ignores border-shape, so on the surface itself its round corners
+ * would show past the squircle). The surface must not be a backdrop root: no opacity, filter, mask or will-change of
+ * those on it while its glass has to be seen.
+ */
 @utility glass-layer {
   --glass-r: 28px;
-  /* The line along the rim (EDGE_TINT) is a thinner film, the core inside it completes the film (::before). */
-  background: linear-gradient(180deg, var(--glass-ring-edge) 0, var(--glass-ring-mid) 36%, var(--glass-ring-mid) 64%, var(--glass-ring-edge) 100%);
-  /* colorControls, blur, lens: that order. */
-  backdrop-filter: saturate(var(--glass-saturate)) blur(var(--glass-blur-bar)) var(--glass-refraction,);
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 1.2px;
-    z-index: -1;
-    border-radius: max(calc(var(--glass-r) - 1.2px), 0px);
-    pointer-events: none;
-    background: linear-gradient(180deg, var(--glass-core-edge) 0, var(--glass-core-mid) 36%, var(--glass-core-mid) 64%, var(--glass-core-edge) 100%);
-  }
+  isolation: isolate;
 }
 
 @utility glass-bar {
   --glass-r: 28px;
-  background: linear-gradient(180deg, var(--glass-ring-edge) 0, var(--glass-ring-mid) 36%, var(--glass-ring-mid) 64%, var(--glass-ring-edge) 100%);
-  backdrop-filter: saturate(var(--glass-saturate)) blur(var(--glass-blur-bar)) var(--glass-refraction,);
+  isolation: isolate;
+  border-shape: var(--sq, none);
   /* The default Shadow: 24 dp radius, 4 dp down, black 10 %. */
   box-shadow: 0 4px 28px rgb(0 0 0 / 0.1);
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 1.2px;
-    z-index: -1;
-    border-radius: max(calc(var(--glass-r) - 1.2px), 0px);
-    pointer-events: none;
-    background: linear-gradient(180deg, var(--glass-core-edge) 0, var(--glass-core-mid) 36%, var(--glass-core-mid) 64%, var(--glass-core-edge) 100%);
-  }
 }
 
 @utility glass-menu {
-  --glass-r: 16px;
-  background-color: var(--glass-film-menu);
-  backdrop-filter: saturate(var(--glass-saturate)) blur(var(--glass-blur-menu));
+  --glass-r: 33px;
+  isolation: isolate;
+  border-shape: var(--sq, none);
   box-shadow: 0 4px 28px rgb(0 0 0 / 0.1);
 }
 
-/*
- * NAV_GLASS_RIM: a hairline lit white along the top and bottom, black round the ends (see rimStops). The black line is
- * the surface's ::after; the white line (Plus blend) and the edge tint's fade at the ends are the two spans of
- * <GlassRim /> placed inside the surface. glass-rim alone wears both lines without them.
- */
-.glass-layer::after,
-.glass-bar::after,
-.glass-menu::after,
-.glass-rim::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  padding: 0.67px;
-  /* background: the gradients from rimRule() (glass/material.ts), installed by applyGlass */
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  opacity: var(--rim-alpha, 1);
-}
+.glass-back,
+.glass-core,
+.glass-rim-side,
 .glass-rim-plus,
 .glass-rim-tint {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  box-sizing: border-box;
+}
+.glass-back {
+  z-index: -1;
+}
+/* The film, thinner along the rim's line (EDGE_TINT); the core inside it completes it. colorControls, blur, lens: that order. */
+.glass-back {
+  clip-path: var(--glass-clip, none);
+  background: linear-gradient(180deg, var(--glass-ring-edge) 0, var(--glass-ring-mid) 36%, var(--glass-ring-mid) 64%, var(--glass-ring-edge) 100%);
+  backdrop-filter: saturate(var(--glass-saturate)) blur(var(--glass-blur-bar)) var(--glass-refraction,);
+}
+.glass-core {
+  clip-path: var(--glass-core, inset(1.2px round max(calc(var(--glass-r) - 1.2px), 0px)));
+  background: linear-gradient(180deg, var(--glass-core-edge) 0, var(--glass-core-mid) 36%, var(--glass-core-mid) 64%, var(--glass-core-edge) 100%);
+}
+/* Menus and alerts: the denser film, flat, blurred and never bent. */
+.glass-menu > .glass-back {
+  background: var(--glass-film-menu);
+  backdrop-filter: saturate(var(--glass-saturate)) blur(var(--glass-blur-menu));
+}
+.glass-menu > .glass-back > .glass-core {
+  display: none;
+}
+
+/*
+ * NAV_GLASS_RIM: a hairline lit white along the top and bottom (Plus blend), black round the ends (see rimStops), and
+ * the edge tint's fade over the ends: the film is given back there, its line is only along the top and bottom.
+ * The gradients come from rimRule() (glass/material.ts). glass-rim alone wears both lines without the layers.
+ */
+.glass-rim-side,
+.glass-rim-plus,
+.glass-rim::after {
+  clip-path: var(--glass-line, none);
+  opacity: var(--rim-alpha, 1);
 }
 .glass-rim-plus {
-  padding: 0.67px;
   mix-blend-mode: plus-lighter;
-  opacity: var(--rim-alpha, 1);
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
 }
-/* The edge tint's line is only along the top and bottom (EDGE_TINT_MASK): the film is given back over the ends. */
 .glass-rim-tint {
-  padding: 1.2px;
+  clip-path: var(--glass-edge, none);
   background: var(--glass-core-edge);
-  mask:
-    linear-gradient(90deg, #000 0, transparent 22%, transparent 78%, #000 100%),
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: source-in, xor;
-  mask-composite: intersect, exclude;
+  mask: linear-gradient(90deg, #000 0, transparent 22%, transparent 78%, #000 100%);
 }
 .glass-rim {
   --glass-r: 28px;
+}
+.glass-rim::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
 }
 
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
@@ -584,12 +580,9 @@
     --glass-film-flat: var(--pageBG);
     --glass-film-menu: var(--pageBG);
   }
-  .glass-layer,
-  .glass-bar,
-  .glass-menu,
-  .glass-pill,
+  .glass-back,
   .glass-material {
-    backdrop-filter: none;
+    backdrop-filter: none!important;
   }
 }
 
@@ -614,6 +607,8 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
+    corner-shape: inherit;
+    border-shape: inherit;
     pointer-events: none;
     background: radial-gradient(
       120% 70% at 50% -20%,
@@ -631,6 +626,8 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
+    corner-shape: inherit;
+    border-shape: inherit;
     pointer-events: none;
     box-shadow:
       inset 0.5px 0.5px 0 var(--containerInnerStroke),
@@ -880,14 +877,16 @@
   background: rgba(14, 14, 16, 0.42);
 }
 .sidebar-drop-ghostwrap,
-.sidebar-drop-lens,
 .sidebar-drop-shadow,
 .sidebar-drop-rim {
   position: absolute;
   inset: 0;
 }
-.sidebar-drop-ghostwrap {
-  overflow: hidden;
+.sidebar-drop-lens {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
 }
 .sidebar-drop-boost {
   position: absolute;

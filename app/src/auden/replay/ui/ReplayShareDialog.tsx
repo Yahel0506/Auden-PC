@@ -61,7 +61,7 @@ export function ReplayShareDialog({ summary, page, onClose }: { summary: ReplayS
   return (
     <LyricsModal title={translateUi('replay.share_button')} description={translateUi(page ? 'replay.share_card_description' : 'replay.share_description')} label={translateUi('replay.share_button')} onClose={onClose}>
       <div className="flex flex-col items-center gap-4">
-        <div className="grid aspect-[9/16] h-[min(52vh,460px)] place-items-center overflow-hidden rounded-[18px] bg-quaternary shadow-glass">
+        <div className="grid aspect-[9/16] h-[min(52vh,460px)] place-items-center overflow-hidden squircle-[18px] bg-quaternary shadow-glass">
           <canvas ref={canvas} aria-label={translateUi('replay.share_preview')} className={`size-full ${ready ? '' : 'hidden'}`} />
           {state === 'failed' && <p className="px-4 text-center type-callout text-secondary">{translateUi('replay.share_failed')}</p>}
         </div>

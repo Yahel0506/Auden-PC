@@ -147,7 +147,7 @@ function MatchReviewDialog({ playlistId, onClose }: { playlistId: string; onClos
       {items === null && <p className="type-callout text-secondary">{translateUi('match_review.offline')}</p>}
       {playlist !== undefined && !sourceId && <p className="type-callout text-secondary">{translateUi('match_review.empty')}</p>}
       {rows.length > 0 && (
-        <ul className="max-h-[55vh] overflow-y-auto rounded-[10px] bg-quinary">
+        <ul className="max-h-[55vh] overflow-y-auto squircle-[10px] bg-quinary">
           {rows.map((row) => (
             <li key={row.spotifyId} className="flex items-center gap-3 px-3 py-2 [&+&]:border-t-[0.5px] [&+&]:border-t-divider">
               <div className="min-w-0 flex-1">
@@ -159,7 +159,7 @@ function MatchReviewDialog({ playlistId, onClose }: { playlistId: string; onClos
               </div>
               <span className="flex-none rounded-pill bg-page px-2 py-0.5 type-caption-1 text-secondary">{translateUi(STATUS_TEXT[row.status])}</span>
               <button
-                className="flex-none rounded-[10px] px-2 py-1 type-callout-emphasized text-key hover:bg-quaternary disabled:opacity-45"
+                className="flex-none squircle-[10px] px-2 py-1 type-callout-emphasized text-key hover:bg-quaternary disabled:opacity-45"
                 disabled={busy !== null}
                 onClick={() => useMatchDialog.getState().show(trackOf(row))}
               >
@@ -167,7 +167,7 @@ function MatchReviewDialog({ playlistId, onClose }: { playlistId: string; onClos
               </button>
               {row.status === 'fixed' && (
                 <button
-                  className="flex-none rounded-[10px] px-2 py-1 type-callout-emphasized text-secondary hover:bg-quaternary disabled:opacity-45"
+                  className="flex-none squircle-[10px] px-2 py-1 type-callout-emphasized text-secondary hover:bg-quaternary disabled:opacity-45"
                   disabled={!canAct || !row.spotify}
                   onClick={() => void act(row.spotifyId, () => undoPick(row, resave), translateUi('match_review.undone'))}
                 >

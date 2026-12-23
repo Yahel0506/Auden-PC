@@ -4,14 +4,17 @@
  *
  * Layers, bottom to top (the bar's glass is a sibling layer under all of them, so nothing here has a backdrop root above
  * the lens but the page itself):
- *   fill   (under the rows)  the flat pill: the selection's dark well, at the live size, fading as the material comes on;
+ *   fill   (under the rows)  the selection's dark well: the row's rounded rectangle at rest, fading as the material comes on;
  *   rows                      the real list;
  *   group  (over the rows)    ghost: a copy of the list, every glyph in the accent, clipped to the drop's shape; boost:
  *                             the bar's film laid once more; lens: backdrop-filter with the drop's own lens; shadow, rim.
- * Everything in a group is moved by the same transform, and the ghost carries the inverse of it, so it stays registered
- * with the real rows while it is lifted and squashed.
+ * Every layer is drawn at the drop's live size and cut to one outline, which goes from the row's rounded rectangle (at
+ * rest) to the lifted pill and back, so what lands is exactly the selection that stays. Only the lens is scaled: its map
+ * is made once, for the lifted size.
  */
 import { acquireLensFilter, type LensFilterHandle } from '@/auden/appearance/glass/lensFilter';
+import { CORNER_SMOOTHING, PILL_SMOOTHING, squirclePath, squircleRing } from '@/auden/appearance/shape/squircle';
+import { RIM_WIDTH_PX } from '@/auden/appearance/glass/material';
 import { prefersReducedMotion, reducedMotionMedia } from '@/lib/reduceMotion';
 import { DropMotion, HELD_BAR_SCALE, rimOf, springStep, stepLift } from './dropMotion';
 
@@ -30,6 +33,9 @@ export const LIFT_ALONG = 18;
 export const LIFT_ACROSS = 10;
 /** How far the layers reach above and below the list so the lifted drop is not cut at the first and last row. */
 export const REGION_BLEED = 8;
+
+/** The rows' own corner (Sidebar.tsx, `item`): the selection at rest is that rounded rectangle. */
+export const ROW_RADIUS = 11;
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -252,14 +258,9 @@ export class DropController {
   private layoutLens(t: Target): void {
     const lw = Math.round(t.width + LIFT_ACROSS);
     const lh = Math.round(t.height + LIFT_ALONG);
-    for (const el of [this.fill, this.group, this.ghostWrap, this.lens, this.shadow, this.rim]) {
-      el.style.width = px(lw);
-      el.style.height = px(lh);
-    }
-    this.fill.style.borderRadius = this.group.style.borderRadius = '';
+    this.lens.style.width = px(lw);
+    this.lens.style.height = px(lh);
     const radius = lh / 2;
-    for (const el of [this.fill, this.ghostWrap, this.lens, this.shadow, this.rim]) el.style.borderRadius = px(radius);
-    this.rim.style.setProperty('--glass-r', px(radius));
     const key = `${lw}x${lh}|${this.amountScale}`;
     if (key === this.lensKey) return;
     this.lensKey = key;
@@ -322,7 +323,7 @@ export class DropController {
     else if (running) this.last = -1;
   };
 
-  /** Writes the current frame. Transforms and opacity only. */
+  /** Writes the current frame. */
   render(): void {
     const t = this.target;
     if (!t) return;
@@ -335,10 +336,17 @@ export class DropController {
     // Centre of the drop in the regions' coordinates: its row's centre, as the springs have it, less the scroll.
     const cx = t.left + t.width / 2;
     const cy = m.shown * t.pitch - this.els.scroll.scrollTop + REGION_BLEED + t.height / 2;
-    const tx = cx - lw / 2;
-    const ty = cy - lh / 2;
-    const matrix = `translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) scale(${sx.toFixed(4)},${sy.toFixed(4)})`;
-    this.fill.style.transform = matrix;
+    const x = cx - live.w / 2;
+    const y = cy - live.h / 2;
+    const at = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`;
+    // One outline for every layer: the row's rounded rectangle at rest, the lifted pill once the glass is on.
+    const radius = ROW_RADIUS + (live.h / 2 - ROW_RADIUS) * m.material;
+    const smoothing = CORNER_SMOOTHING + (PILL_SMOOTHING - CORNER_SMOOTHING) * m.material;
+    const outline = `path("${squirclePath(live.w, live.h, radius, smoothing)}")`;
+    this.fill.style.width = px(live.w);
+    this.fill.style.height = px(live.h);
+    this.fill.style.transform = at;
+    this.fill.style.clipPath = outline;
     this.fill.style.opacity = this.shown ? String(1 - m.material) : '0';
     // The light the pointer carries: a soft bloom round the drop, brightest at its centre.
     this.glow.style.transform = `translate3d(${(cx - GLOW_RADIUS).toFixed(2)}px,${(cy - GLOW_RADIUS).toFixed(2)}px,0)`;
@@ -348,12 +356,18 @@ export class DropController {
       return;
     }
     this.group.style.visibility = 'visible';
-    this.group.style.transform = matrix;
-    // The ghost carries the inverse, so the copy of the list stays where the real list is.
-    // The list's own coordinates are content-space, so the scroll cancels out: the group moves with the content.
-    const gx = lw / 2 - cx / sx;
-    const gy = lh / 2 - (m.shown * t.pitch + t.height / 2) / sy;
-    this.ghost.style.transform = `translate(${gx.toFixed(2)}px,${gy.toFixed(2)}px) scale(${(1 / sx).toFixed(4)},${(1 / sy).toFixed(4)})`;
+    this.group.style.width = px(live.w);
+    this.group.style.height = px(live.h);
+    this.group.style.transform = at;
+    this.ghostWrap.style.clipPath = outline;
+    this.shadow.style.setProperty('border-shape', outline);
+    this.rim.style.setProperty('--glass-r', px(radius));
+    this.rim.style.setProperty('--glass-line', `path(evenodd, "${squircleRing(live.w, live.h, radius, smoothing, RIM_WIDTH_PX)}")`);
+    this.lens.style.transform = `scale(${sx.toFixed(4)},${sy.toFixed(4)})`;
+    this.lens.style.clipPath = `path("${squirclePath(live.w, live.h, radius, smoothing, 0, 1 / sx, 1 / sy)}")`;
+    // The copy of the list stays where the real list is: it takes back what the group moved. Both are in content space,
+    // so the scroll cancels out.
+    this.ghost.style.transform = `translate(${(live.w / 2 - cx).toFixed(2)}px,${(live.h / 2 - (m.shown * t.pitch + t.height / 2)).toFixed(2)}px)`;
     this.ghost.style.opacity = '1';
     this.boost.style.opacity = String(BAR_GLASS_BOOST * m.glassPresence);
     const edge = m.material * rimOf(m.glassPresence);

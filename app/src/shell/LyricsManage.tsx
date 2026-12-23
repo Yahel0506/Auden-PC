@@ -20,9 +20,9 @@ import { useLyricsSettings } from '@/lyrics/settings';
  */
 
 const section = 'mx-1 mt-4 mb-1.5 type-subhead-emphasized uppercase tracking-[0.06em] text-secondary first:mt-0';
-const group = 'overflow-hidden rounded-[14px] bg-quinary';
+const group = 'overflow-hidden squircle-[14px] bg-quinary';
 const small =
-  'flex-none rounded-[8px] px-2.5 py-1 type-callout-emphasized text-key transition-colors enabled:hover:bg-quaternary disabled:opacity-40';
+  'flex-none squircle-[8px] px-2.5 py-1 type-callout-emphasized text-key transition-colors enabled:hover:bg-quaternary disabled:opacity-40';
 const iconButton =
   'grid size-8 flex-none place-items-center rounded-full text-secondary transition-colors duration-100 enabled:hover:bg-quaternary enabled:hover:text-primary disabled:opacity-30';
 const pill = 'rounded-pill px-3.5 py-1.5 type-callout-emphasized transition-colors disabled:opacity-40';

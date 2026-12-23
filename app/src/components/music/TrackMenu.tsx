@@ -219,10 +219,10 @@ function SleepTimerChoices({ onBack, onDone }: { onBack: () => void; onDone: () 
           {sleepDuration(minutes)}
         </MenuItem>
       ))}
-      <div className="flex items-center gap-2 rounded-[9px] px-2 py-1">
+      <div className="flex items-center gap-2 squircle-[9px] px-2 py-1">
         <span className="inline-grid w-3.5 flex-none" />
         <button
-          className="min-w-0 flex-1 truncate rounded-[7px] py-0.5 text-start type-body text-primary hover:bg-quinary"
+          className="min-w-0 flex-1 truncate squircle-[7px] py-0.5 text-start type-body text-primary hover:bg-quinary"
           onClick={() => choose(customMinutes)}
         >
           {translateUi('track_menu.sleep_custom', { duration: sleepDuration(customMinutes) })}
@@ -291,7 +291,7 @@ function LyricsOffsetChoices({ onBack }: { onBack: () => void }) {
         <div className="type-[700_15px/19px] text-primary">{translateUi('lyrics_panel.offset')}</div>
         <p className="mt-0.5 type-caption-1 text-secondary">{translateUi('track_menu.lyrics_offset_hint')}</p>
 
-        <div className="mt-3 rounded-[14px] bg-quinary px-2.5 py-3 text-center">
+        <div className="mt-3 squircle-[14px] bg-quinary px-2.5 py-3 text-center">
           <div className="type-[600_21px/26px] tabular-nums text-primary" data-testid="lyrics-offset-readout">
             {formatLyricsOffset(offsetMs)}
           </div>

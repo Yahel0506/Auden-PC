@@ -235,19 +235,19 @@ function LatestReleaseCard({ item }: { item: MusicItem }) {
         <h2 className="type-title-2-emphasized">{translateUi('ui.latest_release')}</h2>
       </div>
       <div className="inline-flex max-w-full items-center gap-4">
-        <div className="group/art relative aspect-square size-[180px] sm:size-[196px] shrink-0 overflow-hidden rounded-artwork-lg shadow-[0_8px_24px_-6px_#00000066]">
+        <div className="group/art relative aspect-square size-[180px] sm:size-[196px] shrink-0 overflow-hidden squircle-artwork-lg shadow-[0_8px_24px_-6px_#00000066]">
           <Artwork src={item.thumbnail} displayWidth={400} aspect={1} radius="var(--radius-artwork-large)" />
           {href ? (
-            <PrefetchLink to={href} className="absolute inset-0 z-1 rounded-[inherit]" aria-label={item.title} />
+            <PrefetchLink to={href} className="absolute inset-0 z-1 rounded-inherit" aria-label={item.title} />
           ) : (
             <button
               type="button"
-              className="absolute inset-0 z-1 rounded-[inherit]"
+              className="absolute inset-0 z-1 rounded-inherit"
               aria-label={`${translateUi('ui.play')} ${item.title}`}
               onClick={() => void onPlay()}
             />
           )}
-          <div className="pointer-events-none absolute inset-0 z-2 rounded-[inherit] bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-hover/art:opacity-100" />
+          <div className="pointer-events-none absolute inset-0 z-2 rounded-inherit bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-hover/art:opacity-100" />
           <button
             type="button"
             className="pointer-events-auto absolute bottom-2.5 left-2.5 z-3 grid size-8 place-items-center rounded-full bg-[#00000066] text-white opacity-0 shadow-[0_2px_8px_#0000004d] ring-1 ring-white/15 [backdrop-filter:saturate(180%)_blur(16px)] transition-[opacity,transform,background-color] duration-150 group-hover/art:opacity-100 focus-visible:opacity-100 hover:scale-105 hover:bg-(--artist-icon,var(--keyColorBG)) active:scale-95 disabled:opacity-45"

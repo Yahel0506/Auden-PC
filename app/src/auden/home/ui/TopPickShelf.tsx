@@ -66,7 +66,7 @@ function TopPickCard({ pick }: { pick: TopPick }) {
   const name = topPickName(pick);
   const source = { title: name, type: 'playlist' as const, id: pick.kind };
   return (
-    <div className="group/pick relative isolate aspect-[3/4] overflow-hidden rounded-[12px] bg-joe artwork-stroke">
+    <div className="group/pick relative isolate aspect-[3/4] overflow-hidden squircle-[12px] bg-joe artwork-stroke">
       <Artwork src={cover} displayWidth={280} aspect={3 / 4} radius="0" className="absolute inset-0 h-full" />
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,transparent_45%,rgb(0_0_0/0.55)_100%)]" aria-hidden="true" />
       <PrefetchLink to={`/toppick/${pick.kind}`} className="absolute inset-0 z-1 outline-none" aria-label={name} />

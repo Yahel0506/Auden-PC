@@ -55,7 +55,7 @@ function MatchDialog({ row, onClose }: { row: Track; onClose: () => void }) {
         aria-label={translateUi('spotify_match_dialog.search_youtube_music')}
         autoFocus
       />
-      <ul className="max-h-[320px] overflow-auto rounded-[10px] bg-quinary">
+      <ul className="max-h-[320px] overflow-auto squircle-[10px] bg-quinary">
         {results === null && <li className="px-3 py-3 type-callout text-secondary">{translateUi('spotify_match_dialog.searching')}</li>}
         {results?.length === 0 && (
           <li className="px-3 py-3 type-callout text-secondary">

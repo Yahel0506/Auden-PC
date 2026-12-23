@@ -13,7 +13,7 @@ import { useLyricsUi } from '@/lyrics/useLyrics';
 import { LyricsModal } from './LyricsModal';
 
 const section = 'mx-1 mt-4 mb-1.5 type-subhead-emphasized uppercase tracking-[0.06em] text-secondary first:mt-0';
-const group = 'overflow-hidden rounded-[14px] bg-quinary';
+const group = 'overflow-hidden squircle-[14px] bg-quinary';
 const iconButton =
   'grid size-8 flex-none place-items-center rounded-full text-secondary transition-colors duration-100 enabled:hover:bg-quaternary enabled:hover:text-primary disabled:opacity-30';
 
@@ -195,7 +195,7 @@ export function LyricsProviderDialog({
                   ) : (
                     <button
                       type="button"
-                      className="flex-none rounded-[8px] px-2.5 py-1 type-callout-emphasized text-key transition-colors enabled:hover:bg-quaternary"
+                      className="flex-none squircle-[8px] px-2.5 py-1 type-callout-emphasized text-key transition-colors enabled:hover:bg-quaternary"
                       disabled={!id}
                       onClick={() => id && pick(id)}
                     >

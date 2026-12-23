@@ -170,7 +170,7 @@ function TonePad({ x, y, onChange }: { x: number; y: number; onChange: (x: numbe
         aria-valuemax={TONE_STEPS}
         aria-valuenow={x}
         aria-valuetext={`${translateUi('audio.equalizer_tilt')} ${x}, ${translateUi('audio.equalizer_contour')} ${y}`}
-        className="relative mx-auto aspect-[2/1] w-full max-w-[420px] cursor-pointer touch-none rounded-[14px] bg-quaternary ring-1 ring-white/10 "
+        className="relative mx-auto aspect-[2/1] w-full max-w-[420px] cursor-pointer touch-none squircle-[14px] bg-quaternary ring-1 ring-white/10 "
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           place(e.clientX, e.clientY);

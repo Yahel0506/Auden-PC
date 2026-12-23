@@ -29,11 +29,11 @@ function Card({ summary }: { summary: PlaylistSummary }) {
   const to = `/local/playlist/${encodeURIComponent(playlist.id)}`;
   return (
     <li className="flex min-w-0 flex-col [contain:layout_style]">
-      <div className="group/art relative rounded-artwork-md">
+      <div className="group/art relative squircle-artwork-md">
         <Artwork src={cover} displayWidth={280} aspect={1} radius="var(--radius-artwork-medium)" />
         {/* Hover and keyboard focus scrim, as on the other lockups. */}
-        <div className="pointer-events-none absolute inset-0 z-2 rounded-[inherit] bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-hover/art:opacity-100 group-has-[:focus-visible]/art:opacity-100" />
-        <PrefetchLink to={to} className="absolute inset-0 z-1 rounded-[inherit]" aria-label={playlist.title} />
+        <div className="pointer-events-none absolute inset-0 z-2 rounded-inherit bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-hover/art:opacity-100 group-has-[:focus-visible]/art:opacity-100" />
+        <PrefetchLink to={to} className="absolute inset-0 z-1 rounded-inherit" aria-label={playlist.title} />
       </div>
       <div className="mt-2 flex min-w-0 flex-col gap-px">
         <PrefetchLink to={to} className="block truncate type-callout text-primary hover:underline">
@@ -58,7 +58,7 @@ export function PlaylistsTab() {
   };
   return (
     <div
-      className="rounded-[12px] data-dropping:outline-2 data-dropping:outline-dashed data-dropping:outline-key"
+      className="squircle-[12px] data-dropping:outline-2 data-dropping:outline-dashed data-dropping:outline-key"
       data-dropping={dropping || undefined}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes('Files')) {

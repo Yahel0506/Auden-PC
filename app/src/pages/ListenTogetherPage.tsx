@@ -28,7 +28,7 @@ const lede = 'mx-4 mb-4 type-body-tall text-secondary';
 const error = 'mx-4 mt-3 type-callout text-red';
 const primary = 'flex-none rounded-pill bg-key-bg px-4 py-1.5 type-body-emphasized text-white disabled:opacity-45';
 // The code, large, as the phone shows it.
-const invite = 'flex flex-col items-center gap-2.5 rounded-[10px] bg-quinary px-4 py-7 text-center';
+const invite = 'flex flex-col items-center gap-2.5 squircle-[10px] bg-quinary px-4 py-7 text-center';
 const inviteCode = 'type-[700_40px/48px] tracking-[0.18em]';
 
 /**
@@ -109,7 +109,7 @@ function StartOrJoin({ signedIn }: { signedIn: boolean }) {
           <span>{translateUi('pc.join_with_a_code')}</span>
           <span className="flex gap-2">
             <input
-              className="w-[110px] flex-none rounded-[8px] border-0 bg-quaternary px-2.5 py-[5px] text-center type-body tracking-[0.12em] text-primary uppercase"
+              className="w-[110px] flex-none squircle-[8px] border-0 bg-quaternary px-2.5 py-[5px] text-center type-body tracking-[0.12em] text-primary uppercase"
               value={code}
               maxLength={7}
               placeholder="ABC123"

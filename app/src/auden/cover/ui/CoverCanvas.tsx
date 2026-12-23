@@ -133,7 +133,7 @@ export function CoverCanvas({ design, selectedId, images, imageVersion, env, dis
         ref={canvasRef}
         role="img"
         aria-label={t('cover_creator.title')}
-        className="block h-full w-full cursor-default touch-none rounded-[12px] shadow-glass"
+        className="block h-full w-full cursor-default touch-none squircle-[12px] shadow-glass"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

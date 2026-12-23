@@ -77,7 +77,7 @@ export default function DebugPage() {
           }}
         >
           <input
-            className="h-9 flex-1 rounded-[10px] border-0 bg-quinary px-3.5 type-title-3"
+            className="h-9 flex-1 squircle-[10px] border-0 bg-quinary px-3.5 type-title-3"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Video id or YouTube link"
@@ -94,7 +94,7 @@ export default function DebugPage() {
           {TEST_TRACKS.map((t) => (
             <li key={t.id}>
               <button
-                className="flex w-full justify-between gap-3 rounded-row px-2.5 py-[7px] text-left type-body hover:bg-tracklist-hover data-[current=true]:text-key"
+                className="flex w-full justify-between gap-3 squircle-row px-2.5 py-[7px] text-left type-body hover:bg-tracklist-hover data-[current=true]:text-key"
                 data-current={nowPlaying?.videoId === t.id}
                 onClick={() => void playVideo(t.id)}
               >
@@ -115,7 +115,7 @@ export default function DebugPage() {
           </div>
         </div>
         <ol
-          className="max-h-[420px] overflow-auto rounded-[10px] bg-quinary px-3 py-2.5 [font:400_12px/18px_ui-monospace,Menlo,Consolas,monospace]"
+          className="max-h-[420px] overflow-auto squircle-[10px] bg-quinary px-3 py-2.5 [font:400_12px/18px_ui-monospace,Menlo,Consolas,monospace]"
           data-testid="track-log"
         >
           {shown.map((line) => (

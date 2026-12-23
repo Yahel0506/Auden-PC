@@ -17,7 +17,7 @@ export function StartBlock({ cards, actions, onTyped, running }: { cards: DjSetC
   return (
     <div className="mx-(--body-gutter) flex flex-col gap-3">
       {forYou && (
-        <SetButton card={forYou} actions={actions} index={0} className="group/hero relative block h-[240px] w-full overflow-hidden rounded-[32px] border border-white/22 text-white">
+        <SetButton card={forYou} actions={actions} index={0} className="group/hero relative block h-[240px] w-full overflow-hidden squircle-[32px] border border-white/22 text-white">
           <Columns covers={forYou.covers} />
           <span className="absolute inset-0 bg-[linear-gradient(to_right,rgb(0_0_0/0.55),rgb(0_0_0/0.1))]" aria-hidden="true" />
           <DjRing className="absolute top-1/2 right-2 size-[150px] -translate-y-1/2" running={running} talking />

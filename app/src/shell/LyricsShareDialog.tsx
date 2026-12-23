@@ -99,7 +99,7 @@ export function LyricsShareDialog({ lines, starts = [], ends = [], offsetMs = 0,
                   type="button"
                   aria-pressed={picked.has(i)}
                   onClick={() => toggle(i)}
-                  className={`w-full rounded-[10px] px-3 py-1.5 text-left type-body transition-colors ${
+                  className={`w-full squircle-[10px] px-3 py-1.5 text-left type-body transition-colors ${
                     picked.has(i) ? 'bg-key text-white' : 'text-secondary hover:bg-quinary hover:text-primary'
                   }`}
                 >
@@ -111,7 +111,7 @@ export function LyricsShareDialog({ lines, starts = [], ends = [], offsetMs = 0,
         </ul>
         <div className="flex min-h-0 flex-col items-center gap-3">
           {picked.size ? (
-            <canvas ref={canvas} className="max-h-[38vh] max-w-full rounded-[14px] shadow-glass" aria-label={translateUi('lyrics_share.preview')} />
+            <canvas ref={canvas} className="max-h-[38vh] max-w-full squircle-[14px] shadow-glass" aria-label={translateUi('lyrics_share.preview')} />
           ) : (
             <p className="grid min-h-40 place-items-center text-center type-callout text-secondary">{translateUi('lyrics_share.pick')}</p>
           )}

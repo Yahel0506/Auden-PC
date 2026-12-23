@@ -46,7 +46,7 @@ export function LyricsModal({
       onPointerDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
-        className={`flex max-h-[calc(100vh-96px)] animate-zoom flex-col rounded-[20px] border-[0.5px] border-vibrant-divider bg-page shadow-glass ${
+        className={`flex max-h-[calc(100vh-96px)] animate-zoom flex-col squircle-[20px] border-[0.5px] border-vibrant-divider bg-page shadow-glass ${
           wide ? 'w-[min(540px,calc(100vw-32px))]' : 'w-[min(420px,calc(100vw-32px))]'
         }`}
         role="dialog"

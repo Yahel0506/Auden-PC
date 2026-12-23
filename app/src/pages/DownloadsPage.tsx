@@ -312,25 +312,25 @@ function DownloadsHeroArt({
   const collage = artworks.slice(0, 4);
 
   return (
-    <div className={`relative self-start rounded-artwork-lg shadow-[0_12px_28px_0_var(--radiosityShadowColor)] ${sizeClass}`}>
+    <div className={`relative self-start squircle-artwork-lg shadow-[0_12px_28px_0_var(--radiosityShadowColor)] ${sizeClass}`}>
       {primary && (
         <div className="pointer-events-none absolute inset-0 -z-1 scale-88 opacity-35 blur-[22px] saturate-200" aria-hidden="true">
           <Artwork src={primary} displayWidth={80} radius="var(--radius-artwork-large)" />
         </div>
       )}
       {collage.length >= 4 ? (
-        <div className="grid aspect-square w-full grid-cols-2 grid-rows-2 overflow-hidden rounded-artwork-lg bg-quinary artwork-stroke">
+        <div className="grid aspect-square w-full grid-cols-2 grid-rows-2 overflow-hidden squircle-artwork-lg bg-quinary artwork-stroke">
           {collage.map((src, i) => (
             <Artwork key={`${src}-${i}`} src={src} displayWidth={300} radius="0px" className="rounded-none!" eager />
           ))}
         </div>
       ) : primary ? (
-        <div className="overflow-hidden rounded-artwork-lg artwork-stroke">
+        <div className="overflow-hidden squircle-artwork-lg artwork-stroke">
           <Artwork src={primary} displayWidth={600} radius="var(--radius-artwork-large)" eager />
         </div>
       ) : (
         <div
-          className="grid aspect-square w-full place-items-center overflow-hidden rounded-artwork-lg bg-[linear-gradient(145deg,color-mix(in_srgb,var(--keyColor)_24%,var(--systemQuinary)),var(--systemQuinary))] artwork-stroke"
+          className="grid aspect-square w-full place-items-center overflow-hidden squircle-artwork-lg bg-[linear-gradient(145deg,color-mix(in_srgb,var(--keyColor)_24%,var(--systemQuinary)),var(--systemQuinary))] artwork-stroke"
           aria-hidden="true"
         >
           <div className="grid size-22 place-items-center rounded-full border border-white/15 bg-white/10 text-primary shadow-lg backdrop-blur-md">
@@ -360,7 +360,7 @@ function ActiveDownloadsStrip({ entriesById }: { entriesById: Map<string, Downlo
   return (
     <section
       aria-label={translateUi('ui.active_downloads')}
-      className="mx-(--body-gutter) mb-6 overflow-hidden rounded-[14px] bg-quinary shadow-[0_4px_20px_rgb(0_0_0/0.14)] ring-1 ring-white/10"
+      className="mx-(--body-gutter) mb-6 overflow-hidden squircle-[14px] bg-quinary shadow-[0_4px_20px_rgb(0_0_0/0.14)] ring-1 ring-white/10"
     >
       <div className="flex items-center justify-between border-b border-divider px-4 py-2.5 type-subhead-emphasized uppercase tracking-[0.08em] text-secondary">
         <span>{translateUi('ui.active_queue')}</span>
@@ -846,7 +846,7 @@ export default function DownloadsPage() {
 
       {/* Main Content */}
       {allEntries.length === 0 ? (
-        <div className="mx-(--body-gutter) flex flex-col items-center justify-center rounded-artwork-lg bg-[linear-gradient(180deg,color-mix(in_srgb,var(--keyColor)_7%,var(--systemQuinary)),var(--systemQuinary))] px-6 py-16 text-center artwork-stroke">
+        <div className="mx-(--body-gutter) flex flex-col items-center justify-center squircle-artwork-lg bg-[linear-gradient(180deg,color-mix(in_srgb,var(--keyColor)_7%,var(--systemQuinary)),var(--systemQuinary))] px-6 py-16 text-center artwork-stroke">
           <div className="mb-4 grid size-16 place-items-center rounded-full border border-white/15 bg-quaternary/80 text-primary shadow-md backdrop-blur-md">
             <Download size={28} strokeWidth={1.75} />
           </div>
@@ -889,7 +889,7 @@ export default function DownloadsPage() {
               const onTogglePlay = () => (isCurrent ? togglePlay() : playList(filteredTracks, idx, DOWNLOADS_CONTEXT));
               return (
                 <li key={entry.videoId} data-current={isCurrent || undefined} className="group flex min-w-0 flex-col">
-                  <div className="group/art relative mb-2 overflow-hidden rounded-artwork-md bg-quinary artwork-stroke">
+                  <div className="group/art relative mb-2 overflow-hidden squircle-artwork-md bg-quinary artwork-stroke">
                     <Artwork src={entry.track.thumbnail} displayWidth={280} radius="var(--radius-artwork-medium)" />
                     {isCurrent && (
                       <PlayingIndicator
@@ -919,9 +919,9 @@ export default function DownloadsPage() {
                           type="button"
                           onClick={onTogglePlay}
                           aria-label={isPlaying ? `${translateUi('ui.pause')} ${entry.track.title}` : `${translateUi('ui.play')} ${entry.track.title}`}
-                          className="absolute inset-0 z-1 rounded-[inherit]"
+                          className="absolute inset-0 z-1 rounded-inherit"
                         />
-                        <div className="pointer-events-none absolute inset-0 z-2 rounded-[inherit] bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-focus-visible/art:opacity-100 group-hover/art:opacity-100">
+                        <div className="pointer-events-none absolute inset-0 z-2 rounded-inherit bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-focus-visible/art:opacity-100 group-hover/art:opacity-100">
                           <button
                             type="button"
                             className="pointer-events-auto absolute bottom-2.5 left-2.5 grid size-[30px] place-items-center rounded-full bg-thin-material text-white group-hover/art:[backdrop-filter:saturate(180%)_blur(16px)] group-focus-visible/art:[backdrop-filter:saturate(180%)_blur(16px)] hover:bg-key-bg"
@@ -993,7 +993,7 @@ export default function DownloadsPage() {
                   onDoubleClick={() => {
                     if (!selecting) (isCurrent ? togglePlay() : playList(filteredTracks, idx, DOWNLOADS_CONTEXT));
                   }}
-                  className={`group/row relative grid h-[56px] items-center select-none rounded-row px-2 transition-colors hover:bg-tracklist-hover data-current:bg-[color-mix(in_srgb,var(--systemPrimary)_12%,transparent)] ${DOWNLOADS_TABLE_COLS} before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:border-t-[0.5px] before:border-t-divider first:before:border-t-transparent`}
+                  className={`group/row relative grid h-[56px] items-center select-none squircle-row px-2 transition-colors hover:bg-tracklist-hover data-current:bg-[color-mix(in_srgb,var(--systemPrimary)_12%,transparent)] ${DOWNLOADS_TABLE_COLS} before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:border-t-[0.5px] before:border-t-divider first:before:border-t-transparent`}
                 >
                   <div className={`${DOWNLOADS_SONG_CELL} pe-3`}>
                     {selecting ? (
@@ -1012,7 +1012,7 @@ export default function DownloadsPage() {
                         <Check size={12} strokeWidth={3} />
                       </button>
                     ) : null}
-                    <div className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-artwork-sm artwork-stroke">
+                    <div className="relative grid size-10 shrink-0 place-items-center overflow-hidden squircle-artwork-sm artwork-stroke">
                       <Artwork src={entry.track.thumbnail} displayWidth={40} radius="var(--radius-artwork-small)" />
                       {isCurrent && (
                         <PlayingIndicator
@@ -1029,7 +1029,7 @@ export default function DownloadsPage() {
                             else playList(filteredTracks, idx, DOWNLOADS_CONTEXT);
                           }}
                           aria-label={isPlaying ? `${translateUi('ui.pause')} ${entry.track.title}` : `${translateUi('ui.play')} ${entry.track.title}`}
-                          className="absolute inset-0 grid place-items-center rounded-artwork-sm bg-lockup-hover text-white opacity-0 transition-opacity duration-100 group-hover/row:opacity-100 focus-visible:opacity-100"
+                          className="absolute inset-0 grid place-items-center squircle-artwork-sm bg-lockup-hover text-white opacity-0 transition-opacity duration-100 group-hover/row:opacity-100 focus-visible:opacity-100"
                         >
                           {isPlaying ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
                         </button>
@@ -1079,7 +1079,7 @@ export default function DownloadsPage() {
                     {entry.animatedArtExt && (
                       <span
                         title={translateUi('ui.animated_song_art_saved')}
-                        className="rounded-[5px] bg-quinary px-1.5 py-[1px] type-caption-2 text-secondary ring-1 ring-white/10 max-lg:hidden"
+                        className="squircle-[5px] bg-quinary px-1.5 py-[1px] type-caption-2 text-secondary ring-1 ring-white/10 max-lg:hidden"
                       >
                         {translateUi('ui.motion')}
                       </span>
@@ -1127,9 +1127,9 @@ export default function DownloadsPage() {
             return view === 'list' ? (
               <li
                 key={group.key}
-                className="group/row flex items-center gap-3.5 rounded-row px-2 py-2.5 transition-colors hover:bg-tracklist-hover"
+                className="group/row flex items-center gap-3.5 squircle-row px-2 py-2.5 transition-colors hover:bg-tracklist-hover"
               >
-                <div className="relative size-13 shrink-0 overflow-hidden rounded-artwork-sm artwork-stroke">
+                <div className="relative size-13 shrink-0 overflow-hidden squircle-artwork-sm artwork-stroke">
                   <Artwork src={group.thumbnail} displayWidth={56} radius="var(--radius-artwork-small)" />
                   {isGroupCurrent && (
                     <PlayingIndicator
@@ -1174,7 +1174,7 @@ export default function DownloadsPage() {
               </li>
             ) : (
               <li key={group.key} className="group flex flex-col">
-                <div className="group/art relative mb-2 overflow-hidden rounded-artwork-md bg-quinary artwork-stroke">
+                <div className="group/art relative mb-2 overflow-hidden squircle-artwork-md bg-quinary artwork-stroke">
                   <Artwork src={group.thumbnail} displayWidth={280} radius="var(--radius-artwork-medium)" />
                   {isGroupCurrent && (
                     <PlayingIndicator
@@ -1182,7 +1182,7 @@ export default function DownloadsPage() {
                       className="pointer-events-none absolute bottom-2.5 left-2.5 z-1 group-hover/art:invisible"
                     />
                   )}
-                  <div className="pointer-events-none absolute inset-0 z-2 rounded-[inherit] bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-focus-visible/art:opacity-100 group-hover/art:opacity-100">
+                  <div className="pointer-events-none absolute inset-0 z-2 rounded-inherit bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-focus-visible/art:opacity-100 group-hover/art:opacity-100">
                     <button
                       type="button"
                       onClick={() => (isGroupCurrent ? togglePlay() : playList(group.tracks, 0, DOWNLOADS_CONTEXT))}
@@ -1235,7 +1235,7 @@ export default function DownloadsPage() {
             return view === 'list' ? (
               <li
                 key={group.key}
-                className="group/row flex items-center gap-3.5 rounded-row px-2 py-2.5 transition-colors hover:bg-tracklist-hover"
+                className="group/row flex items-center gap-3.5 squircle-row px-2 py-2.5 transition-colors hover:bg-tracklist-hover"
               >
                 <div className="relative size-12 shrink-0 overflow-hidden rounded-full artwork-stroke">
                   <Artwork src={group.thumbnail} displayWidth={48} radius="9999px" />

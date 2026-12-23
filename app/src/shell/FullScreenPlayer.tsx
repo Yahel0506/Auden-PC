@@ -249,7 +249,7 @@ function Transport() {
 const chromeButton =
   'grid size-8 place-items-center rounded-full text-secondary transition-[background-color,color] duration-100 ease-in hover:bg-quinary hover:text-primary';
 const chrome = `absolute z-1 ${chromeButton}`;
-const artworkLayer = 'absolute inset-0 size-full rounded-[inherit] object-cover opacity-0 transition-opacity duration-300 ease-in';
+const artworkLayer = 'absolute inset-0 size-full rounded-inherit object-cover opacity-0 transition-opacity duration-300 ease-in';
 
 /** How long the pointer can rest before a playing music video hides its controls. */
 const IDLE_MS = 3000;
@@ -350,7 +350,7 @@ function DeferredMotionArtwork({
     <MotionArtwork
       key={motion.url}
       motion={motion}
-      className="absolute inset-0 size-full rounded-[inherit] object-cover opacity-0 transition-opacity duration-600 ease-in data-ready:opacity-100"
+      className="absolute inset-0 size-full rounded-inherit object-cover opacity-0 transition-opacity duration-600 ease-in data-ready:opacity-100"
       playing={playing}
     />
   );
@@ -980,11 +980,11 @@ export function FullScreenPlayer() {
               <div className="touch-pan-y overscroll-x-none select-none [&_img]:pointer-events-none" {...(theater || video ? {} : coverSwipe)}>
               {/* Shrinks a touch while paused, as Apple's does. Beside a column, a music video plays here at 16:9. */}
               <div
-                className={`relative w-(--art) rounded-[10px] shadow-[0_8px_32px_#00000040] transition-[scale,filter] duration-450 ease-(--spring-soft) motion-reduce:transition-none${
+                className={`relative w-(--art) squircle-[10px] shadow-[0_8px_32px_#00000040] transition-[scale,filter] duration-450 ease-(--spring-soft) motion-reduce:transition-none${
                   video ? ' aspect-video overflow-hidden bg-black' : ' aspect-square'
                 }${playing ? '' : ' scale-94 saturate-80'}`}
               >
-                {!nowPlaying.artworkUrl && !video && <CoverPlaceholder className="rounded-[inherit]" />}
+                {!nowPlaying.artworkUrl && !video && <CoverPlaceholder className="rounded-inherit" />}
                 {nowPlaying.artworkUrl && (
                   <>
                     {blurReady && !isClosing && !video && (
@@ -998,7 +998,7 @@ export function FullScreenPlayer() {
                         onLoad={(e) => e.currentTarget.setAttribute('data-loaded', '')}
                       />
                     )}
-                    <div className="absolute inset-0 overflow-hidden rounded-[inherit]" style={{ '--cover-dir': coverSlide.dir } as React.CSSProperties}>
+                    <div className="absolute inset-0 overflow-hidden rounded-inherit" style={{ '--cover-dir': coverSlide.dir } as React.CSSProperties}>
                       {coverSlide.prev && (
                         <img
                           key={`out-${coverSlide.prev}`}
@@ -1009,13 +1009,13 @@ export function FullScreenPlayer() {
                           onAnimationEnd={coverSlide.done}
                         />
                       )}
-                      <div key={nowPlaying.artworkUrl} className={`absolute inset-0 rounded-[inherit]${coverSlide.prev ? ' animate-cover-in motion-reduce:animate-none' : ''}`}>
+                      <div key={nowPlaying.artworkUrl} className={`absolute inset-0 rounded-inherit${coverSlide.prev ? ' animate-cover-in motion-reduce:animate-none' : ''}`}>
                         {/* Cached 34px thumbnail as base layer until the 600px cover decodes. */}
                         <img
                           src={sizedArtwork(nowPlaying.artworkUrl, 34)}
                           alt=""
                           referrerPolicy="no-referrer"
-                          className="absolute inset-0 size-full rounded-[inherit] object-cover"
+                          className="absolute inset-0 size-full rounded-inherit object-cover"
                         />
                         <img
                           key={nowPlaying.artworkUrl}

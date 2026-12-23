@@ -45,7 +45,7 @@ export function DjCard() {
   return (
     <section
       ref={card}
-      className="relative isolate mx-(--body-gutter) mt-6 flex items-center gap-6 overflow-hidden rounded-[26px] bg-[#343438] py-5 pr-2 pl-[22px] text-white"
+      className="relative isolate mx-(--body-gutter) mt-6 flex items-center gap-6 overflow-hidden squircle-[26px] bg-[#343438] py-5 pr-2 pl-[22px] text-white"
       aria-label={translateUi("dj_card.auden_dj")}
     >
       <DjMeshBackdrop artworkUrl={null} playing={motion} colors={colors} fadeMs={MESH_CYCLE_MS} pace={DJ_MESH_PACE} />

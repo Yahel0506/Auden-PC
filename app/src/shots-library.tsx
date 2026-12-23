@@ -1,6 +1,7 @@
 // Isolated local-library screenshot fixture. It is not imported by the product build.
 // It mounts the real routes (the real AppShell and pages) on the path given by ?route=,
 // after seeding Auden's IndexedDB through the app's own DAO and playlist store. No files are read.
+import '@/auden/appearance/shape/start';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';

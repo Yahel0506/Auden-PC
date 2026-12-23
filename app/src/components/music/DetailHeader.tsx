@@ -81,7 +81,7 @@ export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightAct
       </div>
       {/* Artwork beside the headings, description and actions; stacked and centred below 768px. */}
       <div className="mx-(--body-gutter) mb-10 grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_1fr_auto] gap-x-[34px] pt-5 [grid-template-areas:'artwork_headings'_'artwork_description'_'artwork_actions'] max-md:grid-cols-[1fr] max-md:grid-rows-[auto] max-md:justify-items-center max-md:pt-3 max-md:text-center max-md:[grid-template-areas:'artwork'_'headings'_'actions'_'description']">
-        <div className="relative w-[270px] self-start rounded-artwork-lg shadow-[0_10px_20px_0_var(--radiosityShadowColor)] [grid-area:artwork] max-lg:w-[220px] max-md:w-[min(270px,70vw)]">
+        <div className="relative w-[270px] self-start squircle-artwork-lg shadow-[0_10px_20px_0_var(--radiosityShadowColor)] [grid-area:artwork] max-lg:w-[220px] max-md:w-[min(270px,70vw)]">
           {info.thumbnail && (
             // A blurred copy behind the artwork: Apple's radiosity glow.
             <div className="absolute inset-0 -z-1 scale-88 opacity-30 blur-[20px] saturate-200" aria-hidden="true">
@@ -94,7 +94,7 @@ export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightAct
             <MotionArtwork
               key={motion.url}
               motion={motion}
-              className="absolute inset-0 size-full rounded-artwork-lg object-cover opacity-0 transition-opacity duration-600 ease-in data-ready:opacity-100"
+              className="absolute inset-0 size-full squircle-artwork-lg object-cover opacity-0 transition-opacity duration-600 ease-in data-ready:opacity-100"
               playing={!covered}
             />
           )}

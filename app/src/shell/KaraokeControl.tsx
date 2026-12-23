@@ -31,7 +31,7 @@ export function KaraokeControl({ singable }: { singable: boolean }) {
         />
       )}
       <button
-        className="grid size-7 place-items-center rounded-[8px] text-secondary hover:bg-quinary aria-pressed:text-key"
+        className="grid size-7 place-items-center squircle-[8px] text-secondary hover:bg-quinary aria-pressed:text-key"
         aria-pressed={on}
         aria-label={on ? (status === 'preparing' ? translateUi('ui.getting_the_vocals_ready') : translateUi('ui.stop_singing_along')) : translateUi('ui.sing_along_turn_the_vocals_down')}
         onClick={() => setKaraokeOn(!on)}

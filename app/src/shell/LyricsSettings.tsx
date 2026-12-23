@@ -15,7 +15,7 @@ import { prefersReducedMotion } from '@/lib/reduceMotion';
 
 const section = 'mx-1 mt-5 mb-1.5 type-subhead-emphasized uppercase tracking-[0.06em] text-secondary';
 const note = 'mx-1 mb-2.5 type-callout text-secondary';
-const group = 'overflow-hidden rounded-[14px] bg-quinary ring-1 ring-white/10';
+const group = 'overflow-hidden squircle-[14px] bg-quinary ring-1 ring-white/10';
 const row = 'flex items-center justify-between gap-4 px-4 py-3 transition-colors duration-150 hover:bg-white/[0.03]';
 const moveButton =
   'grid size-7 flex-none place-items-center rounded-full text-secondary transition-colors duration-100 enabled:hover:bg-quaternary enabled:hover:text-primary disabled:opacity-30';
@@ -125,7 +125,7 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
     >
       <div
         ref={cardRef}
-        className="flex max-h-[min(720px,calc(100vh-48px))] w-[min(540px,calc(100vw-32px))] flex-col overflow-hidden rounded-[20px] border-[0.5px] border-vibrant-divider bg-page shadow-[0_24px_64px_var(--dialogShadowColor)]"
+        className="flex max-h-[min(720px,calc(100vh-48px))] w-[min(540px,calc(100vw-32px))] flex-col overflow-hidden squircle-[20px] border-[0.5px] border-vibrant-divider bg-page shadow-[0_24px_64px_var(--dialogShadowColor)]"
         role="dialog"
         aria-modal="true"
         aria-label={translateUi(managing ? 'lyrics_manage.title' : 'lyrics_panel.lyric_settings')}

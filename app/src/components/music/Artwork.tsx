@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react';
+import { squircleStyle } from '@/auden/appearance/shape/squircle';
 import { sizedArtwork } from '@/lib/artwork';
 import { CoverPlaceholder } from './CoverPlaceholder';
 
@@ -43,7 +44,7 @@ export function Artwork({ src, displayWidth, aspect = 1, radius, className, imgC
   return (
     <div
       className={className ? `${frame} ${className}` : frame}
-      style={{ ...(aspect !== undefined ? { aspectRatio: String(aspect) } : {}), borderRadius: radius }}
+      style={{ ...(aspect !== undefined ? { aspectRatio: String(aspect) } : {}), ...squircleStyle(radius) }}
     >
       {!url && <CoverPlaceholder />}
       {url && (

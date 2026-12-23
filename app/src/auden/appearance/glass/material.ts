@@ -193,17 +193,16 @@ export function legacyKeepAdd(o: number): { keep: number; add: number } {
 
 /**
  * The rim. Its stops use --glass-r, so these are rules, not variables (a variable would resolve on :root).
- * The black line is the surface's own ::after; the white line is Plus-blended (Highlight.Default's blend mode) by the
- * `glass-rim-plus` child (GlassRim.tsx), which can add to what is behind it; the surface without that child wears
- * both lines SrcOver through `glass-rim`.
+ * The black line is `glass-rim-side`; the white one, `glass-rim-plus`, is Plus-blended (Highlight.Default's blend mode).
+ * Both are layers of GlassRim.tsx; `glass-rim` alone wears the two lines SrcOver.
  */
 export function rimRule(solid: boolean): string {
   if (solid) {
     // GLASS_EDGE: the hairline of what is not glass.
-    return '.glass-layer::after,.glass-bar::after,.glass-menu::after,.glass-rim::after{background:rgb(255 255 255 / 0.055);}.glass-rim-plus,.glass-rim-tint{display:none;}';
+    return '.glass-rim-side,.glass-rim::after{background:rgb(255 255 255 / 0.055);}.glass-rim-plus,.glass-rim-tint{display:none;}';
   }
   const { white, black } = rimStops();
-  return `.glass-layer::after,.glass-bar::after,.glass-menu::after{background:${black};}.glass-rim::after{background:${white},${black};}.glass-rim-plus{background:${white};}`;
+  return `.glass-rim-side{background:${black};}.glass-rim::after{background:${white},${black};}.glass-rim-plus{background:${white};}`;
 }
 
 const block = (selector: string, vars: Record<string, string>) =>

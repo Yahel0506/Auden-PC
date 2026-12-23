@@ -171,7 +171,7 @@ function Tick({ checked, onChange, children, label }: { checked: boolean; onChan
   return (
     <label className={`${settingsUi.row} cursor-pointer gap-3`}>
       <input type="checkbox" className="peer sr-only" checked={checked} onChange={onChange} aria-label={label} />
-      <span className="grid size-5 flex-none place-items-center rounded-[6px] text-transparent ring-1 ring-inset ring-tertiary/60 peer-checked:bg-key-bg peer-checked:text-white peer-checked:ring-transparent " aria-hidden="true">
+      <span className="grid size-5 flex-none place-items-center squircle-[6px] text-transparent ring-1 ring-inset ring-tertiary/60 peer-checked:bg-key-bg peer-checked:text-white peer-checked:ring-transparent " aria-hidden="true">
         <Check size={13} strokeWidth={3} />
       </span>
       {children}
@@ -180,7 +180,7 @@ function Tick({ checked, onChange, children, label }: { checked: boolean; onChan
 }
 
 function Cover({ url }: { url?: string | null }) {
-  return url ? <img src={url} alt="" loading="lazy" className="size-10 flex-none rounded-[6px] object-cover" /> : <span className="size-10 flex-none rounded-[6px] bg-quaternary" aria-hidden="true" />;
+  return url ? <img src={url} alt="" loading="lazy" className="size-10 flex-none squircle-[6px] object-cover" /> : <span className="size-10 flex-none squircle-[6px] bg-quaternary" aria-hidden="true" />;
 }
 
 function Section({ kind, title, units, unreadable, reason }: { kind: Kind; title: string; units: Unit[]; unreadable?: boolean; reason?: string }) {
@@ -323,7 +323,7 @@ function Missing({ names }: { names: string[] }) {
         <ChevronDown size={14} className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {open && (
-        <ul className="mt-2 max-h-64 overflow-y-auto rounded-[10px] bg-quaternary/60 px-3 py-2 type-callout text-secondary" aria-label={translateUi('transfer.not_found')}>
+        <ul className="mt-2 max-h-64 overflow-y-auto squircle-[10px] bg-quaternary/60 px-3 py-2 type-callout text-secondary" aria-label={translateUi('transfer.not_found')}>
           {shown.map((n, i) => (
             <li key={`${i}-${n}`} className="truncate py-0.5">{n}</li>
           ))}

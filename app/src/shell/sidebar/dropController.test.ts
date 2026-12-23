@@ -37,8 +37,9 @@ describe('DropController', () => {
       { top: 300, current: true, label: 'Playlists copy' },
     ]);
     const fill = mounted.fillRegion.querySelector<HTMLElement>('.sidebar-drop-fill')!;
-    // Row 1 is 40 px into the list: centre 40 + 8 (bleed) + 18, less half the lifted height (54).
-    expect(fill.style.transform).toMatch(/^translate3d\(7(\.00)?px,\s?39(\.00)?px/);
+    // Row 1 is 40 px into the list, plus the 8 px bleed: at rest the selection is the row itself, not a pill over it.
+    expect(fill.style.transform).toMatch(/^translate3d\(12(\.00)?px,\s?48(\.00)?px/);
+    expect([fill.style.width, fill.style.height]).toEqual(['200px', '36px']);
     expect(mounted.fillRegion.querySelectorAll('.sidebar-drop-fill')).toHaveLength(1);
   });
 

@@ -95,7 +95,7 @@ function SongInfoCard({ track }: { track: Track }) {
 
   return (
     <div
-      className="relative flex w-[min(390px,calc(100vw-32px))] animate-zoom flex-col overflow-hidden rounded-[26px] border border-white/22 bg-[rgba(24,24,28,0.58)] bg-[linear-gradient(180deg,rgba(255,255,255,0.10)_0%,rgba(255,255,255,0.02)_38%,rgba(0,0,0,0.06)_100%)] text-white shadow-[inset_0_0.5px_0_rgba(255,255,255,0.35),0_24px_64px_rgba(0,0,0,0.52)] [backdrop-filter:blur(28px)_saturate(180%)]"
+      className="relative flex w-[min(390px,calc(100vw-32px))] animate-zoom flex-col overflow-hidden squircle-[26px] border border-white/22 bg-[rgba(24,24,28,0.58)] bg-[linear-gradient(180deg,rgba(255,255,255,0.10)_0%,rgba(255,255,255,0.02)_38%,rgba(0,0,0,0.06)_100%)] text-white shadow-[inset_0_0.5px_0_rgba(255,255,255,0.35),0_24px_64px_rgba(0,0,0,0.52)] [backdrop-filter:blur(28px)_saturate(180%)]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="song-info-title"
@@ -165,7 +165,7 @@ function SongInfoCard({ track }: { track: Track }) {
       {info?.failed && (
         <div className="border-t border-white/12 p-2 pb-0">
           <button
-            className="w-full rounded-[18px] py-2 text-[15px] font-medium text-white/90 hover:bg-white/10"
+            className="w-full squircle-[18px] py-2 text-[15px] font-medium text-white/90 hover:bg-white/10"
             onClick={() => void query.refetch()}
           >
             {translateUi('ui.retry')}
@@ -174,7 +174,7 @@ function SongInfoCard({ track }: { track: Track }) {
       )}
       <div className="border-t border-white/12 p-2">
         <button
-          className="w-full rounded-[18px] py-2.5 text-[15px] font-semibold text-white hover:bg-white/10"
+          className="w-full squircle-[18px] py-2.5 text-[15px] font-semibold text-white hover:bg-white/10"
           onClick={close}
         >
           {translateUi('ui.done')}

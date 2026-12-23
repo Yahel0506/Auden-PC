@@ -5,7 +5,7 @@ export function askName(title: string, initial = '', confirm = 'Save'): Promise<
   return new Promise((resolve) => {
     const dialog = document.createElement('dialog');
     dialog.setAttribute('aria-label', title);
-    dialog.className = 'm-auto w-[min(380px,calc(100vw-32px))] rounded-2xl bg-[var(--systemQuaternary,#222)] p-5 text-primary backdrop:bg-black/50';
+    dialog.className = 'm-auto w-[min(380px,calc(100vw-32px))] squircle-[16px] bg-[var(--systemQuaternary,#222)] p-5 text-primary backdrop:bg-black/50';
     const form = document.createElement('form');
     form.method = 'dialog';
     form.className = 'flex flex-col gap-3';
@@ -13,7 +13,7 @@ export function askName(title: string, initial = '', confirm = 'Save'): Promise<
     h.className = 'type-title-3-emphasized';
     h.textContent = title;
     const input = document.createElement('input');
-    input.className = 'h-9 rounded-lg bg-quinary px-3 type-body text-primary outline-none';
+    input.className = 'h-9 squircle-[8px] bg-quinary px-3 type-body text-primary outline-none';
     input.value = initial;
     input.maxLength = 120;
     input.setAttribute('aria-label', translateUi('playlists_actions.name'));

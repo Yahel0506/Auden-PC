@@ -30,7 +30,7 @@ export function GroupList({ groups, round, onOpen }: { groups: LocalGroup<LocalI
               key={group.key}
               role="listitem"
               onClick={() => onOpen(group.key)}
-              className="absolute inset-x-0 top-0 flex h-[60px] items-center gap-3 rounded-[12px] px-2 text-start hover:bg-tracklist-hover"
+              className="absolute inset-x-0 top-0 flex h-[60px] items-center gap-3 squircle-[12px] px-2 text-start hover:bg-tracklist-hover"
               style={{ transform: `translateY(${v.start - virtualizer.options.scrollMargin}px)` }}
             >
               <div className="w-11 shrink-0">

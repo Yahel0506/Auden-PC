@@ -33,7 +33,7 @@ export function Select<T extends string | number>({ value, options, onChange, la
       <button
         type="button"
         disabled={disabled}
-        className="inline-flex max-w-[240px] min-w-0 flex-none cursor-pointer items-center gap-1.5 rounded-[6px] bg-quaternary py-[3px] ps-2.5 pe-1.5 type-body text-primary transition-[background-color] duration-100 enabled:hover:brightness-125 aria-expanded:brightness-125 disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex max-w-[240px] min-w-0 flex-none cursor-pointer items-center gap-1.5 squircle-[6px] bg-quaternary py-[3px] ps-2.5 pe-1.5 type-body text-primary transition-[background-color] duration-100 enabled:hover:brightness-125 aria-expanded:brightness-125 disabled:cursor-not-allowed disabled:opacity-50"
         aria-haspopup="menu"
         aria-expanded={!disabled && anchor !== null}
         onClick={(e) => {

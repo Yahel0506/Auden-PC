@@ -1,3 +1,4 @@
+import { GlassRim } from '@/auden/appearance/glass/GlassRim';
 import { MoreHorizontal } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { t } from '@/auden/backup/ui/i18n';
@@ -126,13 +127,13 @@ export function SelectionBar() {
         role="toolbar"
         aria-label={t('selection.selected', { count })}
         aria-hidden={!selecting}
-        className={`glass-pill relative flex h-12 max-w-full items-center gap-0.5 rounded-pill px-2 ${selecting ? 'pointer-events-auto' : 'pointer-events-none'}`}
+        className={`glass-bar relative flex h-12 max-w-full items-center gap-0.5 rounded-pill px-2 ${selecting ? 'pointer-events-auto' : 'pointer-events-none'}`}
         style={{
-          transform: selecting ? 'translate3d(0, 0, 0)' : 'translate3d(0, calc(100% + 40px), 0)',
-          opacity: selecting ? 1 : 0,
-          transition: 'transform 0.5s var(--spring-soft), opacity 0.3s ease-out',
+          transform: selecting ? 'translate3d(0, 0, 0)' : 'translate3d(0, calc(100% + var(--player-pill-height) + 60px), 0)',
+          visibility: selecting ? 'visible' : 'hidden',
+          transition: `transform 0.5s var(--spring-soft), visibility 0s ${selecting ? '0s' : '0.5s'}`,
         }}
-      >
+      ><GlassRim />
         <span className="px-2 type-body-emphasized whitespace-nowrap tabular-nums text-primary">{t('selection.selected', { count })}</span>
         <BarAction icon={<PlayNextIcon size={17} />} label={t('selection.play_next')} onClick={playNext} disabled={none} />
         <BarAction icon={<PlayLastIcon size={17} />} label={t('selection.add_to_queue')} onClick={addToQueue} disabled={none} />

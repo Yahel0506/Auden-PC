@@ -11,7 +11,7 @@ export function PreviewTiles<T extends string>({ label, value, options, onChange
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className="flex w-[104px] flex-col items-center gap-1.5 rounded-[14px] p-2 type-callout text-secondary transition-[background-color,color] duration-300 ease-(--spring-soft) hover:bg-quinary aria-checked:bg-quaternary aria-checked:text-primary"
+          className="flex w-[104px] flex-col items-center gap-1.5 squircle-[14px] p-2 type-callout text-secondary transition-[background-color,color] duration-300 ease-(--spring-soft) hover:bg-quinary aria-checked:bg-quaternary aria-checked:text-primary"
         >
           {o.art}
           <span>{o.label}</span>

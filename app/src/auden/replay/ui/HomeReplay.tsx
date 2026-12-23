@@ -67,7 +67,7 @@ export function ReplayYearBanner({ year }: { year: number }) {
     <PrefetchLink
       to="/replay/year"
       aria-label={`${title} ${year}`}
-      className="@container relative mx-(--body-gutter) mt-6 block h-[200px] overflow-hidden rounded-[26px] bg-black text-white transition-transform duration-150 hover:brightness-110 active:scale-[0.985]"
+      className="@container relative mx-(--body-gutter) mt-6 block h-[200px] overflow-hidden squircle-[26px] bg-black text-white transition-transform duration-150 hover:brightness-110 active:scale-[0.985]"
     >
       <Drops />
       <div className="absolute inset-0 flex flex-col items-center justify-center">

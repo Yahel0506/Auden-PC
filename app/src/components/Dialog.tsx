@@ -51,7 +51,7 @@ export function Dialog({
   // The card never outgrows the viewport (48px clear above and below): the title and the buttons stay
   // put, and the description and the content scroll between them.
   const card =
-    'flex max-h-[calc(100vh-96px)] w-[min(420px,calc(100vw-32px))] animate-zoom flex-col gap-3 rounded-[14px] bg-page p-5 shadow-glass';
+    'flex max-h-[calc(100vh-96px)] w-[min(420px,calc(100vw-32px))] animate-zoom flex-col gap-3 squircle-[14px] bg-page p-5 shadow-glass';
   const heading = (
     <h2 id={`${id}-title`} className="type-title-2-emphasized">
       {title}
@@ -143,7 +143,7 @@ export function DialogButton({
   return (
     <button
       type={type}
-      className={`rounded-[14px] px-3.5 py-1.5 type-callout-emphasized disabled:opacity-45 disabled:hover:opacity-45 ${BUTTON_TONES[tone]} ${className}`}
+      className={`squircle-[14px] px-3.5 py-1.5 type-callout-emphasized disabled:opacity-45 disabled:hover:opacity-45 ${BUTTON_TONES[tone]} ${className}`}
       {...props}
     />
   );
@@ -151,4 +151,4 @@ export function DialogButton({
 
 /** A text field inside a dialog: full width, the settings fields' look. */
 export const dialogField =
-  'w-full rounded-[10px] border-0 bg-quinary px-3 py-[9px] type-body text-primary shadow-[inset_0_1px_2px_rgb(0_0_0/0.12)] outline-none placeholder:text-tertiary ';
+  'w-full squircle-[10px] border-0 bg-quinary px-3 py-[9px] type-body text-primary shadow-[inset_0_1px_2px_rgb(0_0_0/0.12)] outline-none placeholder:text-tertiary ';

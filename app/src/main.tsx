@@ -9,6 +9,9 @@ import { applyAccent, useAccent } from '@/auden/accent/accent';
 import { applyGlass, useGlass } from '@/auden/appearance/glass';
 import '@/auden/appearance/display';
 import '@/lib/reduceMotion';
+import { observeShapes } from '@/auden/appearance/shape/observe';
+
+observeShapes();
 
 const router = createBrowserRouter(routes);
 

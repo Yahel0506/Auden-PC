@@ -218,23 +218,23 @@ function DeckHeader({ deck }: { deck: MixDeckView }) {
   return (
     <div className="flex w-full items-center gap-3 px-3.5">
       {unknown ? (
-        <div className="size-[46px] flex-none animate-pulse rounded-[6px] bg-white/10" />
+        <div className="size-[46px] flex-none animate-pulse squircle-[6px] bg-white/10" />
       ) : art ? (
         <img
           src={art}
           alt=""
           referrerPolicy="no-referrer"
-          className="size-[46px] flex-none rounded-[6px] bg-white/8 object-cover"
+          className="size-[46px] flex-none squircle-[6px] bg-white/8 object-cover"
         />
       ) : (
-        <div className="size-[46px] flex-none rounded-[6px] bg-white/8" />
+        <div className="size-[46px] flex-none squircle-[6px] bg-white/8" />
       )}
 
       <div className="min-w-0 flex-1">
         {unknown ? (
           <>
-            <div className="h-[15px] w-[62%] animate-pulse rounded-[4px] bg-white/12" />
-            <div className="mt-1.5 h-3 w-[38%] animate-pulse rounded-[4px] bg-white/10" />
+            <div className="h-[15px] w-[62%] animate-pulse squircle-[4px] bg-white/12" />
+            <div className="mt-1.5 h-3 w-[38%] animate-pulse squircle-[4px] bg-white/10" />
           </>
         ) : (
           <>
@@ -246,9 +246,9 @@ function DeckHeader({ deck }: { deck: MixDeckView }) {
 
       {deck.analysing ? (
         <div className="flex flex-none flex-col items-end">
-          <div className="h-[13px] w-12 animate-pulse rounded-[4px] bg-white/12" />
+          <div className="h-[13px] w-12 animate-pulse squircle-[4px] bg-white/12" />
           <div className="mt-1.5 flex items-center gap-2">
-            <div className="h-[15px] w-6 animate-pulse rounded-[4px] bg-white/10" />
+            <div className="h-[15px] w-6 animate-pulse squircle-[4px] bg-white/10" />
             {duration && <span className="text-[13px] tabular-nums text-white/55">{duration}</span>}
           </div>
         </div>
@@ -262,7 +262,7 @@ function DeckHeader({ deck }: { deck: MixDeckView }) {
           <div className="mt-1 flex items-center gap-2">
             {deck.camelot && (
               <span
-                className="rounded-[4px] px-[5px] py-px text-[11px] leading-[14px] font-bold text-[#151515]"
+                className="squircle-[4px] px-[5px] py-px text-[11px] leading-[14px] font-bold text-[#151515]"
                 style={{ backgroundColor: deck.camelot.color }}
               >
                 {deck.camelot.code}
@@ -363,7 +363,7 @@ function MixDecks({
   return (
     <div ref={hostRef} className="relative w-full" style={{ height: DECK_AREA_HEIGHT }}>
       <div
-        className="pointer-events-none absolute top-0 rounded-[14px] bg-[#1E1E1E]/85"
+        className="pointer-events-none absolute top-0 squircle-[14px] bg-[#1E1E1E]/85"
         style={{
           left: `${MIX_BOX_START * 100}%`,
           width: `${(MIX_BOX_END - MIX_BOX_START) * 100}%`,
@@ -373,10 +373,10 @@ function MixDecks({
       />
       <canvas ref={canvasRef} className="block size-full" />
       <div
-        className="absolute bottom-0 -translate-x-1/2 rounded-[14px] bg-[#2A2A2A] px-3 py-1.5 text-[13px] leading-[17px] font-medium text-white"
+        className="absolute bottom-0 -translate-x-1/2 squircle-[14px] bg-[#2A2A2A] px-3 py-1.5 text-[13px] leading-[17px] font-medium text-white"
         style={{ left: `${((MIX_BOX_START + MIX_BOX_END) / 2) * 100}%` }}
       >
-        {pending ? <div className="h-[13px] w-11 animate-pulse rounded-[4px] bg-white/15" /> : chipLabel}
+        {pending ? <div className="h-[13px] w-11 animate-pulse squircle-[4px] bg-white/15" /> : chipLabel}
       </div>
     </div>
   );
@@ -560,7 +560,7 @@ function AutomixOverviewModal() {
           role="dialog"
           aria-modal="true"
           aria-label={translateUi('ui.automix_overview')}
-          className="relative flex w-[min(480px,calc(100vw-32px))] animate-zoom flex-col items-center gap-3 rounded-[24px] bg-[#0D0D0D]/94 py-3.5 text-white shadow-[0_24px_64px_rgba(0,0,0,0.65)] ring-1 ring-white/10 backdrop-blur-2xl"
+          className="relative flex w-[min(480px,calc(100vw-32px))] animate-zoom flex-col items-center gap-3 squircle-[24px] bg-[#0D0D0D]/94 py-3.5 text-white shadow-[0_24px_64px_rgba(0,0,0,0.65)] ring-1 ring-white/10 backdrop-blur-2xl"
         >
           <DeckHeader
             deck={{
@@ -582,7 +582,7 @@ function AutomixOverviewModal() {
           />
           <div className="w-full" style={{ height: DECK_AREA_HEIGHT }}>
             <div
-              className="mx-auto h-[268px] animate-pulse rounded-[14px] bg-[#1E1E1E]/85"
+              className="mx-auto h-[268px] animate-pulse squircle-[14px] bg-[#1E1E1E]/85"
               style={{ width: `${(MIX_BOX_END - MIX_BOX_START) * 100}%` }}
             />
           </div>
@@ -622,7 +622,7 @@ function AutomixOverviewModal() {
         aria-modal="true"
         aria-label={translateUi('ui.automix_overview')}
         data-automix-overview
-        className="relative flex w-[min(480px,calc(100vw-32px))] animate-zoom flex-col items-center gap-3 rounded-[24px] bg-[#0D0D0D]/94 py-3.5 text-white shadow-[0_24px_64px_rgba(0,0,0,0.65)] ring-1 ring-white/10 backdrop-blur-2xl"
+        className="relative flex w-[min(480px,calc(100vw-32px))] animate-zoom flex-col items-center gap-3 squircle-[24px] bg-[#0D0D0D]/94 py-3.5 text-white shadow-[0_24px_64px_rgba(0,0,0,0.65)] ring-1 ring-white/10 backdrop-blur-2xl"
       >
         <DeckHeader deck={view.outgoing} />
         <MixDecks view={view} outPalette={outPalette} inPalette={inPalette} />

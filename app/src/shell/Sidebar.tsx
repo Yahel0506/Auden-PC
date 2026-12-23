@@ -87,7 +87,7 @@ export const SIDEBAR_PLAYLISTS = 5;
 export function LocalPlaylistCover({ summary, size = 24 }: { summary: PlaylistSummary; size?: number }) {
   const cover = useCoverOf(summary);
   return (
-    <span className="block overflow-hidden rounded-[6px]" style={{ width: size, height: size }}>
+    <span className="block overflow-hidden squircle-[6px]" style={{ width: size, height: size }}>
       {cover ? (
         <Artwork src={cover} displayWidth={size} radius="6px" />
       ) : (
@@ -102,7 +102,7 @@ export function LocalPlaylistCover({ summary, size = 24 }: { summary: PlaylistSu
 // A sidebar row; NavLink sets aria-current on the page's own row. The selection behind it is the drop (sidebar/), which
 // travels between the rows of the list; the footer's rows, outside the list, keep a plain selected fill.
 const item =
-  'group flex h-9 items-center gap-2.5 mb-0.5 px-2.5 py-1 rounded-[11px] type-body-reduced text-primary transition-[background-color] duration-150 hover:bg-quinary aria-[current=page]:hover:bg-transparent';
+  'group flex h-9 items-center gap-2.5 mb-0.5 px-2.5 py-1 squircle-[11px] type-body-reduced text-primary transition-[background-color] duration-150 not-aria-[current=page]:hover:bg-quinary';
 const itemSelectedFill = 'aria-[current=page]:bg-[color-mix(in_srgb,var(--systemPrimary)_10%,transparent)]';
 // Apple's glyphs, drawn at 24px (their 24-unit box), which the user preferred to Apple's own 28px.
 const icon =
@@ -195,7 +195,7 @@ function RecentsNav({ onNavigate, entries }: { onNavigate: () => void; entries: 
               <SectionNavLink to={target(r)} className={item} onNavigate={onNavigate}>
                 <span className={icon}>
                   {own ? <LocalPlaylistCover summary={own} /> : r.thumbnail ? (
-                    <span className="block size-6 overflow-hidden rounded-[6px]"><Artwork src={r.thumbnail} displayWidth={24} radius="6px" /></span>
+                    <span className="block size-6 overflow-hidden squircle-[6px]"><Artwork src={r.thumbnail} displayWidth={24} radius="6px" /></span>
                   ) : r.kind === 'album' ? <Disc3 size={17} strokeWidth={1.8} /> : <ListMusic size={17} strokeWidth={1.8} />}
                 </span>
                 <span className={navLabel}>{r.title}</span>
@@ -280,7 +280,7 @@ function LibraryNav({ onNavigate }: { onNavigate: () => void }) {
           aria-label={translateUi('playlists_tab.new_playlist')}
           title={translateUi('playlists_tab.new_playlist')}
           onClick={() => useNewPlaylistFlow.getState().open()}
-          className="mr-1 grid size-6 place-items-center rounded-[6px] text-secondary opacity-0 transition-[opacity,color] duration-150 hover:text-primary focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100"
+          className="mr-1 grid size-6 place-items-center squircle-[6px] text-secondary opacity-0 transition-[opacity,color] duration-150 hover:text-primary focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100"
         >
           <Plus size={14} strokeWidth={2} />
         </button>
@@ -337,12 +337,12 @@ export function Sidebar() {
       {/* Below 484px the sidebar is a drawer opened from the top bar's menu button. */}
       <nav
         ref={barRef}
-        className="absolute top-(--sidebar-inset) bottom-(--sidebar-inset) left-(--sidebar-inset) z-(--z-web-chrome) flex w-[calc(var(--web-navigation-width)-var(--sidebar-inset)-var(--sidebar-gap))] flex-col overflow-hidden rounded-(--sidebar-radius) [box-shadow:0_4px_28px_rgb(0_0_0/0.1)] [contain:layout_style] max-sm:w-[min(280px,calc(100vw-var(--sidebar-inset)*2))] max-sm:-translate-x-[calc(100%+var(--sidebar-inset)*2)] max-sm:transition-transform max-sm:duration-(--duration-panel) max-sm:ease-panel max-sm:will-change-transform max-sm:data-[open=true]:translate-none"
+        className="absolute top-(--sidebar-inset) bottom-(--sidebar-inset) left-(--sidebar-inset) z-(--z-web-chrome) flex w-[calc(var(--web-navigation-width)-var(--sidebar-inset)-var(--sidebar-gap))] flex-col overflow-hidden rounded-(--sidebar-radius) squircle-exact [box-shadow:0_4px_28px_rgb(0_0_0/0.1)] [contain:layout_style] max-sm:w-[min(280px,calc(100vw-var(--sidebar-inset)*2))] max-sm:-translate-x-[calc(100%+var(--sidebar-inset)*2)] max-sm:transition-transform max-sm:duration-(--duration-panel) max-sm:ease-panel max-sm:will-change-transform max-sm:data-[open=true]:translate-none"
         data-open={drawerOpen}
         aria-label={translateUi('pc.main')}
       >
         {/* The bar's glass is a layer of its own under the rows, not the nav itself: a filter on the nav would be a backdrop root and the drop's lens could not see the rows through it. */}
-        <div className="glass-layer pointer-events-none absolute inset-0 rounded-(--sidebar-radius) [--glass-r:28px] max-sm:glass-menu max-sm:before:hidden" aria-hidden="true">
+        <div className="glass-layer pointer-events-none absolute inset-0 rounded-(--sidebar-radius) [--glass-r:28px]" aria-hidden="true">
           <GlassRim />
         </div>
         {MAC_TRAFFIC_LIGHTS && (
@@ -352,7 +352,7 @@ export function Sidebar() {
           <PrefetchLink
             to="/home"
             state={{ restoreScroll: true }}
-            className="inline-flex items-center gap-2 rounded-[6px]"
+            className="inline-flex items-center gap-2 squircle-[6px]"
             aria-label={translateUi('pc.auden_home')}
             onClick={(e) => {
               if (location.pathname === '/home') {
@@ -384,7 +384,7 @@ export function Sidebar() {
               </span>
               <span className={navLabel}>{translateUi('ui.auden_extension')}</span>
               {update.state === 'available' && (
-                <span className="ml-auto rounded-[10px] bg-key px-[7px] py-0.5 type-subhead-emphasized text-white" title={translateUi('pc.version_version_is_available', { version: update.latest.version })}>
+                <span className="ml-auto squircle-[10px] bg-key px-[7px] py-0.5 type-subhead-emphasized text-white" title={translateUi('pc.version_version_is_available', { version: update.latest.version })}>
                   {translateUi('pc.update')}
                 </span>
               )}
@@ -402,7 +402,7 @@ export function Sidebar() {
                     ? translateUi('pc.downloading_update')
                     : translateUi('pc.software_update')}
               </span>
-              <span className="ml-auto rounded-[10px] bg-key px-[7px] py-0.5 type-subhead-emphasized text-white" title={translateUi('pc.auden_version_is_available', { version: softwareUpdate.available.version })}>
+              <span className="ml-auto squircle-[10px] bg-key px-[7px] py-0.5 type-subhead-emphasized text-white" title={translateUi('pc.auden_version_is_available', { version: softwareUpdate.available.version })}>
                 {softwareUpdate.available.version}
               </span>
             </button>
@@ -422,7 +422,7 @@ export function Sidebar() {
             )}
             <PrefetchNavLink
               to="/settings"
-              className="grid size-7 flex-none place-items-center rounded-nav text-secondary hover:bg-quinary hover:text-primary aria-[current=page]:bg-quinary aria-[current=page]:text-primary"
+              className="grid size-7 flex-none place-items-center squircle-nav text-secondary hover:bg-quinary hover:text-primary aria-[current=page]:bg-quinary aria-[current=page]:text-primary"
               aria-label={inSettings ? translateUi('pc.close_settings') : translateUi('pc.settings')}
               title={inSettings ? translateUi('pc.back_to_previous_page') : translateUi('pc.settings')}
               onClick={(e) => {

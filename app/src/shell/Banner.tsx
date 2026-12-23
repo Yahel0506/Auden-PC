@@ -25,7 +25,7 @@ export function Banner({ title, detail, action, onDismiss, variant = 'band' }: B
     return (
       <div className="pointer-events-none relative pr-(--body-gutter) pb-3 pl-[calc(var(--web-navigation-width)+var(--body-gutter))] max-sm:pl-4 max-sm:pr-4">
         <div
-          className="pointer-events-auto flex h-11 items-center gap-3 rounded-[12px] border-[0.5px] border-vibrant-divider bg-[color-mix(in_oklab,var(--systemPrimary)_8%,var(--pageBG))] py-1.5 pr-2 pl-4 text-primary shadow-glass"
+          className="pointer-events-auto flex h-11 items-center gap-3 squircle-[12px] border-[0.5px] border-vibrant-divider bg-[color-mix(in_oklab,var(--systemPrimary)_8%,var(--pageBG))] py-1.5 pr-2 pl-4 text-primary shadow-glass"
           role="region"
           aria-label={title}
         >

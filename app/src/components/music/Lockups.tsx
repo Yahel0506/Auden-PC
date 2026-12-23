@@ -19,7 +19,7 @@ const lockup = 'flex min-w-0 flex-col [contain:layout_style]';
 const caption = 'mt-2 flex min-w-0 flex-col gap-px';
 const title = 'flex min-w-0 items-center type-callout [&>:first-child]:truncate';
 const subtitle = 'truncate type-callout text-secondary';
-const overlayLink = 'absolute inset-0 z-1 rounded-[inherit]';
+const overlayLink = 'absolute inset-0 z-1 rounded-inherit';
 
 /** Artist names as links where YouTube links them, else the given subtitle. */
 function Byline({ item }: { item: MusicItem }) {
@@ -75,7 +75,7 @@ function LockupArtwork({ item, width, aspect }: { item: MusicItem; width: number
   );
   const playing = usePlayer((s) => current && (s.status === 'playing' || s.status === 'buffering'));
   return (
-    <div className="group/art relative rounded-artwork-md">
+    <div className="group/art relative squircle-artwork-md">
       <Artwork src={item.thumbnail} displayWidth={width} aspect={aspect} radius="var(--radius-artwork-medium)" />
       {current && (
         <PlayingIndicator
@@ -89,7 +89,7 @@ function LockupArtwork({ item, width, aspect }: { item: MusicItem; width: number
         <button className={overlayLink} aria-label={`${translateUi('ui.play')} ${item.title}`} onClick={() => playTrack(item)} />
       )}
       {/* Hover scrim and platter (report §2: --lockupHoverBGColor, opacity .1s ease-in). */}
-      <div className="pointer-events-none absolute inset-0 z-2 rounded-[inherit] bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-focus-visible/art:opacity-100 group-hover/art:opacity-100">{isPlayable(item) && <PlayPlatter item={item} />}</div>
+      <div className="pointer-events-none absolute inset-0 z-2 rounded-inherit bg-lockup-hover opacity-0 transition-opacity duration-100 ease-in group-focus-visible/art:opacity-100 group-hover/art:opacity-100">{isPlayable(item) && <PlayPlatter item={item} />}</div>
       {/* The track menu (report §14) for playable items: top-right, the
           platter's counterpart in the same glass, revealed with the scrim
           and held visible while its menu is open. */}
@@ -177,7 +177,7 @@ export function TrackLockup({ item, onPlay }: { item: MusicItem; onPlay?: () => 
     // 52px art column (40 + 12 gap), content, menu; 55px tall.
     <div className="group/track grid h-[55px] grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-3 py-[7.5px] pr-3.5 pl-0 [contain:layout_style]">
       <button
-        className="group/art relative w-10 rounded-artwork-sm"
+        className="group/art relative w-10 squircle-artwork-sm"
         aria-label={playing ? `${translateUi('ui.pause')} ${item.title}` : `${translateUi('ui.play')} ${item.title}`}
         onClick={onArtClick}
       >
@@ -189,7 +189,7 @@ export function TrackLockup({ item, onPlay }: { item: MusicItem; onPlay?: () => 
           />
         )}
         <span
-          className="absolute inset-0 grid place-items-center rounded-[inherit] bg-lockup-hover text-white opacity-0 transition-opacity duration-100 ease-in group-hover/track:opacity-100 group-focus-visible/art:opacity-100"
+          className="absolute inset-0 grid place-items-center rounded-inherit bg-lockup-hover text-white opacity-0 transition-opacity duration-100 ease-in group-hover/track:opacity-100 group-focus-visible/art:opacity-100"
           aria-hidden="true"
         >
           {playing ? <PauseIcon size={16} /> : <PlayIcon size={16} />}

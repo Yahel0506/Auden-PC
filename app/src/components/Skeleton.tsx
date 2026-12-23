@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { squircleStyle } from '@/auden/appearance/shape/squircle';
 
 interface BlockProps {
   width?: CSSProperties['width'];
@@ -12,7 +13,7 @@ interface BlockProps {
 // A soft highlight sweeping left to right; still under reduced motion. The sweep animates
 // `transform` from the -100% it starts at, so it is set as a transform, not a translate.
 const block =
-  'relative shrink-0 overflow-hidden rounded-[4px] bg-skeleton [contain:layout_style_paint] after:absolute after:inset-0 after:transform-[translate3d(-100%,0,0)] after:animate-shimmer after:bg-[linear-gradient(90deg,transparent_0,var(--skeleton-shimmer)_50%,transparent_100%)] after:will-change-transform motion-reduce:after:hidden motion-reduce:after:animate-none';
+  'relative shrink-0 overflow-hidden squircle-[4px] bg-skeleton [contain:layout_style_paint] after:absolute after:inset-0 after:transform-[translate3d(-100%,0,0)] after:animate-shimmer after:bg-[linear-gradient(90deg,transparent_0,var(--skeleton-shimmer)_50%,transparent_100%)] after:will-change-transform motion-reduce:after:hidden motion-reduce:after:animate-none';
 
 /** A placeholder box with a shimmer. Purely decorative, so hidden from AT. */
 export function SkeletonBlock({ width, height, radius, aspectRatio, className, style }: BlockProps) {
@@ -20,7 +21,7 @@ export function SkeletonBlock({ width, height, radius, aspectRatio, className, s
     <div
       aria-hidden="true"
       className={className ? `${block} ${className}` : block}
-      style={{ width, height, borderRadius: radius, aspectRatio, ...style }}
+      style={{ width, height, ...squircleStyle(radius), aspectRatio, ...style }}
     />
   );
 }

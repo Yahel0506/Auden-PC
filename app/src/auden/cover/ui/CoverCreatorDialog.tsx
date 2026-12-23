@@ -159,11 +159,11 @@ function CreatorSession({ playlistTitle, songCount, initialDesign, images: initi
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex max-h-[min(640px,calc(100vh-96px))] w-[min(880px,calc(100vw-32px))] animate-zoom flex-col overflow-hidden rounded-[14px] bg-page shadow-glass"
+        className="flex max-h-[min(640px,calc(100vh-96px))] w-[min(880px,calc(100vw-32px))] animate-zoom flex-col overflow-hidden squircle-[14px] bg-page shadow-glass"
       >
         <header className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 py-3">
           <div className="justify-self-start">
-            <button type="button" onClick={onCancel} className="rounded-[10px] px-3 py-1.5 type-callout-emphasized text-primary hover:bg-quinary">
+            <button type="button" onClick={onCancel} className="squircle-[10px] px-3 py-1.5 type-callout-emphasized text-primary hover:bg-quinary">
               {t('cover_creator.cancel')}
             </button>
           </div>
@@ -175,7 +175,7 @@ function CreatorSession({ playlistTitle, songCount, initialDesign, images: initi
               type="button"
               disabled={saving}
               onClick={() => void save()}
-              className="rounded-[10px] px-3 py-1.5 type-callout-emphasized text-key hover:bg-quinary disabled:opacity-45"
+              className="squircle-[10px] px-3 py-1.5 type-callout-emphasized text-key hover:bg-quinary disabled:opacity-45"
             >
               {t('cover_creator.save')}
             </button>
@@ -205,7 +205,7 @@ function CreatorSession({ playlistTitle, songCount, initialDesign, images: initi
           </div>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
             {/* Columns sized to their labels, spread across the row: "Background" is not cut to "Backgr..." in a fifth of the width. */}
-            <div role="group" aria-label={t('cover_creator.title')} className="grid shrink-0 grid-cols-[repeat(5,auto)] justify-between gap-1 rounded-[14px] bg-quinary p-1">
+            <div role="group" aria-label={t('cover_creator.title')} className="grid shrink-0 grid-cols-[repeat(5,auto)] justify-between gap-1 squircle-[14px] bg-quinary p-1">
               {TABS.map(({ id, icon: Icon, label }) => {
                 const on = state.tab === id;
                 return (
@@ -214,7 +214,7 @@ function CreatorSession({ playlistTitle, songCount, initialDesign, images: initi
                     type="button"
                     aria-pressed={on}
                     onClick={() => dispatch({ type: 'tab', tab: id })}
-                    className={`flex flex-col items-center gap-1 rounded-[10px] px-1 py-2 transition-colors ${
+                    className={`flex flex-col items-center gap-1 squircle-[10px] px-1 py-2 transition-colors ${
                       on ? 'bg-page text-key shadow-glass' : 'text-secondary hover:text-primary'
                     }`}
                   >

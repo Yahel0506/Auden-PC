@@ -141,7 +141,7 @@ export function Words({ text, at, stagger = 70, className = '', color }: { text:
 }
 
 /** A picture or a stand-in for one: the artwork when there is one, a waveform glyph (as mobile) when not. */
-export function Cover({ url, size, round = 'rounded-lg', className = '', alt = '' }: {
+export function Cover({ url, size, round = 'squircle-[8px]', className = '', alt = '' }: {
   url: string | null | undefined;
   label: string;
   size: number;

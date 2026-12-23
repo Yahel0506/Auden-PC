@@ -185,7 +185,7 @@ export function CoverCropDialog({ file, onDone, onCancel }: CoverCropDialogProps
           height={CANVAS_H}
           tabIndex={0}
           aria-label={translateUi('cover_crop.title')}
-          className="h-auto w-[380px] max-w-full cursor-grab touch-none rounded-[12px] bg-black outline-none active:cursor-grabbing"
+          className="h-auto w-[380px] max-w-full cursor-grab touch-none squircle-[12px] bg-black outline-none active:cursor-grabbing"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={endDrag}

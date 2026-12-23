@@ -1,3 +1,4 @@
+import { CSS_REACH } from '@/auden/appearance/shape/squircle';
 import { prefersReducedMotion } from '@/lib/reduceMotion';
 /**
  * Apple-style miniplayer <-> full-screen player spring transition.
@@ -340,7 +341,7 @@ export function startFullScreenTransition({
         const cssRadius = visualRadius / Math.max(0.05, Math.min(sx, sy) * pauseScale);
         innerFrames.push({
           offset: u,
-          borderRadius: `${cssRadius.toFixed(2)}px`,
+          borderRadius: `${(cssRadius * CSS_REACH).toFixed(2)}px`,
         });
       }
 

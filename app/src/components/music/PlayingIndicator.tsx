@@ -96,7 +96,7 @@ export function PlayingIndicator({
           ref={(el) => {
             barRefs.current[index] = el;
           }}
-          className="h-full w-[3px] origin-bottom rounded-[1.5px] bg-current will-change-transform"
+          className="h-full w-[3px] origin-bottom squircle-[1.5px] bg-current will-change-transform"
           style={{ transform: `scaleY(${min})` }}
         />
       ))}
@@ -113,7 +113,7 @@ export function PlayingIndicator({
 
   return (
     <span
-      className={`inline-grid size-6 place-items-center rounded-[6px] bg-[rgb(0_0_0/0.52)] text-white ${className}`}
+      className={`inline-grid size-6 place-items-center squircle-[6px] bg-[rgb(0_0_0/0.52)] text-white ${className}`}
       role="img"
       aria-label={translateUi('ui.now_playing')}
     >

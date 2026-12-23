@@ -720,7 +720,7 @@ function LyricsHeader({
 function PermissionNotice({ origins }: { origins: string[] }) {
   const names = origins.map((o) => new URL(o).host.replace(/^www\./, ''));
   return (
-    <div className="mx-4 my-1.5 flex items-center gap-2.5 rounded-[10px] bg-quinary px-2.5 py-2 type-callout text-secondary">
+    <div className="mx-4 my-1.5 flex items-center gap-2.5 squircle-[10px] bg-quinary px-2.5 py-2 type-callout text-secondary">
       <span>
         {translateUi('lyrics_panel.providers_need_extension_permission', {
           providers: names.slice(0, 2).join(', '),
@@ -797,7 +797,7 @@ function LyricsSkeleton({ full }: { full: boolean }) {
           {rows.map((w, r) => (
             <div
               key={r}
-              className="h-5 animate-pulse rounded-[4px] bg-[currentColor] text-primary opacity-15 motion-reduce:animate-none"
+              className="h-5 animate-pulse squircle-[4px] bg-[currentColor] text-primary opacity-15 motion-reduce:animate-none"
               style={{ width: `${w * 100}%`, animationDelay: `${(b * 3 + r) * 90}ms` }}
             />
           ))}

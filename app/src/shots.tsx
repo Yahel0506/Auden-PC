@@ -1,4 +1,5 @@
 // Isolated visual fixture entrypoint. It is not imported by the product build.
+import '@/auden/appearance/shape/start';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';

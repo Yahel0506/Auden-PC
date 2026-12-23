@@ -104,7 +104,7 @@ function Row({
       tabIndex={0}
       data-queue-row
       data-entry={entryId}
-      className={`group/row relative grid h-[55px] grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-row px-2.5 [contain:layout_style] [content-visibility:auto] [contain-intrinsic-size:auto_55px] hover:bg-quinary data-dragging:opacity-40 data-over:before:absolute data-over:before:inset-x-2.5 data-over:before:-top-px data-over:before:border-t-2 data-over:before:border-t-key${history ? ' opacity-60' : ''}`}
+      className={`group/row relative grid h-[55px] grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-x-3 squircle-row px-2.5 [contain:layout_style] [content-visibility:auto] [contain-intrinsic-size:auto_55px] hover:bg-quinary data-dragging:opacity-40 data-over:before:absolute data-over:before:inset-x-2.5 data-over:before:-top-px data-over:before:border-t-2 data-over:before:border-t-key${history ? ' opacity-60' : ''}`}
       data-over={over || undefined}
       data-dragging={dragging || undefined}
       draggable={!history}
@@ -135,7 +135,7 @@ function Row({
       <div className="relative size-11">
         <Artwork src={track.thumbnail} displayWidth={44} radius="6px" />
         {!history && (
-          <span className="absolute inset-0 hidden cursor-grab place-items-center rounded-[6px] bg-black/45 text-white group-hover/row:grid" aria-hidden="true">
+          <span className="absolute inset-0 hidden cursor-grab place-items-center squircle-[6px] bg-black/45 text-white group-hover/row:grid" aria-hidden="true">
             <GripVertical size={18} />
           </span>
         )}
@@ -268,7 +268,7 @@ function Skeleton() {
     <div aria-hidden="true">
       {[0, 1, 2, 3].map((n) => (
         <div key={n} className="flex h-[55px] items-center gap-3 px-2.5">
-          <span className="size-11 flex-none rounded-[6px] bg-quinary" />
+          <span className="size-11 flex-none squircle-[6px] bg-quinary" />
           <span className="flex flex-1 flex-col gap-2">
             <span className="h-2.5 w-2/5 rounded-pill bg-quinary" />
             <span className="h-2.5 w-1/4 rounded-pill bg-quinary" />

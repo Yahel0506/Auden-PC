@@ -69,7 +69,7 @@ describe('the material as LiquidGlass.kt', () => {
   });
   it('writes the rim as a rule, not a variable', () => {
     expect(glassCss(false, 0.9)).toContain(rimRule(false));
-    expect(glassCss(true, 0.9)).toContain('.glass-bar::after');
+    expect(glassCss(true, 0.9)).toContain('.glass-rim-side');
     expect(glassVars('light', 0.9)).not.toHaveProperty('--glass-rim-white');
   });
   it('is the same in the variables as in the functions', () => {
