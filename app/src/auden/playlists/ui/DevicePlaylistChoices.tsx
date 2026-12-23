@@ -1,5 +1,5 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { SfArrowBack } from '@/components/icons/mobile';
+import { SfAdd, SfArrowBack } from '@/components/icons/mobile';
 import { MenuHeader, MenuItem, MenuSeparator } from '@/components/Menu';
 import type { Track } from '@/data/music/types';
 import { toast } from '@/state/toast';
@@ -16,6 +16,7 @@ export function DevicePlaylistChoices({ tracks, onDone, onBack }: { tracks: Trac
       <MenuSeparator />
       <MenuHeader>{translateUi("device_playlist_choices.playlists_on_this_device")}</MenuHeader>
       <MenuItem
+        icon={<SfAdd size={16} />}
         onSelect={() => {
           onDone();
           void newPlaylist(tracks);

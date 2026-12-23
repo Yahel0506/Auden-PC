@@ -1,5 +1,5 @@
-import { AppleMusicMark, SpotifyMark, TidalMark, YtMusicMark } from '@/components/icons/brands';
-import { MdCheck, MdDescription, MdKeyboardArrowDown, MdUndo, SfTransfer } from '@/components/icons/mobile';
+import { AppleMusicMark, SpotifyMark, YtMusicMark } from '@/components/icons/brands';
+import { MdCheck, MdDescription, MdKeyboardArrowDown, MdUndo, SfTransfer, ServiceTidal } from '@/components/icons/mobile';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useMatchReview } from '@/auden/playlists/matchReview';
@@ -162,7 +162,7 @@ function Start() {
 
       <h2 className={settingsUi.sectionHeader}>{translateUi('transfer.not_applicable')}</h2>
       <ul className={settingsUi.group}>
-        {([['Apple Music', <AppleMusicMark key="a" size={22} />], ['Tidal', <TidalMark key="t" size={22} />]] as const).map(([service, icon]) => (
+        {([['Apple Music', <AppleMusicMark key="a" size={22} />], ['Tidal', <ServiceTidal key="t" size={22} />]] as const).map(([service, icon]) => (
           <Unavailable key={service} title={service} icon={icon} reason={translateUi('transfer.no_signin_service')} />
         ))}
       </ul>

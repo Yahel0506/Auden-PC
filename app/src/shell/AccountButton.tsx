@@ -1,5 +1,5 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { MdKeyboardArrowDown, SfChevronRight } from '@/components/icons/mobile';
+import { MdKeyboardArrowDown, SfAdd, SfChevronRight, SfLogout } from '@/components/icons/mobile';
 import { useCallback, useState } from 'react';
 import { Menu, MenuHeader, MenuItem, MenuSeparator } from '@/components/Menu';
 import { useRefreshYtAuth, useSelectChannel, useSetConnected, useYtAuth } from '@/extension/useYtAuth';
@@ -133,6 +133,7 @@ export function AccountButton() {
           ))}
           <MenuSeparator />
           <MenuItem
+            icon={<SfAdd size={16} />}
             onSelect={() => {
               close();
               window.open(SIGN_IN_URL.replace('ServiceLogin', 'AddSession'), '_blank', 'noreferrer');
@@ -143,6 +144,7 @@ export function AccountButton() {
           </MenuItem>
           <MenuItem
             destructive
+            icon={<SfLogout size={16} />}
             onSelect={() => {
               close();
               connect.mutate(false);

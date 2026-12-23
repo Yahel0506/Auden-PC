@@ -1,4 +1,4 @@
-import { MdBookmark, MdBookmarkBorder, MdGraphicEq, MdRefresh, SfArrowBack, SfChevronRight } from '@/components/icons/mobile';
+import { MdBookmark, MdBookmarkBorder, MdGraphicEq, MdRefresh, SfArrowBack, SfChevronRight, SfPlay } from '@/components/icons/mobile';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { Menu, MenuItem } from '@/components/Menu';
@@ -89,7 +89,7 @@ export function SetButton({ card, actions, index, className = '', style, childre
       </button>
       {anchor && (
         <Menu anchor={anchor} at={at} onClose={close} label={title}>
-          <MenuItem onSelect={() => (close(), actions.start(card))}>{translateUi('dj_shelves.play')}</MenuItem>
+          <MenuItem icon={<SfPlay size={16} />} onSelect={() => (close(), actions.start(card))}>{translateUi('dj_shelves.play')}</MenuItem>
           {card.regenerable && <MenuItem icon={<MdRefresh size={15} />} onSelect={() => (close(), actions.again(card))}>{translateUi('dj_shelves.again')}</MenuItem>}
           {card.request && (
             <MenuItem icon={saved ? <MdBookmark size={15} /> : <MdBookmarkBorder size={15} />} onSelect={() => (close(), actions.save(card))}>

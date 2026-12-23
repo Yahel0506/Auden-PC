@@ -1,6 +1,6 @@
 ﻿import { party, useParty } from '@/party/listenTogether';
 import { RepeatOneIcon } from '@/components/icons/Transport';
-import { BcAutomix, BcInfinity, BcRepeat, BcShuffle, MdClose, MdDragHandle, MdGraphicEq, MdMoreHoriz, MdPlaylistPlay, SfChevronRight } from '@/components/icons/mobile';
+import { BcAutomix, BcInfinity, BcRepeat, BcShuffle, MdClose, MdDragHandle, MdGraphicEq, MdMoreHoriz, MdPlaylistPlay, SfAddToPlaylist, SfChevronRight, SfPlay, SfPlayNext, SfTrash } from '@/components/icons/mobile';
 import type { MoodId } from '@/auden/autoplay/mood';
 import { useMoods } from '@/auden/autoplay/moodStore';
 import { newPlaylist } from '@/auden/playlists/actions';
@@ -172,14 +172,14 @@ function Row({
       </div>
       {anchor && (
         <Menu key={point ? `${point.x},${point.y}` : 'button'} anchor={anchor} at={point} onClose={close} label={track.title}>
-          <MenuItem onSelect={() => (close(), jumpTo(at))}>{translateUi('up_next.play_now')}</MenuItem>
+          <MenuItem icon={<SfPlay size={16} />} onSelect={() => (close(), jumpTo(at))}>{translateUi('up_next.play_now')}</MenuItem>
           {history ? (
-            <MenuItem onSelect={() => (close(), playNext([track], entry.source))}>{translateUi('up_next.play_next')}</MenuItem>
+            <MenuItem icon={<SfPlayNext size={16} />} onSelect={() => (close(), playNext([track], entry.source))}>{translateUi('up_next.play_next')}</MenuItem>
           ) : (
             <>
-              <MenuItem onSelect={() => (close(), toNext())}>{translateUi('up_next.play_next')}</MenuItem>
+              <MenuItem icon={<SfPlayNext size={16} />} onSelect={() => (close(), toNext())}>{translateUi('up_next.play_next')}</MenuItem>
               <MenuSeparator />
-              <MenuItem destructive onSelect={() => (close(), remove())}>
+              <MenuItem destructive icon={<SfTrash size={16} />} onSelect={() => (close(), remove())}>
                 {translateUi('up_next.remove')}
               </MenuItem>
             </>
@@ -574,6 +574,7 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
         {anchor && (
           <Menu anchor={anchor} onClose={close} label={translateUi('up_next.playback_options')}>
             <MenuItem
+              icon={<SfAddToPlaylist size={16} />}
               onSelect={() => {
                 close();
                 // The queue as it stands (a DJ set's voice clips left out), kept on this computer.

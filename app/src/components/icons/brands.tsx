@@ -17,9 +17,6 @@ export const DiscordMark = mark('M20.317,4.3698C18.7632,3.6566 17.1166,3.1458 15
 export const SpotifyMark = mark('M12,12m-12,0a12,12 0,1 1,24 0a12,12 0,1 1,-24 0M6.4,8.3C10.2,7 14.4,7.4 17.8,9.4A0.9,0.9 0 0 1 17.8,11.2C14.4,9.2 10.2,8.8 6.4,10.1A0.9,0.9 0 0 1 6.4,8.3ZM7.3,11.65C10.2,10.75 13.5,11.15 16.4,12.75A0.85,0.85 0 0 1 16.4,14.45C13.5,12.85 10.2,12.45 7.3,13.35A0.85,0.85 0 0 1 7.3,11.65ZM8.2,14.8C10.5,14.2 13,14.5 15.2,15.8A0.8,0.8 0 0 1 15.2,17.4C13,16.1 10.5,15.8 8.2,16.4A0.8,0.8 0 0 1 8.2,14.8Z');
 export const YtMusicMark = mark('M12,12m-12,0a12,12 0,1 1,24 0a12,12 0,1 1,-24 0M12,12m-8.7,0a8.7,8.7 0,1 1,17.4 0a8.7,8.7 0,1 1,-17.4 0M12,12m-7.1,0a7.1,7.1 0,1 1,14.2 0a7.1,7.1 0,1 1,-14.2 0M10.6,9.7L14.8,12L10.6,14.3Z');
 
-/** The phone draws Tidal's itself (ServiceGlyphs.Tidal): four diamonds. */
-export const TidalMark = mark('M5.2,4.4L8.8,8L5.2,11.6L1.6,8ZM12,4.4L15.6,8L12,11.6L8.4,8ZM18.8,4.4L22.4,8L18.8,11.6L15.2,8ZM12,11.6L15.6,15.2L12,18.8L8.4,15.2Z');
-
 /** Apple Music's is a picture on the phone (apple_music_logo.png), tinted like the others: its shape masks the ink. */
 export function AppleMusicMark({ size = 24 }: { size?: number }) {
   const mask = `url("${appleMusicLogo}") center / contain no-repeat`;

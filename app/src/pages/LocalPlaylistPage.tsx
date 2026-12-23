@@ -1,7 +1,7 @@
 import { LIKED_PLAYLIST_ID } from '@/auden/library/deviceLikes';
 import { isAlbumList } from '@/auden/library/listKind';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { MdMoreHoriz } from '@/components/icons/mobile';
+import { MdChecklist, MdContentCopy, MdMoreHoriz, MdSearch, SfFileUpload, SfPencil, SfTrash } from '@/components/icons/mobile';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { DetailHeader, detailButton } from '@/components/music/DetailHeader';
@@ -144,24 +144,25 @@ export default function LocalPlaylistPage() {
         <Menu anchor={menu} placement="below-end" onClose={closeMenu} label={title}>
           {!selecting && items.length > 0 && (
             <>
-              <MenuItem onSelect={() => (closeMenu(), useSelection.getState().enter())}>{translateUi('selection.select')}</MenuItem>
+              <MenuItem icon={<MdChecklist size={16} />} onSelect={() => (closeMenu(), useSelection.getState().enter())}>{translateUi('selection.select')}</MenuItem>
               <MenuSeparator />
             </>
           )}
           <PinMenuItem id={id} onDone={closeMenu} />
-          {!builtIn && !album && <MenuItem onSelect={() => (closeMenu(), setEditing(true))}>{translateUi('playlist_editor.title')}</MenuItem>}
-          <MenuItem onSelect={() => (closeMenu(), void duplicate(id).then((copy) => copy && navigate(`/local/playlist/${encodeURIComponent(copy)}`)))}>{translateUi("local_playlist_page.duplicate")}</MenuItem>
-          <MenuItem onSelect={() => (closeMenu(), void downloadPlaylist(id, 'M3U8'))}>{translateUi("local_playlist_page.m3u8_songs_with_files")}</MenuItem>
-          <MenuItem onSelect={() => (closeMenu(), void downloadPlaylist(id, 'XSPF'))}>{translateUi("local_playlist_page.xspf")}</MenuItem>
-          <MenuItem onSelect={() => (closeMenu(), void downloadPlaylist(id, 'AUDEN'))}>{translateUi("local_playlist_page.auden_json_keeps_everything")}</MenuItem>
+          {!builtIn && !album && <MenuItem icon={<SfPencil size={16} />} onSelect={() => (closeMenu(), setEditing(true))}>{translateUi('playlist_editor.title')}</MenuItem>}
+          <MenuItem icon={<MdContentCopy size={16} />} onSelect={() => (closeMenu(), void duplicate(id).then((copy) => copy && navigate(`/local/playlist/${encodeURIComponent(copy)}`)))}>{translateUi("local_playlist_page.duplicate")}</MenuItem>
+          <MenuItem icon={<SfFileUpload size={16} />} onSelect={() => (closeMenu(), void downloadPlaylist(id, 'M3U8'))}>{translateUi("local_playlist_page.m3u8_songs_with_files")}</MenuItem>
+          <MenuItem icon={<SfFileUpload size={16} />} onSelect={() => (closeMenu(), void downloadPlaylist(id, 'XSPF'))}>{translateUi("local_playlist_page.xspf")}</MenuItem>
+          <MenuItem icon={<SfFileUpload size={16} />} onSelect={() => (closeMenu(), void downloadPlaylist(id, 'AUDEN'))}>{translateUi("local_playlist_page.auden_json_keeps_everything")}</MenuItem>
           {canReviewMatches(playlist.data) && (
-            <MenuItem onSelect={() => (closeMenu(), useMatchReview.getState().open(id))}>{translateUi('match_review.title')}</MenuItem>
+            <MenuItem icon={<MdSearch size={16} />} onSelect={() => (closeMenu(), useMatchReview.getState().open(id))}>{translateUi('match_review.title')}</MenuItem>
           )}
           {!builtIn && (
             <>
               <MenuSeparator />
               <MenuItem
                 destructive
+                icon={<SfTrash size={16} />}
                 onSelect={() => (closeMenu(), setDeleting(true))}
               >
                 {translateUi("local_playlist_page.delete")}

@@ -1,3 +1,4 @@
+import { SfPin } from '@/components/icons/mobile';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { MenuItem } from '@/components/Menu';
 import { toast } from '@/state/toast';
@@ -8,6 +9,7 @@ export function PinMenuItem({ id, onDone }: { id: string; onDone: () => void }) 
   const pinned = usePins((s) => s.pinned.includes(id));
   return (
     <MenuItem
+      icon={<SfPin size={16} />}
       onSelect={() => {
         if (!usePins.getState().toggle(id)) toast(translateUi('pins.limit', { count: MAX_PINNED }));
         onDone();

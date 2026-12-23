@@ -213,7 +213,7 @@ export function MenuItem({
     >
       <span className="me-2.5 inline-grid w-7 flex-none place-items-center [&_svg]:size-[21px]">{icon ?? check}</span>
       <span className="flex min-w-0 flex-1 flex-col gap-px">
-        <span className={`line-clamp-2 text-[17px] leading-[21px] tracking-[-0.3px]${active ? ' text-key' : ''}`}>{children}</span>
+        <span className={`line-clamp-3 text-[17px] leading-[21px] tracking-[-0.3px]${active ? ' text-key' : ''}`}>{children}</span>
         {description && <span className="truncate text-[14px] leading-[17px] text-(--menu-secondary)">{description}</span>}
       </span>
       {trailing && <span className="ms-2.5 flex-none text-[15px] text-(--menu-secondary)">{trailing}</span>}
