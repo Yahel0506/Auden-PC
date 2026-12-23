@@ -181,7 +181,12 @@ async function planAndQueue(r: Run, how: { kind: 'append' } | { kind: 'steer'; c
   const mine = how.kind === 'steer' ? ++r.steers : r.steers;
   if (how.kind === 'append') r.planning = true;
   try {
-    const block = r.planner.next();
+    let block = r.planner.next();
+    // What was asked for has all been played: the DJ goes on with its own choice instead of leaving.
+    if (!block && how.kind === 'append' && r.planner.request) {
+      r.planner.setRequest(null);
+      block = r.planner.next();
+    }
     if (!block) {
       // Nothing left to make a set from (a small library, or everything played): the DJ steps aside, and what is queued
       // plays out with AutoPlay and the listener's settings back, rather than leaving the player to run dry.

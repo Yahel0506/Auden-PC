@@ -141,7 +141,7 @@ describe('starting', () => {
     await flush();
     const songs = usePlayer.getState().queue.filter((e) => e.track.source !== 'clip').map((e) => e.track.artists[0]!.name);
     expect(songs.length).toBeGreaterThan(0);
-    expect(songs.every((a) => a === 'Cy')).toBe(true);
+    expect(songs.slice(0, 5).every((a) => a === 'Cy')).toBe(true);
   });
 });
 
@@ -331,7 +331,7 @@ describe('stopping and steering', () => {
     const now = usePlayer.getState();
     expect(now.queue[now.index]!.track.source).toBe('clip');
     const upcoming = now.queue.slice(now.index + 1).filter((e) => e.track.source !== 'clip').map((e) => e.track.artists[0]!.name);
-    expect(upcoming.every((a) => a === 'Di')).toBe(true);
+    expect(upcoming.slice(0, 5).every((a) => a === 'Di')).toBe(true);
   });
   it('an ask the library cannot answer is searched for, and the DJ only chooses itself when nothing turns up', async () => {
     const hits = Array.from({ length: 6 }, (_, i) => ({ videoId: `found00000${i}`, title: `Hit ${i}`, artists: [{ name: `New ${i}`, id: null }], album: null, durationSec: 180, explicit: false, thumbnail: null, index: null, plays: null }) as Track);
@@ -346,16 +346,28 @@ describe('stopping and steering', () => {
     search.mockResolvedValue([]);
     expect(await steerDj('Nobody Known')).toEqual({ ok: true });
   });
+  it('an ask used up does not end the session: the DJ goes on with its own choice', async () => {
+    const small = pool(72);
+    small.tracks = small.tracks.filter((t) => t.artist !== 'Di' || Number(t.title.slice(5)) < 40); // four songs of Di
+    await startDj(async () => small, '', deps());
+    await flush();
+    expect(await steerDj('Di')).toEqual({ ok: true });
+    await flush();
+    await flush();
+    expect(useDj.getState().phase).toBe('on');
+    const artists = usePlayer.getState().queue.filter((e) => e.track.source !== 'clip').map((e) => e.track.artists[0]!.name);
+    expect(artists.at(-1)).not.toBe('Di');
+  });
   it('a cut to a new set never says "that was…"', async () => {
     const said: string[] = [];
-    await startDj(async () => pool(), '', deps({ speak: async (text) => (said.push(text), { clip: goodClip() }) }));
-    await flush();
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 8; i++) {
+      await startDj(async () => pool(), '', deps({ now: () => 1_700_000_000_000 + i, speak: async (text) => (said.push(text), { clip: goodClip() }) }));
       await flush();
-      const at = said.length; // what comes after is the cut's own line first, then the set planned behind it
+      const at = said.length; // what follows is the cut's own line first, then the set planned behind it
       await steerDj('');
       expect(said[at]).toBeTruthy();
       expect(said[at]).not.toMatch(/^That was/);
+      resetDjForTests();
     }
   });
   it('a render that finishes after a stop queues nothing and holds no clip', async () => {
