@@ -65,6 +65,12 @@ describe('album', () => {
     expect(album.description).not.toContain('OK_Comp...');
   });
 
+  it('does not take the word that joins two artists for a third one', () => {
+    const header = { title: { text: 'La Limonada' }, strapline_text_one: { runs: [{ text: 'Bacilos' }, { text: ' y ' }, { text: 'Jósean Log' }] } };
+    const joined = mapAlbum('MPREb_y', { header, contents: [], sections: [], url: null } as unknown as Parameters<typeof mapAlbum>[1]);
+    expect(joined.artists.map((a) => a.name)).toEqual(['Bacilos', 'Jósean Log']);
+  });
+
   it('reads numbered tracks with durations', () => {
     expect(album.tracks.length).toBeGreaterThan(3);
     album.tracks.forEach((track, i) => {

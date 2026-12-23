@@ -307,9 +307,9 @@ function libraryToggle(header: YTNodes.MusicResponsiveHeader | null | undefined)
 function headerInfo(header: YTNodes.MusicResponsiveHeader | null | undefined): HeaderInfo {
   const strapline = header?.strapline_text_one as unknown as { text?: string; runs?: { text: string; endpoint?: unknown }[] } | undefined;
   const artists: ArtistRef[] = (strapline?.runs ?? [])
-    .filter((run) => run.text.trim() && !/^[•,&]$|^ (•|&) $/.test(run.text.trim()))
-    .map((run) => ({ name: run.text.trim(), id: linkOf(run.endpoint)?.browseId ?? null }))
-    .filter((a) => a.name !== '•' && a.name !== ',' && a.name !== '&');
+    // What joins two names ("•", ",", " & ", or the account language's " y ", " and ") is unlinked and padded with a space.
+    .filter((run) => run.text.trim() && !/^[•,&]$/.test(run.text.trim()) && (linkOf(run.endpoint) || run.text === run.text.trim()))
+    .map((run) => ({ name: run.text.trim(), id: linkOf(run.endpoint)?.browseId ?? null }));
   return {
     title: text(header?.title),
     subtitle: text(header?.subtitle),
