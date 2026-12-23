@@ -57,7 +57,7 @@ export default function AllPlaylistsPage() {
             const count = entry.local ? translateUi('group_list.song_count', { count: entry.local.count }) : null;
             return (
               <li key={`${entry.kind}-${entry.id}`} className="min-w-0">
-                <PrefetchLink to={entry.to} className="group/tile block rounded-[8px]">
+                <PrefetchLink to={entry.to} className="group/tile block rounded-[8px] focus-visible:bg-quinary focus-visible:[&_span>span>span:first-child]:underline">
                   <Cover entry={entry} />
                   <span className="mt-2 flex min-w-0 items-center gap-1.5">
                     <span className="min-w-0 flex-1">

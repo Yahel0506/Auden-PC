@@ -109,14 +109,15 @@ export default function LocalLibraryPage({ tab: forced }: { tab?: string }) {
     [openGroup, sort],
   );
   // The account's own artists or albums, merged with the device's by title; the device's show even if the account fails.
-  const gridTab = tab === 'artists' || tab === 'albums';
-  const account = useLibrary(gridTab ? tab : 'artists');
+  const gridTab = tab === 'artists' || tab === 'albums' || tab === 'genres';
+  const withAccount = tab === 'artists' || tab === 'albums';
+  const account = useLibrary(withAccount ? tab : 'artists');
   useEffect(() => {
-    if (gridTab && account.hasNextPage && !account.isFetchingNextPage && !account.isFetchNextPageError) void account.fetchNextPage();
-  }, [gridTab, account]);
+    if (withAccount && account.hasNextPage && !account.isFetchingNextPage && !account.isFetchNextPageError) void account.fetchNextPage();
+  }, [withAccount, account]);
   const tiles = useMemo<Tile[]>(() => {
     if (!gridTab) return [];
-    const fromAccount: Tile[] = (signedIn ? (account.data?.pages.flatMap((p) => p.data.grid) ?? []) : []).map((item, i) => ({
+    const fromAccount: Tile[] = (signedIn && withAccount ? (account.data?.pages.flatMap((p) => p.data.grid) ?? []) : []).map((item, i) => ({
       key: `a-${item.id}-${i}`,
       title: item.title,
       subtitle: item.subtitle,
@@ -130,12 +131,13 @@ export default function LocalLibraryPage({ tab: forced }: { tab?: string }) {
       subtitle: translateUi('group_list.song_count', { count: g.songs.length }) + (g.subtitle ? ` · ${g.subtitle}` : ''),
       thumbnail: g.songs.find((s) => s.track.thumbnail)?.track.thumbnail ?? null,
       round: tab === 'artists',
+      addedAt: Math.max(0, ...g.songs.map((s) => s.row.addedAt ?? 0)),
       to: null,
       onOpen: () => setParams({ group: g.key }),
     }));
     return mergeByTitle(fromAccount, fromDevice);
   }, [gridTab, signedIn, account.data, groups, tab, setParams]);
-  const accountFailed = gridTab && signedIn && account.isError;
+  const accountFailed = withAccount && signedIn && account.isError;
 
   const onAdd = async () => {
     if (!fsaSupported()) {
@@ -177,7 +179,7 @@ export default function LocalLibraryPage({ tab: forced }: { tab?: string }) {
     <CoverGrid tiles={tiles} label={tabLabel(tab)} />
   ) : !gridTab && groups.length ? (
     <GroupList groups={groups} round={false} onOpen={(key) => setParams({ group: key })} />
-  ) : signedIn && gridTab && account.isPending ? null : roots.length === 0 && tab !== 'folders' ? (
+  ) : signedIn && withAccount && account.isPending ? null : roots.length === 0 && tab !== 'folders' ? (
     <div className={stateStyles.state}>
       <p className={stateStyles.title}>{translateUi('pages_locallibrarypage_add_your_music')}</p>
       <p className={stateStyles.detail}>{translateUi('pages_locallibrarypage_pick_a_folder_with_your')}</p>

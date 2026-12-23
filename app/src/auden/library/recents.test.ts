@@ -10,6 +10,7 @@ describe('recents', () => {
     expect(recentOf({ title: 'P', type: 'playlist', id: 'spotify:xyz' }, null)).toMatchObject({ kind: 'spotify', id: 'xyz' });
     expect(recentOf({ title: 'Mine', type: 'library', id: 'pl-1' }, null)?.kind).toBe('local');
     expect(recentOf({ title: 'Folder', type: 'library', id: 'local:folders:x' }, null)).toBeNull();
+    expect(recentOf({ title: 'X Radio', type: 'radio', id: 'RDAMVMabc123' }, null)).toMatchObject({ kind: 'radio', id: 'abc123' });
     expect(recentOf({ title: 'q', type: 'search' }, null)).toBeNull();
   });
   it('puts the newest first, drops a repeat and keeps twenty', () => {

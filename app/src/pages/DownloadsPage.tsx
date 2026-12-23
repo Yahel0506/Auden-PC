@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { deletableIds, mergeDownloads } from '@/auden/library/downloadsMerge';
 import { useLocalItems } from '@/auden/library/ui/data';
 import { DeviceStatus } from '@/auden/library/ui/DeviceStatus';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -508,26 +509,10 @@ export default function DownloadsPage() {
   const downloadEntries = useMemo(() => buildDownloadedEntries(downloaded, meta), [downloaded, meta]);
   // One list, as mobile's local:downloads: the downloads and the device's own songs, the filter choosing; a song held
   // both ways (a file linked to the YouTube song that was also downloaded) appears once, as the download.
-  const allEntries = useMemo(() => {
-    const out = source === 'device' ? [] : [...downloadEntries];
-    if (source !== 'downloads') {
-      for (const item of device) {
-        if (item.row.videoId && downloaded[item.row.videoId]) continue;
-        const name = item.row.localUri ?? '';
-        out.push({
-          videoId: item.track.videoId,
-          path: name,
-          track: item.track,
-          ext: /\.([a-z0-9]{2,5})$/i.exec(name)?.[1]?.toLowerCase() ?? '',
-          sizeBytes: item.row.sizeBytes ?? 0,
-          downloadedAt: item.row.addedAt,
-          lyricsExt: null,
-          animatedArtExt: null,
-        });
-      }
-    }
-    return out;
-  }, [downloadEntries, device, downloaded, source]);
+  const allEntries = useMemo<DownloadedEntry[]>(
+    () => mergeDownloads(downloadEntries, device.map((i) => ({ videoId: i.row.videoId ?? null, track: i.track, localUri: i.row.localUri ?? null, sizeBytes: i.row.sizeBytes ?? null, addedAt: i.row.addedAt })), downloaded, source),
+    [downloadEntries, device, downloaded, source],
+  );
   const entriesById = useMemo(() => new Map(allEntries.map((e) => [e.videoId, e])), [allEntries]);
 
   const normalizedQuery = searchOpen ? searchQuery.trim().toLowerCase() : '';
@@ -593,7 +578,7 @@ export default function DownloadsPage() {
 
   const deleteSelected = async () => {
     // Only a download can be removed here; a device file stays where it is.
-    const ids = Array.from(selectedIds).filter((id) => downloaded[id]);
+    const ids = deletableIds(selectedIds, downloaded);
     if (!ids.length) return;
     exitSelection();
     await removeDownloadsByIds(ids, `Removed ${ids.length} downloaded song${ids.length === 1 ? '' : 's'}`);

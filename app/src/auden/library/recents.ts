@@ -2,14 +2,15 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { QueueSource } from '@/playback/queue/timeline';
 import { usePlayer } from '@/state/player';
+import { useDjSets } from '@/auden/dj/savedSets';
 
 /** Library's recents (LibraryScreen.kt): the lists played lately, newest first. The PC kept no such record, so this is it. */
 export const MAX_RECENTS = 20;
 export const RECENTS_SHOWN = 6;
 
 export interface RecentList {
-  kind: 'album' | 'playlist' | 'spotify' | 'local';
-  /** The list's own id (a Spotify list without its `spotify:` prefix). */
+  kind: 'album' | 'playlist' | 'spotify' | 'local' | 'radio' | 'dj';
+  /** The list's own id (a Spotify list without its `spotify:` prefix; a radio's seed song; a DJ set's id). */
   id: string;
   title: string;
   thumbnail: string | null;
@@ -21,6 +22,8 @@ export const recentKey = (r: Pick<RecentList, 'kind' | 'id'>) => `${r.kind}:${r.
 export function recentOf(source: QueueSource | null | undefined, thumbnail: string | null): RecentList | null {
   if (!source?.id || !source.title) return null;
   const base = { title: source.title, thumbnail };
+  // A song's radio (YouTube Music's RDAMVM mix) is replayed from its seed song: /radio/<videoId>.
+  if (source.type === 'radio' && source.id.startsWith('RDAMVM')) return { kind: 'radio', id: source.id.slice(6), ...base };
   if (source.type === 'album') return { kind: 'album', id: source.id, ...base };
   if (source.type === 'playlist') {
     return source.id.startsWith('spotify:') ? { kind: 'spotify', id: source.id.slice(8), ...base } : { kind: 'playlist', id: source.id, ...base };
@@ -45,6 +48,14 @@ export function startRecording() {
   if (started) return;
   started = true;
   let last = '';
+  // A DJ session, once it starts: reopened from the DJ page, where the recent and saved sessions are kept.
+  let lastDj = '';
+  useDjSets.subscribe((state) => {
+    const set = state.current;
+    if (!set || set.id === lastDj) return;
+    lastDj = set.id;
+    useRecents.getState().add({ kind: 'dj', id: set.id, title: set.title ?? 'DJ', thumbnail: set.covers?.[0] ?? null });
+  });
   usePlayer.subscribe((state) => {
     if (!state.nowPlaying) return;
     const entry = state.queue[state.index];
