@@ -185,6 +185,7 @@ function HourChart({ summary }: { summary: ReplaySummary }) {
       <div className="mt-1.5 flex justify-between type-footnote text-secondary">
         <span>{hourText(0)}</span>
         <span>{hourText(12)}</span>
+        <span>{hourText(23)}</span>
       </div>
       {summary.peakHour !== null && <p className="mt-3 type-body text-secondary">{translateUi('replay.listen_most_around', { hour: hourText(summary.peakHour) })}</p>}
     </div>

@@ -28,4 +28,10 @@ describe('covers the phone kept as files', () => {
     expect(hasPhoneArt(months)).toBe(true);
     expect(hasPhoneArt([months[0]!])).toBe(false);
   });
+
+  it('an artist kept without a picture gets the cover of one of their songs', () => {
+    const months = [month('2026-11', [track('aaaaaaaaaaa', 'One', 'https://x/a')], [{ ...name('Nsqk', ''), art: null }])];
+    expect(hasPhoneArt(months)).toBe(true);
+    expect(withShowableArt(months, [])[0]!.artists[0]!.art).toBe('https://x/a');
+  });
 });
