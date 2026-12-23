@@ -377,8 +377,8 @@ function ArtistName({
               isSignature
                 ? prepared.isSvg
                   ? 'mx-auto mt-0 mb-1 block h-[clamp(56px,11vh,112px)] w-auto max-w-[min(57%,448px)] object-contain'
-                  : 'mx-auto mt-0 mb-1 block h-auto max-h-[min(calc((100vw-var(--web-navigation-width))/1.93*0.21),14.7vh)] w-auto max-w-[min(57%,448px)] object-contain [filter:drop-shadow(0_2px_12px_#00000033)]'
-                : 'mx-auto mt-0 mb-1.5 block h-auto max-h-[min(calc((100vw-var(--web-navigation-width))/1.93*0.3),21vh)] w-auto max-w-[min(82%,640px)] [filter:drop-shadow(0_2px_16px_#00000040)]'
+                  : 'mx-auto mt-0 mb-1 block h-auto max-h-[min(calc((100vw-var(--web-navigation-width)-var(--page-inset-right))/1.93*0.21),14.7vh)] w-auto max-w-[min(57%,448px)] object-contain [filter:drop-shadow(0_2px_12px_#00000033)]'
+                : 'mx-auto mt-0 mb-1.5 block h-auto max-h-[min(calc((100vw-var(--web-navigation-width)-var(--page-inset-right))/1.93*0.3),21vh)] w-auto max-w-[min(82%,640px)] [filter:drop-shadow(0_2px_16px_#00000040)]'
             }
             src={imageSrc}
             alt={imageShown ? name : ''}
@@ -550,8 +550,8 @@ export default function ArtistPage() {
         >
           <ShareIcon size={17} />
         </button>
-        {/* The picture keeps the hero's height (set by the page column) and reaches left under the floating sidebar. */}
-        <div className="absolute inset-y-0 right-0 left-[calc(var(--bleed)*-1)] overflow-hidden">
+        {/* The picture keeps the hero's height (set by the page column) and reaches under the floating sidebar and side panel. */}
+        <div className="absolute inset-y-0 right-[calc(var(--page-inset-right)*-1)] left-[calc(var(--bleed)*-1)] overflow-hidden">
           {ytHeroSrc && (
             <img
               key={ytHeroSrc}
@@ -626,7 +626,7 @@ export default function ArtistPage() {
         </div>
         {/* The image melts into the page at the bottom (Apple's masked blur frame), into Apple's colour when the page is tinted with it. */}
         <div
-          className="pointer-events-none absolute inset-y-0 right-0 left-[calc(var(--bleed)*-1)] z-1 bg-[linear-gradient(180deg,transparent_45%,color-mix(in_srgb,var(--page-tint,var(--pageBG))_70%,transparent)_80%,var(--page-tint,var(--pageBG))_100%)]"
+          className="pointer-events-none absolute inset-y-0 right-[calc(var(--page-inset-right)*-1)] left-[calc(var(--bleed)*-1)] z-1 bg-[linear-gradient(180deg,transparent_45%,color-mix(in_srgb,var(--page-tint,var(--pageBG))_70%,transparent)_80%,var(--page-tint,var(--pageBG))_100%)]"
           aria-hidden="true"
         />
         <div className="absolute inset-x-0 bottom-6 z-2 flex flex-col items-center gap-1.5 px-(--body-gutter) text-center">

@@ -565,6 +565,14 @@
   clip-path: var(--glass-core, inset(1.2px round max(calc(var(--glass-r) - 1.2px), 0px)));
   background: linear-gradient(180deg, var(--glass-core-edge) 0, var(--glass-core-mid) 36%, var(--glass-core-mid) 64%, var(--glass-core-edge) 100%);
 }
+/* The side panel: the phone's surface glass (navGlassHazeStyle), a flat film over a real blur, so its lines read over any page. */
+.glass-panel > .glass-back {
+  background: var(--glassMaterialBackground);
+  backdrop-filter: var(--glassMaterialBackdropFilter);
+}
+.glass-panel > .glass-back > :is(.glass-core, .glass-rim-tint) {
+  display: none;
+}
 /* Menus and alerts: a flat film, blurred and never bent, with no tint along the edge. */
 .glass-menu > .glass-back {
   background: var(--glass-film-menu);
@@ -987,11 +995,12 @@
 
 /*
  * For a page's own full-bleed backdrop (the DJ's mesh, a hero): reaches under the floating sidebar instead of starting at
- * its edge. The page column is padded by the sidebar's width, so the backdrop takes that back.
+ * its edge, and under the side panel when the page narrows for it. The page column is padded by both, so the backdrop
+ * takes that back.
  */
 @utility bleed-under-sidebar {
   margin-left: calc(var(--web-navigation-width) * -1);
-  width: calc(100% + var(--web-navigation-width));
+  width: calc(100% + var(--web-navigation-width) + var(--page-inset-right));
   @media (width < 40rem) {
     margin-left: 0;
     width: 100%;

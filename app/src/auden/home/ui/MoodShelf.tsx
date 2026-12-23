@@ -90,7 +90,7 @@ export function MoodShelf() {
         </button>
       </div>
       {all ? (
-        <ul className="mx-(--body-gutter) grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-x-5 gap-y-6 min-[1260px]:grid-cols-5 min-[1580px]:grid-cols-6">{tiles}</ul>
+        <ul className="mx-(--body-gutter) grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-x-5 gap-y-6 @min-[1000px]/page:grid-cols-5 @min-[1320px]/page:grid-cols-6">{tiles}</ul>
       ) : (
         <ShelfScroller kind="square">{tiles}</ShelfScroller>
       )}

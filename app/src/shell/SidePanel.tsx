@@ -1,5 +1,5 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useLayoutEffect } from 'react';
 import { GlassRim } from '@/auden/appearance/glass/GlassRim';
 import { desktop } from '@/desktop';
 import { useUi } from '@/state/ui';
@@ -11,11 +11,18 @@ const LyricsPanel = lazy(() => import('./LyricsPanel').then((m) => ({ default: m
 /** The window's own buttons (WindowControls) sit in that corner: the panel starts under them. */
 const underControls = Boolean(desktop?.windowControls && desktop.platform !== 'darwin');
 
-/** Up Next / Lyrics: a floating card on the right, the sidebar's twin (same inset, corner, glass and shadow). */
+/** Up Next / Lyrics: a floating card on the right, the sidebar's twin (same inset, corner and shadow), on blurred glass. */
 export function SidePanel({ suppressed = false }: { suppressed?: boolean }) {
   const panel = useUi((s) => s.sidePanel);
   // Hidden under the full-screen player, which has its own lyrics: one am-lyrics at a time.
   const fullScreen = useUi((s) => s.fullScreen);
+  // The page narrows for it where it can (--page-inset-right, tokens.css), under the full-screen player too: it must not
+  // move while that opens and closes.
+  const open = panel !== null && !suppressed;
+  useLayoutEffect(() => {
+    document.documentElement.toggleAttribute('data-side-panel', open);
+    return () => document.documentElement.removeAttribute('data-side-panel');
+  }, [open]);
   if (!panel || fullScreen || suppressed) return null;
 
   return (
@@ -24,7 +31,7 @@ export function SidePanel({ suppressed = false }: { suppressed?: boolean }) {
       aria-label={panel === 'up-next' ? translateUi('ui.up_next') : translateUi('ui.lyrics')}
     >
       {/* As in the sidebar, the glass is a layer of its own under the content. */}
-      <div className="glass-layer pointer-events-none absolute inset-0 rounded-(--sidebar-radius) [--glass-r:28px]" aria-hidden="true">
+      <div className="glass-layer glass-panel pointer-events-none absolute inset-0 rounded-(--sidebar-radius) [--glass-r:28px]" aria-hidden="true">
         <GlassRim />
       </div>
       <div className="relative z-1 flex min-h-0 flex-1 flex-col">

@@ -23,7 +23,7 @@ export function Banner({ title, detail, action, onDismiss, variant = 'band' }: B
   if (variant === 'card') {
     // One line: title, a detail that truncates, the action, the close. Its real height is measured by the shell.
     return (
-      <div className="pointer-events-none relative pr-(--body-gutter) pb-3 pl-[calc(var(--web-navigation-width)+var(--body-gutter))] max-sm:pl-4 max-sm:pr-4">
+      <div className="pointer-events-none relative pr-[calc(var(--page-inset-right)+var(--body-gutter))] pb-3 pl-[calc(var(--web-navigation-width)+var(--body-gutter))] max-sm:pl-4 max-sm:pr-4">
         <div
           className="pointer-events-auto flex h-11 items-center gap-3 squircle-[12px] border-[0.5px] border-vibrant-divider bg-[color-mix(in_oklab,var(--systemPrimary)_8%,var(--pageBG))] py-1.5 pr-2 pl-4 text-primary shadow-glass"
           role="region"

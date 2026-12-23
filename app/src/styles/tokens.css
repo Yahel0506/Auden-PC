@@ -43,6 +43,8 @@
   --bar-clearance: calc(var(--player-pill-height) + var(--player-bottom-offset) + 24px);
   /* What the floating panel takes, its margins included. */
   --side-panel-width: clamp(340px, calc(26vw + 20px), 440px);
+  /* The room the page gives that panel (its right padding): none while the panel lies over the page. */
+  --page-inset-right: 0px;
   --mobile-top-bar-height: 52px;
   --mini-player-height: 52px;
 
@@ -162,6 +164,17 @@
 @media (min-width: 1000px) {
   :root {
     --body-gutter: 40px;
+  }
+}
+
+/*
+ * Beside the open panel (SidePanel marks the root) the page narrows only where it stays comfortable: its column must keep
+ * the 740px it has when the wide layout begins (1000px less the sidebar's 260px). 1380px is the first width that leaves
+ * them. Under it the panel lies over the page. These are page pixels, so the zoom counts like a smaller window.
+ */
+@media (min-width: 1380px) {
+  :root[data-side-panel] {
+    --page-inset-right: var(--side-panel-width);
   }
 }
 

@@ -227,7 +227,7 @@ export function AppShell() {
             ref={scrollRef}
             id="scrollable-page"
             data-grouped={isGroupedPath(location.pathname) ? '' : undefined}
-            className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain pl-(--web-navigation-width) will-change-[scroll-position] [contain:strict] [scrollbar-gutter:stable] data-grouped:bg-(--set-page) data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in max-sm:pt-(--mobile-top-bar-height) max-sm:pl-0"
+            className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain pr-(--page-inset-right) pl-(--web-navigation-width) @container/page will-change-[scroll-position] [contain:strict] [scrollbar-gutter:stable] data-grouped:bg-(--set-page) data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in max-sm:pt-(--mobile-top-bar-height) max-sm:pl-0"
           >
             <div ref={contentRef} className="min-h-full pb-[calc(var(--bar-clearance)+16px)]">
               <Outlet />

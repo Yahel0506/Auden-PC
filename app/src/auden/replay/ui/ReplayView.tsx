@@ -71,7 +71,7 @@ function detailText(card: ReplayHeroCard, summary: ReplaySummary): string {
 /** The hero cards: minutes, top song, top artist and top album, in a responsive grid. */
 function HeroCards({ summary, onOpen }: { summary: ReplaySummary; onOpen: (page: ReplayStoryPage, from: HTMLElement) => void }) {
   return (
-    <ul className="mx-(--body-gutter) mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 min-[1260px]:grid-cols-4">
+    <ul className="mx-(--body-gutter) mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 @min-[1000px]/page:grid-cols-4">
       {cardsOf(summary).map((card) => (
         <li key={card.kind} className="min-w-0">
           <button
