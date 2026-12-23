@@ -12,6 +12,7 @@ vi.mock('@/config', () => ({ config }));
 vi.mock('@/extension/useYtAuth', () => {
   const mutation = () => ({ mutate: vi.fn(), isPending: false });
   return {
+    YT_SIGN_IN_URL: 'https://accounts.google.com/ServiceLogin',
     useYtAuth: () => ({ state: 'ready', auth: { ...state, active: null, accounts: [], problem: null } }),
     useSelectChannel: mutation,
     useSetConnected: mutation,

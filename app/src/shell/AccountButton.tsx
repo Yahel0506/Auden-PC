@@ -3,9 +3,7 @@ import { MdKeyboardArrowDown, SfAdd, SfChevronRight, SfLogout } from '@/componen
 import { useCallback, useState } from 'react';
 import { config } from '@/config';
 import { Menu, MenuHeader, MenuItem, MenuSeparator } from '@/components/Menu';
-import { useRefreshYtAuth, useSelectChannel, useSetConnected, useYtAuth } from '@/extension/useYtAuth';
-
-const SIGN_IN_URL = 'https://accounts.google.com/ServiceLogin?service=youtube&continue=https://music.youtube.com/';
+import { YT_SIGN_IN_URL, useRefreshYtAuth, useSelectChannel, useSetConnected, useYtAuth } from '@/extension/useYtAuth';
 
 // The signed-out capsule matches Android's onboarding primary button (white bg, black text, Google G mark).
 const googlePill =
@@ -68,10 +66,10 @@ export function AccountButton() {
   const { auth } = status;
 
   if (!auth.browserSignedIn) {
-    // The desktop sidebar has no sign-in button: the Auden account (ProfileButton) has that place.
+    // The desktop sidebar has no sign-in button (Settings, Account and integrations has it): the Auden account has that place.
     if (config.desktop) return null;
     return (
-      <a className={googlePill} href={SIGN_IN_URL} target="_blank" rel="noreferrer">
+      <a className={googlePill} href={YT_SIGN_IN_URL} target="_blank" rel="noreferrer">
         <GoogleIcon size={18} />
         <span>{translateUi('ui.continue_with_google')}</span>
       </a>
@@ -139,7 +137,7 @@ export function AccountButton() {
             icon={<SfAdd size={16} />}
             onSelect={() => {
               close();
-              window.open(SIGN_IN_URL.replace('ServiceLogin', 'AddSession'), '_blank', 'noreferrer');
+              window.open(YT_SIGN_IN_URL.replace('ServiceLogin', 'AddSession'), '_blank', 'noreferrer');
             }}
             trailing={<SfChevronRight size={13} />}
           >

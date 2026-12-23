@@ -112,6 +112,13 @@ export function useYtAuth(): YtAuthStatus {
   return { state: 'ready', auth: query.data ?? SIGNED_OUT };
 }
 
+/** Google's own sign-in, ending on YouTube Music. The extension notices the new session by itself. */
+export const YT_SIGN_IN_URL = 'https://accounts.google.com/ServiceLogin?service=youtube&continue=https://music.youtube.com/';
+
+export function openYouTubeSignIn(): void {
+  window.open(YT_SIGN_IN_URL, '_blank', 'noreferrer');
+}
+
 /** Switches the channel requests act as. */
 export function useSelectChannel() {
   return useMutation({

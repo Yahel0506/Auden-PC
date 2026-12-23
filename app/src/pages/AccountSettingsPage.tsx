@@ -4,10 +4,11 @@ import { SfExtension } from '@/components/icons/mobile';
 import { config } from '@/config';
 import { useDiscord } from '@/extension/useDiscord';
 import { useExtension } from '@/extension/useExtension';
-import { useYtAuth } from '@/extension/useYtAuth';
+import { openYouTubeSignIn, useYtAuth } from '@/extension/useYtAuth';
 import { useHistorySettings } from '@/playback/historyReporting';
 import { CanvasToggle, SpotifyIntegration } from './IntegrationSettings';
 import { SettingsGroup, SettingsPageFrame, SettingsRow, Toggle } from './settingsKit';
+import { settingsUi } from './settingsStyles';
 
 function youtubeText(auth: ReturnType<typeof useYtAuth>): string {
   if (auth.state === 'checking') return translateUi('ui.checking');
@@ -16,6 +17,21 @@ function youtubeText(auth: ReturnType<typeof useYtAuth>): string {
   if (!browserSignedIn) return translateUi('ui.not_signed_in');
   if (!connected) return translateUi('set.disconnected');
   return active ? active.name : translateUi('set.signed_in');
+}
+
+/** The YouTube Music row's words, and Sign in while there is no session, as the Spotify row has it. */
+function YouTubeIntegration() {
+  const yt = useYtAuth();
+  return (
+    <span className={settingsUi.value}>
+      <span>{youtubeText(yt)}</span>
+      {yt.state === 'ready' && !yt.auth.browserSignedIn && (
+        <button className={settingsUi.inlineButton} onClick={openYouTubeSignIn}>
+          {translateUi('pc.sign_in')}
+        </button>
+      )}
+    </span>
+  );
 }
 
 /** The accounts Auden is joined to (AccountScreen on the phone), and what it tells them. Reached from the profile panel. */
@@ -29,7 +45,6 @@ export default function AccountSettingsPage() {
 
 export function AccountRows() {
   const extension = useExtension();
-  const yt = useYtAuth();
   const discord = useDiscord();
   const shareHistory = useHistorySettings((s) => s.share);
   const setShareHistory = useHistorySettings((s) => s.setShare);
@@ -42,7 +57,7 @@ export function AccountRows() {
   return (
     <>
       <SettingsGroup header={translateUi('pc.account_integrations')}>
-        <SettingsRow title="YouTube Music" icon={<YtMusicMark size={22} />} value={youtubeText(yt)} />
+        <SettingsRow title="YouTube Music" icon={<YtMusicMark size={22} />} trailing={<YouTubeIntegration />} />
         <SettingsRow title="Spotify" icon={<SpotifyMark size={22} />} value={present ? undefined : translateUi('pc.needs_the_extension')} trailing={present && <SpotifyIntegration />} />
         {present && discordText && <SettingsRow title="Discord" icon={<DiscordMark size={22} />} value={discordText} to="/settings/discord" />}
         {!config.desktop && (
