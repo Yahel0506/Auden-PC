@@ -1889,6 +1889,8 @@
   "transfer.category_unreadable": "No se pudieron leer tus {what}.",
   "transfer.selected": "{count, plural, one {# elemento seleccionado} other {# elementos seleccionados}}",
   "transfer.review": "Revisar",
+  "list_search.label": "Buscar en esta lista",
+  "list_search.close": "Cerrar búsqueda",
   "transfer.back": "Atrás",
   "transfer.cancel": "Cancelar",
   "transfer.no_artists_here": "Los artistas seguidos no se pueden copiar aquí: el equipo no guarda una lista de ellos.",

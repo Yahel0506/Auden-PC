@@ -7,6 +7,8 @@ import { DetailHeader, detailButton } from '@/components/music/DetailHeader';
 import { PlaylistDownloadButton } from '@/components/music/PlaylistDownloadButton';
 import { EmptyState } from '@/components/music/States';
 import { playList, shuffleList } from '@/components/music/play';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { ListSearch, searchList } from '@/components/music/ListSearch';
 import { TrackList } from '@/components/music/TrackList';
 import { Menu, MenuItem, MenuSeparator } from '@/components/Menu';
 import { PinMenuItem } from '@/auden/playlists/ui/PinMenuItem';
@@ -47,6 +49,10 @@ export default function LocalPlaylistPage() {
   const cover = useCoverOf(summary);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [query, setQuery] = useState('');
+  // The page stays mounted from one list to the next: a search belongs to the list it was typed in.
+  useEffect(() => setQuery(''), [id]);
   const [sort, setSort] = useState<ListSort>('default');
   const selecting = useSelection((s) => s.selecting);
 
@@ -76,8 +82,8 @@ export default function LocalPlaylistPage() {
   const context = { source: { title, type: 'library' as const, id } };
   const rows = items.map((item) => item.track ?? missingRow(item.entryId, item.row?.title));
   // Dragging reorders the list itself, so it only offers itself in the order the listener chose.
-  const ordered = sort === 'default';
-  const shown = sortList(rows, sort, (r) => r.title);
+  const ordered = sort === 'default' && !query.trim();
+  const shown = searchList(sortList(rows, sort, (r) => r.title), query);
   const playable = shown.filter((r) => !r.unavailable);
 
   // Total playtime, as the phone shows it: "41 min", "1h 25m"; omitted when no song has a duration.
@@ -111,8 +117,9 @@ export default function LocalPlaylistPage() {
         onShuffle={() => shuffleList(playable, context)}
         rightActions={
           <>
+            <ListSearch key={id} query={query} onChange={setQuery} />
             <SortButton sort={sort} onChange={setSort} label={title} />
-            <PlaylistDownloadButton listId={id} title={title} tracks={playable} />
+            <PlaylistDownloadButton listId={id} title={title} tracks={rows.filter((r) => !r.unavailable)} />
             <button
               className={detailButton.circle}
               aria-label={translateUi('local_playlist_page.more')}
@@ -149,10 +156,7 @@ export default function LocalPlaylistPage() {
               <MenuSeparator />
               <MenuItem
                 destructive
-                onSelect={() => {
-                  closeMenu();
-                  if (window.confirm(translateUi('local_playlist_page.delete_confirm', { title }))) void removePlaylist(id).then(() => navigate('/library/playlists'));
-                }}
+                onSelect={() => (closeMenu(), setDeleting(true))}
               >
                 {translateUi("local_playlist_page.delete")}
               </MenuItem>
@@ -161,12 +165,25 @@ export default function LocalPlaylistPage() {
         </Menu>
       )}
 
+      {deleting && (
+        <ConfirmDialog
+          title={translateUi('local_playlist_page.delete')}
+          confirmLabel={translateUi('local_playlist_page.delete')}
+          onConfirm={() => (setDeleting(false), void removePlaylist(id).then(() => navigate('/library/playlists')))}
+          onCancel={() => setDeleting(false)}
+        >
+          {translateUi('local_playlist_page.delete_confirm', { title })}
+        </ConfirmDialog>
+      )}
+
       {editing && (
         <EditPlaylistDialog playlist={playlist.data} cover={cover} songCount={items.length} onClose={() => setEditing(false)} />
       )}
 
       {items.length === 0 ? (
         <EmptyState title={translateUi("local_playlist_page.no_songs_yet")} detail={translateUi("local_playlist_page.use_on_any_song_and")} />
+      ) : shown.length === 0 ? (
+        <EmptyState title={translateUi('ui.no_results')} />
       ) : (
         <div>
           <TrackList

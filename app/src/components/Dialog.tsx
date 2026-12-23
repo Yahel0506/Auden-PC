@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useEffect, useId, type ButtonHTMLAttributes, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft } from 'lucide-react';
@@ -37,7 +38,7 @@ export function Dialog({
   onSubmit,
   role = 'dialog',
   onBack,
-  backLabel = 'Back',
+  backLabel = translateUi('setup.back'),
 }: DialogProps) {
   const id = useId();
 

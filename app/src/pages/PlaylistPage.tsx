@@ -7,7 +7,8 @@ import { SortButton, sortList, type ListSort } from '@/auden/playlists/ui/SortMe
 import { DetailHeader } from '@/components/music/DetailHeader';
 import { PlaylistDownloadButton } from '@/components/music/PlaylistDownloadButton';
 import { playList, shuffleList } from '@/components/music/play';
-import { LoadError, LoadMoreError, NeedsExtension } from '@/components/music/States';
+import { EmptyState, LoadError, LoadMoreError, NeedsExtension } from '@/components/music/States';
+import { ListSearch, searchList } from '@/components/music/ListSearch';
 import { TrackList } from '@/components/music/TrackList';
 import { usePlaylist, useYouTubeReady } from '@/data/music/queries';
 import { useArtworkColor } from '@/lib/artworkColor';
@@ -23,8 +24,10 @@ export default function PlaylistPage() {
   const playlist = usePlaylist(id);
   const header = playlist.data?.pages[0]?.header ?? null;
   const [sort, setSort] = useState<ListSort>('default');
+  const [query, setQuery] = useState('');
+  useEffect(() => setQuery(''), [id]);
   const loaded = useMemo(() => playlist.data?.pages.flatMap((page) => page.tracks) ?? [], [playlist.data]);
-  const tracks = useMemo(() => sortList(loaded, sort, (t) => t.title), [loaded, sort]);
+  const tracks = useMemo(() => searchList(sortList(loaded, sort, (t) => t.title), query), [loaded, sort, query]);
   usePageTint(useArtworkColor(header?.thumbnail));
 
   const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = playlist;
@@ -45,10 +48,10 @@ export default function PlaylistPage() {
     return pages.flatMap((page) => page.tracks);
   }, [playlist.data, hasNextPage, fetchNextPage]);
 
-  // A chosen order covers the whole list: pull the remaining pages one after another (an error stops it).
+  // A chosen order, or a search, covers the whole list: pull the remaining pages one after another (an error stops it).
   useEffect(() => {
-    if (sort !== 'default' && hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
-  }, [sort, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
+    if ((sort !== 'default' || query.trim()) && hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
+  }, [sort, query, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
 
   if (missing) return <NeedsExtension />;
   if (playlist.isError && !playlist.data) return <LoadError error={playlist.error} onRetry={() => void playlist.refetch()} />;
@@ -66,11 +69,13 @@ export default function PlaylistPage() {
         extra={<SaveToDeviceButton onSave={() => saveYouTubeToDevice(id, header.title, header.thumbnail)} />}
         rightActions={
           <>
+            <ListSearch key={id} query={query} onChange={setQuery} />
             {tracks.length > 1 && <SortButton sort={sort} onChange={setSort} label={header.title} />}
             <PlaylistDownloadButton listId={id} title={header.title} tracks={loaded} complete={!hasNextPage} loadTracks={loadAllTracks} />
           </>
         }
       />
+      {query.trim() && !tracks.length && !hasNextPage && <EmptyState title={translateUi('ui.no_results')} />}
       <TrackList tracks={tracks} variant="playlist" onNearEnd={onNearEnd} source={context.source} />
       {isFetchingNextPage && <div className="flex justify-center py-5 type-callout text-secondary">{translateUi('ui.loading_more_songs')}</div>}
       {playlist.isFetchNextPageError && <LoadMoreError onRetry={() => void fetchNextPage()} />}

@@ -1889,6 +1889,8 @@
   "transfer.category_unreadable": "Your {what} could not be read.",
   "transfer.selected": "{count, plural, one {# item selected} other {# items selected}}",
   "transfer.review": "Review",
+  "list_search.label": "Search this list",
+  "list_search.close": "Close search",
   "transfer.back": "Back",
   "transfer.cancel": "Cancel",
   "transfer.no_artists_here": "Followed artists cannot be copied here: the computer keeps no list of them.",

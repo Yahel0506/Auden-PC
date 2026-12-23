@@ -193,7 +193,7 @@ function Row({ track, variant, position, fallbackArtwork, fallbackArtists, sourc
       onDoubleClick={selecting ? undefined : onPlay}
       onKeyDown={moveBetweenRows}
     >
-      <div className={`${cell} gap-3`}>
+      <div className={`${cell} gap-3 ${variant === 'playlist' ? 'pe-3' : ''}`}>
         {drag && (
           <GripVertical
             size={16}
