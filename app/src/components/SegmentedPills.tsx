@@ -20,11 +20,10 @@ export function SegmentedPills<T extends string>({
         const next = { ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: options.length - 1 }[event.key];
         if (next === undefined) return;
         event.preventDefault();
-        const option = options[(next + options.length) % options.length]!;
-        onChange(option.value);
-        // React clears currentTarget once the handler returns.
-        const group = event.currentTarget;
-        requestAnimationFrame(() => group.querySelector<HTMLElement>('[aria-checked="true"]')?.focus());
+        const index = (next + options.length) % options.length;
+        onChange(options[index]!.value);
+        // By place, not by aria-checked: a choice kept in the address is only marked after the navigation.
+        event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[index]?.focus();
       }}
       className="inline-flex flex-none items-center gap-0.5 rounded-pill bg-quaternary p-[3px]"
     >

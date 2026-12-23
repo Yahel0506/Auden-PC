@@ -31,3 +31,14 @@ it('arrows choose within the group, wrap round, and take the focus along', async
   await act(async () => root.unmount());
   host.remove();
 });
+
+it('takes the focus along even when the choice is marked later, as one kept in the address is', async () => {
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  await act(async () => root.render(<SegmentedPills label="Late" value="a" options={['a', 'b'].map((v) => ({ value: v, label: v }))} onChange={() => {}} />));
+  const [a, b] = Array.from(host.querySelectorAll<HTMLElement>('[role="radio"]'));
+  act(() => void a!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })));
+  expect(document.activeElement).toBe(b);
+  await act(async () => root.unmount());
+  host.remove();
+});

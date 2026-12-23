@@ -40,7 +40,8 @@ describe('posterPlan', () => {
     expect(plan.title).toContain('Replay');
     expect(plan.minutes).toBe('120');
     expect(plan.songs).toHaveLength(POSTER_ROWS);
-    expect(plan.songs[0]!.detail).toContain('Artist 0');
+    expect(plan.songs[0]!.sub).toBe('Artist 0');
+    expect(plan.songs[0]!.stat).toMatch(/\d/);
     expect(plan.lead).toBe('https://img/0.jpg');
     expect(plan.genres).toEqual(['Pop', 'Rock']);
   });
@@ -50,6 +51,18 @@ describe('posterPlan', () => {
     expect(posterCovers(plan).filter((u) => u === 'https://img/0.jpg')).toHaveLength(1);
     expect(plan.songs[1]!.artworkUrl).toBeNull();
     expect(plan.artists[1]!.artworkUrl).toBeNull();
+  });
+});
+
+describe('a story card poster', () => {
+  it('is that card: its sentence and its own chart, lit by its own cover', () => {
+    const plan = posterPlan(summary, 'en', 'SONGS');
+    expect(plan.page).toBe('SONGS');
+    expect(plan.headline.length).toBeGreaterThan(0);
+    expect(plan.chart).toHaveLength(5);
+    expect(plan.chart[0]!.title).toBe('Song 0');
+    expect(posterPlan(summary, 'en', 'GENRES').chart.map((r) => r.title)).toEqual(['Pop', 'Rock']);
+    expect(posterPlan(summary, 'en').headline).toEqual([]);
   });
 });
 

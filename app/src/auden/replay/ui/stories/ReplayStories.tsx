@@ -1,3 +1,4 @@
+import { useStoryPalettes } from './storyPalette';
 import { X, Pause, Play, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -31,7 +32,17 @@ interface Props {
 }
 
 /** The soft colour behind a card: three washes at the card's hue, lighter at the top where the headline sits. */
-function meshOf(page: ReplayStoryPage): CSSProperties {
+function meshOf(page: ReplayStoryPage, colors?: string[]): CSSProperties {
+  if (colors) {
+    return {
+      background: [
+        `radial-gradient(120% 70% at 18% 0%, color-mix(in srgb, ${colors[0]} 78%, transparent), transparent 62%)`,
+        `radial-gradient(90% 60% at 92% 46%, color-mix(in srgb, ${colors[1]} 62%, transparent), transparent 62%)`,
+        `radial-gradient(110% 62% at 28% 100%, color-mix(in srgb, ${colors[2]} 62%, transparent), transparent 66%)`,
+        'linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,.10) 35%, rgba(0,0,0,.34) 100%)',
+      ].join(', '),
+    };
+  }
   const h = (BASE_HUE + storyHue(page)) % 360;
   return {
     background: [
@@ -66,6 +77,7 @@ export function ReplayStories({ summary, start, onClose, onShare, paused = false
   const indexRef = useRef(index);
   indexRef.current = index;
 
+  const palettes = useStoryPalettes(summary, pages);
   const page = pages[Math.min(index, count - 1)] ?? 'INTRO';
   const running = live && !held && !userPaused && !paused && !reduce;
 
@@ -196,7 +208,7 @@ export function ReplayStories({ summary, start, onClose, onShare, paused = false
         style={{ height: 'min(calc(100vh - 56px), calc((100vw - 192px) * 16 / 9))' }}
       >
         {pages.map((p) => (
-          <div key={p} data-on={p === page ? 'true' : 'false'} className="rs-mesh absolute inset-0" style={meshOf(p)} aria-hidden="true" />
+          <div key={p} data-on={p === page ? 'true' : 'false'} className="rs-mesh absolute inset-0" style={meshOf(p, palettes[p])} aria-hidden="true" />
         ))}
 
         <section

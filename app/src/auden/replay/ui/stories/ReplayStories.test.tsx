@@ -9,6 +9,8 @@ import { ReplayStories } from './ReplayStories';
 import { headlineRuns, minutesLine, sr } from './storyText';
 import { storyHeadline } from '../../rows';
 
+vi.mock('./storyPalette', () => ({ useStoryPalettes: () => ({}) }));
+
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const H = 3_600_000;

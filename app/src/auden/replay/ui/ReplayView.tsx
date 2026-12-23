@@ -3,6 +3,8 @@ import { useRef, useState } from 'react';
 import { t as translateUi, locale as appLocale } from '@/auden/backup/ui/i18n';
 import { Artwork } from '@/components/music/Artwork';
 import { Menu, MenuItem } from '@/components/Menu';
+import { newPlaylist } from '@/auden/playlists/actions';
+import { toast } from '@/state/toast';
 import { PageHeader } from '@/components/PageHeader';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { SquareLockup } from '@/components/music/Lockups';
@@ -234,6 +236,41 @@ function Milestones({ summary }: { summary: ReplaySummary }) {
   );
 }
 
+/** The end of the page: the Replay's songs, kept as a playlist of their own (ReplayScreen.kt's ClosingCard). */
+function ClosingCard({ summary }: { summary: ReplaySummary }) {
+  const songs = summary.songs.filter((s) => PLAYABLE.test(s.song.videoId)).slice(0, QUEUE_LIMIT);
+  if (songs.length === 0) return null;
+  const label = labelText(summary);
+  const name = translateUi('replay.playlist_title', { value: label });
+  const artists = `${summary.artists.slice(0, 5).map((a) => a.title).join(', ')}${summary.artists.length > 5 ? '…' : ''}`;
+  const total = listeningText(formatListening(songs.reduce((sum, s) => sum + s.ms, 0)));
+  const keep = async () => {
+    const id = await newPlaylist(songs.map((s) => songTrack(s.song)), name);
+    if (id) toast(translateUi('dj_shelves.playlist_saved', { name }));
+  };
+  return (
+    <section className={shelfSection} aria-label={name}>
+      <Heading>{name}</Heading>
+      <button
+        type="button"
+        onClick={() => void keep()}
+        className="mx-(--body-gutter) flex aspect-[2.6] w-[calc(100%-2*var(--body-gutter))] max-w-[640px] flex-col justify-between rounded-[30px] bg-[linear-gradient(180deg,#FFC107_0%,#FFA000_40%,#FF3D2E_62%,#B04A12_100%)] p-6 text-start text-white transition-transform duration-150 hover:scale-[1.01] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--keyColor)"
+      >
+        <span className="flex items-center justify-between gap-4">
+          <span className="type-header-emphasized">{translateUi('replay.title')}</span>
+          {/* The phone's card opens the playlist; this one makes it, so it says so. */}
+          <span className="flex-none rounded-pill bg-black/25 px-4 py-2 type-callout-emphasized">{translateUi('replay.keep_playlist')}</span>
+        </span>
+        <span className="flex flex-col">
+          <span className="type-title-3-emphasized">{label}</span>
+          <span className="line-clamp-2 type-body">{artists}</span>
+          <span className="type-body opacity-80">{translateUi('replay.playlist_songs', { count: songs.length, total })}</span>
+        </span>
+      </button>
+    </section>
+  );
+}
+
 /** The stretches back from now, as the period menu's list: this one first, then each one before it. */
 function PeriodMenu({
   anchor,
@@ -288,6 +325,7 @@ export interface ReplayViewProps {
 export function ReplayView({ summary, loading, period, offset, back, onPeriod, onOffset, today }: ReplayViewProps) {
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [shareCard, setShareCard] = useState<ReplayStoryPage | undefined>(undefined);
   const [story, setStory] = useState<ReplayStoryPage | null>(null);
   const returnTo = useRef<HTMLElement | null>(null);
   const shareFrom = useRef<HTMLElement | null>(null);
@@ -300,8 +338,9 @@ export function ReplayView({ summary, loading, period, offset, back, onPeriod, o
     const el = returnTo.current;
     requestAnimationFrame(() => el?.focus());
   };
-  const openShare = () => {
+  const openShare = (card?: ReplayStoryPage) => {
     shareFrom.current = document.activeElement as HTMLElement | null;
+    setShareCard(card);
     setSharing(true);
   };
   const closeShare = () => {
@@ -327,7 +366,7 @@ export function ReplayView({ summary, loading, period, offset, back, onPeriod, o
                 type="button"
                 aria-label={translateUi('replay.share_button')}
                 title={translateUi('replay.share_button')}
-                onClick={openShare}
+                onClick={() => openShare()}
                 className="grid size-9 place-items-center rounded-pill bg-quaternary text-secondary transition-colors hover:text-primary"
               >
                 <Share size={17} strokeWidth={2.2} />
@@ -355,9 +394,9 @@ export function ReplayView({ summary, loading, period, offset, back, onPeriod, o
           }
         />
         {story && summary && !summary.isEmpty && (
-          <ReplayStories summary={summary} start={story} onClose={closeStory} onShare={openShare} paused={sharing} />
+          <ReplayStories summary={summary} start={story} onClose={closeStory} onShare={(card) => openShare(card)} paused={sharing} />
         )}
-        {sharing && summary && <ReplayShareDialog summary={summary} onClose={closeShare} />}
+        {sharing && summary && <ReplayShareDialog summary={summary} page={shareCard} onClose={closeShare} />}
 
         <div className="mx-(--body-gutter) mt-5 flex flex-wrap items-center gap-2">
           <button
@@ -437,6 +476,7 @@ export function ReplayView({ summary, loading, period, offset, back, onPeriod, o
             {summary.artists.length > 0 && <ArtistShelf summary={summary} />}
             {summary.albums.length > 0 && <AlbumShelf summary={summary} />}
             <Milestones summary={summary} />
+            <ClosingCard summary={summary} />
             {summary.genres.length > 0 && (
               <section className={shelfSection} aria-label={translateUi('replay.top_genres')}>
                 <Heading>{translateUi('replay.top_genres')}</Heading>

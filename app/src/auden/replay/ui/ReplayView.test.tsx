@@ -16,6 +16,8 @@ vi.mock('@/components/PageHeader', () => ({ PageHeader: ({ trailing }: { trailin
 vi.mock('./ReplayGlow', () => ({ ReplayGlow: () => null }));
 vi.mock('./ReplayShareDialog', () => ({ ReplayShareDialog: ({ onClose }: { onClose: () => void }) => <button data-testid="share-dialog" onClick={onClose} /> }));
 
+vi.mock('./stories/storyPalette', () => ({ useStoryPalettes: () => ({}) }));
+
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const H = 3_600_000;
