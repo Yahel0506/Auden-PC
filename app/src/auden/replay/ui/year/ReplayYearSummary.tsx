@@ -68,7 +68,7 @@ export function SummaryCard({ year, hue, accent }: { year: ReplayYear; hue: numb
             setBusy(true);
             void saveSummaryPng(model, hue).finally(() => setBusy(false));
           }}
-          className="rounded-full bg-white px-6 py-2.5 text-[15px] font-bold text-black transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="rounded-pill bg-white px-6 py-2.5 text-[15px] font-bold text-black transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {tr('save')}
         </button>

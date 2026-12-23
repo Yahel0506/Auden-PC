@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Track } from '@/data/music/types';
 import { closeAudenDb } from '../db/schema';
 import { createPlaylist, entriesOf, getPlaylist, listPlaylists } from '../playlists/store';
-import { isDeviceLiked, LIKED_PLAYLIST_ID, setDeviceLiked, usesDeviceLikes } from './deviceLikes';
+import { isDeviceLiked, LIKED_PLAYLIST_ID, replaceDeviceLiked, setDeviceLiked, usesDeviceLikes } from './deviceLikes';
 
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
@@ -46,6 +46,13 @@ describe('device likes', () => {
     expect(await isDeviceLiked('ccccccccccc')).toBe(false);
     // It is an ordinary playlist of the library: it is in the playlist list.
     expect((await listPlaylists()).map((p) => p.playlist.id)).toContain(LIKED_PLAYLIST_ID);
+  });
+
+  it('two versions of one song are two likes, as on the phone; the same video id is one', async () => {
+    await replaceDeviceLiked([song('aaaaaaaaaaa', 'Lithium'), song('bbbbbbbbbbb', 'Lithium'), song('aaaaaaaaaaa', 'Lithium')]);
+    expect((await entriesOf(LIKED_PLAYLIST_ID)).map((e) => e.row?.videoId)).toEqual(['aaaaaaaaaaa', 'bbbbbbbbbbb']);
+    await setDeviceLiked(song('ccccccccccc', 'Lithium'), true);
+    expect(await isDeviceLiked('ccccccccccc')).toBe(true);
   });
 
   it('liking twice keeps one entry; unliking takes it out and the playlist stays', async () => {

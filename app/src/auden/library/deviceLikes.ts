@@ -57,7 +57,7 @@ export async function setDeviceLiked(track: Track, liked: boolean): Promise<bool
     return true;
   }
   await ensureLikedPlaylist();
-  const result = await addTracks(LIKED_PLAYLIST_ID, [track]);
+  const result = await addTracks(LIKED_PLAYLIST_ID, [track], { exact: true });
   if (result.skipped) return false;
   if (result.added) {
     const entries = await entriesOf(LIKED_PLAYLIST_ID);
@@ -82,5 +82,5 @@ export function useDeviceLiked(videoId: string | null | undefined) {
 export async function replaceDeviceLiked(tracks: readonly Track[]): Promise<void> {
   await ensureLikedPlaylist();
   for (const { entry } of await entriesOf(LIKED_PLAYLIST_ID)) await removeEntry(entry.entryId);
-  if (tracks.length) await addTracks(LIKED_PLAYLIST_ID, tracks);
+  if (tracks.length) await addTracks(LIKED_PLAYLIST_ID, tracks, { exact: true });
 }

@@ -157,7 +157,7 @@ function Setup({ onDone }: { onDone: () => void }) {
         <div className="flex w-full flex-col items-center gap-2">{page.footer}</div>
         <div className="flex gap-1.5" aria-hidden>
           {steps.map((_, i) => (
-            <span key={i} className={`h-1.5 rounded-full transition-all duration-300 ease-(--spring-soft) ${i === step ? 'w-5 bg-white' : 'w-1.5 bg-white/35'}`} />
+            <span key={i} className={`h-1.5 rounded-pill transition-all duration-300 ease-(--spring-soft) ${i === step ? 'w-5 bg-white' : 'w-1.5 bg-white/35'}`} />
           ))}
         </div>
       </div>

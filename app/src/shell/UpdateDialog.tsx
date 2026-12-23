@@ -96,7 +96,7 @@ export function UpdateDialog({ snapshot, onClose }: { snapshot: UpdateSnapshot; 
       {(download.state === 'downloading' || download.state === 'failed') && (
         <div className="flex flex-col gap-1.5">
           <div
-            className="h-1 overflow-hidden rounded-full bg-quinary"
+            className="h-1 overflow-hidden rounded-pill bg-quinary"
             role="progressbar"
             aria-label={translateUi('ui.download_progress')}
             aria-valuemin={0}

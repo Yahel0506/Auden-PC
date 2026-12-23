@@ -102,7 +102,7 @@ export function LocalPlaylistCover({ summary, size = 24 }: { summary: PlaylistSu
 // A sidebar row; NavLink sets aria-current on the page's own row. The selection behind it is the drop (sidebar/), which
 // travels between the rows of the list; the footer's rows, outside the list, keep a plain selected fill.
 const item =
-  'group flex h-9 items-center gap-2.5 mb-0.5 px-2.5 py-1 rounded-[11px] type-body-reduced text-primary transition-[background-color] duration-150 hover:bg-quinary';
+  'group flex h-9 items-center gap-2.5 mb-0.5 px-2.5 py-1 rounded-[11px] type-body-reduced text-primary transition-[background-color] duration-150 hover:bg-quinary aria-[current=page]:hover:bg-transparent';
 const itemSelectedFill = 'aria-[current=page]:bg-[color-mix(in_srgb,var(--systemPrimary)_10%,transparent)]';
 // Apple's glyphs, drawn at 24px (their 24-unit box), which the user preferred to Apple's own 28px.
 const icon =

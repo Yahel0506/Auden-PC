@@ -445,7 +445,11 @@ export async function duplicatePlaylist(id: string): Promise<string | null> {
 export async function addTracks(
   playlistId: string,
   tracks: ReadonlyArray<Track | number>,
-  opts: { fromSpotifyIds?: ReadonlyArray<string | undefined> } = {},
+  opts: {
+    fromSpotifyIds?: ReadonlyArray<string | undefined>;
+    /** Only the very same row or video id is a duplicate: another version of a song in the list is added too (likes). */
+    exact?: boolean;
+  } = {},
 ): Promise<AddResult> {
   const inserted = new Map<string, number>();
   const result = await write(async (tx): Promise<AddResult> => {
@@ -465,7 +469,8 @@ export async function addTracks(
         result.skipped++;
         continue;
       }
-      if (held.some((h) => h.key === c.key || sameSong(c.song, h.song))) {
+      const same = (h: { key: string; song: IdentitySong }) => h.key === c.key || (opts.exact ? !!c.song.videoId && c.song.videoId === h.song.videoId : sameSong(c.song, h.song));
+      if (held.some(same)) {
         result.duplicates++;
         continue;
       }
