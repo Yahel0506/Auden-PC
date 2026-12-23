@@ -37,6 +37,9 @@ import { clipIdOf, getLinkProbe, localRowIdOf, mixPolicy, sourceOf } from '@/pla
 import { collectClips, heldClipCount } from '@/playback/clips';
 import { djStartQueue, removeFromQueue, steerQueue, type DjEntry } from '@/auden/dj/djQueue';
 import { useKaraoke } from '@/playback/karaoke/store';
+import { loudnessGain } from '@/playback/loudness';
+import { useAudioDsp, equalizerCurve } from '@/state/audioDsp';
+import { SilenceSkipper } from '@/playback/skipSilence';
 import { trackLog } from '@/playback/trackLog';
 import type { LoadedTrack, SourceMergeResult, StreamStats, TrackMeta, YouTubeEngine } from '@/playback/youtube/engine';
 import type { AutomixGraph, AutoDJSnapshot } from '@/playback/automix';
@@ -216,7 +219,14 @@ interface Deck {
   audio: HTMLAudioElement;
   /** The crossfade's share of the volume, 0–1. */
   gain: number;
+  /** Volume normalisation: the fixed gain of the track loaded here (1 when off or unknown), whatever the crossfade does to `gain`. */
+  trim: number;
+  /** The YouTube loudness figure of the track loaded here, for re-deriving `trim` when the setting changes. */
+  loudnessDb: number | null;
 }
+
+/** YouTube's loudness figure for each song loaded this session (StreamResolver.loudnessDbFor). */
+const loudnessFigures = new Map<string, number>();
 
 let decks: Deck[] | null = null;
 let decksPromise: Promise<Deck[]> | null = null;
@@ -396,7 +406,27 @@ function getDecks(): Promise<Deck[]> {
       // is fetched with CORS (prompt §6, the Web Audio caveat).
       audio.crossOrigin = 'anonymous';
       const engine = new YouTubeEngine(audio);
-      const deck: Deck = { engine, audio, gain: 1 };
+      const deck: Deck = { engine, audio, gain: 1, trim: 1, loudnessDb: null };
+      // Every track that lands on this deck sets its normalisation gain, so both decks stay right through a crossfade or AutoMix.
+      const normalise = (videoId: string, figure?: number | null) => {
+        if (figure != null) loudnessFigures.set(videoId, figure);
+        deck.loudnessDb = loudnessFigures.get(videoId) ?? null;
+        deck.trim = loudnessGain(deck.loudnessDb, useAudioDsp.getState().loudnessNormalization);
+        applyVolumes();
+      };
+      const load = engine.load.bind(engine);
+      engine.load = async (...args: Parameters<typeof load>) => {
+        normalise(args[0]);
+        const track = await load(...args);
+        normalise(args[0], track.loudnessDb);
+        return track;
+      };
+      // An addon's copy of a song keeps the song's own figure, as on the phone.
+      const loadAddon = engine.loadAddonStream.bind(engine);
+      engine.loadAddonStream = async (...args: Parameters<typeof loadAddon>) => {
+        normalise(args[0]);
+        return loadAddon(...args);
+      };
       engine.onFatal = (videoId, message) => {
         if (decks?.[active] !== deck) return;
         trackLog.e(`stopped: ${message}`, videoId);
@@ -424,6 +454,7 @@ function getDecks(): Promise<Deck[]> {
       return deck;
     });
     applyVolumes();
+    refreshDsp();
     bindExclusiveEvents();
     // For browser-driven tests: the elements aren't in the DOM.
     if (import.meta.env.DEV) Object.defineProperty(window, '__bcAudio', { get: getAudio, configurable: true });
@@ -485,11 +516,12 @@ function applyVolumes() {
     graph.master.gain.setTargetAtTime(level, now, 0.015);
     (decks ?? []).forEach((deck, n) => {
       deck.audio.volume = 1;
-      graph!.decks[n]!.fader.gain.setTargetAtTime(deck.gain, now, 0.015);
+      graph!.decks[n]!.fader.gain.setTargetAtTime(deck.gain * deck.trim, now, 0.015);
     });
     return;
   }
-  for (const deck of decks ?? []) deck.audio.volume = level * deck.gain;
+  // An element's volume stops at 1: a track that wants a boost gets it only through the Web Audio route.
+  for (const deck of decks ?? []) deck.audio.volume = Math.min(1, level * deck.gain * deck.trim);
 }
 
 // ---- AutoMix (playback/automix): the two decks routed through Web Audio, mixed like a DJ ----
@@ -572,6 +604,7 @@ function ensureAutomix(): Promise<AutomixGraph | null> {
     );
     graph = built;
     applyVolumes();
+    refreshDsp();
     if (import.meta.env.DEV) Object.assign(window, { __bcAutomix: built, __bcAnalyzer: analyzer });
     return built;
   });
@@ -659,6 +692,80 @@ useKaraoke.subscribe((state, before) => {
     if (useKaraoke.getState().on && !stopKaraoke) stopKaraoke = startKaraoke();
   });
 });
+
+// ---- Audio DSP (state/audioDsp.ts): volume normalisation, the equaliser, skip silence ----
+
+let silenceTimer = 0;
+const silence = new SilenceSkipper();
+let silenceTap: { analyser: AnalyserNode; data: Float32Array<ArrayBuffer> } | null = null;
+
+/** Brings every deck and the graph in line with the audio settings; safe to call at any time. */
+function refreshDsp() {
+  const dsp = useAudioDsp.getState();
+  // Normalisation: each deck's fixed gain from the figure of the track it holds.
+  for (const deck of decks ?? []) deck.trim = loudnessGain(deck.loudnessDb, dsp.loudnessNormalization);
+  applyVolumes();
+  const exclusive = Boolean(decks?.[active]?.engine.isExclusiveActive());
+  // The equaliser and skip silence need the Web Audio route; with both off (and no AutoMix) the elements play as they always did.
+  const wantsGraph = !exclusive && decks !== null && (dsp.equalizerEnabled || dsp.skipSilence);
+  const apply = (g: AutomixGraph) => {
+    g.eq.apply(dsp.equalizerEnabled && !exclusive, equalizerCurve(dsp), dsp.equalizerBalance);
+    syncSkipSilence(g);
+  };
+  if (graph) apply(graph);
+  else if (wantsGraph) void ensureAutomix().then((g) => g && apply(g));
+}
+
+/** Skip silence: while the front deck has been quiet for a full second, play fast until sound returns. Never inside a blend. */
+function syncSkipSilence(g: AutomixGraph) {
+  const on = useAudioDsp.getState().skipSilence && !decks?.[active]?.engine.isExclusiveActive();
+  if (!on) {
+    window.clearInterval(silenceTimer);
+    silenceTimer = 0;
+    if (silenceTap) {
+      for (const d of g.decks) d.gain.disconnect(silenceTap.analyser);
+      silenceTap = null;
+    }
+    silence.reset();
+    for (const d of decks ?? []) if (d.audio.playbackRate !== 1 && skipping.has(d)) (d.audio.playbackRate = 1, skipping.delete(d));
+    return;
+  }
+  if (!silenceTap) {
+    const analyser = g.ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    // Before the faders: the level of the song itself, whatever the volume, mute and normalisation make of it.
+    for (const d of g.decks) d.gain.connect(analyser);
+    silenceTap = { analyser, data: new Float32Array(new ArrayBuffer(analyser.fftSize * 4)) };
+  }
+  if (silenceTimer) return;
+  silenceTimer = window.setInterval(() => {
+    const tap = silenceTap;
+    const front = decks?.[active];
+    if (!tap || !front) return;
+    const st = usePlayer.getState();
+    // Not while paused, not while a blend or crossfade has both decks sounding, and not past a deck that is not ours to speed.
+    const blending = st.mixing || st.automixState?.state === 'scheduled' && graph !== null && graph.dj.mixing || (decks ?? []).some((d, n) => n !== active && d.gain > 0 && !d.audio.paused);
+    if (st.status !== 'playing' || blending || front.audio.paused) {
+      silence.reset();
+      if (skipping.has(front)) (front.audio.playbackRate = 1, skipping.delete(front));
+      return;
+    }
+    tap.analyser.getFloatTimeDomainData(tap.data);
+    let peak = 0;
+    for (const v of tap.data) peak = Math.max(peak, Math.abs(v));
+    const rate = silence.update(peak, performance.now());
+    if (rate !== 1) {
+      front.audio.playbackRate = rate;
+      skipping.add(front);
+    } else if (skipping.has(front)) {
+      front.audio.playbackRate = 1;
+      skipping.delete(front);
+    }
+  }, 40);
+}
+const skipping = new WeakSet<Deck>();
+
+useAudioDsp.subscribe(() => refreshDsp());
 
 /** syncAutomix held the mix back until something plays. */
 let automixDeferred = false;
@@ -1809,6 +1916,9 @@ let autoplaySeed: string | null = null;
 /** Seeds that gave nothing new, so the same empty radio isn't asked for again. */
 const exhaustedSeeds = new Set<string>();
 
+/** "Don't repeat suggestions" (PlaybackService.sessionSongHistory): every song played or suggested this session, kept to be left out of the next batch. */
+const sessionSongHistory = new Map<string, Track>();
+
 /**
  * [anySeed]: when the playing track's radio has nothing new left, seed from
  * the latest earlier track in the queue whose radio still might (the empty
@@ -1832,6 +1942,8 @@ function refillAutoplay(force = false, anySeed = false): Promise<void> {
       .reverse()
       .find((e) => seedable(e.track.videoId))?.track;
   }
+  const dontRepeat = useAudioDsp.getState().dontRepeatSuggestions;
+  if (dontRepeat && playing) sessionSongHistory.set(playing.videoId, playing);
   const chip = useMoods.getState().selected;
   if (!playing || !seed || (!chip && exhaustedSeeds.has(seed.videoId))) return Promise.resolve();
   if (!force && autoplaySeed === seed.videoId) return Promise.resolve();
@@ -1845,7 +1957,8 @@ function refillAutoplay(force = false, anySeed = false): Promise<void> {
       if (useMoods.getState().selected !== chip) return;
       const current = usePlayer.getState();
       const extra = extendStation(
-        current.queue.map((e) => e.track),
+        // With the setting on, what already played or was suggested counts as already in the queue (listed first: the queue's end seeds the artist caps).
+        dontRepeat ? [...[...sessionSongHistory.values()].filter((h) => !current.queue.some((e) => e.track.videoId === h.videoId)), ...current.queue.map((e) => e.track)] : current.queue.map((e) => e.track),
         candidates,
         needed,
         // Music-only stations stay on catalogue cuts even when a video seeded them.
@@ -1862,6 +1975,7 @@ function refillAutoplay(force = false, anySeed = false): Promise<void> {
         return;
       }
       usePlayer.setState({ queue: [...current.queue, ...extra.map((t) => asEntry(t, 'autoplay', source))] });
+      if (dontRepeat) for (const t of extra) sessionSongHistory.set(t.videoId, t);
       trackLog.i(`AutoPlay added ${extra.length} tracks from ${seed.title}'s radio`, seed.videoId);
     } catch (error) {
       trackLog.w(`AutoPlay couldn't load the radio: ${String(error)}`, seed.videoId);
@@ -2091,10 +2205,17 @@ async function swapVersion(entry: QueueEntry, target: Track, map: { map(ms: numb
   const back = decks[1 - active]!;
   cancelNextPrefetch(false);
   const wasPlaying = !front.audio.paused;
+  // Without YouTube's time map, the phone's smart alignment measures the shift between the two cuts (VersionAudioAligner).
+  let measuredMs = 0;
+  if (!map && useAudioDsp.getState().smartVersionAlignment) {
+    const { measureVersionOffsetMs } = await import('@/playback/versionAlign');
+    measuredMs = (await measureVersionOffsetMs(entry.track.videoId, target.videoId)) ?? 0;
+    if (!decks || fade || graph?.dj.mixing || mixLoaded) return;
+  }
   // Where this moment of the playing cut is in the other one.
   const landing = () => {
     const sec = getPlayhead()?.sec ?? front.audio.currentTime;
-    return Math.max(0, map ? map.map(sec * 1000) / 1000 : sec);
+    return Math.max(0, map ? map.map(sec * 1000) / 1000 : sec + measuredMs / 1000);
   };
   const startSec = landing();
   trackLog.i(

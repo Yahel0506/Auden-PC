@@ -1,4 +1,7 @@
 import { Cast, Music } from 'lucide-react';
+import { Link } from 'react-router';
+import { SlidersVertical, Volume2, ChevronRight, FastForward, Cpu, Waypoints, History } from 'lucide-react';
+import { useAudioDsp, type AutomixPerformance } from '@/state/audioDsp';
 import { useConnectSettings } from '@/auden/connect/store';
 import { AddonsLinkRow } from './SettingsPage';
 import { TransitionArt } from '@/auden/appearance/PreviewTiles';
@@ -45,6 +48,7 @@ export default function PlaybackSettingsPage({ part = 'playback' }: { part?: 'pl
   const syncSong = usePlayer((s) => s.syncSong);
   const { setAutoplay, setCrossfade, setAutomixBars, setShowNerdStats, setSyncSong } = usePlayer.getState();
   const automixWarning = useTurnOnAutomix();
+  const dsp = useAudioDsp();
 
   const settings = useDesktopSettings();
   const set = useSetDesktopSettings();
@@ -133,6 +137,41 @@ export default function PlaybackSettingsPage({ part = 'playback' }: { part?: 'pl
             <AddonsLinkRow />
           </section>
         )}
+        {part === 'audio' && (
+          <>
+            <h2 className={settingsUi.sectionHeader}>{translateUi('audio.section_sound')}</h2>
+            <section className={settingsUi.group}>
+              <Link to="/settings/audio?equalizer" className={`${settingsUi.controlRow} no-underline`}>
+                <span className={settingsUi.rowIcon} aria-hidden="true">
+                  <SlidersVertical size={18} />
+                </span>
+                <span className={settingsUi.rowText}>
+                  <span>{translateUi('audio.equalizer')}</span>
+                  <span className={settingsUi.rowDetail}>{translateUi('audio.equalizer_footer')}</span>
+                </span>
+                <span className={settingsUi.value}>
+                  {translateUi(dsp.equalizerEnabled ? 'audio.equalizer_row_on' : 'audio.equalizer_row_off')}
+                  <ChevronRight size={16} aria-hidden="true" />
+                </span>
+              </Link>
+              <Toggle
+                label={translateUi('audio.loudness_normalization')}
+                detail={translateUi('audio.loudness_normalization_subtitle')}
+                icon={<Volume2 size={18} />}
+                checked={dsp.loudnessNormalization}
+                onChange={(on) => dsp.set({ loudnessNormalization: on })}
+              />
+              <Toggle
+                label={translateUi('audio.skip_silence')}
+                detail={translateUi('audio.skip_silence_subtitle')}
+                icon={<FastForward size={18} />}
+                checked={dsp.skipSilence}
+                onChange={(on) => dsp.set({ skipSilence: on })}
+              />
+            </section>
+            <p className={settingsUi.footer}>{translateUi('audio.bit_perfect_note')}</p>
+          </>
+        )}
         {part === 'playback' && (
           <>
         <h2 className={settingsUi.sectionHeaderFirst}>{translateUi('settings_group.transitions')}</h2>
@@ -193,6 +232,25 @@ export default function PlaybackSettingsPage({ part = 'playback' }: { part?: 'pl
           )}
         </section>
         {automix && (
+          <section className={`${settingsUi.group} mt-3 ${mixingHeld ? 'pointer-events-none opacity-50' : ''}`}>
+            <label className={settingsUi.controlRow}>
+              <span className={settingsUi.rowIcon} aria-hidden="true">
+                <Cpu size={18} />
+              </span>
+              <span className={settingsUi.rowText}>
+                <span>{translateUi('audio.automix_performance')}</span>
+                <span className={settingsUi.rowDetail}>{translateUi(`audio.mode_${dsp.automixPerformance.toLowerCase()}_detail`)}</span>
+              </span>
+              <Select<AutomixPerformance>
+                label={translateUi('audio.automix_performance')}
+                value={dsp.automixPerformance}
+                options={(['EFFICIENT', 'BALANCED', 'PERFORMANCE'] as const).map((value) => ({ value, label: translateUi(`audio.automix_mode_${value.toLowerCase()}`) }))}
+                onChange={(automixPerformance) => dsp.set({ automixPerformance })}
+              />
+            </label>
+          </section>
+        )}
+        {automix && (
           <p className={`${settingsUi.footer} ${mixingHeld ? 'opacity-50' : ''}`}>
             {translateUi('pc.automix_finds_each_song_s_tempo')}
           </p>
@@ -207,6 +265,13 @@ export default function PlaybackSettingsPage({ part = 'playback' }: { part?: 'pl
             checked={autoplay}
             onChange={setAutoplay}
           />
+          <Toggle
+            label={translateUi('audio.dont_repeat_songs')}
+            detail={translateUi('audio.dont_repeat_songs_subtitle')}
+            icon={<History size={18} />}
+            checked={dsp.dontRepeatSuggestions}
+            onChange={(on) => dsp.set({ dontRepeatSuggestions: on })}
+          />
         </section>
 
         <h2 className={settingsUi.sectionHeader}>{translateUi('settings_group.versions')}</h2>
@@ -217,6 +282,13 @@ export default function PlaybackSettingsPage({ part = 'playback' }: { part?: 'pl
             icon={<Music size={18} />}
             checked={preferMusicOnly}
             onChange={(on) => usePlayer.getState().setPreferMusicOnly(on)}
+          />
+          <Toggle
+            label={translateUi('audio.smart_version_alignment')}
+            detail={translateUi('audio.smart_version_alignment_subtitle')}
+            icon={<Waypoints size={18} />}
+            checked={dsp.smartVersionAlignment}
+            onChange={(on) => dsp.set({ smartVersionAlignment: on })}
           />
         </section>
 

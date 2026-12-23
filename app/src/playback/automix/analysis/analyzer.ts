@@ -7,6 +7,7 @@ import { collectGarbage } from '@/lib/gc';
 import { trackLog } from '@/playback/trackLog';
 import { getAnalysis, putAnalysis } from '../db';
 import { fetchTrackAudio, type TrackAudio } from '../fetchAudio';
+import { useAudioDsp } from '@/state/audioDsp';
 import type { AnalyzeRequest, AnalyzeResponse } from './analysis.worker';
 import type { ModelsRequest } from './models.worker';
 import { BEAT_SR, VOCAL_WINDOW_SEC } from './models';
@@ -42,6 +43,9 @@ function setBounded<K, V>(map: Map<K, V>, key: K, value: V, limit: number) {
   }
 }
 
+
+/** Between two analyses, so the CPU is left to what is playing (the phone's Efficient / Balanced / Performance). */
+const ANALYSIS_REST_MS = { EFFICIENT: 4_000, BALANCED: 1_500, PERFORMANCE: 0 } as const;
 
 /**
  * Sequential analysis queue: fetch -> decode at 44.1k -> mono downmix ->
@@ -157,9 +161,15 @@ class Analyzer {
     this.running = true;
     // Let the cache lookups above answer before downloading anything.
     await new Promise((r) => setTimeout(r, 50));
+    let analysed = 0;
     while (this.queue.length > 0) {
       const { videoId, tags } = this.queue.shift()!;
       if (this.status.get(videoId) !== 'pending') continue;
+      // The phone's mode sets how many threads analysis may use; here there is one analysis worker, so the mode is how long it rests between songs.
+      if (analysed++ > 0) {
+        const rest = ANALYSIS_REST_MS[useAudioDsp.getState().automixPerformance];
+        if (rest > 0) await new Promise((r) => setTimeout(r, rest));
+      }
       this.setStatus(videoId, 'analyzing');
       const started = performance.now();
       try {
