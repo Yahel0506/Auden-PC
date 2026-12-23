@@ -187,7 +187,7 @@ function CreatorSession({ playlistTitle, songCount, initialDesign, images: initi
           </p>
         )}
         {/* On a wide screen the body is as tall as the square cover (480px) so the dialog ends right under it. */}
-        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pb-5 md:h-[480px] md:flex-row">
+        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pb-5 md:grow-0 md:basis-[500px] md:flex-row">
           <div
             className="flex shrink-0 flex-col items-center md:w-[480px]"
             // A press outside the square (not on a control) lets go of the selection.
@@ -224,7 +224,7 @@ function CreatorSession({ playlistTitle, songCount, initialDesign, images: initi
                 );
               })}
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+            <div className="-mx-1 -mt-1 min-h-0 flex-1 overflow-y-auto px-1 pt-1">
               <CreatorPanel
                 state={state}
                 dispatch={dispatch}

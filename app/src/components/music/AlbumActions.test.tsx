@@ -20,6 +20,7 @@ let mockArtistData: ArtistPageData | null = null;
 let mockAppleArt: AppleArtistArt | null = null;
 let mockHeroColor: ArtworkColor | null = null;
 
+vi.mock('@/auden/playlists/ui/DevicePlaylistChoices', () => ({ DevicePlaylistChoices: () => null }));
 vi.mock('@/state/toast', () => ({
   copyText: (...args: unknown[]) => mockCopyText(...args),
   toast: (...args: unknown[]) => mockToast(...args),
@@ -477,7 +478,7 @@ describe('AlbumActions', () => {
     expect(mockRemoveAlbumDownloads).toHaveBeenCalledWith('Test Album', expect.any(Array));
   });
 
-  it('hides Add to playlist when signed out', () => {
+  it('offers Add to playlist, for the lists on this device, when signed out', () => {
     mockSignedIn = false;
     act(() => {
       root.render(
@@ -500,7 +501,7 @@ describe('AlbumActions', () => {
     });
     act(() => (host.querySelector('button[aria-label="More options for Test Album"]') as HTMLButtonElement).click());
     const items = Array.from(document.body.querySelectorAll('[role="menuitem"]')).map((el) => el.textContent?.trim());
-    expect(items).toEqual(['Play next', 'Add to queue', 'Download all', 'Share']);
+    expect(items).toEqual(['Add to playlist', 'Play next', 'Add to queue', 'Download all', 'Share']);
   });
 });
 
