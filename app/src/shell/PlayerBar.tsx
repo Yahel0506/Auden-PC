@@ -1,5 +1,6 @@
 ﻿import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useEffect, useRef, useState } from 'react';
+import { GlassRim } from '@/auden/appearance/glass/GlassRim';
 import { useGlassRefraction } from '@/auden/appearance/glass/useGlassRefraction';
 import {
   BackwardIcon,
@@ -184,8 +185,9 @@ export function PlayerBar() {
             setFullScreen(true);
           }}
         >
+          <GlassRim />
           <div
-            className="grid size-full grid-cols-[184px_minmax(180px,427px)_minmax(57px,auto)] items-center"
+            className="grid size-full grid-cols-[184px_minmax(0,427px)_auto] items-center"
             style={{
               opacity: contentHidden ? 0 : 1,
               transition: contentHidden ? 'opacity 0.08s ease-out' : 'opacity 0.2s ease-out',
@@ -231,7 +233,7 @@ export function PlayerBar() {
           </button>
         </div>
 
-        <div className="h-full min-w-0 px-4">
+        <div className="h-full min-w-0 overflow-hidden px-4">
           <Lcd />
         </div>
 

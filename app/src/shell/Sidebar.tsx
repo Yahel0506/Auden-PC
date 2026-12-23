@@ -1,3 +1,4 @@
+import { GlassRim } from '@/auden/appearance/glass/GlassRim';
 import { MAX_PINNED, usePins } from '@/auden/playlists/pins';
 import { useEffect, useRef, useState } from 'react';
 import { RECENTS_SHOWN, startRecording, useRecents, type RecentList } from '@/auden/library/recents';
@@ -356,7 +357,9 @@ export function Sidebar() {
         aria-label={translateUi('pc.main')}
       >
         {/* The bar's glass is a layer of its own under the rows, not the nav itself: a filter on the nav would be a backdrop root and the drop's lens could not see the rows through it. */}
-        <div className="glass-layer pointer-events-none absolute inset-0 rounded-(--sidebar-radius) [--glass-r:28px]" aria-hidden="true" />
+        <div className="glass-layer pointer-events-none absolute inset-0 rounded-(--sidebar-radius) [--glass-r:28px] max-sm:glass-menu max-sm:before:hidden" aria-hidden="true">
+          <GlassRim />
+        </div>
         {MAC_TRAFFIC_LIGHTS && (
           <div className="relative z-1 h-7 flex-none" style={{ WebkitAppRegion: 'drag' } as CSSProperties} aria-hidden="true" />
         )}

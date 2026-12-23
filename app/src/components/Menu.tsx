@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { GlassRim } from '@/auden/appearance/glass/GlassRim';
 import { prefersReducedMotion } from '@/lib/reduceMotion';
 
 export type MenuPlacement = 'above-start' | 'above-end' | 'below-start' | 'below-end';
@@ -289,13 +290,17 @@ export function Menu({
       />
       <div
         ref={panel}
-        className={`fixed z-(--z-contextual-menus) overflow-y-auto glass-menu rounded-[16px] p-[6px] [contain:layout_style] ${panelClassName} ${closing ? 'pointer-events-none' : ''}`}
+        className={`fixed z-(--z-contextual-menus) flex flex-col glass-menu rounded-[16px] [contain:layout_style] ${panelClassName} ${closing ? 'pointer-events-none' : ''}`}
         style={position}
         role="menu"
         aria-label={label}
       >
-        <div ref={content} style={{ transformOrigin: originFor(placement) }}>
-          {children}
+        {/* The rim sits on the panel, which does not scroll; the items scroll inside it. */}
+        <GlassRim />
+        <div className="min-h-0 flex-1 overflow-y-auto rounded-[inherit] p-[6px]">
+          <div ref={content} style={{ transformOrigin: originFor(placement) }}>
+            {children}
+          </div>
         </div>
       </div>
     </>,

@@ -516,7 +516,11 @@
   box-shadow: 0 4px 28px rgb(0 0 0 / 0.1);
 }
 
-/* NAV_GLASS_RIM: a hairline lit white along the top and bottom, black round the ends (see rimStops). */
+/*
+ * NAV_GLASS_RIM: a hairline lit white along the top and bottom, black round the ends (see rimStops). The black line is
+ * the surface's ::after; the white line (Plus blend) and the edge tint's fade at the ends are the two spans of
+ * <GlassRim /> placed inside the surface. glass-rim alone wears both lines without them.
+ */
 .glass-layer::after,
 .glass-bar::after,
 .glass-menu::after,
@@ -534,6 +538,35 @@
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   opacity: var(--rim-alpha, 1);
+}
+.glass-rim-plus,
+.glass-rim-tint {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+.glass-rim-plus {
+  padding: 0.67px;
+  mix-blend-mode: plus-lighter;
+  opacity: var(--rim-alpha, 1);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+/* The edge tint's line is only along the top and bottom (EDGE_TINT_MASK): the film is given back over the ends. */
+.glass-rim-tint {
+  padding: 1.2px;
+  background: var(--glass-core-edge);
+  mask:
+    linear-gradient(90deg, #000 0, transparent 22%, transparent 78%, #000 100%),
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: source-in, xor;
+  mask-composite: intersect, exclude;
 }
 .glass-rim {
   --glass-r: 28px;
