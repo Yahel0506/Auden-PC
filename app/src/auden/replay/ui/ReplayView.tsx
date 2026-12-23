@@ -507,7 +507,8 @@ export function ReplayView({ summary, loading, period, offset, back, onPeriod, o
                 ))}
               </dl>
               <div className="mx-(--body-gutter)">
-                <p className="mt-6 type-title-3-emphasized">{translateUi('replay.when_you_listen_the_most')}</p>
+                {/* The hours are kept by month: a week has none, and a heading with nothing under it says nothing. */}
+                {summary.peakHour !== null && <p className="mt-6 type-title-3-emphasized">{translateUi('replay.when_you_listen_the_most')}</p>}
                 <HourChart summary={summary} />
                 {summary.busiestDay && (
                   <p className="mt-5 type-body text-secondary">

@@ -1579,6 +1579,8 @@
   "dl.album_start": "Descargando “{title}” ({count, plural, one {# canción} other {# canciones}})…",
   "dl.album_partial": "Descargadas {done} de {total} canciones de “{title}”",
   "dl.songs": "{count, plural, one {# canción} other {# canciones}}",
+  "dl.running": "{count} en curso",
+  "dl.failed_count": "{count, plural, one {# fallida} other {# fallidas}}",
   "dl.batch": "Álbum · {done} de {total} canciones",
   "dl.selected": "{count, plural, one {# seleccionada} other {# seleccionadas}}",
   "dl.playing_next": "{count, plural, one {# canción} other {# canciones}} a continuación",

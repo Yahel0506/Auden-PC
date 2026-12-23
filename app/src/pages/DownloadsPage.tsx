@@ -365,8 +365,8 @@ function ActiveDownloadsStrip({ entriesById }: { entriesById: Map<string, Downlo
       <div className="flex items-center justify-between border-b border-divider px-4 py-2.5 type-subhead-emphasized uppercase tracking-[0.08em] text-secondary">
         <span>{translateUi('ui.active_queue')}</span>
         <span className="tabular-nums">
-          {collectionEntries.length + activeEntries.length} running
-          {failedEntries.length > 0 ? ` · ${failedEntries.length} failed` : ''}
+          {translateUi('dl.running', { count: collectionEntries.length + activeEntries.length })}
+          {failedEntries.length > 0 ? ` · ${translateUi('dl.failed_count', { count: failedEntries.length })}` : ''}
         </span>
       </div>
       <div className="divide-y divide-divider">
