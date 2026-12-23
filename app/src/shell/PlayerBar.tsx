@@ -1,5 +1,6 @@
 ﻿import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useEffect, useRef, useState } from 'react';
+import { useGlassRefraction } from '@/auden/appearance/glass/useGlassRefraction';
 import {
   BackwardIcon,
   ForwardIcon,
@@ -72,6 +73,9 @@ export function PlayerBar() {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const volumeHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const revealRafRef = useRef<number>(0);
+  const glassRef = useRef<HTMLDivElement>(null);
+  // The bar's glass bends the page at its edge, as the phone's navGlass does.
+  useGlassRefraction(glassRef);
 
   useEffect(() => {
     if (!volumeRevealToken) return;
@@ -151,9 +155,10 @@ export function PlayerBar() {
       {/* Untransformed wrapper so FullScreenPlayer always measures the resting pill bounds. */}
       <div data-player-pill className="relative h-(--player-pill-height) w-[min(668px,100%)] rounded-pill">
         <div
+          ref={glassRef}
           data-pill-catching={catching || undefined}
           onAnimationEnd={() => setCatching(false)}
-          className={`glass-pill group/pill relative size-full rounded-pill px-4 ${
+          className={`glass-bar group/pill relative size-full rounded-pill px-4 ${
             hidden ? 'pointer-events-none invisible' : 'pointer-events-auto visible'
           } ${hasTrack ? 'cursor-pointer' : ''}`}
           style={{

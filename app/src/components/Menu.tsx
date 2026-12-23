@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { prefersReducedMotion } from '@/lib/reduceMotion';
 
 export type MenuPlacement = 'above-start' | 'above-end' | 'below-start' | 'below-end';
 
@@ -93,7 +94,7 @@ export function Menu({
 
       const el = panel.current;
       const inner = content.current;
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const reducedMotion = prefersReducedMotion();
       if (!el || reducedMotion) {
         anchor.style.opacity = '';
         onClose();
@@ -150,7 +151,7 @@ export function Menu({
     const inner = content.current;
     if (!el) return;
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reducedMotion = prefersReducedMotion();
     const prevAnchorTransition = anchor.style.transition;
 
     anchor.style.transition = 'none';
@@ -288,7 +289,7 @@ export function Menu({
       />
       <div
         ref={panel}
-        className={`fixed z-(--z-contextual-menus) overflow-y-auto rounded-[16px] border-[0.5px] border-vibrant-divider bg-(--menuMaterialBackground) p-[6px] shadow-[inset_0_0.5px_0_rgba(255,255,255,0.28),0_12px_40px_var(--glassMaterialShadowColor)] [backdrop-filter:saturate(2.2)_blur(32px)] [contain:layout_style] ${panelClassName} ${closing ? 'pointer-events-none' : ''}`}
+        className={`fixed z-(--z-contextual-menus) overflow-y-auto glass-menu rounded-[16px] p-[6px] [contain:layout_style] ${panelClassName} ${closing ? 'pointer-events-none' : ''}`}
         style={position}
         role="menu"
         aria-label={label}

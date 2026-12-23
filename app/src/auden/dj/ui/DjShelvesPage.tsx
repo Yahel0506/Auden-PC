@@ -156,7 +156,7 @@ export default function DjShelvesPage() {
   return (
     <div className="relative isolate min-h-full text-white">
       {/* The DJ's own backdrop across the whole page, held while the window is hidden or the player covers it; the page scrolls over it. */}
-      <div className="pointer-events-none sticky top-0 -z-1 -mb-[100dvh] h-dvh w-full overflow-hidden" aria-hidden="true">
+      <div className="pointer-events-none sticky top-0 -z-1 -mb-[100dvh] h-dvh bleed-under-sidebar overflow-hidden" aria-hidden="true">
         <DjMeshBackdrop artworkUrl={null} playing={motion} colors={colors} fadeMs={MESH_CYCLE_MS} pace={DJ_MESH_PACE} />
       </div>
       <div className="relative pb-(--bar-clearance)">

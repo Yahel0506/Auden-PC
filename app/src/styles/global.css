@@ -437,16 +437,25 @@
   font: --value([*]) var(--font-family);
 }
 
-/* Glass (report §1): the sidebar, the side panel and the phone's top bar. */
+/*
+ * Glass (auden/appearance/glass/material.ts, after the Android app's navGlass). Three surfaces, one material:
+ *  - glass-bar: the player bar's. Film thicker at the top and bottom, rim, edge tint, shadow, and the lens when a
+ *    component sets --glass-refraction (useGlassRefraction). glass-layer is the same without the shadow, for a
+ *    layer placed under other content; glass-rim is just the rim, for anything that wears it (opacity: --rim-alpha).
+ *  - glass-menu: menus and alerts. The denser film, the same rim, blurred, never bent.
+ *  - glass-material / glass-pill: panels (sidebar, side panel), flat film.
+ * Nested backdrop-filter: an element with one is a backdrop root, its children see only what is inside it. Put glass on
+ * an element whose children have none (or on a sibling layer under them).
+ */
 @utility glass-material {
-  background-color: color-mix(in srgb, var(--pageBG) var(--glass-add, 0%), color-mix(in srgb, var(--glassMaterialBackground) var(--glass-keep, 100%), transparent));
+  background-color: var(--glassMaterialBackground);
   backdrop-filter: var(--glassMaterialBackdropFilter);
 }
 
-/* The player pill and floating sidebar glass with 0.5px inner stroke. */
+/* The sidebar's glass until it moves to glass-layer: flat film with 0.5px inner stroke. */
 @utility glass-pill {
-  background-color: color-mix(in srgb, var(--pageBG) var(--glass-add, 0%), color-mix(in srgb, var(--glassMaterialBackground) var(--glass-keep, 100%), transparent));
-  backdrop-filter: saturate(2.2) blur(16px);
+  background-color: var(--glassMaterialBackground);
+  backdrop-filter: var(--glassMaterialBackdropFilter);
   box-shadow: 0 10px 40px var(--glassMaterialShadowColor);
 
   &::after {
@@ -461,6 +470,93 @@
       inset -0.5px 0.5px 0 var(--glassMaterialInnerStroke),
       inset -0.5px -0.5px 0 var(--glassMaterialInnerStroke);
     opacity: var(--glassMaterialInnerStrokeAlpha);
+  }
+}
+
+@utility glass-layer {
+  --glass-r: 28px;
+  /* The line along the rim (EDGE_TINT) is a thinner film, the core inside it completes the film (::before). */
+  background: linear-gradient(180deg, var(--glass-ring-edge) 0, var(--glass-ring-mid) 36%, var(--glass-ring-mid) 64%, var(--glass-ring-edge) 100%);
+  /* colorControls, blur, lens: that order. */
+  backdrop-filter: saturate(var(--glass-saturate)) blur(var(--glass-blur-bar)) var(--glass-refraction,);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 1.2px;
+    z-index: -1;
+    border-radius: max(calc(var(--glass-r) - 1.2px), 0px);
+    pointer-events: none;
+    background: linear-gradient(180deg, var(--glass-core-edge) 0, var(--glass-core-mid) 36%, var(--glass-core-mid) 64%, var(--glass-core-edge) 100%);
+  }
+}
+
+@utility glass-bar {
+  --glass-r: 28px;
+  background: linear-gradient(180deg, var(--glass-ring-edge) 0, var(--glass-ring-mid) 36%, var(--glass-ring-mid) 64%, var(--glass-ring-edge) 100%);
+  backdrop-filter: saturate(var(--glass-saturate)) blur(var(--glass-blur-bar)) var(--glass-refraction,);
+  /* The default Shadow: 24 dp radius, 4 dp down, black 10 %. */
+  box-shadow: 0 4px 28px rgb(0 0 0 / 0.1);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 1.2px;
+    z-index: -1;
+    border-radius: max(calc(var(--glass-r) - 1.2px), 0px);
+    pointer-events: none;
+    background: linear-gradient(180deg, var(--glass-core-edge) 0, var(--glass-core-mid) 36%, var(--glass-core-mid) 64%, var(--glass-core-edge) 100%);
+  }
+}
+
+@utility glass-menu {
+  --glass-r: 16px;
+  background-color: var(--glass-film-menu);
+  backdrop-filter: saturate(var(--glass-saturate)) blur(var(--glass-blur-menu));
+  box-shadow: 0 4px 28px rgb(0 0 0 / 0.1);
+}
+
+/* NAV_GLASS_RIM: a hairline lit white along the top and bottom, black round the ends (see rimStops). */
+.glass-layer::after,
+.glass-bar::after,
+.glass-menu::after,
+.glass-rim::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  padding: 0.67px;
+  /* background: the gradients from rimRule() (glass/material.ts), installed by applyGlass */
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: var(--rim-alpha, 1);
+}
+.glass-rim {
+  --glass-r: 28px;
+}
+
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  :root:root:root,
+  :root[data-theme='dark']:root:root {
+    --glass-film-edge: var(--pageBG);
+    --glass-film-mid: var(--pageBG);
+    --glass-ring-edge: var(--pageBG);
+    --glass-ring-mid: var(--pageBG);
+    --glass-core-edge: var(--pageBG);
+    --glass-core-mid: var(--pageBG);
+    --glass-film-flat: var(--pageBG);
+    --glass-film-menu: var(--pageBG);
+  }
+  .glass-layer,
+  .glass-bar,
+  .glass-menu,
+  .glass-pill,
+  .glass-material {
+    backdrop-filter: none;
   }
 }
 
@@ -724,5 +820,101 @@
       scroll-behavior: auto !important;
       transition-duration: 0.01ms !important;
     }
+  }
+}
+
+/* The floating sidebar (shell/Sidebar.tsx) and its selection drop (shell/sidebar/dropController.ts). */
+:root {
+  --sidebar-inset: 12px;
+  --sidebar-gap: 8px;
+  --sidebar-radius: 28px;
+  --drop-bleed: 8px;
+}
+
+.sidebar-drop-fill,
+.sidebar-drop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: center;
+  will-change: transform;
+}
+.sidebar-drop-fill {
+  /* The phone's glassIndicatorColor: a faint black in light, a dark well in the milky glass in dark. */
+  background: rgba(0, 0, 0, 0.08);
+}
+:root[data-theme='dark'] .sidebar-drop-fill {
+  background: rgba(14, 14, 16, 0.42);
+}
+.sidebar-drop-ghostwrap,
+.sidebar-drop-lens,
+.sidebar-drop-shadow,
+.sidebar-drop-rim {
+  position: absolute;
+  inset: 0;
+}
+.sidebar-drop-ghostwrap {
+  overflow: hidden;
+}
+.sidebar-drop-boost {
+  position: absolute;
+  inset: 0;
+  background: var(--glass-film-mid);
+}
+.sidebar-drop-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.sidebar-drop-shadow {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-drop-fill {
+    transition: opacity 0.15s linear;
+  }
+}
+
+/* Settings › General › Reduce animation: acts like prefers-reduced-motion for everything drawn in CSS. */
+:root[data-reduce-animation] *,
+:root[data-reduce-animation] *::before,
+:root[data-reduce-animation] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Settings › Appearance › Font: the system's own typeface instead of the bundled one. */
+:root[data-font='system'] {
+  --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+.sidebar-drop-glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 186px;
+  height: 186px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle closest-side, rgb(255 255 255 / 0.26) 0%, rgb(255 255 255 / 0.08) 50%, transparent 100%);
+}
+
+/*
+ * For a page's own full-bleed backdrop (the DJ's mesh, a hero): reaches under the floating sidebar instead of starting at
+ * its edge. The page column is padded by the sidebar's width, so the backdrop takes that back.
+ */
+@utility bleed-under-sidebar {
+  margin-left: calc(var(--web-navigation-width) * -1);
+  width: calc(100% + var(--web-navigation-width));
+  @media (width < 40rem) {
+    margin-left: 0;
+    width: 100%;
   }
 }

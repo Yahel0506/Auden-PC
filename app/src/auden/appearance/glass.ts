@@ -1,26 +1,14 @@
 import { create } from 'zustand';
+import { clampOpacity, glassCss, OPACITY_DEFAULT } from './glass/material';
 
-// The phone's "reduce blur" and "glass opacity" (AppSettings): solid surfaces, or how milky the glass is.
+// The phone's "reduce blur" and "glass opacity" (AppSettings): solid surfaces, or how milky the glass is. The material
+// itself (tint, film, blur, saturation, refraction, rim) is glass/material.ts; the lens is glass/lens.ts.
 
-export const OPACITY_MIN = 0.6;
-export const OPACITY_MAX = 1.5;
+export { clampOpacity, glassCss, glassRefractionScale, OPACITY_DEFAULT, OPACITY_MAX, OPACITY_MIN, OPACITY_STEP, opacityPercent } from './glass/material';
+
 const SOLID_KEY = 'auden:glass:solid';
 const OPACITY_KEY = 'auden:glass:opacity';
 const STYLE_ID = 'auden-glass';
-
-export const clampOpacity = (value: number): number => (Number.isFinite(value) ? Math.min(OPACITY_MAX, Math.max(OPACITY_MIN, value)) : 1);
-
-/** Under 1 the designed film is thinned; over it the page's own colour is laid into it. */
-export function glassCss(solid: boolean, opacity: number): string {
-  if (solid) {
-    return ':root:root{--glassMaterialBackground:var(--pageBG);--glassMaterialBackdropFilter:none;--liquidGlassTint:var(--pageBG);--menuMaterialBackground:color-mix(in srgb,var(--systemPrimary) 9%,var(--pageBG));--systemStandardThinMaterialSover:color-mix(in srgb,var(--systemPrimary) 4%,var(--pageBG));--systemStandardThickMaterialSover:color-mix(in srgb,var(--systemPrimary) 6%,var(--pageBG));--systemHeaderMaterialSover:var(--pageBG);}*,*::before,*::after{backdrop-filter:none!important;}';
-  }
-  const o = clampOpacity(opacity);
-  if (o === 1) return '';
-  const keep = Math.round(Math.min(o, 1) * 100);
-  const add = Math.round(Math.max(o - 1, 0) * 100);
-  return `:root{--glass-keep:${keep}%;--glass-add:${add}%;}`;
-}
 
 export function applyGlass(solid: boolean, opacity: number): void {
   if (typeof document === 'undefined') return;
@@ -34,6 +22,8 @@ export function applyGlass(solid: boolean, opacity: number): void {
 }
 
 const stored = (key: string) => (typeof localStorage === 'undefined' ? null : localStorage.getItem(key));
+// A value saved before the slider took the phone's range and default is kept as it is (it was 0.6 to 1.5, default 1).
+const storedOpacity = stored(OPACITY_KEY);
 
 interface GlassState {
   solid: boolean;
@@ -44,7 +34,7 @@ interface GlassState {
 
 export const useGlass = create<GlassState>((set, get) => ({
   solid: stored(SOLID_KEY) === '1',
-  opacity: clampOpacity(Number(stored(OPACITY_KEY) ?? 1)),
+  opacity: storedOpacity === null ? OPACITY_DEFAULT : clampOpacity(Number(storedOpacity)),
   setSolid: (solid) => {
     localStorage.setItem(SOLID_KEY, solid ? '1' : '0');
     applyGlass(solid, get().opacity);
@@ -57,3 +47,6 @@ export const useGlass = create<GlassState>((set, get) => ({
     set({ opacity });
   },
 }));
+
+// Installed as soon as the store exists, so every page that draws glass (the review shots included) has its variables.
+applyGlass(useGlass.getState().solid, useGlass.getState().opacity);

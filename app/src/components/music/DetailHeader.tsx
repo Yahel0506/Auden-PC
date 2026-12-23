@@ -67,10 +67,13 @@ export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightAct
       {fullBleed && info.thumbnail && (
         <div
           data-full-bleed
-          className="pointer-events-none absolute inset-x-0 top-0 -z-1 h-[460px] overflow-hidden opacity-60 [mask-image:linear-gradient(to_bottom,#000_30%,transparent)]"
+          className="bleed-under-sidebar pointer-events-none absolute top-0 left-0 -z-1 h-[460px] overflow-hidden opacity-60 [mask-image:linear-gradient(to_bottom,#000_30%,transparent)]"
           aria-hidden="true"
         >
-          <Artwork src={info.thumbnail} displayWidth={HIGHEST_SQUARE_SIZE} radius="0" />
+          {/* A pixel out on every side: the sleeve's hairline is not part of a backdrop. */}
+          <div className="-m-px">
+            <Artwork src={info.thumbnail} displayWidth={HIGHEST_SQUARE_SIZE} radius="0" />
+          </div>
         </div>
       )}
       <div className="mx-(--body-gutter) pt-5 max-md:pt-4">

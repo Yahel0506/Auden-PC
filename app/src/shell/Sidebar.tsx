@@ -1,5 +1,5 @@
 import { MAX_PINNED, usePins } from '@/auden/playlists/pins';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RECENTS_SHOWN, startRecording, useRecents, type RecentList } from '@/auden/library/recents';
 import { toast } from '@/state/toast';
 import { Menu, MenuItem } from '@/components/Menu';
@@ -33,6 +33,7 @@ import { useExtensionUpdate } from '@/extension/useExtensionUpdate';
 import { usePlayer } from '@/state/player';
 import { useUi } from '@/state/ui';
 import { AccountButton } from './AccountButton';
+import { useSidebarDrop } from './sidebar/useSidebarDrop';
 import { ProfileButton } from '@/auden/profile/ProfileButton';
 import { openUpdateDialog, useSoftwareUpdate } from './softwareUpdate';
 import {
@@ -97,9 +98,11 @@ export function LocalPlaylistCover({ summary, size = 24 }: { summary: PlaylistSu
   );
 }
 
-// A sidebar row; NavLink sets aria-current on the page's own row.
+// A sidebar row; NavLink sets aria-current on the page's own row. The selection behind it is the drop (sidebar/), which
+// travels between the rows of the list; the footer's rows, outside the list, keep a plain selected fill.
 const item =
-  'group flex h-9 items-center gap-2.5 mb-0.5 px-2.5 py-1 rounded-[11px] type-body-reduced text-primary transition-[background-color] duration-150 hover:bg-quinary aria-[current=page]:bg-[color-mix(in_srgb,var(--systemPrimary)_10%,transparent)]';
+  'group flex h-9 items-center gap-2.5 mb-0.5 px-2.5 py-1 rounded-[11px] type-body-reduced text-primary transition-[background-color] duration-150 hover:bg-quinary';
+const itemSelectedFill = 'aria-[current=page]:bg-[color-mix(in_srgb,var(--systemPrimary)_10%,transparent)]';
 // Apple's glyphs, drawn at 24px (their 24-unit box), which the user preferred to Apple's own 28px.
 const icon =
   'inline-grid size-6 flex-none place-items-center transition-colors duration-200 [color:var(--artist-icon,var(--systemPrimary))] group-aria-[current=page]:[color:var(--artist-icon,var(--keyColor))]';
@@ -172,14 +175,14 @@ function RecentsNav({ onNavigate, entries }: { onNavigate: () => void; entries: 
   if (lists.length === 0) return null;
   const shown = open ? lists : lists.slice(0, RECENTS_SHOWN);
   const target = (r: RecentList) =>
-    r.kind === 'album' ? `/album/${encodeURIComponent(r.id)}` : r.kind === 'spotify' ? `/spotify/playlist/${encodeURIComponent(r.id)}` : r.kind === 'local' ? `/local/playlist/${encodeURIComponent(r.id)}` : `/playlist/${encodeURIComponent(r.id)}`;
+    r.kind === 'radio' ? `/radio/${encodeURIComponent(r.id)}` : r.kind === 'dj' ? '/dj' : r.kind === 'album' ? `/album/${encodeURIComponent(r.id)}` : r.kind === 'spotify' ? `/spotify/playlist/${encodeURIComponent(r.id)}` : r.kind === 'local' ? `/local/playlist/${encodeURIComponent(r.id)}` : `/playlist/${encodeURIComponent(r.id)}`;
   return (
     <>
       <h2 className={sectionHeader}>{translateUi('sidebar.recents')}</h2>
       <ul className={list} aria-label={translateUi('sidebar.recents')} id="sidebar-recents">
         {shown.map((r) => {
           const own = r.kind === 'local' ? entries.find((e) => e.id === r.id)?.local : undefined;
-          const pinnable = r.kind !== 'album';
+          const pinnable = r.kind !== 'album' && r.kind !== 'radio' && r.kind !== 'dj';
           return (
             <li
               key={`${r.kind}-${r.id}`}
@@ -337,17 +340,25 @@ export function Sidebar() {
   const softwareUpdate = useSoftwareUpdate();
   const close = () => setDrawerOpen(false);
   const inSettings = isSettingsPath(location.pathname);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const fillRef = useRef<HTMLDivElement>(null);
+  const lensRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLElement>(null);
+  useSidebarDrop(scrollRef, fillRef, lensRef, barRef, `${location.pathname}${location.search}`);
 
   return (
     <>
       {/* Below 484px the sidebar is a drawer opened from the top bar's menu button. */}
       <nav
-        className="glass-pill absolute inset-y-0 left-0 z-(--z-web-chrome) flex w-(--web-navigation-width) flex-col overflow-hidden rounded-none shadow-none! [contain:layout_style] after:shadow-[inset_-1px_0_0_var(--glassMaterialInnerStroke)]! max-sm:w-[min(280px,100vw)] max-sm:-translate-x-full max-sm:transition-transform max-sm:duration-(--duration-panel) max-sm:ease-panel max-sm:will-change-transform max-sm:data-[open=true]:translate-none"
+        ref={barRef}
+        className="absolute top-(--sidebar-inset) bottom-(--sidebar-inset) left-(--sidebar-inset) z-(--z-web-chrome) flex w-[calc(var(--web-navigation-width)-var(--sidebar-inset)-var(--sidebar-gap))] flex-col overflow-hidden rounded-(--sidebar-radius) [box-shadow:0_4px_28px_rgb(0_0_0/0.1)] [contain:layout_style] max-sm:w-[min(280px,calc(100vw-var(--sidebar-inset)*2))] max-sm:-translate-x-[calc(100%+var(--sidebar-inset)*2)] max-sm:transition-transform max-sm:duration-(--duration-panel) max-sm:ease-panel max-sm:will-change-transform max-sm:data-[open=true]:translate-none"
         data-open={drawerOpen}
         aria-label={translateUi('pc.main')}
       >
+        {/* The bar's glass is a layer of its own under the rows, not the nav itself: a filter on the nav would be a backdrop root and the drop's lens could not see the rows through it. */}
+        <div className="glass-layer pointer-events-none absolute inset-0 rounded-(--sidebar-radius) [--glass-r:28px]" aria-hidden="true" />
         {MAC_TRAFFIC_LIGHTS && (
-          <div className="relative z-1 h-10 flex-none" style={{ WebkitAppRegion: 'drag' } as CSSProperties} aria-hidden="true" />
+          <div className="relative z-1 h-7 flex-none" style={{ WebkitAppRegion: 'drag' } as CSSProperties} aria-hidden="true" />
         )}
         <div className={`relative z-1 flex items-center px-4.5 ${MAC_TRAFFIC_LIGHTS ? 'h-12' : 'mt-1 h-15'}`}>
           <PrefetchLink
@@ -368,13 +379,17 @@ export function Sidebar() {
             <span className="type-[700_19px/24px] tracking-[-0.01em]">Auden</span>
           </PrefetchLink>
         </div>
-        <div className="relative z-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-1 [mask-image:linear-gradient(180deg,transparent_0%,#000_10px,#000_calc(100%-12px),transparent_100%)] [scrollbar-width:none]">
-          <NavList items={PRIMARY} onNavigate={close} />
-          <LibraryNav onNavigate={close} />
+        <div className="relative z-1 min-h-0 flex-1">
+          <div ref={fillRef} className="pointer-events-none absolute inset-x-0 top-[calc(var(--drop-bleed)*-1)] bottom-[calc(var(--drop-bleed)*-1)] z-0 overflow-hidden" aria-hidden="true" />
+          <div ref={scrollRef} className="relative z-1 size-full overflow-y-auto overscroll-contain px-3 py-1 [mask-image:linear-gradient(180deg,transparent_0%,#000_10px,#000_calc(100%-12px),transparent_100%)] [scrollbar-width:none]">
+            <NavList items={PRIMARY} onNavigate={close} />
+            <LibraryNav onNavigate={close} />
+          </div>
+          <div ref={lensRef} className="pointer-events-none absolute inset-x-0 top-[calc(var(--drop-bleed)*-1)] bottom-[calc(var(--drop-bleed)*-1)] z-2 overflow-hidden" aria-hidden="true" />
         </div>
         <div className="relative z-1 flex flex-col gap-2 px-3 pt-2.5 pb-4">
           {!config.desktop && (
-            <SectionNavLink to="/extension" className={item} onNavigate={close}>
+            <SectionNavLink to="/extension" className={`${item} ${itemSelectedFill}`} onNavigate={close}>
               {/* Chrome's own toolbar glyph for extensions (Material "extension"). */}
               <span className={icon}>
                 <MdOutlineExtension size={18} />

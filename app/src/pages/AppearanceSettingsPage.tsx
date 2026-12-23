@@ -1,9 +1,12 @@
 ﻿import { lazy, Suspense, useEffect, useState } from 'react';
-import { AudioLines, ChevronRight, Blend, Droplet, Gauge, Layers, Link2, Palette, PenTool, Quote, ShieldCheck } from 'lucide-react';
+import { AudioLines, ChevronRight, FolderTree, ListFilter, Image, Square, Type, Blend, Droplet, Gauge, Layers, Link2, Palette, PenTool, Quote, ShieldCheck } from 'lucide-react';
 import { config } from '@/config';
+import { useDisplay, type AppFont } from '@/auden/appearance/display';
+import { useHomeSettings } from '@/auden/home/settings';
+import { Select } from '@/components/Select';
 import { PageHeader } from '@/components/PageHeader';
 import { SegmentedPills } from '@/components/SegmentedPills';
-import { OPACITY_MAX, OPACITY_MIN, useGlass } from '@/auden/appearance/glass';
+import { OPACITY_MAX, OPACITY_MIN, OPACITY_STEP, opacityPercent, useGlass } from '@/auden/appearance/glass';
 import { PreviewTiles, backdropArt, materialArt, themeArt } from '@/auden/appearance/PreviewTiles';
 import { ACCENTS, useAccent, type Accent } from '@/auden/accent/accent';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
@@ -89,7 +92,8 @@ function GlassRows() {
         <label className={`${settingsUi.row} gap-4`}>
           <span className={settingsUi.rowIcon} aria-hidden="true"><Gauge size={18} /></span>
           <span className={settingsUi.rowLabel}>{translateUi('glass.opacity')}</span>
-          <input type="range" min={OPACITY_MIN} max={OPACITY_MAX} step={0.05} value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} className="w-56 accent-(--keyColor)" />
+          <input type="range" min={OPACITY_MIN} max={OPACITY_MAX} step={OPACITY_STEP} value={opacity} aria-valuetext={`${opacityPercent(opacity)}%`} onChange={(e) => setOpacity(Number(e.target.value))} className="w-56 accent-(--keyColor)" />
+          <span className="w-10 text-end text-secondary tabular-nums">{opacityPercent(opacity)}%</span>
         </label>
       )}
     </>
@@ -205,6 +209,9 @@ function ArtistSignatureSettings() {
 export default function AppearanceSettingsPage() {
   const extension = useExtension();
   const present = extension.state === 'present';
+  const display = useDisplay();
+  const squareVideos = useHomeSettings((s) => s.squareVideoThumbnails);
+  const setSquareVideos = useHomeSettings((s) => s.setSquareVideoThumbnails);
   const [lyrics, setLyrics] = useState(false);
   const theme = useUi((s) => s.theme);
   const setTheme = useUi((s) => s.setTheme);
@@ -232,6 +239,53 @@ export default function AppearanceSettingsPage() {
           </div>
           <AccentRow />
           <GlassRows />
+        </section>
+
+        <section className={`${settingsUi.group} mt-3`}>
+          <label className={settingsUi.controlRow}>
+            <span className={settingsUi.rowIcon} aria-hidden="true"><Type size={18} /></span>
+            <span className={settingsUi.rowText}>
+              <span>{translateUi('set.font')}</span>
+              <span className={settingsUi.rowDetail}>{display.font === 'system' ? translateUi('set.font_system_detail') : translateUi('set.font_default_detail')}</span>
+            </span>
+            <Select<AppFont>
+              label={translateUi('set.font')}
+              value={display.font}
+              options={[
+                { value: 'default', label: translateUi('set.font_default') },
+                { value: 'system', label: translateUi('set.font_system') },
+              ]}
+              onChange={display.setFont}
+            />
+          </label>
+          <Toggle
+            label={translateUi('set.full_bleed_detail')}
+            detail={translateUi('set.full_bleed_detail_detail')}
+            icon={<Image size={18} />}
+            checked={display.fullBleedDetail}
+            onChange={display.setFullBleedDetail}
+          />
+          <Toggle
+            label={translateUi('set.filter_local')}
+            detail={translateUi('set.filter_local_detail')}
+            icon={<ListFilter size={18} />}
+            checked={display.filterLocalMusic}
+            onChange={display.setFilterLocalMusic}
+          />
+          <Toggle
+            label={translateUi('set.separate_local')}
+            detail={translateUi('set.separate_local_detail')}
+            icon={<FolderTree size={18} />}
+            checked={display.separateLocalFolders}
+            onChange={display.setSeparateLocalFolders}
+          />
+          <Toggle
+            label={translateUi('set.square_videos')}
+            detail={translateUi('set.square_videos_detail')}
+            icon={<Square size={18} />}
+            checked={squareVideos}
+            onChange={setSquareVideos}
+          />
         </section>
 
         <section className={`${settingsUi.group} mt-3`}>
