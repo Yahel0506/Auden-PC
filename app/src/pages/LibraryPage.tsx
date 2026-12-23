@@ -48,6 +48,7 @@ export default function LibraryPage() {
     return (
       <>
         <PageHeader title={title} />
+        <LibraryStatsBanner />
         <EmptyState
           title={translateUi('ui.sign_in_to_see_your_library')}
           detail={translateUi('ui.auden_uses_the_youtube_music_account_thi')}

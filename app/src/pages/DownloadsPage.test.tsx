@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router';
+import { useDisplay } from '@/auden/appearance/display';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Track } from '@/data/music/types';
 
@@ -97,7 +98,8 @@ vi.mock('@/state/player', () => ({
 }));
 
 vi.mock('@/auden/library/ui/allPlaylists', () => ({ usePlaylistEntries: () => [] }));
-vi.mock('@/auden/library/ui/data', () => ({ useLocalItems: () => ({ items: [], loading: false }) }));
+let mockDevice: unknown[] = [];
+vi.mock('@/auden/library/ui/data', () => ({ useLocalItems: () => ({ items: mockDevice, loading: false }) }));
 vi.mock('@/auden/library/ui/DeviceStatus', () => ({ DeviceStatus: () => null }));
 
 import { Sidebar } from '@/shell/Sidebar';
@@ -147,6 +149,9 @@ beforeEach(() => {
   mockReveal.mockClear();
   mockRemove.mockClear();
   mockList.mockResolvedValue([]);
+  mockDevice = [];
+  // Android's default hides the selector and the grid; the older tests below are about them.
+  useDisplay.setState({ filterLocalMusic: true, separateLocalFolders: false });
   setDownloadSettings({ quality: 'auto', downloadLyrics: true, downloadAnimatedArt: false });
   useDownloads.setState({ active: {}, activeMeta: {}, downloaded: {}, meta: {}, failed: {}, collections: {} });
 });
@@ -323,5 +328,43 @@ describe('DownloadsPage', () => {
     expect(menuBtn).not.toBeNull();
     act(() => menuBtn.click());
     expect(document.body.querySelector('[role="menu"]')?.textContent).toContain('Remove');
+  });
+});
+
+describe('Downloads library settings', () => {
+  const deviceSong = {
+    row: { videoId: null, localUri: 'Moon.mp3', sizeBytes: 1000, addedAt: 5 },
+    track: { videoId: 'local:1', title: 'Moonlit Device Song', artists: [{ name: 'Dev', id: null }], album: null, durationSec: 100, thumbnail: null },
+  };
+  async function mount() {
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter>
+            <DownloadsPage />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+    });
+  }
+
+  it('filterLocalMusic off hides the Songs / Artists / Albums selector and the grid; on brings them back', async () => {
+    useDisplay.setState({ filterLocalMusic: false });
+    await mount();
+    expect(host.querySelector('[role="tab"]')).toBeNull();
+    expect(host.querySelector('button[aria-label="Grid view"]')).toBeNull();
+    act(() => useDisplay.setState({ filterLocalMusic: true }));
+    expect(host.querySelectorAll('[role="tab"]')).toHaveLength(3);
+    expect(host.querySelector('button[aria-label="Grid view"]')).not.toBeNull();
+  });
+
+  it('separateLocalFolders keeps the device songs and their filter out of Downloads', async () => {
+    mockDevice = [deviceSong];
+    await mount();
+    expect(host.textContent).toContain('Moonlit Device Song');
+    expect(host.querySelector('[role="group"][aria-label="Show"]')).not.toBeNull();
+    act(() => useDisplay.setState({ separateLocalFolders: true }));
+    expect(host.textContent).not.toContain('Moonlit Device Song');
+    expect(host.querySelector('[role="group"][aria-label="Show"]')).toBeNull();
   });
 });

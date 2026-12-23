@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { useDisplay } from '@/auden/appearance/display';
 import { deletableIds, mergeDownloads } from '@/auden/library/downloadsMerge';
 import { useLocalItems } from '@/auden/library/ui/data';
 import { DeviceStatus } from '@/auden/library/ui/DeviceStatus';
@@ -461,12 +462,18 @@ export default function DownloadsPage() {
   const downloaded = useDownloads((s) => s.downloaded);
   const meta = useDownloads((s) => s.meta);
 
-  const [tab, setTab] = useState<DownloadsTab>('songs');
+  // Settings › Appearance: Android's filterLocalMusic (the Songs / Artists / Albums selector and the grid) and separateLocalFolders (Descargas holds only what was downloaded).
+  const filterLocal = useDisplay((s) => s.filterLocalMusic);
+  const separateLocal = useDisplay((s) => s.separateLocalFolders);
+  const [pickedTab, setTab] = useState<DownloadsTab>('songs');
+  const tab: DownloadsTab = filterLocal ? pickedTab : 'songs';
   // mobile's local:downloads: the downloaded songs and the device's own, told apart by this filter.
-  const [source, setSource] = useState<'all' | 'downloads' | 'device'>('all');
+  const [pickedSource, setSource] = useState<'all' | 'downloads' | 'device'>('all');
+  const source = separateLocal ? 'downloads' : pickedSource;
   const device = useLocalItems().items;
   const [sort, setSort] = useState<DownloadsSort>('recent');
-  const [view, setView] = useState<DownloadsView>('list');
+  const [pickedView, setView] = useState<DownloadsView>('list');
+  const view: DownloadsView = filterLocal ? pickedView : 'list';
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selecting, setSelecting] = useState(false);
@@ -634,6 +641,7 @@ export default function DownloadsPage() {
           </div>
 
           <div className="flex items-center gap-2.5">
+            {filterLocal && (
             <button
               type="button"
               className={detailButton.circle}
@@ -643,6 +651,7 @@ export default function DownloadsPage() {
             >
               {view === 'list' ? <LayoutGrid size={16} strokeWidth={2} /> : <List size={16} strokeWidth={2} />}
             </button>
+            )}
 
             <div
               ref={searchPillRef}
@@ -739,6 +748,7 @@ export default function DownloadsPage() {
       {/* Android-style Segmented Control Tabs + Multi-Select Bar */}
       <div className="mx-(--body-gutter) mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
+        {filterLocal && (
         <div
           role="tablist"
           aria-label={translateUi('ui.downloads_views')}
@@ -771,7 +781,8 @@ export default function DownloadsPage() {
             );
           })}
         </div>
-          {device.length > 0 && (
+        )}
+          {device.length > 0 && !separateLocal && (
             <div role="group" aria-label={translateUi('downloads.filter_label')} className="inline-flex items-center gap-0.5 rounded-pill bg-quinary p-[3px] shadow-[inset_0_0_0_0.75px_var(--systemQuaternary)]">
               {(['all', 'downloads', 'device'] as const).map((id) => (
                 <button

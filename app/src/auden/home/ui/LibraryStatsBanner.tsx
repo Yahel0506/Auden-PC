@@ -10,7 +10,7 @@ export function LibraryStatsBanner() {
   return (
     <PrefetchLink
       to="/replay"
-      className="mx-(--body-gutter) mb-4 flex max-w-[640px] items-center gap-3.5 rounded-[14px] bg-quinary px-4 py-3 type-body-emphasized text-primary ring-1 ring-white/10 hover:bg-quaternary focus-visible:outline-2 focus-visible:outline-key"
+      className="mx-(--body-gutter) mt-3 mb-4 flex max-w-[640px] items-center gap-3.5 rounded-[14px] bg-quinary px-4 py-3 type-body-emphasized text-primary ring-1 ring-white/10 hover:bg-quaternary focus-visible:outline-2 focus-visible:outline-key"
     >
       <BarChart3 size={20} className="text-key" aria-hidden="true" />
       <span className="min-w-0 flex-1 truncate">{translateUi('profile.statistics')}</span>
