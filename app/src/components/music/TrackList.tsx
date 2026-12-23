@@ -1,6 +1,6 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useMemo, useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Check, GripVertical } from 'lucide-react';
 import { t } from '@/auden/backup/ui/i18n';
 import { PrefetchLink } from '@/components/PrefetchLink';
@@ -331,6 +331,19 @@ function Header({ reorder, selecting, allPicked, onToggleAll, showTime }: { reor
 }
 
 /**
+ * A row's identity is its song, not its place: with the place as key, removing a song hands its row, and the menu
+ * open on it, to the next one. A song listed twice counts its appearances.
+ */
+export function rowKeys(tracks: Track[]): string[] {
+  const seen = new Map<string, number>();
+  return tracks.map(({ videoId }) => {
+    const nth = seen.get(videoId) ?? 0;
+    seen.set(videoId, nth + 1);
+    return `${videoId}#${nth}`;
+  });
+}
+
+/**
  * Album and playlist track lists (report §3, §14): hairline-divided rows,
  * hover fill, the number (or artwork) turning into a play button. Long lists
  * are virtualized against the page's scroll container (prompt §3).
@@ -406,8 +419,10 @@ export function TrackList({ tracks, variant, fallbackArtwork, fallbackArtists, o
     };
   };
 
+  const keys = useMemo(() => rowKeys(tracks), [tracks]);
   const virtualizer = useVirtualizer({
     count: virtual ? tracks.length : 0,
+    getItemKey: (i) => keys[i] ?? i,
     getScrollElement: () => scrollElement,
     estimateSize: () => ROW_HEIGHT[variant],
     overscan: 10,
@@ -456,7 +471,7 @@ export function TrackList({ tracks, variant, fallbackArtwork, fallbackArtists, o
         ) : (
           tracks.map((track, i) => (
             <Row
-              key={`${track.videoId}-${i}`}
+              key={keys[i]}
               track={track}
               variant={variant}
               position={i + 1}

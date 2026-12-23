@@ -892,8 +892,10 @@ export function LyricsPanel({
   const translatedNow = translateOn && sourceTtml && translation?.from === sourceTtml ? translation.ttml : null;
   const translating = translateOn && !!sourceTtml && translation?.from !== sourceTtml;
   const shownTtml = translatedNow ?? sourceTtml ?? '';
+  const offline = lyrics.fetchStatus === 'paused' && !displayResult;
   const waitingForTrackOrLyrics =
     !holdingPrevious &&
+    !offline &&
     (status === 'loading' ||
       (lyrics.isPending && (lyrics.fetchStatus !== 'idle' || status !== 'error')) ||
       (lyrics.isFetching && !displayResult) ||
@@ -980,6 +982,11 @@ export function LyricsPanel({
         ) : (
           <div className="min-h-0 flex-1" />
         )
+      ) : offline ? (
+        <div className={empty}>
+          <p className={emptyTitle}>{translateUi('offline.title')}</p>
+          <p>{translateUi('lyrics_panel.offline_hint')}</p>
+        </div>
       ) : lyrics.isError && !displayResult ? (
         <div className={empty}>
           <p className={emptyTitle}>{translateUi('lyrics_panel.load_failed')}</p>

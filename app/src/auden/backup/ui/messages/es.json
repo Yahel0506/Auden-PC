@@ -454,6 +454,7 @@
   "lyrics_panel.timing": "Sincronización…",
   "lyrics_panel.header_fallback": "Letra",
   "lyrics_panel.local_storage": "Almacenamiento local",
+  "lyrics_panel.offline_hint": "La letra se cargará cuando vuelva la conexión.",
   "lyrics_panel.load_failed": "No se pudo cargar la letra",
   "lyrics_panel.load_failed_hint": "Revisa tu conexión e inténtalo de nuevo.",
   "lyrics_panel.retry": "Reintentar",

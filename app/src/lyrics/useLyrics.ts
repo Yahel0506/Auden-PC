@@ -1,3 +1,4 @@
+import { remoteBlockedOf, useNet } from '@/auden/offline/state';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { create } from 'zustand';
@@ -67,6 +68,14 @@ export interface LyricsState {
   chosen: LyricsSourceId | null;
 }
 
+// The network is back before it is trusted (state.ts probes it first), and a lookup in between finds nothing:
+// once lookups are allowed again, those empty answers are asked anew.
+useNet.subscribe((now, before) => {
+  if (remoteBlockedOf(before) && !remoteBlockedOf(now)) {
+    void queryClient.resetQueries({ queryKey: ['lyrics'], predicate: (q) => q.state.data === null });
+  }
+});
+
 /**
  * The playing track's lyrics. The song's saved variant comes first and needs no network: it is the one
  * chosen for the song, and only if it is still stored. Otherwise the providers are asked: the one
@@ -114,6 +123,8 @@ export function useLyrics(): LyricsState {
     staleTime: Infinity,
     gcTime: 30 * 60_000,
     retry: false,
+    // A downloaded song has its lyrics beside it; any other waits for the network and asks when it is back.
+    networkMode: downloadedPath ? 'always' : 'online',
     queryFn: async () => {
       const player = usePlayer.getState();
       const entry = player.queue[player.index];
@@ -151,7 +162,7 @@ export function useLyrics(): LyricsState {
 
   if (stored) return { data: stored, isPending: false, isFetching: false, isError: false, fetchStatus: 'idle', songKey, saved: true, chosen };
   if (wantsLyrics && !dbSettled) return { data: undefined, isPending: true, isFetching: true, isError: false, fetchStatus: 'fetching', songKey, saved: false, chosen };
-  if (fallback && !network.data && !network.isFetching && (network.isFetched || network.isError)) {
+  if (fallback && !network.data && !network.isFetching && (network.isFetched || network.isError || network.fetchStatus === 'paused')) {
     return { data: fallback, isPending: false, isFetching: false, isError: false, fetchStatus: 'idle', songKey, saved: true, chosen };
   }
   return {

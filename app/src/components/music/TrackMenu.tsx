@@ -724,6 +724,8 @@ function TrackMenuItems({
   const { playNext, addToQueue, startRadio } = usePlayer.getState();
   const nowPlaying = variant === 'now-playing';
   const isAddonTrack = isAddonKey(track.videoId);
+  // A file of this computer: nothing to download, and YouTube has no station for it.
+  const onDevice = localRowIdOf(track.videoId) !== null || track.videoId.startsWith('disk:');
   const removal = !nowPlaying && signedIn && !isAddonTrack ? (track.removal ?? null) : null;
   const historyToken =
     !nowPlaying && signedIn && !isAddonTrack && (track.historyToken ?? null) && (!source || source.type === 'library')
@@ -774,7 +776,7 @@ function TrackMenuItems({
       )}
 
       <MenuSeparator />
-      {!isAddonTrack && (
+      {!isAddonTrack && !onDevice && (
         <MenuItem
           icon={<RadioIcon size={17} />}
           onSelect={() => {
@@ -791,7 +793,7 @@ function TrackMenuItems({
       <MenuItem icon={<PlayLastIcon size={17} />} onSelect={() => (onClose(), addToQueue([track]), toast(translateUi('selection.toast_added_to_queue')))}>
         {translateUi('selection.add_to_queue')}
       </MenuItem>
-      <DownloadMenuRow track={track} onClose={onClose} />
+      {!onDevice && <DownloadMenuRow track={track} onClose={onClose} />}
       {historyToken && (
         <MenuItem
           icon={<HistoryIcon size={17} />}

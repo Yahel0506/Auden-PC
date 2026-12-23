@@ -454,6 +454,7 @@
   "lyrics_panel.timing": "Timing…",
   "lyrics_panel.header_fallback": "Lyrics",
   "lyrics_panel.local_storage": "Local storage",
+  "lyrics_panel.offline_hint": "The lyrics will load when the connection is back.",
   "lyrics_panel.load_failed": "Couldn’t load the lyrics",
   "lyrics_panel.load_failed_hint": "Check your connection and try again.",
   "lyrics_panel.retry": "Try again",
