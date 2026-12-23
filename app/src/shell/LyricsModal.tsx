@@ -71,7 +71,7 @@ export function LyricsDialogHeader({
             type="button"
             aria-label={translateUi('lyrics_manage.back')}
             onClick={onBack}
-            className="glass-round lens-28 -ml-1 grid size-7 flex-none place-items-center text-secondary hover:text-primary"
+            className="-ml-1 grid size-7 flex-none place-items-center rounded-full text-secondary transition-colors duration-100 hover:bg-quinary hover:text-primary"
           >
             <SfArrowBack size={18} aria-hidden />
           </button>
