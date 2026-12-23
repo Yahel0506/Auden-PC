@@ -4,7 +4,8 @@ import { primaryArtist } from './credit';
 /** A cover the phone kept as a file of its own: nothing here can open it. */
 export const isPhoneArt = (url: string | null | undefined): boolean => /^(file|content):/i.test(url ?? '');
 
-const streamThumb = (id: string): string | null => (/^[A-Za-z0-9_-]{11}$/.test(id) ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null);
+/** YouTube's own picture of a video, for a cover that stayed on the phone. */
+export const streamThumb = (id: string): string | null => (/^[A-Za-z0-9_-]{11}$/.test(id) ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null);
 
 /**
  * The months with covers this computer can show, for display only: what is stored stays as the phone wrote it. A

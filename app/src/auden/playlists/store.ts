@@ -22,6 +22,7 @@ import { splitArtists } from '../library/artistSplit';
 import { parseDurationText, sameSong, type IdentitySong } from '../library/identity';
 import { artKeyFromUrl, artUrlOf } from '../library/scan/diff';
 import { trackOfRow, useLocalArt } from '../library/ui/data';
+import { isPhoneArt, streamThumb } from '../stats/phoneArt';
 import { reconcile } from './reconcile';
 
 export { reconcile } from './reconcile';
@@ -835,7 +836,7 @@ export function trackFromRow(row: TrackRow, art: ReadonlyMap<string, string>): T
       album: row.album ? { name: row.album, id: row.albumId } : null,
       durationSec: row.durationMs ? row.durationMs / 1000 : parseDurationText(row.durationText),
       explicit: false,
-      thumbnail: key ? (art.get(key) ?? null) : row.thumbnailUrl,
+      thumbnail: key ? (art.get(key) ?? null) : isPhoneArt(row.thumbnailUrl) ? streamThumb(row.videoId) : row.thumbnailUrl,
       index: null,
       plays: null,
     };

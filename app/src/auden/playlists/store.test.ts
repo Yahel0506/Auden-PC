@@ -27,6 +27,7 @@ import {
   renamePlaylist,
   saveFromSource,
   setPlaylistCover,
+  trackFromRow,
   writePlaylistArt,
   getCoverDesign,
   getCoverImages,
@@ -397,3 +398,11 @@ describe('playlist details, own cover and design', () => {
 function artKeyOf(url: string): string {
   return decodeURIComponent(url.slice('auden-art://'.length));
 }
+
+describe('trackFromRow', () => {
+  it('shows YouTube’s picture for a cover that stayed on the phone, never an address nothing here can open', () => {
+    const row = { ...newTrack({ title: 'S', artist: 'A', videoId: 'abcdefghijk' }), id: 1 };
+    expect(trackFromRow({ ...row, thumbnailUrl: 'content://media/external/audio/albumart/8' }, new Map())?.thumbnail).toBe('https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg');
+    expect(trackFromRow({ ...row, thumbnailUrl: 'https://x/y.jpg' }, new Map())?.thumbnail).toBe('https://x/y.jpg');
+  });
+});
