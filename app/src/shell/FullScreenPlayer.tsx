@@ -37,6 +37,7 @@ import { DjButton } from '@/auden/dj/ui/DjMenu';
 import { DjMeshBackdrop } from '@/auden/dj/ui/DjMeshBackdrop';
 import { DJ_SCRIM, DjScreen } from '@/auden/dj/ui/DjScreen';
 import { DJ_MESH_PACE, MESH_CYCLE_MS } from '@/auden/dj/ui/djScreen';
+import { useDj } from '@/auden/dj/session';
 import { useDjMeshColors, useDjScreen } from '@/auden/dj/ui/useDjScreen';
 import { useCoverSlide } from './coverSlide';
 import { useCoverSwipe } from './coverSwipe';
@@ -392,6 +393,7 @@ export function FullScreenPlayer() {
   // The DJ's screen (its ring, its words) is up only while the DJ speaks or chooses; when a song plays it is gone and this is
   // the usual player, exactly as for any track.
   const dj = useDjScreen();
+  const djOn = useDj((s) => s.phase === 'on') || dj;
   const coverSwipe = useCoverSwipe((direction) => (direction === 'next' ? usePlayer.getState().next() : usePlayer.getState().previous()));
   const coverSlide = useCoverSlide(usePlayer((x) => x.nowPlaying?.artworkUrl ?? null), usePlayer((x) => x.index));
   const djColors = useDjMeshColors(dj);
@@ -1188,10 +1190,10 @@ export function FullScreenPlayer() {
             iconSize={18}
           />
         </div>
-        {/* On the DJ's screen its button takes Up Next's place, as on the phone (there is no queue to show while it speaks). */}
-        {dj ? (
-          <DjButton className={`${chromeStyle} aria-expanded:text-primary`} />
-        ) : (
+        {/* The DJ's button is there the whole time the DJ is on, as on the phone: with no voice its own screen never comes
+            up, and this is the way to ask it for something or stop it. While it speaks there is no queue to show. */}
+        {djOn && <DjButton key="dj" holdScreen={dj} className={`${chromeStyle} aria-expanded:text-primary`} />}
+        {!dj && (
           <button
             className={`${chromeStyle} aria-pressed:text-primary`}
             aria-label={translateUi('ui.up_next')}

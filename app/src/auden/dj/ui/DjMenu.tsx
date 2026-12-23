@@ -12,19 +12,20 @@ import { useDjMenu } from './menuState';
 export const LONG_PRESS_MS = 500;
 
 /**
- * The DJ's button in the full-screen player (it takes the Up Next button's place while the DJ is on): a tap opens a
+ * The DJ's button in the full-screen player, there while the DJ is on: a tap opens a
  * glass menu with a field to say what to hear and more / less / stop; a long press is "surprise me".
  */
-export function DjButton({ className }: { className?: string }) {
+export function DjButton({ className, holdScreen = false }: { className?: string; /** The DJ's screen is up: it stays while the menu is open. Over a song the player stays as it is. */ holdScreen?: boolean }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [hold, setHold] = useState(false);
   const [text, setText] = useState('');
   const press = useMemo(() => createLongPress(() => void steerDj(''), LONG_PRESS_MS), []);
   const close = () => setAnchor(null);
   // The DJ's screen stays under the menu while it is open (a song starting must not take the field being typed in).
   useEffect(() => {
-    useDjMenu.setState({ open: anchor !== null });
+    useDjMenu.setState({ open: anchor !== null && hold });
     return () => useDjMenu.setState({ open: false });
-  }, [anchor]);
+  }, [anchor, hold]);
 
   return (
     <>
@@ -41,6 +42,7 @@ export function DjButton({ className }: { className?: string }) {
         onClick={(e) => {
           // The press that became a surprise is not also a tap.
           if (press.consumeLong()) return;
+          setHold(holdScreen);
           setAnchor(e.currentTarget);
         }}
       >
