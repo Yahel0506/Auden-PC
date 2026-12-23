@@ -87,6 +87,8 @@ interface Run {
   entryTrack: Map<string, DjTrack>;
   /** Words shown when the first entry of a set starts (a set with no clip). */
   captions: Map<number, string>;
+  /** What each queued set is about, named when it starts. */
+  labels: Map<number, string>;
   deps: DjDeps;
   language: 'es' | 'en';
   stopListening: Array<() => void>;
@@ -118,16 +120,22 @@ function lineFor(r: Run, block: DjBlock, { first, cut }: { first: boolean; cut: 
 
 async function renderSet(r: Run, block: DjBlock, opts: { first: boolean; cut: boolean }): Promise<{ entries: DjEntry[]; line: string | null }> {
   const setIndex = r.nextSet++;
+  r.labels.set(setIndex, themeLabel(block));
   const songs: DjEntry[] = block.tracks.flatMap((t) => {
     const track = r.pool.playable.get(t.id);
     return track ? [{ track, setIndex }] : [];
   });
   songs.forEach((e) => r.entryTrack.set(e.track.videoId, r.byId.get(e.track.videoId)!));
   const speakIt = shouldSpeak({ spokenInARow: r.spokenInARow, rand: r.deps.rand, cut: opts.cut || opts.first });
-  r.spokenInARow = nextSpokenInARow(r.spokenInARow, speakIt);
-  if (!speakIt) return { entries: songs, line: null };
-  let line = lineFor(r, block, opts);
-  if (!line) return { entries: songs, line: null };
+  // The opening is already in the count, and only a voice that was heard adds to it: words alone never earn a silence.
+  const count = (spoke: boolean) => {
+    if (!opts.first) r.spokenInARow = nextSpokenInARow(r.spokenInARow, spoke);
+  };
+  let line = speakIt ? lineFor(r, block, opts) : '';
+  if (!line) {
+    count(false);
+    return { entries: songs, line: null };
+  }
   r.captions.set(setIndex, line);
   let clip: DjEntry | null = null;
   const settings = useDjSettings.getState();
@@ -163,6 +171,7 @@ async function renderSet(r: Run, block: DjBlock, opts: { first: boolean; cut: bo
       useDj.setState({ notice: voiceNotice('no_key') });
     }
   }
+  count(!!clip);
   return { entries: clip ? [clip, ...songs] : songs, line };
 }
 
@@ -223,7 +232,6 @@ async function planAndQueue(r: Run, how: { kind: 'append' } | { kind: 'steer'; c
     r.ledger.record(entries, ids);
     entries.forEach((e, i) => ids[i] && r.entryTrack.set(ids[i]!, r.byId.get(e.track.videoId) ?? djTrack({ id: e.track.videoId, title: e.track.title, artist: 'Auden DJ' })));
     r.previous = block;
-    useDj.setState({ theme: themeLabel(block) });
     return true;
   } catch (error) {
     console.error('DJ: could not plan the next set', error);
@@ -241,6 +249,8 @@ function onEntryStart(r: Run, entryId: string): void {
     useDj.setState({ voice: null });
     return;
   }
+  // The name goes with the set playing, not with the one just planned behind it.
+  useDj.setState({ theme: r.labels.get(queued.setIndex) ?? null });
   if (queued.clipId) {
     const clip = clipEnvelopes.get(queued.clipId);
     const line = r.captions.get(queued.setIndex) ?? null;
@@ -380,6 +390,7 @@ export async function startDj(loadPool: DjDeps['loadPool'], text = '', deps: DjD
       spokenInARow: INITIAL_SPOKEN_IN_A_ROW,
       entryTrack: new Map(),
       captions: new Map(),
+      labels: new Map(),
       deps,
       language: settings.language,
       stopListening: [],

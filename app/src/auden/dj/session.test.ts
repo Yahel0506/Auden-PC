@@ -167,6 +167,23 @@ describe('the next set', () => {
     }
     expect(spoken).toBeGreaterThanOrEqual(3);
   });
+  it('a voice that never arrives does not make the DJ go quiet, and the name shown is the playing set’s', async () => {
+    useDjSettings.setState({ blockSize: 4 });
+    await startDj(async () => pool(400), '', deps({ rand: () => 0, speak: async () => ({ failed: 'network' }) as never }));
+    await flush();
+    const first = useDj.getState().theme;
+    let said = 1;
+    for (let set = 0; set < 2; set++) {
+      const line = useDj.getState().line;
+      if (set === 0) expect(useDj.getState().theme).toBe(first);
+      for (let i = 0; i < 4; i++) {
+        usePlayer.getState().next();
+        await flush();
+      }
+      if (useDj.getState().line !== line) said++;
+    }
+    expect(said).toBe(3);
+  });
   it('with the voice off, a set’s words appear when it starts', async () => {
     useDjSettings.setState({ voice: false });
     await startDj(async () => pool(), '', deps({ rand: () => 0.9 }));
