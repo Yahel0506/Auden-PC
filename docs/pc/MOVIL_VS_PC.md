@@ -26,7 +26,7 @@
 | DJ sin conexión | Se descargan unas frases (Ajustes › Auden DJ) y suenan cuando la voz no responde; nombres en otros alfabetos se leen en latino (MusicBrainz) |
 | Los 16 ánimos del DJ | Palabras, nombres y hora como en el móvil |
 | Ajustes con ilustraciones; cristal o sólido y opacidad | Apariencia y Reproducción |
-| Ajustes en las páginas del móvil | Reproducción, Calidad de audio, Auden DJ, Apariencia, Descargas, Modo sin conexión, Tus datos y General. Sin página Inicio: el PC no tiene ajustes de Inicio |
+| Ajustes en las páginas del móvil | Reproducción, Calidad de audio, Auden DJ, Apariencia, Descargas, Modo sin conexión, Tus datos y General e Inicio |
 | Carrusel de portadas y portada en reposo al pausar | Como el móvil |
 | Textos en español | Lo que quedaba en inglés está en los catálogos |
 
@@ -61,7 +61,7 @@ Arriba: Buscar, Inicio, Novedades y Replay.
 3. **Biblioteca**: Descargas, Artistas, Álbumes, Géneros, Carpetas, en ese orden; cada una abre su sección.
 4. **Playlists**: máximo 5 y «Mostrar más».
 
-Sin «En este dispositivo». Las canciones locales van en Descargas, con filtro, como en el móvil. Estado: en curso.
+Sin «En este dispositivo». Las canciones locales van en Descargas, con filtro, como en el móvil. Estado: hecho.
 
 «Canciones» y «Hecho para ti» (las canciones y las mezclas de la cuenta de YouTube Music): descartadas por Angel. YouTube Music deja de ser la fuente principal; no necesitan otro acceso. La sección «Hecho para ti» del DJ y los destacados de Inicio son otra cosa y se quedan.
 
@@ -73,20 +73,42 @@ sin que él lo decida; se compara contra una referencia con recortes ampliados y
 
 | Pieza | Qué lleva | Estado |
 |---|---|---|
-| A. Barra del reproductor | Liquid glass completo, con refracción | En curso |
-| B. Menús flotantes | Estética y desenfoque de fondo, sin refracción | En curso |
-| C. Barra lateral | Despegada de los bordes, esquinas redondeadas, semitransparente según el control de opacidad, con el borde del cristal. En pantallas como la del DJ toda la app se tiñe y se nota a través de ella | En curso |
-| D. Selector de la barra lateral | Efecto de gota del navbar del móvil al cambiar de sección, con su propio lente | En curso |
+| A. Barra del reproductor | Liquid glass completo, con refracción | Hecho y comparado con el teléfono; se afina el brillo del borde |
+| B. Menús flotantes | Estética y desenfoque de fondo, sin refracción | Hecho; falta verlos abiertos sobre fondos de color |
+| C. Barra lateral | Despegada de los bordes, esquinas redondeadas, semitransparente según el control de opacidad, con el borde del cristal. En pantallas como la del DJ toda la app se tiñe y se nota a través de ella | Hecho y visto en claro, oscuro y sólido |
+| D. Selector de la barra lateral | Efecto de gota del navbar del móvil al cambiar de sección, con su propio lente | Hecho; misma secuencia que en el video del teléfono |
 
-### Falta (reparto para la siguiente tanda de agentes)
+### Pantalla por pantalla (2026-12-22, noche)
 
-Cada agente toca solo sus archivos y compara con el código del móvil que se cita (`~/development/Auden/app/src/main/java/com/music/bitchord/ui/`).
+Capturas a 1440×900 y 1100×720 comparadas con el código del móvil. «Sin probar» se dice en cada fila.
 
-1. **Ajustes, cuenta, Replay y Connect** (`pages/*Settings*`, `auden/profile`, `auden/replay`, `auden/connect`): comparación pantalla por pantalla con el móvil, que no se ha hecho; Connect contra Auden Web (su lógica ya se comparó: solo cambian plataforma, nombre y adaptador del reproductor; falta el selector de dispositivo). Teclado, foco, estados vacíos, de carga y de error.
-2. **Reproductor, cola y letras** (`shell/FullScreenPlayer`, `UpNext`, `Lyrics*`, `PlayerBar`, `Lcd`): comparación línea a línea de tamaños, controles y menús; estados de letra cargando y con error, y cola vacía; foco, Escape y flechas; `Lcd` sin portada.
-3. **Inicio, Buscar y Biblioteca** (`auden/home`, `auden/library`, `pages/`): «En este dispositivo» no muestra control de orden y el móvil sí (8b2a3899); estado vacío de Inicio con el botón de transferir; teclado.
-4. **Tema claro y sólido**: abrir lo que falta en claro, a los dos tamaños.
-5. **Cierre**: suite completa, tipos y compilación.
+| Pantalla | Diferencia con el móvil | Estado |
+|---|---|---|
+| Inicio: estados de ánimo | Faltaba el estante | Hecho y visto: 28 cuadros con su dibujo y color; ponen la emisora del ánimo |
+| Inicio: lo mejor para ti | Tarjetas cuadradas | Hecho y visto: verticales, con la portada entera y botón de reproducir |
+| Inicio vacío | Sin salida | Hecho, con test |
+| Buscar | Los filtros solo cribaban lo ya cargado | Hecho y visto: cada filtro pide su lista completa; búsquedas recientes; flechas y Escape |
+| Recientes | No guardaban mixes de canción ni sesiones del DJ | Hecho, con tests |
+| Géneros | Lista | Hecho y visto: cuadrícula. Los artistas sin etiqueta reciben género para los mixes (sin probar contra la red) |
+| Artistas, Álbumes | Sin orden ni aviso si falla la cuenta | Hecho, con test |
+| Descargas | Sin carpeta de destino, estructura, desglose ni limpieza | Hecho; selector de carpeta real y disco desconectado, sin probar |
+| Descargas: pestañas y cuadrícula, carpetas separadas | Siempre visibles | Hecho: dos interruptores en Apariencia, apagados de inicio como en el móvil |
+| Playlists | No se podía descargar una entera | Hecho y visto en las tres (propias, YouTube Music, Spotify); las de la biblioteca se mantienen al día. Descarga real, sin probar |
+| Playlist propia | Cabecera distinta a las demás | Hecho y visto |
+| Editor de portada | El recorte escondía lo que quedaba fuera; sin teclado | Hecho y visto |
+| Filas de canciones | Sin flechas | Hecho: arriba, abajo y Entrar |
+| Artista | La foto terminaba junto a la barra lateral | Hecho en código; falta verlo con una foto |
+| Reproductor completo | Sin Me gusta junto al título; tamaños de texto | Hecho y visto |
+| Letras | Todas las líneas apagadas igual | Hecho: se atenúan por distancia con los valores del móvil; sin captura |
+| Escape en el reproductor | Cerraba todo | Hecho, con test: primero el panel, luego el reproductor |
+| Replay | No se compartía una tarjeta de la historia; colores fijos | Hecho y visto: comparte su tarjeta, toma los colores de la portada y guarda el periodo como playlist |
+| Ajustes › General | Sin idioma ni reducir animación | Hecho y visto: 18 idiomas. Fuera de es y en, casi todo Ajustes cae al inglés |
+| Ajustes › Inicio | No existía | Hecho y visto |
+| Ajustes › Apariencia | Faltaban portada a sangre, videos cuadrados, fuente | Hecho y visto. La fuente Clásica usa SF Pro: ver Pendiente |
+| Ajustes › Audio | Faltaban normalización, ecualizador, saltar silencios, no repetir sugerencias, alineación de versiones, rendimiento de AutoMix | Hecho, con los valores del móvil. Saltar silencios acelera a 4× en vez de recortar; el rendimiento es una pausa entre análisis. Sin probar a oído |
+| Transferir música | No existía la página | Hecho y visto: nada se escribe en una cuenta antes de confirmar. Solo con datos simulados |
+| Modo sin conexión | Faltaban letras y recomendaciones | Hecho |
+| Cuenta | El texto del nombre no hablaba de la sala de Connect; borde del campo cortado | Hecho y visto |
 
 ## No aplicable al PC
 
@@ -94,12 +116,18 @@ Cada agente toca solo sus archivos y compara con el código del móvil que se ci
 |---|---|
 | Android Auto, Cast, Bluetooth, DAC, códecs, vibración | Integraciones de Android (decisión del dueño) |
 | AutoMix como descarga opcional | El motor viene con la app de escritorio |
+| Alto rendimiento y frecuencia de refresco | Modos de pantalla de Android |
+| Normalización desactivada en el altavoz | Depende del altavoz del teléfono |
+| Transferir desde Apple Music y Tidal | El PC no tiene inicio de sesión para ellos; la página lo dice |
+| Transferir álbumes de Spotify y artistas seguidos | La extensión no da las canciones de esos álbumes y el PC no tiene lista de artistas seguidos |
+| Arrastrar la gota con el dedo | Gesto táctil; con el ratón responde al pulsar y al soltar |
 | Editor visual del reproductor | Sus opciones son de pantalla de teléfono (tirador, barra de estado, mini letras, datos móviles, pantalla encendida). Las que sí existen en PC (tema de fondo, arte animado, letras, swipe) están en Ajustes |
 
 ## Pendiente
 
 | Función | Motivo |
 |---|---|
+| Fuente Clásica | Es SF Pro Display; copiarla al PC depende de su licencia (decisión del dueño). Hay la de Auden y la del sistema |
 | Intérprete de peticiones con modelo | El cliente está hecho (`VITE_DJ_INTERPRETER_URL`), pero el servicio actual exige un secreto que no puede ir en el binario: falta un proxy que firme en el servidor (repo de Auden) |
 | Plan del intérprete completo (varios artistas, canciones por nombre, exclusiones) | El planificador compartido con la web no tiene esos campos |
 | Google Drive, Last.fm/ListenBrainz | Opcionales; decisión del dueño |
@@ -113,3 +141,16 @@ La voz del DJ **no funcionará en el escritorio** hasta que el proxy de voz del 
 ## Sin probar a mano
 
 Audio real (AutoMix, DJ con voz, Cast no aplica), Auden Connect entre dos dispositivos, gesto de trackpad, menú de playlists fijadas, detección sin conexión con la red real cortada y el AppImage arrancado.
+
+## Orden de trabajo desde el 2026-12-22, 21:20 (una cosa a la vez)
+
+Por decisión de Angel: Opus dirige y revisa, un solo Sonnet ejecuta. Lo que quedó a medias está en la carpeta, sin commit.
+
+1. **Cristal** (en marcha): brillo del borde, menús abiertos, «•••» sobre el botón de letras, coste al redimensionar.
+   `appearance/glass/{material.ts,GlassRim.tsx}`, `Menu.tsx`, `PlayerBar.tsx`, `global.css`.
+2. **Barra lateral y artista** (a medias): menú lateral en ventana angosta con el cristal de los menús (`shell/Sidebar.tsx`,
+   `global.css`); altura de la foto del artista y verla de verdad (`pages/ArtistPage.tsx`).
+3. **Me gusta en el dispositivo** (a medias): `auden/library/deviceLikes.ts` y su test, `FavoriteButton.tsx`, `TrackMenu.tsx`,
+   `FullScreenPlayer.tsx`. Foco al cerrar los proveedores de letras: `useReturnFocus.ts`, `LyricsPanel.tsx`,
+   `LyricsProviderDialog.test.tsx`. Tamaños del transporte frente a `PlayerControls`.
+4. **Cierre**: borrar `scripts/_cap-*.mjs`, suite completa, tipos, compilación e informe final.
