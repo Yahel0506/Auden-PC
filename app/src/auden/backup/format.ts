@@ -57,6 +57,11 @@ export interface BackupFile {
   /** Written by the web, ignored by Android today: where the file came from and when the settings in it were captured. */
   origin?: 'web';
   settingsCapturedAt?: string;
+  /**
+   * The phone's on-device likes and playlists as typed preferences (Backup.kt `offlinePlaylists`). Absent when the
+   * file has none, or has one that cannot be read: it is never a reason to refuse the file.
+   */
+  offlinePlaylists?: Record<string, PrefValue>;
 }
 
 export class BackupError extends Error {
@@ -275,6 +280,21 @@ function readSettings(v: unknown): Record<string, PrefValue> {
   return out;
 }
 
+/** The phone's device playlists: read as leniently as the file allows, since losing them must not cost the restore. */
+function readOffline(v: unknown): Record<string, PrefValue> | undefined {
+  if (!isObj(v)) return undefined;
+  const out: Record<string, PrefValue> = {};
+  for (const [k, p] of Object.entries(v)) {
+    if (!isObj(p) || typeof p.type !== 'string') continue;
+    out[k] = {
+      type: p.type,
+      value: typeof p.value === 'string' ? p.value : null,
+      values: Array.isArray(p.values) ? p.values.filter((x): x is string => typeof x === 'string') : [],
+    };
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 /**
  * Reads a backup. Refuses what the phone refuses: not JSON, a missing or foreign `app`, a missing or newer
  * `version` (Android's defaults would let `{}` pass for a file that wipes the listening), a row of the wrong
@@ -317,6 +337,7 @@ export function parseBackup(text: string, now = Date.now()): BackupFile {
     library,
     ...(data.origin === 'web' && { origin: 'web' as const }),
     ...(typeof data.settingsCapturedAt === 'string' && { settingsCapturedAt: data.settingsCapturedAt }),
+    ...(readOffline(data.offlinePlaylists) && { offlinePlaylists: readOffline(data.offlinePlaylists)! }),
   };
 }
 

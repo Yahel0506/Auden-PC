@@ -5,7 +5,9 @@ import { openAudenDb, type AudenDb, type AudenDBSchema, type PlaylistRow, type S
 import { artKeyFromUrl } from '../library/scan/diff';
 import { discardPendingListening } from '../stats/listening';
 import { BackupError, LEGACY_APP_TAG, type BackupEntry, type BackupFile, type LibraryData } from './format';
-import { holdSettings } from './passthrough';
+import { forgetHeldOffline, holdSettings } from './passthrough';
+import { applyOfflinePlaylists } from './deviceLikesBackup';
+import { LIKED_PLAYLIST_ID } from '../library/deviceLikes';
 
 /**
  * Restores a backup (Android's BackupManager.import). The library is REPLACED, not merged: the songs, playlists,
@@ -185,11 +187,14 @@ function prepareLibrary(lib: LibraryData): Prepared {
     tracks.push({ oldId, row });
   }
 
-  const playlists = lastById(lib.playlists, (p) => p.id);
+  // The PC's own export names its Liked list the phone's way (`sp_local_liked`); it comes back as the one it is.
+  const home = (id: string) => (id === 'sp_local_liked' ? LIKED_PLAYLIST_ID : id);
+  const playlists = lastById(lib.playlists, (p) => p.id).map((p) => ({ ...p, id: home(p.id) }));
   const playlistIds = new Set(playlists.map((p) => p.id));
   const byPlaylist = new Map<string, BackupEntry[]>();
   let entriesDropped = 0;
-  for (const e of lib.entries) {
+  for (const e0 of lib.entries) {
+    const e = { ...e0, playlistId: home(e0.playlistId) };
     if (!playlistIds.has(e.playlistId) || !ids.has(e.trackId)) {
       entriesDropped++;
       continue;
@@ -365,6 +370,10 @@ export async function importBackup(file: BackupFile): Promise<ImportSummary> {
     });
     // Committed: only now may anything outside the database change.
     holdSettings(file);
+    // The phone's on-device likes: its streams become this device's Liked, the rest is held to hand back.
+    if (file.offlinePlaylists) await applyOfflinePlaylists(file.offlinePlaylists, file.exportedAt);
+    // The library (Liked with it) was replaced by a file without them: an older held store no longer matches it.
+    else if (prep) forgetHeldOffline();
     const touched: StoreName[] = prep ? [...LIBRARY_STORES] : ['listening'];
     notifyStores(...touched);
     void queryClient.invalidateQueries({ queryKey: ['auden'] });

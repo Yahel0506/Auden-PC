@@ -56,3 +56,41 @@ export function forgetHeldSettings(): void {
     // Nothing to forget.
   }
 }
+
+/**
+ * The phone's on-device likes and playlists (`offlinePlaylists` in its backup), kept to hand back. A restore on the
+ * phone REPLACES that whole store, so a file with only the PC's likes would wipe the phone's other device playlists,
+ * its hidden account likes and any liked file. Held raw, like the settings; the PC updates only its "liked" list.
+ * Null until a backup that carried them was imported: until then the PC must not write the field at all.
+ */
+const OFFLINE_KEY = 'auden:backup:androidOfflinePlaylists';
+
+export interface HeldOffline {
+  prefs: Record<string, PrefValue>;
+  capturedAt: string;
+}
+
+export function readHeldOffline(): HeldOffline | null {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(OFFLINE_KEY) ?? 'null') as HeldOffline | null;
+    return parsed && typeof parsed.prefs === 'object' && parsed.prefs ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function holdOffline(prefs: Record<string, PrefValue>, capturedAt: string): void {
+  try {
+    localStorage.setItem(OFFLINE_KEY, JSON.stringify({ prefs, capturedAt } satisfies HeldOffline));
+  } catch {
+    // A full store only costs the round trip of the phone's device playlists.
+  }
+}
+
+export function forgetHeldOffline(): void {
+  try {
+    localStorage.removeItem(OFFLINE_KEY);
+  } catch {
+    // Nothing to forget.
+  }
+}

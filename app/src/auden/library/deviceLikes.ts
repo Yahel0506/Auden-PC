@@ -5,7 +5,7 @@ import { CLIP_ID_PREFIX, LOCAL_ID_PREFIX } from '@/playback/source';
 import { notifyStores } from '../db/notify';
 import { audenKey } from '../db/queries';
 import { openAudenDb } from '../db/schema';
-import { addTracks, entriesOf, moveEntry, removeEntry } from '../playlists/store';
+import { addTracks, entriesOf, LIKED_PLAYLIST_ID, moveEntry, removeEntry } from '../playlists/store';
 
 /**
  * Likes kept on this device (Android's OfflinePlaylists "Liked"): a built-in playlist in the Library's playlists,
@@ -13,7 +13,7 @@ import { addTracks, entriesOf, moveEntry, removeEntry } from '../playlists/store
  * download or an addon song is liked with; a YouTube song liked while signed in still goes to the account (see
  * `usesDeviceLikes`). The playlist is made on the first like, so an empty library shows no empty "Liked songs".
  */
-export const LIKED_PLAYLIST_ID = 'local:playlist:liked';
+export { LIKED_PLAYLIST_ID };
 
 /** True for the songs a heart is kept on the device for: no account to like against, or nothing an account has. */
 export function usesDeviceLikes(videoId: string | null | undefined, signedIn: boolean): boolean {
@@ -76,4 +76,11 @@ export function useDeviceLiked(videoId: string | null | undefined) {
     staleTime: Infinity,
     select: (keys) => (videoId ? keys.has(videoId) : false),
   });
+}
+
+/** Makes the liked list exactly [tracks], in that order (newest first): what a restore of the phone's Liked does. */
+export async function replaceDeviceLiked(tracks: readonly Track[]): Promise<void> {
+  await ensureLikedPlaylist();
+  for (const { entry } of await entriesOf(LIKED_PLAYLIST_ID)) await removeEntry(entry.entryId);
+  if (tracks.length) await addTracks(LIKED_PLAYLIST_ID, tracks);
 }

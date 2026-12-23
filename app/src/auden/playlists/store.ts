@@ -37,6 +37,9 @@ export type { ReconcileEntry, ReconcileInput, ReconcileMatch, ReconcileResult } 
  */
 
 export const PLAYLIST_ID_PREFIX = 'local:playlist:';
+/** This device's Liked list (library/deviceLikes.ts): built in, so it cannot be renamed or deleted from anywhere. */
+export const LIKED_PLAYLIST_ID = 'local:playlist:liked';
+
 export const isLocalPlaylistId = (id: string): boolean => id.startsWith(PLAYLIST_ID_PREFIX);
 
 /** The `local_art` key of a playlist's own cover (a mosaic): `playlist:<playlistId>:<tag>`. */
@@ -359,7 +362,7 @@ export async function createPlaylist(
 
 export async function renamePlaylist(id: string, title: string): Promise<boolean> {
   const clean = title.trim();
-  if (!clean) return false;
+  if (!clean || id === LIKED_PLAYLIST_ID) return false;
   const done = await write(async (tx) => (await touch(tx, id, { title: clean })) !== undefined);
   if (done) notifyStores('playlist');
   return done;
@@ -367,6 +370,7 @@ export async function renamePlaylist(id: string, title: string): Promise<boolean
 
 /** Removes the playlist, its entries (not the tracks) and its own cover. */
 export async function deletePlaylist(id: string): Promise<boolean> {
+  if (id === LIKED_PLAYLIST_ID) return false;
   let art = false;
   const done = await write(async (tx) => {
     const playlist = await tx.objectStore('playlist').get(id);
@@ -619,7 +623,7 @@ export async function getCoverImages(playlistId: string): Promise<Blob[]> {
  */
 export async function setPlaylistDetails(playlistId: string, details: { title: string; note?: string }): Promise<boolean> {
   const title = details.title.trim();
-  if (!title) return false;
+  if (!title || playlistId === LIKED_PLAYLIST_ID) return false;
   const note = details.note?.trim();
   const done = await write(async (tx) => {
     const store = tx.objectStore('playlist');
