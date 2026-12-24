@@ -44,7 +44,7 @@ function Setup({ onDone }: { onDone: () => void }) {
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    root.current?.querySelector<HTMLElement>('[data-first]')?.focus();
+    (root.current?.querySelector<HTMLElement>('[data-first]') ?? root.current)?.focus();
   }, [step, fromPhone]);
 
   // Everything came with the phone's own: there is nothing left to ask.
@@ -178,11 +178,12 @@ function Setup({ onDone }: { onDone: () => void }) {
   return (
     <div
       ref={root}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={translateUi('setup.welcome_title')}
       onKeyDown={(e) => e.key === 'Escape' && (fromPhone ? !busy && leavePhone() : finish(false))}
-      className="fixed inset-0 z-(--z-web-chrome) grid place-items-center overflow-y-auto bg-[radial-gradient(120%_90%_at_20%_0%,#5b3b8c_0%,#1d1630_45%,#0b0b10_100%)] p-6 text-white"
+      className="fixed inset-0 z-(--z-web-chrome) grid place-items-center overflow-y-auto bg-[radial-gradient(120%_90%_at_20%_0%,#5b3b8c_0%,#1d1630_45%,#0b0b10_100%)] p-6 text-white outline-none"
       data-onboarding
     >
       {(fromPhone ? !busy : step > 0) && (
