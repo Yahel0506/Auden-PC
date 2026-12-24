@@ -70,7 +70,7 @@ describe('SettingsPage', () => {
   it("ends in the phone's credits, opened outside the app", () => {
     show();
     const footer = host.querySelector('footer')!;
-    expect(footer.textContent).toMatch(/^Auden v\d+\.\d+/);
+    expect(footer.textContent).toMatch(/Audenv\d+\.\d+/);
     expect([...footer.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['GitHub', 'Developer']);
     act(() => footer.querySelector('a')!.click());
     expect(mockOpenExternal).toHaveBeenCalledWith('https://github.com/Yahel0506/Auden-PC');

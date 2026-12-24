@@ -29,7 +29,7 @@ function useAnswers(...texts: (string | null | undefined)[]): boolean {
 }
 
 /** A card with its heading over it and its explanation under it. `top`: the room above a card without a heading. */
-export function SettingsGroup({ header, footer, top = 20, disabled, children }: { header?: string; footer?: ReactNode; top?: number; disabled?: boolean; children: ReactNode }) {
+export function SettingsGroup({ header, footer, top = 28, disabled, children }: { header?: string; footer?: ReactNode; top?: number; disabled?: boolean; children: ReactNode }) {
   const search = useContext(Search);
   const all = !!search.query && !!header && plain(header).includes(search.query);
   return (
@@ -71,7 +71,7 @@ export interface SettingsRowProps {
 
 export function SettingsRow({ title, detail, icon, value, trailing, chevron, to, onClick, sub, disabled, under, keywords, control }: SettingsRowProps) {
   if (!useAnswers(title, typeof detail === 'string' ? detail : null, keywords)) return null;
-  const line = `flex w-full items-center px-4 text-start text-[13px] leading-[18px] text-(--set-ink) ${sub ? 'pb-2' : 'min-h-9 py-[7px]'} ${
+  const line = `flex w-full items-center px-4 text-start text-[13px] leading-[18px] text-(--set-ink) ${sub ? 'pb-2' : 'min-h-11 py-2.5'} ${
     to || onClick || control ? 'cursor-pointer hover:bg-(--set-hover)' : ''
   } ${disabled ? 'cursor-not-allowed opacity-45' : ''}`;
   const inside = (

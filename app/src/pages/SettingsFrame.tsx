@@ -16,6 +16,7 @@ import {
   SfDownloadFill,
   type MobileIcon,
 } from '@/components/icons/mobile';
+import { LogoMark } from '@/components/icons/LogoMark';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { desktop } from '@/desktop';
 import { SettingsGroup, SettingsRow, SettingsSearch } from './settingsKit';
@@ -24,17 +25,17 @@ const SearchedSettings = lazy(() => import('./SearchedSettings'));
 
 export type PageId = 'playback' | 'audio' | 'dj' | 'appearance' | 'home' | 'downloads' | 'offline' | 'backup' | 'desktop';
 
-/** The phone's one card of pages, in its order (SettingsCategory.mainGroups), each with its glyph. */
-export const PAGES: { id: PageId; title: string; Icon: MobileIcon }[] = [
+/** The phone's one card of pages, in its order (SettingsCategory.mainGroups), each with its glyph. apart: a line and some air before it. */
+export const PAGES: { id: PageId; title: string; Icon: MobileIcon; apart?: true }[] = [
   { id: 'playback', title: translateUi('pc.playback'), Icon: MdPlayArrow },
   { id: 'audio', title: translateUi('settings_group.audio'), Icon: MdGraphicEq },
   { id: 'dj', title: translateUi('settings_page.auden_dj'), Icon: BcDjRing },
-  { id: 'appearance', title: translateUi('pc.appearance'), Icon: MdPalette },
+  { id: 'appearance', title: translateUi('pc.appearance'), Icon: MdPalette, apart: true },
   { id: 'home', title: translateUi('set.home'), Icon: MdHome },
-  { id: 'downloads', title: translateUi('pc.downloads'), Icon: SfDownloadFill },
+  { id: 'downloads', title: translateUi('pc.downloads'), Icon: SfDownloadFill, apart: true },
   { id: 'offline', title: translateUi('offline.mode'), Icon: SfCloudOff },
   { id: 'backup', title: translateUi('phone.your_data'), Icon: MdInventory2 },
-  { id: 'desktop', title: translateUi('settings_group.general'), Icon: MdSettings },
+  { id: 'desktop', title: translateUi('settings_group.general'), Icon: MdSettings, apart: true },
 ];
 
 /**
@@ -50,9 +51,10 @@ export function SettingsPageFrame({ title, page, deep = false, fallback = '/sett
   const root = pathname.replace(/\/$/, '') === '/settings';
   const lit = page ?? PAGES.find((p) => pathname.startsWith(`/settings/${p.id}`))?.id;
   return (
-    <div className="mx-auto flex w-full max-w-[1120px] items-start gap-6 px-(--body-gutter) pt-7 pb-[60px] text-(--set-ink) @max-[720px]/page:block">
-      <nav aria-label={translateUi('pc.settings')} className={`sticky top-7 flex h-[min(600px,calc(100dvh-64px-var(--bar-clearance)))] w-[250px] flex-none flex-col rounded-(--sidebar-radius) bg-(--set-card) p-3 shadow-[inset_0_0_0_0.5px_var(--set-line),0_4px_28px_rgb(0_0_0/0.1)] @min-[1100px]/page:w-[264px] @max-[720px]/page:static @max-[720px]/page:h-auto @max-[720px]/page:w-full ${root || searching ? '' : '@max-[720px]/page:hidden'}`}>
-        <form className="relative mb-2.5 flex h-[34px] flex-none items-center rounded-pill bg-(--segmentTrack) ps-3 pe-1.5" role="search" onSubmit={(e) => e.preventDefault()}>
+    <div className="mx-auto flex w-full max-w-[1160px] items-start gap-8 @min-[1100px]/page:gap-12 px-(--body-gutter) pt-7 pb-[60px] text-(--set-ink) @max-[720px]/page:block">
+      <nav aria-label={translateUi('pc.settings')} className={`sticky top-7 flex max-h-[calc(100dvh-56px-var(--bar-clearance))] w-[256px] flex-none flex-col gap-3 [@media(max-height:790px)]:gap-2 slim-scroll overflow-y-auto rounded-(--sidebar-radius) @min-[1100px]/page:w-[276px] @max-[720px]/page:static @max-[720px]/page:max-h-none @max-[720px]/page:w-full ${root || searching ? '' : '@max-[720px]/page:hidden'}`}>
+        <div className="flex-none rounded-(--sidebar-radius) bg-(--set-card) p-3 shadow-[inset_0_0_0_0.5px_var(--set-line)]">
+        <form className="relative mb-3 flex h-[36px] [@media(max-height:790px)]:mb-2 [@media(max-height:790px)]:h-8 flex-none items-center rounded-pill bg-(--segmentTrack) ps-3 pe-1.5" role="search" onSubmit={(e) => e.preventDefault()}>
           <MdSearch size={17} aria-hidden="true" className="flex-none text-(--set-muted)" />
           <input
             className="ms-2 min-w-0 flex-1 border-0 bg-transparent text-[14px] leading-5 text-(--set-ink) outline-none placeholder:text-(--set-muted) [&::-webkit-search-cancel-button]:hidden"
@@ -70,14 +72,14 @@ export function SettingsPageFrame({ title, page, deep = false, fallback = '/sett
             </button>
           )}
         </form>
-        <ul className={`-mx-1 flex min-h-0 flex-1 flex-col gap-px slim-scroll overflow-y-auto px-1 @max-[720px]/page:flex-none ${searching ? '@max-[720px]/page:hidden' : ''}`}>
-          {PAGES.map(({ id, title: name, Icon }) => (
-            <li key={id}>
+        <ul className={`flex flex-col gap-1 [@media(max-height:790px)]:gap-0 ${searching ? '@max-[720px]/page:hidden' : ''}`}>
+          {PAGES.map(({ id, title: name, Icon, apart }) => (
+            <li key={id} className={apart ? 'mt-2 border-t border-(--set-line) pt-3 [@media(max-height:790px)]:mt-1.5 [@media(max-height:790px)]:pt-1.5' : undefined}>
               <PrefetchLink
                 to={`/settings/${id}`}
                 aria-current={!searching && lit === id ? 'page' : undefined}
                 onClick={() => setQuery('')}
-                className={`group/page flex h-[35px] flex-none items-center gap-3 rounded-[14px] px-3 text-[14px] leading-[18px] text-(--set-ink) no-underline hover:bg-(--set-hover) aria-[current]:bg-(--segmentTrack) aria-[current]:font-medium ${root ? '@max-[720px]/page:bg-transparent! @max-[720px]/page:font-normal!' : ''}`}
+                className={`group/page flex h-[38px] items-center [@media(max-height:790px)]:h-8 gap-3 rounded-[14px] px-3 text-[14px] leading-[18px] text-(--set-ink) no-underline hover:bg-(--set-hover) aria-[current]:bg-(--segmentTrack) aria-[current]:font-medium ${root ? '@max-[720px]/page:bg-transparent! @max-[720px]/page:font-normal!' : ''}`}
               >
                 <Icon size={20} aria-hidden="true" className={`flex-none group-aria-[current]/page:text-key ${root ? '@max-[720px]/page:text-(--set-ink)!' : ''}`} />
                 <span className="min-w-0 flex-1 truncate">{name}</span>
@@ -85,6 +87,7 @@ export function SettingsPageFrame({ title, page, deep = false, fallback = '/sett
             </li>
           ))}
         </ul>
+        </div>
         {!searching && <Credits />}
       </nav>
       <div className={`min-w-0 flex-1 ${root && !searching ? '@max-[720px]/page:hidden' : ''}`}>
@@ -122,19 +125,27 @@ const CREDITS = [
   { label: translateUi('phone.settings_developer'), href: 'https://github.com/Yahel0506' },
 ];
 
-/** The foot of the list (SettingsCredits): the name, the version, where it comes from and what it leans on. */
+/** Under the list (SettingsCredits): what this is, its version and where it comes from. */
 function Credits() {
   return (
-    <footer className="mx-1 mt-2 flex-none border-t border-(--set-line) px-2 pt-2.5 pb-1 text-[11px] leading-[15px] text-(--set-muted)">
-      <p className="flex items-baseline gap-3">
-        <span className="flex-1 whitespace-nowrap">Auden v{__APP_VERSION__}</span>
+    <footer className="flex-none rounded-(--sidebar-radius) bg-(--set-card) p-3 text-[13px] leading-[17px] shadow-[inset_0_0_0_0.5px_var(--set-line)]">
+      <p className="flex items-center gap-3 px-1">
+        <span className="grid size-9 flex-none place-items-center rounded-[11px] bg-(--segmentTrack)">
+          <LogoMark size={20} />
+        </span>
+        <span className="min-w-0">
+          <span className="block font-semibold">Auden</span>
+          <span className="block text-[12px] text-(--set-muted)">v{__APP_VERSION__}</span>
+        </span>
+      </p>
+      <p className="mt-3 grid grid-cols-2 gap-2 [@media(max-height:790px)]:mt-1.5">
         {CREDITS.map((link) => (
           <a
             key={link.label}
             href={link.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-(--set-ink) no-underline hover:underline"
+            className="grid h-[30px] place-items-center rounded-pill bg-(--segmentTrack) text-[12px] font-medium text-(--set-ink) no-underline hover:brightness-110"
             onClick={(e) => {
               if (desktop?.openExternal) {
                 e.preventDefault();
@@ -146,7 +157,6 @@ function Credits() {
           </a>
         ))}
       </p>
-      <p className="mt-1 opacity-80">{translateUi('phone.settings_credit_services')}</p>
     </footer>
   );
 }

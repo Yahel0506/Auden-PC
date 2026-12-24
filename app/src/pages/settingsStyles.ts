@@ -1,23 +1,23 @@
 /*
- * The phone's grouped settings, block for block and in its order, drawn as a computer's: rows of 36px and up with the
+ * The phone's grouped settings, block for block and in its order, drawn as a computer's: rows of 44px and up with the
  * control on the row itself, in the phone's cards of 24px. The colours are the `--set-*` of `[data-grouped]` (global.css), and so
  * is the line between two rows. The pages made of ready-made rows use settingsKit.tsx; these are the same measures for
  * the ones that lay out their own.
  */
 
 const text = 'text-[13px] leading-[18px]';
-const row = `settings-row relative flex min-h-9 items-center justify-between px-4 py-[7px] ${text} text-(--set-ink)`;
-const integration = `settings-row relative grid min-h-9 items-center gap-x-3 px-4 py-[7px] ${text} text-(--set-ink)`;
+const row = `settings-row relative flex min-h-11 items-center justify-between px-4 py-2.5 ${text} text-(--set-ink)`;
+const integration = `settings-row relative grid min-h-11 items-center gap-x-3 px-4 py-2.5 ${text} text-(--set-ink)`;
 const fieldLook = 'h-7 rounded-[11px] border-0 bg-(--segmentTrack) px-2.5 text-[13px] leading-5 text-(--set-ink) outline-none placeholder:text-(--set-muted) ';
 const field = `w-[220px] flex-none ${fieldLook}`;
-const header = 'mx-4 mb-1.5 text-[12px] leading-4 font-semibold text-(--set-muted)';
+const header = 'mx-4 mb-2 text-[12px] leading-4 font-semibold text-(--set-muted)';
 const button = 'h-7 flex-none rounded-pill px-3.5 text-[13px] leading-5 font-medium whitespace-nowrap enabled:hover:brightness-110 disabled:opacity-45';
 
 export const settingsUi = {
   group: 'overflow-hidden rounded-[24px] bg-(--set-card)',
-  sectionHeader: `${header} mt-5`,
+  sectionHeader: `${header} mt-8`,
   sectionHeaderFirst: `${header} mt-0`,
-  footer: 'mx-4 mt-1.5 text-[12px] leading-4 text-(--set-muted)',
+  footer: 'mx-4 mt-2.5 text-[12px] leading-4 text-(--set-muted)',
 
   row,
   /** A row holding a switch, a select or a field: the whole row is its label. */

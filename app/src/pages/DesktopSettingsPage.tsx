@@ -36,7 +36,7 @@ export function GeneralRows() {
       <SettingsGroup header={translateUi('phone.settings_block_effects')}>
         <Toggle label={translateUi('set.reduce_animation')} detail={translateUi('set.reduce_animation_detail')} checked={reduceAnimation} onChange={setReduceAnimation} />
       </SettingsGroup>
-      <SettingsGroup header={translateUi('phone.settings_block_advanced')}>
+      <SettingsGroup header={translateUi('phone.settings_block_advanced')} footer={translateUi('phone.settings_credit_services')}>
         <Toggle
           label={translateUi('pc.show_stats_for_nerds')}
           detail={translateUi('pc.codec_bitrate_and_sample_rate_under')}
