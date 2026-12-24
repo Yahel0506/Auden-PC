@@ -35,9 +35,24 @@ export async function applyBatch(rootId: string, entries: ScanEntry[], art: Scan
   }
   for (const cover of art) await tx.objectStore('local_art').put(cover);
   await tx.done;
-  if (added || changed) notifyStores('track');
-  if (art.length) notifyStores('local_art');
+  if (added || changed) unread.add('track');
+  if (art.length) unread.add('local_art');
+  if (unread.size && !timer) timer = setTimeout(tellReaders, READERS_MS);
   return { added, changed };
+}
+
+/**
+ * Every reader of these stores reads the whole library again, and the next write waits for them: told at each batch, a
+ * big import spent its time on that. Songs still appear while it runs, every few seconds, and at the end at once.
+ */
+const READERS_MS = 3000;
+const unread = new Set<'track' | 'local_art'>();
+let timer: ReturnType<typeof setTimeout> | undefined;
+export function tellReaders(): void {
+  clearTimeout(timer);
+  timer = undefined;
+  if (unread.size) notifyStores(...unread);
+  unread.clear();
 }
 
 /** Relative paths of every row the index holds for a root, with the size and mtime it saw. */

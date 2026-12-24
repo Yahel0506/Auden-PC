@@ -1,9 +1,11 @@
 import { create } from 'zustand';
 import { libraryRoots } from '../../db/libraryDao';
 import { planGone, plausiblySameFolder } from './diff';
-import { applyBatch, dropFiles, knownFiles } from './apply';
-import type { ScanMessage, ScanRequest, ScanSource } from './protocol';
+import { applyBatch, dropFiles, knownFiles, tellReaders } from './apply';
+import type { ScanArt, ScanEntry, ScanMessage, ScanRequest, ScanSource } from './protocol';
 import { sessionFiles, useRoots } from '../roots';
+import { useJobs } from '../../jobs/jobs';
+import { number, t as translateUi } from '../../backup/ui/i18n';
 
 export interface ScanState {
   scanning: boolean;
@@ -50,29 +52,71 @@ async function withLock(name: string, fn: () => Promise<void>): Promise<void> {
   });
 }
 
+/** How long the result of an import stays on screen. */
+const RESULT_MS = 8000;
+
 async function doScan(rootId: string): Promise<void> {
+  // Said before anything is read: a big folder takes a while, and must not look like a button that did nothing.
+  useScan.setState({ scanning: true, rootId, seen: 0, parsed: 0, error: null });
   const source = await sourceOf(rootId);
   if (!source) {
-    useScan.setState({ error: 'The folder isn’t connected.' });
+    useScan.setState({ scanning: false, error: 'The folder isn’t connected.' });
     return;
   }
+  const scanned = await libraryRoots.get(rootId);
   const known = await knownFiles(rootId);
   const scanId = nextScanId++;
-  useScan.setState({ scanning: true, rootId, seen: 0, parsed: 0, error: null });
+  const jobId = `scan:${rootId}`;
+  let shown = false;
+  const cancel = () => worker.postMessage({ type: 'cancel', scanId });
+  /** The progress banner, on every page. A folder already indexed that has nothing new is checked without a word. */
+  const show = () => {
+    if (shown) return;
+    shown = true;
+    useJobs.getState().start({ id: jobId, title: scanned?.name ?? '', total: 0, cancel });
+  };
+  const end = (detail: string | null) => {
+    if (!shown) return;
+    if (detail === null) useJobs.getState().dismiss(jobId);
+    else {
+      useJobs.getState().finish(jobId, detail);
+      setTimeout(() => {
+        // Unless the same folder is being scanned again by then.
+        if (useJobs.getState().jobs.some((j) => j.id === jobId && j.finished)) useJobs.getState().dismiss(jobId);
+      }, RESULT_MS);
+    }
+  };
   const worker = new Worker(new URL('./indexer.worker.ts', import.meta.url), { type: 'module' });
   let added = 0;
   let changed = 0;
+  if (!scanned?.scannedAt) show();
   try {
     const finished = await new Promise<Extract<ScanMessage, { type: 'done' }>>((resolve, reject) => {
       let writes: Promise<unknown> = Promise.resolve();
+      const entries: ScanEntry[] = [];
+      const art: ScanArt[] = [];
       worker.onmessage = (event: MessageEvent<ScanMessage>) => {
         const msg = event.data;
         if (msg.scanId !== scanId) return;
-        if (msg.type === 'progress') useScan.setState({ seen: msg.seen, parsed: msg.parsed });
-        else if (msg.type === 'batch') {
+        if (msg.type === 'progress') {
+          useScan.setState({ seen: msg.seen, parsed: msg.parsed });
+          if (msg.parsed) show();
+          if (shown) {
+            useJobs.getState().update(
+              jobId,
+              msg.total === null
+                ? { detail: translateUi('local_library_page.index_progress', { seen: number(msg.found) }) }
+                : { done: msg.seen, total: msg.total, detail: translateUi('pages_locallibrarypage_indexing') },
+            );
+          }
+        } else if (msg.type === 'batch') {
+          // Reading is faster than saving: what arrived meanwhile is saved together.
+          entries.push(...msg.entries);
+          art.push(...msg.art);
           writes = writes
-            .then(() => applyBatch(rootId, msg.entries, msg.art))
-            .then((r) => {
+            .then(async () => {
+              if (!entries.length) return;
+              const r = await applyBatch(rootId, entries.splice(0), art.splice(0));
               added += r.added;
               changed += r.changed;
             })
@@ -93,16 +137,21 @@ async function doScan(rootId: string): Promise<void> {
     if (root && trusted) await libraryRoots.put({ ...root, scannedAt: Date.now() });
     useScan.setState({
       last: { added, changed, removed, complete: trusted },
-      error: !finished.complete
-        ? `Some files couldn’t be read (${finished.errors.length}); nothing was removed.`
-        : !sameFolder
-          ? 'This doesn’t look like the folder that was indexed, so nothing was removed. Use Reconnect folder on the original one, or remove it first.'
-          : null,
+      error: finished.cancelled
+        ? null
+        : !finished.complete
+          ? `Some files couldn’t be read (${finished.errors.length}); nothing was removed.`
+          : !sameFolder
+            ? 'This doesn’t look like the folder that was indexed, so nothing was removed. Use Reconnect folder on the original one, or remove it first.'
+            : null,
     });
+    end(finished.cancelled ? null : finished.seen.length ? translateUi('group_list.song_count', { count: finished.seen.length }) : translateUi('pages_locallibrarypage_no_songs_found_yet'));
   } catch (error) {
+    end(translateUi('local_library_page.scan_failed'));
     useScan.setState({ error: error instanceof Error ? error.message : String(error) });
   } finally {
     worker.terminate();
+    tellReaders();
     useScan.setState({ scanning: false });
   }
 }

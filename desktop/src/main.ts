@@ -16,6 +16,7 @@ import { releaseMemoryWhileHidden } from './memory';
 import { attachTrayWindow, closeToTray, flushDesktopSettings, onSessionEnd, resolveTrayRpc, settingsNow, setUpTray, updateTrayPlayback } from './tray';
 import { setUpThumbar, type ThumbarController } from './thumbar';
 import { ensureAppFolders } from './appPaths';
+import { allowPickedFolders, restorePickedFolders } from './folderAccess';
 import { clearCacheFolder, deleteDownload, downloadExists, downloadFolderStatus, downloadsStorage, findAnimatedArt, handleLocalAudioRequest, handleLocalThumbRequest, listDownloads, listDownloadsWithStatus, readDownloadCover, readLyrics, revealDownload, saveAnimatedArt, saveDownload, saveLyrics, setDownloadFolder } from './downloads';
 import { configFlush, configGet, configSet } from './configStore';
 import { playbackFlush, playbackGet, playbackSaveNow, playbackSet } from './playbackStore';
@@ -386,11 +387,13 @@ app.whenReady().then(async () => {
   protocol.handle(LOCAL_SCHEME, (request) => handleLocalAudioRequest(request));
   protocol.handle(THUMB_SCHEME, (request) => handleLocalThumbRequest(request));
   installHeaderRules();
+  allowPickedFolders(session.defaultSession, PAGE_ORIGIN);
   serveBridge();
   await serveDesktopSettings();
   serveUpdates(() => mainWindow, fromPage);
 
   // The app's own folder in the user's Music directory, and its JSON config.
+  ipcMain.handle('auden-folders:restore', (event) => (fromPage(event) && event.senderFrame ? restorePickedFolders(event.senderFrame) : null));
   ipcMain.handle('bitchord-app:get-root', (event) => (fromPage(event) ? ensureAppFolders() : null));
   ipcMain.handle('bitchord-downloads:save', (event, name: unknown, extension: unknown, bytes: unknown) =>
     fromPage(event) ? saveDownload(name, extension, bytes) : null,

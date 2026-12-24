@@ -89,6 +89,8 @@ export default function LocalLibraryPage({ tab: forced }: { tab?: string }) {
   const sort = useLocalSort((s) => s.sort);
   const setSort = useLocalSort((s) => s.setSort);
   const [notice, setNotice] = useState<string | null>(null);
+  // The system's folder dialog is open: a browser gives one at a time.
+  const [picking, setPicking] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const reconnectFor = useRef<string | undefined>(undefined);
   const tab = (isDeviceTab(tabId) ? tabId : 'artists') as DeviceTab;
@@ -148,9 +150,12 @@ export default function LocalLibraryPage({ tab: forced }: { tab?: string }) {
       input.current?.click();
       return;
     }
-    const added = await addFolder();
+    setNotice(null);
+    setPicking(true);
+    const added = await addFolder().finally(() => setPicking(false));
     if (!added) return;
-    if ('duplicate' in added) setNotice(translateUi('local_library_page.folder_already_added', { name: added.duplicate }));
+    if ('failed' in added) setNotice(translateUi('local_library_page.scan_failed'));
+    else if ('duplicate' in added) setNotice(translateUi('local_library_page.folder_already_added', { name: added.duplicate }));
     else void scanRoot(added.id);
   };
   const onFiles = async (files: File[]) => {
@@ -186,7 +191,7 @@ export default function LocalLibraryPage({ tab: forced }: { tab?: string }) {
     <div className={stateStyles.state}>
       <p className={stateStyles.title}>{translateUi('pages_locallibrarypage_add_your_music')}</p>
       <p className={stateStyles.detail}>{translateUi('pages_locallibrarypage_pick_a_folder_with_your')}</p>
-      <button className={stateStyles.button} onClick={() => void onAdd()}>{translateUi('local_library_page.add_folder')}</button>
+      <button className={stateStyles.button} disabled={picking} onClick={() => void onAdd()}>{translateUi('local_library_page.add_folder')}</button>
     </div>
   ) : (
     <EmptyState title={translateUi('local_library_page.nothing_here_yet')} />
@@ -199,7 +204,7 @@ export default function LocalLibraryPage({ tab: forced }: { tab?: string }) {
         trailing={
           <>
             {tab === 'folders' && !openGroup && items.length > 0 && <LocalSortButton sort={sort} onChange={setSort} />}
-            {tab === 'folders' && !openGroup && <button className={button} onClick={() => void onAdd()}>{translateUi('local_library_page.add_folder')}</button>}
+            {tab === 'folders' && !openGroup && <button className={button} disabled={picking} onClick={() => void onAdd()}>{translateUi('local_library_page.add_folder')}</button>}
           </>
         }
       />
@@ -223,7 +228,7 @@ export default function LocalLibraryPage({ tab: forced }: { tab?: string }) {
           <button className={button} onClick={() => setNotice(null)}>{translateUi('local_library_page.dismiss')}</button>
         </div>
       )}
-      {tab === 'folders' && <DeviceStatus />}
+      <DeviceStatus />
       {tab === 'folders' && roots.length > 0 && !openGroup && (
         <ul className="mx-(--body-gutter) mb-4 divide-y divide-divider rounded-[12px] bg-quinary px-4" aria-label={translateUi('local_library_page.your_folders')}>
           {roots.map((r) => (

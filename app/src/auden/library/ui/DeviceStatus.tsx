@@ -46,21 +46,16 @@ export function useDeviceSync() {
   }, [scan, error]);
 }
 
-/** Scan and identification progress, their errors and the "review" card: shared by Downloads and Folders. */
+/** Identification progress (a scan's is the job banner, on every page), their errors and the "review" card: shared by Downloads and the library's pages. */
 export function DeviceStatus() {
   useDeviceSync();
-  const scan = useScan(useShallow((s) => ({ scanning: s.scanning, error: s.error, seen: s.seen, parsed: s.parsed })));
+  const scan = useScan(useShallow((s) => ({ scanning: s.scanning, error: s.error })));
   const identify = useIdentify(useShallow((s) => ({ running: s.running, error: s.error, done: s.done, total: s.total })));
   const review = useReviewRows();
   const [reviewOpen, setReviewOpen] = useState(false);
   const pendingReview = review.data?.length ?? 0;
   return (
     <>
-      {scan.scanning && (
-        <div className={deviceCard} role="status">
-          <span className="flex-1">{translateUi(scan.parsed ? 'local_library_page.index_progress_parsed' : 'local_library_page.index_progress', { seen: number(scan.seen), parsed: number(scan.parsed) })}</span>
-        </div>
-      )}
       {scan.error && !scan.scanning && (
         <div className={deviceCard} role="alert">
           <span className="flex-1">{translateUi('local_library_page.scan_failed')}</span>

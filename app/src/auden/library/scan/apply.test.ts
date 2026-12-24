@@ -1,10 +1,11 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newTrack, tracks } from '../../db/dao';
 import { libraryRoots, localUriOf } from '../../db/libraryDao';
 import { closeAudenDb, openAudenDb } from '../../db/schema';
-import { applyBatch, dropFiles, knownFiles } from './apply';
+import { subscribeToStores } from '../../db/notify';
+import { applyBatch, dropFiles, knownFiles, tellReaders } from './apply';
 import type { ScanEntry } from './protocol';
 
 beforeEach(async () => {
@@ -21,6 +22,18 @@ const entry = (relPath: string, modifiedAt = 1): ScanEntry => ({
 });
 
 describe('applyBatch', () => {
+  it('tells the readers once for several batches, not at each one', async () => {
+    tellReaders(); // whatever an earlier test left waiting
+    const told = vi.fn();
+    const off = subscribeToStores(told);
+    await applyBatch('r', [entry('a.mp3')], []);
+    await applyBatch('r', [entry('b.mp3')], []);
+    expect(told).not.toHaveBeenCalled();
+    tellReaders();
+    tellReaders();
+    expect(told).toHaveBeenCalledTimes(1);
+    off();
+  });
   it('adds new files, and re-applying a changed file keeps its id (no ConstraintError)', async () => {
     expect(await applyBatch('r', [entry('a.mp3'), entry('b.mp3')], [])).toEqual({ added: 2, changed: 0 });
     const first = await tracks.byLocalUri(localUriOf('r', 'a.mp3'));

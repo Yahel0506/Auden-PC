@@ -45,7 +45,8 @@ export interface ScanRequest {
 }
 
 export type ScanMessage =
-  | { type: 'progress'; scanId: number; seen: number; parsed: number }
+  /** [found] audio files so far; [total] is null until the whole folder is listed, then [seen] of them were looked at. */
+  | { type: 'progress'; scanId: number; found: number; total: number | null; seen: number; parsed: number }
   | { type: 'batch'; scanId: number; entries: ScanEntry[]; art: ScanArt[] }
   | {
       type: 'done';
@@ -55,4 +56,6 @@ export type ScanMessage =
       /** False when any folder or file could not be walked: nothing may be treated as gone then. */
       complete: boolean;
       errors: string[];
+      /** Stopped by the listener: not a failure. */
+      cancelled?: boolean;
     };

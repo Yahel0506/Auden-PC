@@ -62,14 +62,16 @@ export function isUsable(rootId: string): boolean {
 
 const newId = (): string => (crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10));
 
-/** Chromium: pick a folder. Must be called straight from a click. Returns null when cancelled or a duplicate. */
-export async function addFolder(): Promise<LibraryRootRow | { duplicate: string } | null> {
+/** Chromium: pick a folder. Must be called straight from a click. Null when cancelled; `failed` when the browser would not give it. */
+export async function addFolder(): Promise<LibraryRootRow | { duplicate: string } | { failed: string } | null> {
   const picker = (window as unknown as { showDirectoryPicker(o?: object): Promise<FileSystemDirectoryHandle> }).showDirectoryPicker;
   let handle: FileSystemDirectoryHandle;
   try {
     handle = await picker.call(window, { id: 'auden-music', mode: 'read' });
-  } catch {
-    return null; // cancelled
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') return null; // cancelled
+    console.error('Auden: the folder could not be opened', error);
+    return { failed: error instanceof Error ? error.message : String(error) };
   }
   // The same folder twice, or a folder inside / around another, would index every song twice.
   for (const root of await libraryRoots.all()) {
@@ -82,6 +84,21 @@ export async function addFolder(): Promise<LibraryRootRow | { duplicate: string 
   void requestPersistence();
   await refreshRoots();
   return row;
+}
+
+/** Desktop app, at start: the folders already in the library are readable again without a tap (desktop/src/folderAccess.ts). */
+export async function restoreAccess(): Promise<void> {
+  const w = window as unknown as { bitchordDesktop?: { folders?: { restore(): Promise<unknown> } }; __audenRestoreFolders?: () => Promise<void> };
+  const restore = w.bitchordDesktop?.folders?.restore;
+  if (!restore) return;
+  const roots = await libraryRoots.all();
+  const waiting: PermissionHandle[] = [];
+  for (const root of roots) if (root.handle && (await accessOf(root)) === 'prompt') waiting.push(root.handle as PermissionHandle);
+  if (!waiting.length) return;
+  // Asked all at once: the click's rights last a few seconds. One that is refused stays with its "Reconnect" button.
+  w.__audenRestoreFolders = async () => void (await Promise.allSettled(waiting.map((h) => h.requestPermission({ mode: 'read' }))));
+  await restore().catch(() => {});
+  delete w.__audenRestoreFolders;
 }
 
 /** Chromium: the "Reconectar carpeta" tap. */

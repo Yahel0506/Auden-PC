@@ -9,6 +9,7 @@ import type { ParsedTags, ScanArt, ScanEntry, ScanMessage, ScanRequest } from '.
  */
 
 const BATCH = 25;
+const PROGRESS_MS = 250;
 const MAX_COVER_PX = 256;
 const cancelled = new Set<number>();
 
@@ -70,16 +71,32 @@ async function scan(req: ScanRequest): Promise<void> {
     if (entries.length) post({ type: 'batch', scanId: req.scanId, entries, art });
     entries = [];
     art = [];
-    post({ type: 'progress', scanId: req.scanId, seen: seen.length, parsed });
+    progress();
   };
+  // Listed first (names only, quick even on a big folder), so the listener sees how much there is to read.
   const source = req.source.kind === 'dir' ? walk(req.source.handle, '', errors) : fromFiles(req.source.files);
+  const files: Found[] = [];
+  let total: number | null = null;
+  let told = 0;
+  const progress = () => {
+    told = Date.now();
+    post({ type: 'progress', scanId: req.scanId, found: files.length, total, seen: seen.length, parsed });
+  };
+  const stopped = () => {
+    if (!cancelled.delete(req.scanId)) return false;
+    // A cancelled walk is incomplete by definition: nothing may be removed because of it.
+    post({ type: 'done', scanId: req.scanId, seen, complete: false, cancelled: true, errors: [] });
+    return true;
+  };
   for await (const found of source) {
-    if (cancelled.has(req.scanId)) {
-      cancelled.delete(req.scanId);
-      // A cancelled walk is incomplete by definition: nothing may be removed because of it.
-      post({ type: 'done', scanId: req.scanId, seen, complete: false, errors: ['cancelled'] });
-      return;
-    }
+    if (stopped()) return;
+    files.push(found);
+    if (Date.now() - told > PROGRESS_MS) progress();
+  }
+  total = files.length;
+  progress();
+  for (const found of files) {
+    if (stopped()) return;
     seen.push(found.relPath);
     try {
       const file = await found.file();
@@ -99,7 +116,7 @@ async function scan(req: ScanRequest): Promise<void> {
       errors.push(`${found.relPath}: ${error instanceof Error ? error.name : String(error)}`);
     }
     if (entries.length >= BATCH) flush();
-    else if (seen.length % 200 === 0) post({ type: 'progress', scanId: req.scanId, seen: seen.length, parsed });
+    else if (Date.now() - told > PROGRESS_MS) progress();
   }
   flush();
   post({ type: 'done', scanId: req.scanId, seen, complete: errors.length === 0, errors });
