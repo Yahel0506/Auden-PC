@@ -59,6 +59,7 @@
   "backup_section.previous_app": "पिछले ऐप",
   "device_picker.audio_output": "ऑडियो आउटपुट",
   "device_picker.connect_to_a_device": "किसी डिवाइस से कनेक्ट करें",
+  "device_picker.how_devices_meet": "अगर आपका फ़ोन YouTube Music इस्तेमाल करता है, तो यहाँ उसी खाते से साइन इन करें। इसके बिना, डिवाइस एक ही Spotify खाते से, या एक ही नेटवर्क पर एक ही नाम से मिलते हैं (यहाँ: {name})।",
   "device_picker.open_auden_on_another_device": "इस खाते वाले किसी दूसरे डिवाइस पर Auden खोलें; वह यहाँ दिखेगा।",
   "connect_ui_devicepicker_connecting": "कनेक्ट हो रहा है…",
   "connect_ui_devicepicker_not_connected_yet_devices_appear": "अभी कनेक्ट नहीं है। इसी YouTube Music या Spotify खाते वाले डिवाइस यहाँ दिखेंगे (Auden एक्सटेंशन के ज़रिए)—या, खाता न होने पर, इस नेटवर्क पर इसी पार्टी नाम वाले डिवाइस।",

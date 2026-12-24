@@ -60,6 +60,7 @@
   "connect_ui_devicepicker_connecting": "接続中…",
   "device_picker.audio_output": "オーディオ出力",
   "device_picker.connect_to_a_device": "デバイスに接続",
+  "device_picker.how_devices_meet": "スマートフォンで YouTube Music を使っている場合は、ここでも同じアカウントでログインしてください。使っていない場合は、同じ Spotify アカウント、または同じネットワーク上の同じ名前（ここでは {name}）でデバイスがつながります。",
   "device_picker.open_auden_on_another_device": "このアカウントで別のデバイスで Auden を開くと、ここに表示されます。",
   "connect_ui_devicepicker_not_connected_yet_devices_appear": "まだ接続されていません。Auden拡張機能で同じYouTube MusicまたはSpotifyアカウントを使用しているデバイスが表示されます。アカウントなしの場合は、同じネットワークで同じパーティー名を使うデバイスが表示されます。",
   "connect_ui_this_browser": "このコンピューター",

@@ -60,6 +60,7 @@
   "device_picker.audio_output": "音频输出",
   "connect_ui_devicepicker_connecting": "正在连接…",
   "device_picker.connect_to_a_device": "连接设备",
+  "device_picker.how_devices_meet": "如果手机使用 YouTube Music，请在此登录同一账号。否则，设备会通过同一 Spotify 账号，或在同一网络中以相同名称（此处为：{name}）找到彼此。",
   "device_picker.open_auden_on_another_device": "在使用此账号的另一台设备上打开 Auden，该设备就会显示在这里。",
   "connect_ui_devicepicker_not_connected_yet_devices_appear": "尚未连接。同一 YouTube Music 或 Spotify 账户（通过 Auden 扩展程序）的设备会显示在这里；未登录账户时，同一网络上具有相同房间名称的设备也会显示。",
   "connect_ui_this_browser": "此电脑",

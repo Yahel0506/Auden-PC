@@ -3,6 +3,8 @@ import { BcAudioOutput } from '@/components/icons/mobile';
 import { useCallback, useState } from 'react';
 import type { ConnectPlatform } from '@bitchord/shared/auden-connect';
 import { config } from '@/config';
+import { useYtAuth } from '@/extension/useYtAuth';
+import { deviceNickname, restoredRoomId } from '@/party/listenTogether';
 import { Menu, MenuHeader, MenuItem } from '@/components/Menu';
 import { switchTo } from '../session';
 import { useConnect, useConnectSettings } from '../store';
@@ -34,6 +36,8 @@ export function DevicePicker({
   const activeId = useConnect((s) => s.activeId);
   const myId = useConnect((s) => s.myId);
   const remote = useRemoteDevice();
+  const yt = useYtAuth();
+  const hasAccountRoom = (yt.state === 'ready' && yt.auth.signedIn) || restoredRoomId() !== null;
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const close = useCallback(() => setAnchor(null), []);
 
@@ -92,7 +96,7 @@ export function DevicePicker({
           {status === 'online' && mine && row(mine.deviceId, translateUi('connect_ui_this_browser'), mine.platform, mine.name)}
           {status === 'online' && others.map((d) => row(d.deviceId, d.name, d.platform, platformSubtitle(d.platform)))}
           {status === 'online' && others.length === 0 && (
-            <div className="px-2 py-1.5 text-secondary type-body">{translateUi('device_picker.open_auden_on_another_device')}</div>
+            <div className="px-2 py-1.5 text-secondary type-body">{translateUi(hasAccountRoom ? 'device_picker.open_auden_on_another_device' : 'device_picker.how_devices_meet', { name: deviceNickname() || translateUi('profile.default_name') })}</div>
           )}
         </Menu>
       )}

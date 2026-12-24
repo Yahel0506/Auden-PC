@@ -1,29 +1,37 @@
 import { useEffect, useState } from 'react';
 import { useSpotifyAuth } from '@/extension/useSpotifyAuth';
 import { useYtAuth } from '@/extension/useYtAuth';
-import { PARTY_SETTINGS_EVENT, partySettings } from '@/party/listenTogether';
+import { useProfile } from '@/auden/profile/store';
+import { deviceNickname, PARTY_SETTINGS_EVENT, restoredRoomId } from '@/party/listenTogether';
 import { startConnect } from './session';
 import { useConnectSettings } from './store';
 
+const deviceIdentity = () => ({ nickname: deviceNickname().toLowerCase(), restored: restoredRoomId() });
+const sameIdentity = (a: ReturnType<typeof deviceIdentity>, b: ReturnType<typeof deviceIdentity>) => a.nickname === b.nickname && a.restored === b.restored;
+
 /**
  * Keeps this browser in its device list while the setting is on: the YouTube Music account's room when signed in,
- * else the Spotify account's, else — with no account at all — the room for the name used in parties, on this network.
+ * else the one a phone's backup brought, else the Spotify account's and the one for this device's name on this network.
  */
 export function useConnectSession(): void {
   const auth = useYtAuth();
   const spotify = useSpotifyAuth();
   const enabled = useConnectSettings((s) => s.enabled);
-  const [nickname, setNickname] = useState(() => partySettings().nickname.trim().toLowerCase());
+  const [{ nickname, restored }, setDevice] = useState(deviceIdentity);
   useEffect(() => {
-    const onChange = () => setNickname(partySettings().nickname.trim().toLowerCase());
+    const onChange = () => setDevice((was) => (sameIdentity(was, deviceIdentity()) ? was : deviceIdentity()));
+    const offProfile = useProfile.subscribe(onChange);
     window.addEventListener(PARTY_SETTINGS_EVENT, onChange);
-    return () => window.removeEventListener(PARTY_SETTINGS_EVENT, onChange);
+    return () => {
+      offProfile();
+      window.removeEventListener(PARTY_SETTINGS_EVENT, onChange);
+    };
   }, []);
   // Not decided until the auth state has been read: starting early would join the local room, then jump.
   const ready = auth.state === 'ready' && spotify.state !== 'checking';
   const accountId = auth.state === 'ready' && auth.auth.signedIn ? auth.auth.active?.id : null;
   const spotifyId = spotify.state === 'ready' && spotify.auth.signedIn ? spotify.auth.user?.id?.trim().toLowerCase() : null;
-  const roomKey = !ready ? null : accountId ? `account:${accountId}` : spotifyId ? `spotify:${spotifyId}` : `local:${nickname}`;
+  const roomKey = !ready ? null : accountId ? `account:${accountId}` : restored ? `restored:${restored}` : `spotify:${spotifyId ?? ''} local:${nickname}`;
   useEffect(() => {
     if (!enabled || !roomKey) return;
     let stop: (() => void) | null = null;

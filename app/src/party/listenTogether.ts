@@ -1,4 +1,5 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
+import { PROFILE_KEY, readHeldSettings } from '@/auden/backup/passthrough';
 import { partyName, sharablePhoto, useProfile } from '@/auden/profile/store';
 import type { SpotifyAuthState } from '@bitchord/shared/bridge';
 import { create } from 'zustand';
@@ -129,6 +130,37 @@ export function savePartySettings(change: Partial<Settings>): void {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(PARTY_SETTINGS_EVENT));
 }
 
+/**
+ * Renames the profile and the party name at once: they are one name, as on the phone (ProfileStore.setName goes through
+ * ListenTogether.setNickname), and the room of a device with no account is the hash of exactly that name.
+ */
+export function rename(name: string): void {
+  useProfile.getState().setName(name);
+  savePartySettings({ nickname: name.trim().slice(0, 80) });
+}
+
+/** The name typed in Listen Together. A blank one leaves the profile's as it was, as on the phone. */
+export function setNickname(nickname: string): void {
+  if (nickname.trim()) useProfile.getState().setName(nickname);
+  savePartySettings({ nickname });
+}
+
+/** The name this device goes by with no account: the party's, else the profile's. */
+export const deviceNickname = (): string => partySettings().nickname.trim() || partyName(useProfile.getState())?.trim() || '';
+
+/**
+ * The Connect room of the phone whose backup was restored here, which it adopts from a backup too (ProfileStore.kt):
+ * how this computer meets a phone signed in to Google without signing in here. Null when no backup brought one.
+ */
+export function restoredRoomId(): string | null {
+  try {
+    const profile = JSON.parse(readHeldSettings()?.settings[PROFILE_KEY]?.value ?? 'null') as { connectRoom?: unknown } | null;
+    return typeof profile?.connectRoom === 'string' && /^[0-9a-f]{32}$/.test(profile.connectRoom) ? profile.connectRoom : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Fired on `window` when the party settings change. */
 export const PARTY_SETTINGS_EVENT = 'bitchord:party-settings';
 
@@ -163,12 +195,13 @@ export async function connectRoomId(): Promise<string | null> {
 
 /**
  * Every room this device belongs in. A Google account's room is the one: it is the account's own, and the rest
- * would only open it to strangers on the network. With no Google account the Spotify account's room (when there is
- * one) and the room for the party name on this network are both joined, at once.
+ * would only open it to strangers on the network. A phone's room that came in
+ * its backup counts as one. With neither, the Spotify account's room (when there is one) and the room for this
+ * device's name on this network are both joined, at once.
  */
 export async function connectRoomIds(): Promise<string[]> {
-  const google = await googleRoomId();
-  if (google) return [google];
+  const account = (await googleRoomId()) ?? restoredRoomId();
+  if (account) return [account];
   const spotify = await spotifyRoomId();
   return [...(spotify ? [spotify] : []), await localRoomId()];
 }
@@ -190,7 +223,7 @@ export async function spotifyRoomId(): Promise<string | null> {
  * `ListenTogether.localRoomIdFor`.
  */
 export async function localRoomId(): Promise<string> {
-  const name = partySettings().nickname.trim().toLowerCase() || 'guest';
+  const name = deviceNickname().toLowerCase() || 'guest';
   return `local/${(await sha256(`auden-connect:local:${name}`)).slice(0, 32)}`;
 }
 

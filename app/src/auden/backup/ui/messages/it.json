@@ -60,6 +60,7 @@
   "device_picker.audio_output": "Uscita audio",
   "connect_ui_devicepicker_connecting": "Connessione…",
   "device_picker.connect_to_a_device": "Connettiti a un dispositivo",
+  "device_picker.how_devices_meet": "Se il telefono usa YouTube Music, accedi qui con lo stesso account. Altrimenti i dispositivi si trovano con lo stesso account Spotify, o sulla stessa rete con lo stesso nome (qui: {name}).",
   "device_picker.open_auden_on_another_device": "Apri Auden su un altro dispositivo con questo account per visualizzarlo qui.",
   "connect_ui_devicepicker_not_connected_yet_devices_appear": "Nessun dispositivo connesso. I dispositivi compaiono quando usano lo stesso account YouTube Music o Spotify (tramite l'estensione Auden) oppure, senza account, lo stesso nome del gruppo su questa rete.",
   "connect_ui_this_browser": "Questo computer",

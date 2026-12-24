@@ -60,6 +60,7 @@
   "device_picker.audio_output": "פלט שמע",
   "connect_ui_devicepicker_connecting": "מתחבר…",
   "device_picker.connect_to_a_device": "התחברות למכשיר",
+  "device_picker.how_devices_meet": "אם הטלפון שלך משתמש ב-YouTube Music, יש להתחבר כאן עם אותו חשבון. בלעדיו, מכשירים מוצאים זה את זה עם אותו חשבון Spotify, או באותה רשת עם אותו שם (כאן: {name}).",
   "device_picker.open_auden_on_another_device": "יש לפתוח את Auden במכשיר אחר עם החשבון הזה כדי שיופיע כאן.",
   "connect_ui_devicepicker_not_connected_yet_devices_appear": "עדיין אין מכשירים מחוברים. מכשירים עם אותו חשבון YouTube Music או Spotify (באמצעות הרחבת Auden) יופיעו כאן, או ללא חשבון — מכשירים עם אותו שם מסיבה באותה רשת.",
   "connect_ui_this_browser": "המחשב הזה",

@@ -58,6 +58,7 @@
   "backup_section.restore_already_running": "Eine Wiederherstellung läuft bereits.",
   "backup_section.previous_app": "einer früheren App",
   "device_picker.connect_to_a_device": "Mit einem Gerät verbinden",
+  "device_picker.how_devices_meet": "Wenn dein Handy YouTube Music nutzt, melde dich hier mit demselben Konto an. Ohne finden sich Geräte über dasselbe Spotify-Konto oder im selben Netzwerk mit demselben Namen (hier: {name}).",
   "device_picker.open_auden_on_another_device": "Öffne Auden mit diesem Konto auf einem anderen Gerät, damit es hier angezeigt wird.",
   "connect_ui_devicepicker_not_connected_yet_devices_appear": "Noch kein Gerät verbunden. Geräte werden angezeigt, wenn sie über die Auden-Erweiterung dasselbe YouTube-Music- oder Spotify-Konto verwenden. Ohne Konto müssen sie denselben Sitzungsnamen in diesem Netzwerk verwenden.",
   "connect_ui_this_browser": "Dieser Computer",

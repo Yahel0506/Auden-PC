@@ -1,3 +1,4 @@
+import { PARTY_SETTINGS_EVENT } from '@/party/listenTogether';
 import type { StoreNames } from 'idb';
 import { queryClient } from '@/lib/queryClient';
 import { notifyStores } from '../db/notify';
@@ -371,6 +372,8 @@ export async function importBackup(file: BackupFile): Promise<ImportSummary> {
     // Committed: only now may anything outside the database change.
     holdSettings(file);
     holdExtras(file);
+    // The phone's Connect room may have come with them (restoredRoomId): Connect follows at once.
+    globalThis.window?.dispatchEvent(new Event(PARTY_SETTINGS_EVENT));
     // The phone's on-device likes: its streams become this device's Liked, the rest is held to hand back.
     if (file.offlinePlaylists) await applyOfflinePlaylists(file.offlinePlaylists, file.exportedAt);
     // The library (Liked with it) was replaced by a file without them: an older held store no longer matches it.

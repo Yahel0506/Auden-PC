@@ -4,7 +4,8 @@ let auth: unknown;
 let spotify: unknown = undefined;
 vi.mock('@/lib/queryClient', () => ({ queryClient: { getQueryData: () => spotify } }));
 vi.mock('@/extension/useYtAuth', () => ({ ytAuthSnapshot: () => auth }));
-const { connectRoomId, connectRoomIds } = await import('@/party/listenTogether');
+const { connectRoomId, connectRoomIds, partySettings, rename, setNickname } = await import('@/party/listenTogether');
+const { useProfile } = await import('@/auden/profile/store');
 
 const SPOTIFY_SOMEUSER = '1ca227dbebe11111ec5325bdc6250731';
 const LOCAL_YAEL = 'fce7ecee6ca56cd4b6f7e11bab1fba74';
@@ -110,5 +111,58 @@ describe('connectRoomIds', () => {
   it('is the local room alone with no account at all', async () => {
     auth = { signedIn: false, active: null, accounts: [] };
     expect(await connectRoomIds()).toEqual(['local/' + LOCAL_GUEST]);
+  });
+});
+
+describe('this device’s name', () => {
+  const store = new Map<string, string>();
+  beforeEach(() => {
+    store.clear();
+    spotify = undefined;
+    auth = { signedIn: false, active: null, accounts: [] };
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
+    useProfile.setState({ name: '', nameIsDefault: true });
+  });
+
+  it('is the profile’s when no party name was typed: the phone, where they are one, meets it there', async () => {
+    useProfile.setState({ name: 'Yael', nameIsDefault: false });
+    expect(await connectRoomIds()).toEqual(['local/' + LOCAL_YAEL]);
+  });
+
+  it('is one name, whichever side it is written on', () => {
+    rename('Yael');
+    expect(partySettings().nickname).toBe('Yael');
+    setNickname('Ana');
+    expect(useProfile.getState().name).toBe('Ana');
+    setNickname('');
+    expect(useProfile.getState().name).toBe('Ana');
+  });
+});
+
+describe('a phone’s backup restored here', () => {
+  const store = new Map<string, string>();
+  const ROOM = 'ab'.repeat(16);
+  const restore = (connectRoom: unknown) =>
+    store.set('auden:backup:androidSettings', JSON.stringify({ settings: { auden_profile: { type: 'string', value: JSON.stringify({ id: 'x', connectRoom }) } }, capturedAt: '', versionName: '' }));
+  beforeEach(() => {
+    store.clear();
+    spotify = undefined;
+    auth = { signedIn: false, active: null, accounts: [] };
+    useProfile.setState({ name: '', nameIsDefault: true });
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
+  });
+
+  it('brings the phone’s own room, which is then the only one', async () => {
+    restore(ROOM);
+    expect(await connectRoomIds()).toEqual([ROOM]);
+    auth = signedIn('Person@Example.com ');
+    expect(await connectRoomIds()).toEqual(['2c33f5f9e51c05093f360ef8f4dde494']);
+  });
+
+  it('is ignored when it names none or something that is not a room', async () => {
+    for (const bad of [null, '../x', 7]) {
+      restore(bad);
+      expect(await connectRoomIds()).toEqual(['local/' + LOCAL_GUEST]);
+    }
   });
 });

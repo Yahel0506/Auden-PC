@@ -5,6 +5,7 @@ import { photoDataUrl, useProfile } from '@/auden/profile/store';
 import { useNewPlaylistFlow } from '@/auden/playlists/ui/newPlaylistFlow';
 import { LiquidSwitch } from '@/components/LiquidSwitch';
 import { useTurnOnAutomix } from '@/shell/AutomixWarning';
+import { rename } from '@/party/listenTogether';
 import { usePlayer } from '@/state/player';
 
 /**
@@ -41,7 +42,7 @@ function Setup({ onDone }: { onDone: () => void }) {
   }, [step]);
 
   const finish = (bring: boolean) => {
-    if (name.trim()) useProfile.getState().setName(name.trim());
+    if (name.trim()) rename(name);
     localStorage.setItem(ONBOARDED_KEY, '1');
     onDone();
     if (bring) useNewPlaylistFlow.getState().open('import');

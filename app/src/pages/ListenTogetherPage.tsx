@@ -17,6 +17,7 @@ import {
   partySettings,
   previewParty,
   savePartySettings,
+  setNickname,
   useParty,
 } from '@/party/listenTogether';
 import { usePlayer } from '@/state/player';
@@ -129,7 +130,10 @@ function StartOrJoin({ signedIn }: { signedIn: boolean }) {
             placeholder={translateUi('pc.your_youtube_name')}
             value={settings.nickname}
             maxLength={80}
-            onChange={(e) => update({ nickname: e.currentTarget.value })}
+            onChange={(e) => setSettings({ ...settings, nickname: e.currentTarget.value })}
+            // Kept once written: it names the profile too, and with no account it is the room Connect meets in.
+            onBlur={() => setNickname(settings.nickname)}
+            onKeyDown={(e) => e.key === 'Enter' && setNickname(settings.nickname)}
           />
         </label>
         <label className={settingsUi.controlRow}>

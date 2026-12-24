@@ -8,6 +8,8 @@ import type { BackupFile, FollowedArtist, PrefValue } from './format';
  * NOTE: the phone's search history shares that preference file, so it lives here too.
  */
 const KEY = 'auden:backup:androidSettings';
+/** Where the phone's settings keep its Auden profile (ProfileStore.KEY). */
+export const PROFILE_KEY = 'auden_profile';
 
 export interface HeldSettings {
   settings: Record<string, PrefValue>;

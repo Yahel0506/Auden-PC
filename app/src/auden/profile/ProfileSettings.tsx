@@ -4,6 +4,7 @@ import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { config } from '@/config';
 import { useSpotifyAuth } from '@/extension/useSpotifyAuth';
 import { useYtAuth } from '@/extension/useYtAuth';
+import { rename } from '@/party/listenTogether';
 import { SettingsGroup, SettingsRow } from '@/pages/settingsKit';
 import { settingsUi } from '@/pages/settingsStyles';
 import { ProfilePicture } from './ProfilePicture';
@@ -11,7 +12,7 @@ import { MAX_NAME, photoDataUrl, useProfile } from './store';
 
 /** The Auden profile in Settings: the picture and the name, both this computer's own. */
 export function ProfileSettings() {
-  const { name, photo, setName, setPhoto } = useProfile();
+  const { name, photo, setPhoto } = useProfile();
   const [draft, setDraft] = useState(name);
   const file = useRef<HTMLInputElement>(null);
   const [failed, setFailed] = useState(false);
@@ -71,8 +72,8 @@ export function ProfileSettings() {
             maxLength={MAX_NAME}
             placeholder={translateUi('profile.default_name')}
             onChange={(e) => setDraft(e.currentTarget.value)}
-            onBlur={() => setName(draft)}
-            onKeyDown={(e) => e.key === 'Enter' && setName(draft)}
+            onBlur={() => rename(draft)}
+            onKeyDown={(e) => e.key === 'Enter' && rename(draft)}
           />
         }
       />

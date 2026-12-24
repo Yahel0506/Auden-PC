@@ -59,6 +59,7 @@
   "backup_section.previous_app": "önceki bir uygulama",
   "device_picker.audio_output": "Ses çıkışı",
   "device_picker.connect_to_a_device": "Bir cihaza bağlan",
+  "device_picker.how_devices_meet": "Telefonun YouTube Music kullanıyorsa burada aynı hesapla oturum aç. Yoksa cihazlar birbirini aynı Spotify hesabıyla ya da aynı ağda aynı adla bulur (burada: {name}).",
   "device_picker.open_auden_on_another_device": "Bu hesapla başka bir cihazda Auden'i aç; burada görünür.",
   "connect_ui_devicepicker_connecting": "Bağlanıyor…",
   "connect_ui_devicepicker_not_connected_yet_devices_appear": "Henüz bağlı değil. Aynı YouTube Music veya Spotify hesabı (Auden eklentisi üzerinden) ya da hesapsızken bu ağdaki aynı parti adıyla eşleşen cihazlar burada görünür.",
