@@ -35,6 +35,7 @@ import {
   stopExclusivePlayback,
 } from './exclusiveAudio';
 import { isAudenServerUrl } from './audenServers';
+import { startConnectRelay } from './connectRelay';
 import { serveUpdates } from './updates';
 import { menuTemplate, systemChrome } from './systemChrome';
 
@@ -391,6 +392,13 @@ app.whenReady().then(async () => {
   serveBridge();
   await serveDesktopSettings();
   serveUpdates(() => mainWindow, fromPage);
+
+  // Connect's local room, over IPv4 and over IPv6 (connectRelay.ts): one relay, to the server the page was built for.
+  let connectRelay: Promise<string | null> | null = null;
+  ipcMain.handle('auden-connect:relay', (event, server: unknown) => {
+    if (!fromPage(event) || typeof server !== 'string' || !/^https?:\/\//.test(server)) return null;
+    return (connectRelay ??= startConnectRelay(server).then((r) => r.url, () => null));
+  });
 
   // The app's own folder in the user's Music directory, and its JSON config.
   ipcMain.handle('auden-folders:restore', (event) => (fromPage(event) && event.senderFrame ? restorePickedFolders(event.senderFrame) : null));

@@ -1,5 +1,6 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { PROFILE_KEY, readHeldSettings } from '@/auden/backup/passthrough';
+import { phoneLink } from '@/auden/connect/phoneLink';
 import { partyName, sharablePhoto, useProfile } from '@/auden/profile/store';
 import type { SpotifyAuthState } from '@bitchord/shared/bridge';
 import { create } from 'zustand';
@@ -194,16 +195,18 @@ export async function connectRoomId(): Promise<string | null> {
 }
 
 /**
- * Every room this device belongs in. A Google account's room is the one: it is the account's own, and the rest
- * would only open it to strangers on the network. A phone's room that came in
- * its backup counts as one. With neither, the Spotify account's room (when there is one) and the room for this
- * device's name on this network are both joined, at once.
+ * Every room this device belongs in. A Google account's room, or the one a phone's backup brought, is the account's own,
+ * and the rest would only open it to strangers on the network; the room of the phone linked here (phoneLink.ts) is as
+ * much its own. With none of them, the Spotify account's room (when there is one) and the room for a name on this
+ * network, the linked phone's or this device's, are both joined, at once.
  */
 export async function connectRoomIds(): Promise<string[]> {
-  const account = (await googleRoomId()) ?? restoredRoomId();
-  if (account) return [account];
+  const link = phoneLink();
+  const own = (await googleRoomId()) ?? restoredRoomId();
+  const accounts = [...new Set([own, link?.room].filter((room) => room != null))];
+  if (accounts.length) return link && !link.room ? [...accounts, await localRoomId(link.name)] : accounts;
   const spotify = await spotifyRoomId();
-  return [...(spotify ? [spotify] : []), await localRoomId()];
+  return [...(spotify ? [spotify] : []), await localRoomId(link?.name)];
 }
 
 /**
@@ -222,8 +225,8 @@ export async function spotifyRoomId(): Promise<string | null> {
  * The `local/` prefix is how the server tells it from an account's room. Matches the phone's
  * `ListenTogether.localRoomIdFor`.
  */
-export async function localRoomId(): Promise<string> {
-  const name = deviceNickname().toLowerCase() || 'guest';
+export async function localRoomId(of: string = deviceNickname()): Promise<string> {
+  const name = of.trim().toLowerCase() || 'guest';
   return `local/${(await sha256(`auden-connect:local:${name}`)).slice(0, 32)}`;
 }
 

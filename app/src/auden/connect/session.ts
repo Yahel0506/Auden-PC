@@ -8,6 +8,7 @@ import {
   type ServerMessage,
 } from '@bitchord/shared/auden-connect';
 import { config } from '@/config';
+import { desktop } from '@/desktop';
 import type { Track } from '@/data/music/types';
 import { connectRoomIds, deviceId, useParty } from '@/party/listenTogether';
 import { isRestoredPlayback } from '@/state/player';
@@ -24,7 +25,7 @@ import {
   type MirrorHooks,
   type MirrorView,
 } from '@/state/player';
-import { ConnectClient, MultiConnectClient, type ConnectLink, type ConnectStatus } from './client';
+import { ConnectClient, MultiConnectClient, type RoomAt, type ConnectLink, type ConnectStatus } from './client';
 import { applyOptimistic } from './optimistic';
 import { remotePlayheadSec, useConnect } from './store';
 import { isShareable as isShareableSource } from '@/playback/source';
@@ -436,20 +437,29 @@ export function remoteCommand(command: Command): boolean {
 
 // ---- Lifecycle ------------------------------------------------------------------------------
 
+/**
+ * Where each room is. The local one is a different room over IPv4 and over IPv6 (the server tells networks by address),
+ * and nothing says which one the phone took: this computer waits in both.
+ */
+async function reach(rooms: string[]): Promise<RoomAt[]> {
+  const url = config.connectUrl;
+  const relay = rooms.some((room) => room.startsWith('local/')) ? await desktop?.connect?.relay(url).catch(() => null) : null;
+  return rooms.flatMap((room) => (relay && room.startsWith('local/') ? ['4', '6'].map((family) => ({ url: `${relay}/${family}`, room })) : [{ url, room }]));
+}
+
 /** Joins the account's room until the returned function is called. A no-op without a server or a signed-in account. */
 export async function startConnect(identity: { room?: string; deviceId?: string; name?: string } = {}): Promise<() => void> {
   if (!config.connectUrl) return () => {};
-  const rooms = identity.room ? [identity.room] : await connectRoomIds();
+  const rooms = await reach(identity.room ? [identity.room] : await connectRoomIds());
   if (!rooms.length) return () => {};
   const myId = identity.deviceId ?? deviceId();
   useConnect.setState({ myId, devices: [], activeId: null, remote: null });
   const link = {
-    url: config.connectUrl,
     device: { deviceId: myId, name: identity.name ?? deviceName(), platform: platform() },
     onMessage,
     onStatus: (status: ConnectStatus) => useConnect.setState({ status }),
   };
-  const c: ConnectLink = rooms.length === 1 ? new ConnectClient({ ...link, room: rooms[0]! }) : new MultiConnectClient({ ...link, rooms });
+  const c: ConnectLink = rooms.length === 1 ? new ConnectClient({ ...link, ...rooms[0]! }) : new MultiConnectClient({ ...link, rooms });
   client = c;
   c.start();
 

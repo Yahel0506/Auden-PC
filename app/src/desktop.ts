@@ -204,6 +204,8 @@ export interface ListedDownloadFile {
 }
 
 interface DesktopApi {
+  /** Connect's local rooms over IPv4 and IPv6 (desktop/src/connectRelay.ts). */
+  connect?: { relay(server: string): Promise<string | null> };
   platform: string;
   settings: {
     get(): Promise<DesktopSettings>;

@@ -122,6 +122,12 @@ export interface ConnectLink {
   send(message: ClientMessage): boolean;
 }
 
+export interface RoomAt {
+  /** The server, or the way to it. */
+  url: string;
+  room: string;
+}
+
 /**
  * A device in several rooms at once — its Spotify account's and the one for its network. One socket per room; what
  * comes in is folded into one stream by [RoomMerger] and what goes out is sent to every room that is open (a room
@@ -133,13 +139,13 @@ export class MultiConnectClient implements ConnectLink {
   private readonly merger: RoomMerger;
   private last: ConnectStatus = 'off';
 
-  constructor(private readonly options: Omit<ConnectClientOptions, 'room'> & { rooms: string[] }) {
+  constructor(private readonly options: Omit<ConnectClientOptions, 'room' | 'url'> & { rooms: RoomAt[] }) {
     this.merger = new RoomMerger(options.device.deviceId);
     this.statuses = options.rooms.map(() => 'off' as ConnectStatus);
     this.clients = options.rooms.map(
-      (room, index) =>
+      ({ url, room }, index) =>
         new ConnectClient({
-          url: options.url,
+          url,
           room,
           device: options.device,
           onMessage: (message) => {

@@ -5,6 +5,7 @@ let spotify: unknown = undefined;
 vi.mock('@/lib/queryClient', () => ({ queryClient: { getQueryData: () => spotify } }));
 vi.mock('@/extension/useYtAuth', () => ({ ytAuthSnapshot: () => auth }));
 const { connectRoomId, connectRoomIds, partySettings, rename, setNickname } = await import('@/party/listenTogether');
+const { linkPhone, unlinkPhone } = await import('./phoneLink');
 const { useProfile } = await import('@/auden/profile/store');
 
 const SPOTIFY_SOMEUSER = '1ca227dbebe11111ec5325bdc6250731';
@@ -111,6 +112,47 @@ describe('connectRoomIds', () => {
   it('is the local room alone with no account at all', async () => {
     auth = { signedIn: false, active: null, accounts: [] };
     expect(await connectRoomIds()).toEqual(['local/' + LOCAL_GUEST]);
+  });
+});
+
+describe('a phone linked here', () => {
+  const store = new Map<string, string>();
+  const ROOM = 'ab'.repeat(16);
+  const file = (profile: object | null, nickname: string | null = null, origin?: 'web') => ({
+    settings: profile ? { auden_profile: { type: 'string' as const, value: JSON.stringify(profile), values: [] } } : {},
+    ...(nickname !== null && { listenTogether: { nickname } }),
+    ...(origin && { origin }),
+  }) as Parameters<typeof linkPhone>[0];
+  beforeEach(() => {
+    store.clear();
+    auth = { signedIn: false, active: null, accounts: [] };
+    spotify = undefined;
+    vi.stubGlobal('window', new EventTarget());
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
+  });
+
+  it('is met in the room frozen in its profile, with no account here', async () => {
+    expect(linkPhone(file({ name: 'Yael', connectRoom: ROOM }, 'Yael'))).toBe(true);
+    expect(await connectRoomIds()).toEqual([ROOM]);
+    auth = signedIn('Person@Example.com ');
+    expect(await connectRoomIds()).toEqual(['2c33f5f9e51c05093f360ef8f4dde494', ROOM]);
+    unlinkPhone();
+    expect(await connectRoomIds()).toEqual(['2c33f5f9e51c05093f360ef8f4dde494']);
+  });
+
+  it('is met by its own name on this network when it has no room, whatever this computer is called', async () => {
+    rename('My computer');
+    linkPhone(file({ name: 'Yael' }, ' Yael '));
+    expect(await connectRoomIds()).toEqual(['local/' + LOCAL_YAEL]);
+    linkPhone(file({ name: 'Me', nameIsDefault: true }));
+    expect(await connectRoomIds()).toEqual(['local/' + LOCAL_GUEST]);
+  });
+
+  it('refuses a file that does not say, and keeps the link it had', async () => {
+    linkPhone(file({ connectRoom: ROOM }));
+    expect(linkPhone(file(null))).toBe(false);
+    expect(linkPhone(file({ connectRoom: 'cd'.repeat(16) }, 'PC', 'web'))).toBe(false);
+    expect(await connectRoomIds()).toEqual([ROOM]);
   });
 });
 

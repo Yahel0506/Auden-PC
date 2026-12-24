@@ -1,10 +1,11 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { BcAudioOutput, BcPlus } from '@/components/icons/mobile';
-import { useCallback, useState } from 'react';
+import { BcAudioOutput, BcPlus, SfClose } from '@/components/icons/mobile';
+import { useCallback, useRef, useState } from 'react';
 import type { ConnectPlatform } from '@bitchord/shared/auden-connect';
 import { config } from '@/config';
-import { openYouTubeSignIn, useYtAuth } from '@/extension/useYtAuth';
-import { deviceNickname, restoredRoomId } from '@/party/listenTogether';
+import { MAX_BACKUP_BYTES, parseBackup } from '@/auden/backup/format';
+import { toast } from '@/state/toast';
+import { linkPhone, phoneLink, unlinkPhone } from '../phoneLink';
 import { Menu, MenuHeader, MenuItem } from '@/components/Menu';
 import { switchTo } from '../session';
 import { useConnect, useConnectSettings } from '../store';
@@ -36,10 +37,7 @@ export function DevicePicker({
   const activeId = useConnect((s) => s.activeId);
   const myId = useConnect((s) => s.myId);
   const remote = useRemoteDevice();
-  const yt = useYtAuth();
-  const hasAccountRoom = (yt.state === 'ready' && yt.auth.signedIn) || restoredRoomId() !== null;
-  // A phone signed in to Google only looks in that account's room: this computer has to be in it too.
-  const canSignIn = yt.state === 'ready' && !yt.auth.browserSignedIn && restoredRoomId() === null;
+  const file = useRef<HTMLInputElement>(null);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const close = useCallback(() => setAnchor(null), []);
 
@@ -53,9 +51,11 @@ export function DevicePicker({
     switchTo(id);
     close();
   };
-  const signIn = () => {
-    openYouTubeSignIn();
-    close();
+  // The phone's backup, read only for the room it waits in.
+  const link = async (picked: File | undefined) => {
+    if (!picked) return;
+    const linked = picked.size <= MAX_BACKUP_BYTES && (await picked.text().then((text) => linkPhone(parseBackup(text))).catch(() => false));
+    toast(translateUi(linked ? 'device_picker.phone_linked' : 'device_picker.phone_not_linked'));
   };
   const row = (id: string, name: string, platform: ConnectPlatform, subtitle: string) => {
     const active = activeId === id;
@@ -85,6 +85,16 @@ export function DevicePicker({
       >
         {elsewhere && remote ? connectPlatformIcon(remote.platform, 18) : <BcAudioOutput size={18} />}
       </button>
+      <input
+        ref={file}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        onChange={(e) => {
+          void link(e.currentTarget.files?.[0]);
+          e.currentTarget.value = '';
+        }}
+      />
       {anchor && (
         <Menu
           anchor={anchor}
@@ -96,7 +106,7 @@ export function DevicePicker({
           <MenuHeader
             help={{
               label: translateUi('menu.help'),
-              text: translateUi(hasAccountRoom ? 'device_picker.open_auden_on_another_device' : 'device_picker.how_devices_meet', { name: deviceNickname() || translateUi('profile.default_name') }),
+              text: translateUi('device_picker.how_devices_meet'),
             }}
           >
             {translateUi('device_picker.connect_to_a_device')}
@@ -108,9 +118,14 @@ export function DevicePicker({
           )}
           {status === 'online' && mine && row(mine.deviceId, translateUi('connect_ui_this_browser'), mine.platform, mine.name)}
           {status === 'online' && others.map((d) => row(d.deviceId, d.name, d.platform, platformSubtitle(d.platform)))}
-          {status === 'online' && others.length === 0 && canSignIn && (
-            <MenuItem icon={<BcPlus size={16} />} onSelect={signIn}>
-              {translateUi('ui.connect_youtube_music')}
+          {others.length === 0 && (
+            <MenuItem icon={<BcPlus size={16} />} onSelect={() => (close(), file.current?.click())}>
+              {translateUi('device_picker.link_phone')}
+            </MenuItem>
+          )}
+          {others.length === 0 && phoneLink() && (
+            <MenuItem icon={<SfClose size={16} />} onSelect={() => (close(), unlinkPhone())}>
+              {translateUi('device_picker.unlink_phone')}
             </MenuItem>
           )}
         </Menu>
