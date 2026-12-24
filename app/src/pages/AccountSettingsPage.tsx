@@ -1,6 +1,7 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { DiscordMark, SpotifyMark, YtMusicMark } from '@/components/icons/brands';
 import { SfExtension } from '@/components/icons/mobile';
+import { ProfileSettings } from '@/auden/profile/ProfileSettings';
 import { config } from '@/config';
 import { useDiscord } from '@/extension/useDiscord';
 import { useExtension } from '@/extension/useExtension';
@@ -35,7 +36,7 @@ function YouTubeIntegration() {
   );
 }
 
-/** The accounts Auden is joined to (AccountScreen on the phone), and what it tells them. Reached from the profile panel. */
+/** The Auden profile, the accounts it is joined to (AccountScreen on the phone) and what it tells them. Reached from the profile panel's card. */
 export default function AccountSettingsPage() {
   return (
     <SettingsPageFrame title={translateUi('pc.account_integrations')} deep>
@@ -57,7 +58,8 @@ export function AccountRows() {
 
   return (
     <>
-      <SettingsGroup header={translateUi('pc.account_integrations')}>
+      <ProfileSettings />
+      <SettingsGroup header={translateUi('pc.accounts')}>
         <SettingsRow title="YouTube Music" icon={<YtMusicMark size={22} />} trailing={<YouTubeIntegration />} />
         <SettingsRow title="Spotify" icon={<SpotifyMark size={22} />} value={present ? undefined : translateUi('pc.needs_the_extension')} trailing={present && <SpotifyIntegration />} />
         {present && discordText && <SettingsRow title="Discord" icon={<DiscordMark size={22} />} value={discordText} to="/settings/discord" />}

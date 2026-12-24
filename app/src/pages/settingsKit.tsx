@@ -51,6 +51,8 @@ export interface SettingsRowProps {
   detail?: ReactNode;
   /** 18px glyph; most of the phone's rows have none. */
   icon?: ReactNode;
+  /** In the glyph's place, at its own size: the profile's picture. */
+  media?: ReactNode;
   /** The value at the end, before what trails. */
   value?: ReactNode;
   trailing?: ReactNode;
@@ -69,7 +71,7 @@ export interface SettingsRowProps {
   control?: boolean;
 }
 
-export function SettingsRow({ title, detail, icon, value, trailing, chevron, to, onClick, sub, disabled, under, keywords, control }: SettingsRowProps) {
+export function SettingsRow({ title, detail, icon, media, value, trailing, chevron, to, onClick, sub, disabled, under, keywords, control }: SettingsRowProps) {
   if (!useAnswers(title, typeof detail === 'string' ? detail : null, keywords)) return null;
   const line = `flex w-full items-center px-4 text-start text-[13px] leading-[18px] text-(--set-ink) ${sub ? 'pb-2' : 'min-h-11 py-2.5'} ${
     to || onClick || control ? 'cursor-pointer hover:bg-(--set-hover)' : ''
@@ -81,6 +83,7 @@ export function SettingsRow({ title, detail, icon, value, trailing, chevron, to,
           {icon}
         </span>
       )}
+      {media && <span className="me-3 flex flex-none">{media}</span>}
       <span className="flex min-w-0 flex-1 flex-col">
         <span>{title}</span>
         {detail && <span className={settingsUi.rowDetail}>{detail}</span>}
