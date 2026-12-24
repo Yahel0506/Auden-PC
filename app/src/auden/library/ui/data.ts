@@ -9,6 +9,7 @@ import { localArt, parseLocalUri } from '../../db/libraryDao';
 import { useRoots } from '../roots';
 import type { TrackRow } from '../../db/schema';
 import type { LocalSong } from '../groups';
+import { needsIdentifying } from '../identify/identifier';
 import { splitArtists } from '../artistSplit';
 import { artKeyFromUrl } from '../scan/diff';
 
@@ -99,6 +100,16 @@ export function useReviewRows() {
     queryKey: audenKey('track', 'review'),
     queryFn: async () => (await tracks.all()).filter((r) => r.localUri && r.identStatus === 'REVIEW' && r.suggestedVideoId),
     staleTime: Infinity,
+  });
+}
+
+/** How many files have never been looked up on YouTube Music. Not counted while [paused]: a run changes it song by song. */
+export function useUnlinkedCount(paused: boolean) {
+  return useQuery({
+    queryKey: audenKey('track', 'unlinked'),
+    queryFn: async () => (await tracks.all()).filter(needsIdentifying).length,
+    staleTime: Infinity,
+    enabled: !paused,
   });
 }
 

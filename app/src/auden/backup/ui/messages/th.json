@@ -89,6 +89,8 @@
   "local_library_page.dismiss": "ปิด",
   "local_library_page.scan_failed": "สแกนคลังเพลงไม่สำเร็จ ตรวจสอบสิทธิ์เข้าถึงโฟลเดอร์เพลงแล้วลองใหม่",
   "local_library_page.identification_progress": "กำลังค้นหาเพลงใน YouTube Music… {done} จาก {total}",
+  "local_library_page.unlinked_count": "{count, plural, other {# เพลงยังไม่ได้เชื่อมโยงกับ YouTube Music}}",
+  "local_library_page.identify": "ค้นหาใน YouTube Music",
   "local_library_page.stop": "หยุด",
   "local_library_page.identification_failed": "เชื่อมต่อ YouTube Music เพื่อระบุเพลงไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองใหม่",
   "local_library_page.try_again": "ลองอีกครั้ง",

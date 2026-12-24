@@ -89,6 +89,8 @@
   "local_library_page.dismiss": "סגור",
   "local_library_page.scan_failed": "סריקת הספרייה נכשלה. בדקו את הגישה לתיקיית המוזיקה ונסו שוב.",
   "local_library_page.identification_progress": "מחפש שירים ב-YouTube Music… {done} מתוך {total}",
+  "local_library_page.unlinked_count": "{count, plural, one {שיר אחד לא מקושר ל-YouTube Music.} other {# שירים לא מקושרים ל-YouTube Music.}}",
+  "local_library_page.identify": "חיפוש ב-YouTube Music",
   "local_library_page.stop": "עצירה",
   "local_library_page.identification_failed": "לא ניתן להתחבר ל-YouTube Music כדי לזהות את השירים. בדקו את החיבור ונסו שוב.",
   "local_library_page.try_again": "נסה שוב",

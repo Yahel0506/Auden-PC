@@ -89,6 +89,8 @@
   "local_library_page.dismiss": "Fermer",
   "local_library_page.scan_failed": "L’analyse de la bibliothèque a échoué. Vérifiez l’accès à votre dossier de musique, puis réessayez.",
   "local_library_page.identification_progress": "Recherche de ces chansons sur YouTube Music… {done} sur {total}",
+  "local_library_page.unlinked_count": "{count, plural, one {# titre non associé à YouTube Music.} other {# titres non associés à YouTube Music.}}",
+  "local_library_page.identify": "Rechercher sur YouTube Music",
   "local_library_page.stop": "Arrêter",
   "local_library_page.identification_failed": "Impossible de joindre YouTube Music pour identifier ces chansons. Vérifiez votre connexion et réessayez.",
   "local_library_page.try_again": "Réessayer",

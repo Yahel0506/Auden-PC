@@ -89,6 +89,8 @@
   "local_library_page.dismiss": "Dispensar",
   "local_library_page.scan_failed": "Falha ao analisar a biblioteca. Verifique o acesso à pasta de músicas e tente novamente.",
   "local_library_page.identification_progress": "Procurando estas músicas no YouTube Music… {done} de {total}",
+  "local_library_page.unlinked_count": "{count, plural, one {# música não vinculada ao YouTube Music.} other {# músicas não vinculadas ao YouTube Music.}}",
+  "local_library_page.identify": "Buscar no YouTube Music",
   "local_library_page.stop": "Parar",
   "local_library_page.identification_failed": "Não foi possível acessar o YouTube Music para identificar estas músicas. Verifique a conexão e tente novamente.",
   "local_library_page.try_again": "Tentar novamente",

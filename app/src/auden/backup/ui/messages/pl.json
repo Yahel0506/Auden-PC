@@ -89,6 +89,8 @@
   "local_library_page.dismiss": "Zamknij",
   "local_library_page.scan_failed": "Nie udało się przeskanować biblioteki. Sprawdź dostęp do folderu z muzyką i spróbuj ponownie.",
   "local_library_page.identification_progress": "Wyszukiwanie tych utworów w YouTube Music… {done} z {total}",
+  "local_library_page.unlinked_count": "{count, plural, one {# utwór niepowiązany z YouTube Music.} few {# utwory niepowiązane z YouTube Music.} many {# utworów niepowiązanych z YouTube Music.} other {# utworu niepowiązanego z YouTube Music.}}",
+  "local_library_page.identify": "Szukaj w YouTube Music",
   "local_library_page.stop": "Zatrzymaj",
   "local_library_page.identification_failed": "Nie udało się połączyć z YouTube Music, aby rozpoznać utwory. Sprawdź połączenie i spróbuj ponownie.",
   "local_library_page.try_again": "Spróbuj ponownie",

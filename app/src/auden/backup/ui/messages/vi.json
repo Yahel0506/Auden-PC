@@ -89,6 +89,8 @@
   "local_library_page.dismiss": "Bỏ qua",
   "local_library_page.scan_failed": "Quét thư viện thất bại. Hãy kiểm tra quyền truy cập thư mục nhạc rồi thử lại.",
   "local_library_page.identification_progress": "Đang tìm các bài hát trên YouTube Music… {done}/{total}",
+  "local_library_page.unlinked_count": "{count, plural, other {# bài hát chưa được liên kết với YouTube Music.}}",
+  "local_library_page.identify": "Tìm trên YouTube Music",
   "local_library_page.stop": "Dừng",
   "local_library_page.identification_failed": "Không thể kết nối YouTube Music để nhận diện các bài hát. Hãy kiểm tra kết nối rồi thử lại.",
   "local_library_page.try_again": "Thử lại",

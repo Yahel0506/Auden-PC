@@ -89,6 +89,8 @@
   "local_library_page.dismiss": "關閉",
   "local_library_page.scan_failed": "音樂資料庫掃描失敗。請檢查音樂資料夾存取權限並重試。",
   "local_library_page.identification_progress": "正在 YouTube Music 上查找這些歌曲…{done}/{total}",
+  "local_library_page.unlinked_count": "{count, plural, other {# 首歌曲尚未連結 YouTube Music。}}",
+  "local_library_page.identify": "在 YouTube Music 中尋找",
   "local_library_page.stop": "停止",
   "local_library_page.identification_failed": "無法連接 YouTube Music 來識別這些歌曲。請檢查網路連接並重試。",
   "local_library_page.try_again": "重試",

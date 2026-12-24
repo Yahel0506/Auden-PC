@@ -89,6 +89,8 @@
   "local_library_page.dismiss": "Ignora",
   "local_library_page.scan_failed": "Scansione della libreria non riuscita. Controlla l'accesso alla cartella musicale e riprova.",
   "local_library_page.identification_progress": "Ricerca dei brani su YouTube Music… {done} di {total}",
+  "local_library_page.unlinked_count": "{count, plural, one {# brano non collegato a YouTube Music.} other {# brani non collegati a YouTube Music.}}",
+  "local_library_page.identify": "Cerca su YouTube Music",
   "local_library_page.stop": "Interrompi",
   "local_library_page.identification_failed": "Impossibile raggiungere YouTube Music per identificare questi brani. Controlla la connessione e riprova.",
   "local_library_page.try_again": "Riprova",

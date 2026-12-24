@@ -89,6 +89,8 @@
   "local_library_page.dismiss": "Закрыть",
   "local_library_page.scan_failed": "Не удалось просканировать медиатеку. Проверьте доступ к папке с музыкой и повторите попытку.",
   "local_library_page.identification_progress": "Поиск песен в YouTube Music… {done} из {total}",
+  "local_library_page.unlinked_count": "{count, plural, one {# песня не связана с YouTube Music.} few {# песни не связаны с YouTube Music.} many {# песен не связаны с YouTube Music.} other {# песни не связаны с YouTube Music.}}",
+  "local_library_page.identify": "Найти в YouTube Music",
   "local_library_page.stop": "Остановить",
   "local_library_page.identification_failed": "Не удалось связаться с YouTube Music для распознавания песен. Проверьте подключение и повторите попытку.",
   "local_library_page.try_again": "Повторить попытку",

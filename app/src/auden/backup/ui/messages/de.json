@@ -89,6 +89,8 @@
   "local_library_page.dismiss": "Schließen",
   "local_library_page.scan_failed": "Die Bibliothek konnte nicht durchsucht werden. Prüfe den Zugriff auf deinen Musikordner und versuche es erneut.",
   "local_library_page.identification_progress": "Diese Songs werden auf YouTube Music gesucht … {done} von {total}",
+  "local_library_page.unlinked_count": "{count, plural, one {# Titel ist nicht mit YouTube Music verknüpft.} other {# Titel sind nicht mit YouTube Music verknüpft.}}",
+  "local_library_page.identify": "Auf YouTube Music suchen",
   "local_library_page.stop": "Anhalten",
   "local_library_page.identification_failed": "YouTube Music ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut, um die Songs zuzuordnen.",
   "local_library_page.try_again": "Erneut versuchen",

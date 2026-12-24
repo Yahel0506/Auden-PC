@@ -89,6 +89,8 @@
   "local_library_page.dismiss": "Cerrar",
   "local_library_page.scan_failed": "No se pudo escanear la biblioteca. Comprueba el acceso a tu carpeta de música e inténtalo de nuevo.",
   "local_library_page.identification_progress": "Buscando estas canciones en YouTube Music… {done} de {total}",
+  "local_library_page.unlinked_count": "{count, plural, one {# canción sin enlazar con YouTube Music.} other {# canciones sin enlazar con YouTube Music.}}",
+  "local_library_page.identify": "Buscar en YouTube Music",
   "local_library_page.stop": "Detener",
   "local_library_page.identification_failed": "No se pudo conectar con YouTube Music para identificar estas canciones. Comprueba tu conexión e inténtalo de nuevo.",
   "local_library_page.try_again": "Inténtalo de nuevo",

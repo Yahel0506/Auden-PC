@@ -89,6 +89,8 @@
   "local_library_page.dismiss": "Tutup",
   "local_library_page.scan_failed": "Pemindaian koleksi gagal. Periksa akses ke folder musik lalu coba lagi.",
   "local_library_page.identification_progress": "Mencari lagu ini di YouTube Music… {done} dari {total}",
+  "local_library_page.unlinked_count": "{count, plural, other {# lagu belum ditautkan ke YouTube Music.}}",
+  "local_library_page.identify": "Cari di YouTube Music",
   "local_library_page.stop": "Hentikan",
   "local_library_page.identification_failed": "Tidak dapat menjangkau YouTube Music untuk mengidentifikasi lagu ini. Periksa koneksi lalu coba lagi.",
   "local_library_page.try_again": "Coba Lagi",

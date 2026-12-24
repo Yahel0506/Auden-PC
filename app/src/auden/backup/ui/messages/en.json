@@ -114,6 +114,8 @@
   "local_library_page.dismiss": "Dismiss",
   "local_library_page.scan_failed": "The library scan failed. Check access to your music folder and try again.",
   "local_library_page.identification_progress": "Finding these songs on YouTube Music… {done} of {total}",
+  "local_library_page.unlinked_count": "{count, plural, one {# song is not linked to YouTube Music.} other {# songs are not linked to YouTube Music.}}",
+  "local_library_page.identify": "Find on YouTube Music",
   "local_library_page.stop": "Stop",
   "local_library_page.identification_failed": "Couldn’t reach YouTube Music to identify these songs. Check your connection and try again.",
   "local_library_page.try_again": "Try Again",

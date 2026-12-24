@@ -89,6 +89,8 @@
   "local_library_page.dismiss": "閉じる",
   "local_library_page.scan_failed": "ライブラリをスキャンできませんでした。音楽フォルダーへのアクセスを確認して、もう一度お試しください。",
   "local_library_page.identification_progress": "YouTube Musicで曲を検索中… {done}/{total}",
+  "local_library_page.unlinked_count": "{count, plural, other {# 曲が YouTube Music とリンクされていません。}}",
+  "local_library_page.identify": "YouTube Music で検索",
   "local_library_page.stop": "停止",
   "local_library_page.identification_failed": "YouTube Musicに接続できず、曲を検索できませんでした。接続を確認して、もう一度お試しください。",
   "local_library_page.try_again": "再試行",

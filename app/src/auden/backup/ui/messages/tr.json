@@ -89,6 +89,8 @@
   "local_library_page.dismiss": "Kapat",
   "local_library_page.scan_failed": "Kitaplık taranamadı. Müzik klasörüne erişimi kontrol edip tekrar dene.",
   "local_library_page.identification_progress": "Bu şarkılar YouTube Music'te aranıyor… {total} şarkıdan {done} tanesi",
+  "local_library_page.unlinked_count": "{count, plural, one {# şarkı YouTube Music ile bağlantılı değil.} other {# şarkı YouTube Music ile bağlantılı değil.}}",
+  "local_library_page.identify": "YouTube Music'te bul",
   "local_library_page.stop": "Durdur",
   "local_library_page.identification_failed": "Şarkıları tanımlamak için YouTube Music'e ulaşılamadı. Bağlantını kontrol edip tekrar dene.",
   "local_library_page.try_again": "Tekrar Dene",

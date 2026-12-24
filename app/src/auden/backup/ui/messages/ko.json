@@ -89,6 +89,8 @@
   "local_library_page.dismiss": "닫기",
   "local_library_page.scan_failed": "라이브러리 검색에 실패했습니다. 음악 폴더 접근 권한을 확인하고 다시 시도하세요.",
   "local_library_page.identification_progress": "YouTube Music에서 곡 찾는 중… {total}곡 중 {done}곡",
+  "local_library_page.unlinked_count": "{count, plural, other {YouTube Music에 연결되지 않은 노래 #곡}}",
+  "local_library_page.identify": "YouTube Music에서 찾기",
   "local_library_page.stop": "중지",
   "local_library_page.identification_failed": "곡을 확인하기 위해 YouTube Music에 연결할 수 없습니다. 연결 상태를 확인하고 다시 시도하세요.",
   "local_library_page.try_again": "다시 시도",

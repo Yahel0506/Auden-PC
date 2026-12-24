@@ -89,6 +89,8 @@
   "local_library_page.dismiss": "关闭",
   "local_library_page.scan_failed": "曲库扫描失败。请检查音乐文件夹访问权限并重试。",
   "local_library_page.identification_progress": "正在 YouTube Music 上查找这些歌曲…{done}/{total}",
+  "local_library_page.unlinked_count": "{count, plural, other {# 首歌曲尚未关联 YouTube Music。}}",
+  "local_library_page.identify": "在 YouTube Music 中查找",
   "local_library_page.stop": "停止",
   "local_library_page.identification_failed": "无法连接 YouTube Music 来识别这些歌曲。请检查网络连接并重试。",
   "local_library_page.try_again": "重试",
