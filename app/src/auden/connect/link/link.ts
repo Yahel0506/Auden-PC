@@ -207,21 +207,31 @@ export function startLink(link: PhoneLink): () => void {
       case 'digest': {
         if (!syncing() || !message.c || typeof message.c !== 'object') return;
         const mine = await librarySync().digest();
-        for (const x of COLLECTIONS) if ((message.c as Record<string, unknown>)[x] !== mine[x]) await say({ k: 'index', c: x, r: await librarySync().indexOf(x) });
+        for (const x of COLLECTIONS) {
+          if ((message.c as Record<string, unknown>)[x] === mine[x]) await librarySync().told(x);
+          else await say({ k: 'index', c: x, r: await librarySync().indexOf(x) });
+        }
         return;
       }
       case 'index':
         if (!syncing() || !c) return;
+        await librarySync().told(c, r as Index);
         // They may have what this device lacks: they only know once told what it has. An answer is not answered.
         if (message.re !== true && (await librarySync().lacks(c, r as Index))) await say({ k: 'index', c, re: true, r: await librarySync().indexOf(c) });
         await tell({ [c]: await librarySync().newerThan(c, r as Index) });
         return;
       case 'put': {
         if (!syncing() || !c) return;
-        await tell(await librarySync().exchange({ [c]: r as Rec[] }));
-        if (c === 'list' || c === 'item') covers();
+        const changed = await librarySync().exchange({ [c]: r as Rec[] });
+        // Said before anything removed here later is: what they are told this device has, it had.
+        if (c !== 'play') await say({ k: 'ack', c, r: await librarySync().has(c, r as Rec[]) });
+        await tell(changed);
+        if (c === 'list' || c === 'detail' || c === 'item') covers();
         return;
       }
+      case 'ack':
+        if (c) await librarySync().told(c, r as Index);
+        return;
       case 'setup':
         if (settingUp()) await setUpFrom(message.file);
         return;

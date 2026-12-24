@@ -85,6 +85,13 @@ const share = (month: string, id: string, ms: number, plays: number): StoredBuck
   albumDays: {},
 }) as unknown as StoredBucket;
 
+/** [from] sends [recs] and [to] says what it has of them; returns what [to] has to say back. */
+async function tell(from: Device, to: Device, recs: Recs): Promise<Recs> {
+  const back = await to.look(recs);
+  for (const c of COLLECTIONS) if (recs[c]) await from.sync.told(c, await to.as(() => to.sync.has(c, recs[c]!)));
+  return back;
+}
+
 /** What two devices do when they meet. */
 async function meet(a: Device, b: Device) {
   await a.look();
@@ -92,8 +99,9 @@ async function meet(a: Device, b: Device) {
   for (const c of COLLECTIONS) {
     const [ia, ib] = [await a.sync.indexOf(c), await b.sync.indexOf(c)];
     const [ra, rb] = [await a.sync.newerThan(c, ib), await b.sync.newerThan(c, ia)];
-    await b.look({ [c]: ra });
-    await a.look({ [c]: rb });
+    // As on the wire: what comes may be answered with more.
+    await tell(b, a, await tell(a, b, { [c]: ra }));
+    await tell(a, b, await tell(b, a, { [c]: rb }));
   }
   return [await a.sync.digest(), await b.sync.digest()];
 }
@@ -141,7 +149,7 @@ describe('two linked libraries', () => {
     await phone.list('p1', 'Renamed');
     const told = await phone.look();
     expect(told.item?.length).toBe(2);
-    expect(await pc.look(told)).toEqual({});
+    expect(await tell(phone, pc, told)).toEqual({});
     expect(await same('p1')).toEqual(['a', 'c', 'd']);
     expect((await pc.row('p1'))?.title).toBe('Renamed');
     expect(await pc.sync.digest()).toEqual(await phone.sync.digest());
@@ -151,7 +159,7 @@ describe('two linked libraries', () => {
       await db.delete('playlist', 'p1');
       for (const e of await db.getAll('playlist_entry')) await db.delete('playlist_entry', e.entryId!);
     });
-    expect(await phone.look(await pc.look())).toEqual({});
+    expect(await tell(pc, phone, await pc.look())).toEqual({});
     expect(await phone.row('p1')).toBeUndefined();
     expect(await phone.songs('p1')).toEqual([]);
     const [x, y] = await meet(pc, phone);
@@ -177,6 +185,78 @@ describe('two linked libraries', () => {
     expect((await same('p1')).sort()).toEqual(['a', 'b', 'c']);
   });
 
+  describe('changed apart', () => {
+    const wipe = (d: Device, id = 'p1') =>
+      d.as(async () => {
+        const db = await openAudenDb();
+        await db.delete('playlist', id);
+        for (const e of await db.getAll('playlist_entry')) if (e.playlistId === id) await db.delete('playlist_entry', e.entryId!);
+      });
+    const change = (d: Device, over: Partial<PlaylistRow>) => d.as(async () => void (await (await openAudenDb()).put('playlist', { ...(await (await openAudenDb()).get('playlist', 'p1'))!, ...over })));
+    /** Each acts with the other away, the first one before. */
+    const apart = async (...acts: [Device, () => Promise<unknown>][]) => {
+      for (const [d, act] of acts) {
+        clock.now += 1000;
+        await act();
+        await d.look();
+      }
+      clock.now += 1000;
+      const [x, y] = await meet(pc, phone);
+      expect(x).toEqual(y);
+      expect(await phone.row('p1').then((r) => r && [r.title, !!r.pinned, r.note, r.coverUrl])).toEqual(await pc.row('p1').then((r) => r && [r.title, !!r.pinned, r.note, r.coverUrl]));
+      const [again, too] = await meet(pc, phone);
+      expect([again, too]).toEqual([x, y]);
+      return same('p1');
+    };
+    beforeEach(async () => {
+      await pc.list('p1', 'Trip');
+      for (const s of ['a', 'b', 'c']) await pc.add('p1', s);
+      await meet(pc, phone);
+    });
+
+    it('keep the name, the cover, the note and the songs each gave', async () => {
+      const songs = await apart(
+        [phone, () => change(phone, { title: 'Renamed', coverUrl: 'https://x/c.jpg' })],
+        [pc, () => change(pc, { note: 'Hi', pinned: true })],
+        [phone, () => phone.drop('p1', 'a')],
+        [pc, () => pc.add('p1', 'd')],
+      );
+      expect(songs).toEqual(['b', 'c', 'd']);
+      expect(await pc.row('p1')).toMatchObject({ title: 'Renamed', coverUrl: 'https://x/c.jpg', note: 'Hi', pinned: true });
+      expect(await apart([phone, () => change(phone, { pinned: false, note: undefined })])).toEqual(songs);
+      expect((await pc.row('p1'))?.note).toBeUndefined();
+    });
+
+    for (const [name, remover, editor] of [['phone', () => phone, () => pc], ['computer', () => pc, () => phone]] as const) {
+      it(`keep whole a list removed on the ${name} and added to on the other, whichever was first`, async () => {
+        const remove: [Device, () => Promise<unknown>] = [remover(), () => wipe(remover())];
+        expect(await apart(remove, [editor(), () => editor().add('p1', 'd')])).toEqual(['a', 'b', 'c', 'd']);
+        expect(await apart([editor(), () => editor().add('p1', 'e')], remove)).toEqual(['a', 'b', 'c', 'd', 'e']);
+        expect(await apart([editor(), () => change(editor(), { title: 'Kept' })], remove)).toEqual(['a', 'b', 'c', 'd', 'e']);
+        expect((await pc.row('p1'))?.title).toBe('Kept');
+      });
+      it(`remove on both a list removed on the ${name} that the other left as it was`, async () => {
+        expect(await apart([remover(), () => wipe(remover())])).toEqual([]);
+        expect(await editor().row('p1')).toBeUndefined();
+      });
+      it(`remove a list added to and then removed on the ${name}`, async () => {
+        await apart([remover(), async () => { await remover().add('p1', 'd'); await remover().look(); await wipe(remover()); }]);
+        expect(await editor().row('p1')).toBeUndefined();
+      });
+    }
+
+    it('keep a song on its way to a list that was being removed', async () => {
+      clock.now += 1000;
+      await pc.add('p1', 'd');
+      const sent = await pc.look();
+      await wipe(phone);
+      const removed = await phone.look();
+      expect(await tell(pc, phone, sent)).toEqual({});
+      await tell(pc, phone, await tell(phone, pc, removed));
+      expect(await same('p1')).toEqual(['a', 'b', 'c', 'd']);
+    });
+  });
+
   it('leave alone a file only this computer has, where it was', async () => {
     await pc.list('p1', 'Mixed');
     await pc.add('p1', 'a');
@@ -187,7 +267,7 @@ describe('two linked libraries', () => {
     clock.now += 1000;
     await phone.drop('p1', 'b');
     await phone.add('p1', 'z');
-    await pc.look(await phone.look());
+    await tell(phone, pc, await phone.look());
     expect(await pc.songs('p1')).toEqual(['a', 'file', 'z']);
   });
 
@@ -196,7 +276,7 @@ describe('two linked libraries', () => {
     await meet(pc, phone);
     clock.now += 1000;
     await phone.list('p1', 'Art 2');
-    await pc.look(await phone.look());
+    await tell(phone, pc, await phone.look());
     expect(await pc.row('p1')).toMatchObject({ title: 'Art 2', coverUrl: 'data:image/png;base64,AAAA' });
   });
 
@@ -206,7 +286,7 @@ describe('two linked libraries', () => {
     expect(await phone.as(async () => followedArtists().map((a) => a.id))).toEqual(['UC1']);
     clock.now += 1000;
     await phone.as(async () => setFollowedArtists([]));
-    await pc.look(await phone.look());
+    await tell(phone, pc, await phone.look());
     expect(await pc.as(async () => followedArtists())).toEqual([]);
   });
 
@@ -274,7 +354,7 @@ describe('two linked libraries', () => {
     expect(await same('p1')).toEqual(['a']);
     clock.now += 1000;
     await phone.drop('p1', 'a');
-    await pc.look(await phone.look());
+    await tell(phone, pc, await phone.look());
     expect(await pc.songs('p1')).toEqual([]);
   });
 

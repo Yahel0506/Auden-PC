@@ -12,11 +12,13 @@ import { isSilent, portableShare, webArt, withoutShare, withShare } from './list
 
 /**
  * The library, kept the same on two linked devices (docs/CONNECT_LINK.md). It is seen as records, each with a version:
- * the time it last changed and the device that changed it. The later version of a record wins on both sides. Nothing
+ * the time it last changed and the device that changed it. The later version of a record wins on both sides. What a list
+ * is made of (its name, its cover, each song) are records of their own, so changes made apart to different things all
+ * stay; and a list removed on one side with something in it that side never saw is kept, whole. Nothing
  * in the app has to say what it changed: a look at the library against what it was at the last one (the shadow) does.
  */
 
-export const COLLECTIONS = ['list', 'item', 'artist', 'play'] as const;
+export const COLLECTIONS = ['list', 'detail', 'item', 'artist', 'play'] as const;
 export type Collection = (typeof COLLECTIONS)[number];
 /** `[id, time, device, value]`; a null value says the record was removed. */
 export type Rec = [id: string, t: number, d: string, value: unknown];
@@ -37,16 +39,16 @@ interface Song {
   durationMs: number | null;
   isVideo: boolean;
 }
+/** That a list is there; the title is only for one that has to be made, its name is a detail. */
 interface ListValue {
   title: string;
   createdAt: number;
-  pinned: boolean;
   sourceId: string | null;
   kind: string;
-  coverUrl: string | null;
-  note: string | null;
-  order: string[];
 }
+/** What can be told of a list, each a record `<list>\n<field>`. One that is not there is as a new list has it. */
+const FIELDS = ['title', 'pinned', 'cover', 'note', 'order'] as const;
+type Field = (typeof FIELDS)[number];
 interface ItemValue {
   song: Song;
   addedAt: number;
@@ -62,6 +64,8 @@ interface Shadow {
   gone?: true;
   /** Was here when the devices were linked and the other has not been told: a removal it made before is not of this. */
   fresh?: true;
+  /** Changed here, and the other device has not said it has it. */
+  untold?: true;
   /** What the library itself cannot answer: another device's listening, the order another device gave a list. */
   v?: unknown;
 }
@@ -73,8 +77,10 @@ const homeId = (id: string): string => (id === LIKED ? LIKED_PLAYLIST_ID : homeP
 const keyOf = (c: Collection, id: string): string => `${c}\n${id}`;
 const collectionOf = (k: string): Collection => k.slice(0, k.indexOf('\n')) as Collection;
 const idOf = (k: string): string => k.slice(k.indexOf('\n') + 1);
-const listOfItem = (id: string): string => id.slice(0, id.indexOf('\n'));
-const songOfItem = (id: string): string => id.slice(id.indexOf('\n') + 1);
+/** A song or a detail is of a list: `<list>\n<song or field>`. */
+const isPart = (c: Collection): boolean => c === 'item' || c === 'detail';
+const listOf = (id: string): string => id.slice(0, id.indexOf('\n'));
+const partOf = (id: string): string => id.slice(id.indexOf('\n') + 1);
 
 /** What a song goes by on every device; null for one that is only a file here. */
 const songKey = (row: Pick<TrackRow, 'videoId' | 'spotifyId'>): string | null => (row.videoId ? `v:${row.videoId}` : row.spotifyId ? `s:${row.spotifyId}` : null);
@@ -97,7 +103,11 @@ function hash(value: unknown): string {
 }
 
 /** What tells that a record changed. A song in a list is there or not: its details fill in on each device by themselves. */
-const print = (k: string, value: unknown): string => (collectionOf(k) === 'item' ? '1' : hash(value));
+function print(k: string, value: unknown): string {
+  const c = collectionOf(k);
+  if (c === 'item') return '1';
+  return hash(c === 'list' ? { ...(value as ListValue), title: '' } : value);
+}
 
 type TrackAt = TrackRow & { id: number };
 type EntryAt = PlaylistEntryRow & { entryId: number };
@@ -114,18 +124,25 @@ const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : nul
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
 function readList(v: unknown): ListValue | null {
-  if (!isObject(v) || typeof v.title !== 'string' || !Array.isArray(v.order)) return null;
+  if (!isObject(v) || typeof v.title !== 'string') return null;
   const sourceId = str(v.sourceId);
-  return {
-    title: v.title,
-    createdAt: num(v.createdAt) ?? 0,
-    pinned: v.pinned === true,
-    sourceId,
-    kind: v.kind === 'ALBUM' || v.kind === 'PLAYLIST' ? v.kind : kindOf(sourceId),
-    coverUrl: webArt(str(v.coverUrl)),
-    note: str(v.note),
-    order: v.order.filter((k): k is string => typeof k === 'string'),
-  };
+  return { title: v.title, createdAt: num(v.createdAt) ?? 0, sourceId, kind: v.kind === 'ALBUM' || v.kind === 'PLAYLIST' ? v.kind : kindOf(sourceId) };
+}
+
+const readOrder = (v: unknown): string[] | undefined => (Array.isArray(v) ? v.filter((k): k is string => typeof k === 'string') : undefined);
+
+/** [row] with a detail as the other device has it; null for how a new list has it. */
+function withDetail(row: PlaylistRow, field: Field, value: unknown): PlaylistRow {
+  const next = { ...row };
+  if (field === 'title') next.title = str(value) ?? row.title;
+  else if (field === 'pinned') next.pinned = value === true;
+  // A cover made here is a picture of this computer: only another picture takes its place.
+  else if (field === 'cover') next.coverUrl = webArt(str(value)) ?? (row.coverUrl && !webArt(row.coverUrl) ? row.coverUrl : null);
+  else if (field === 'note') {
+    if (str(value)) next.note = str(value)!;
+    else delete next.note;
+  }
+  return next;
 }
 
 function readItem(v: unknown): ItemValue | null {
@@ -156,6 +173,9 @@ function readArtist(id: string, v: unknown): FollowedArtist | null {
 
 const isShare = (v: unknown): v is StoredBucket =>
   isObject(v) && typeof v.month === 'string' && [v.tracks, v.artists, v.albums, v.hours].every(Array.isArray) && isObject(v.days);
+
+/** Something of a list that would go with it unseen; the order alone is not worth a list that was removed. */
+const wouldBeLost = (s: Shadow): boolean => !!s.untold && !s.gone && !(collectionOf(s.k) === 'detail' && partOf(idOf(s.k)) === 'order');
 
 const DB = 'auden-sync';
 const openShadow = (): Promise<IDBPDatabase> => openDB(DB, 1, { upgrade: (db) => void db.createObjectStore('rec', { keyPath: 'k' }) });
@@ -201,19 +221,28 @@ export class LibrarySync {
   newerThan(c: Collection, index: Index): Promise<Rec[]> {
     return this.alone(async () => {
       const theirs = new Map(index.map(([id, t, d]) => [id, { t, d }]));
-      const told = new Set<string>();
-      const out = this.index(c).flatMap(([id, t, d]) => {
-        if (!newer({ t, d }, theirs.get(id))) return [];
-        const s = this.shadow!.get(keyOf(c, id))!;
-        if (s.fresh) {
-          delete s.fresh;
-          told.add(s.k);
-        }
-        return this.record(s.k);
-      });
-      await this.save(told);
-      return out;
+      return this.index(c).flatMap(([id, t, d]) => (newer({ t, d }, theirs.get(id)) ? this.record(keyOf(c, id)) : []));
     });
+  }
+
+  /** The other device has these versions, or with no [index] all there are here. */
+  told(c: Collection, index?: Index): Promise<void> {
+    return this.alone(async () => {
+      const dirty = new Set<string>();
+      for (const [id, t, d] of index ?? this.index(c)) {
+        const s = this.shadow!.get(keyOf(c, id));
+        if (!s || s.t !== t || s.d !== d || !(s.untold || s.fresh)) continue;
+        delete s.untold;
+        delete s.fresh;
+        dirty.add(s.k);
+      }
+      await this.save(dirty);
+    });
+  }
+
+  /** Of the records that came, those to say this device has: not what is of a list removed here, which it did not take. */
+  has(c: Collection, recs: Rec[]): Promise<Index> {
+    return this.alone(async () => recs.filter(([id]) => !isPart(c) || !this.shadow!.get(keyOf('list', listOf(id)))?.gone).map(([id, t, d]) => [id, t, d]));
   }
 
   /** Whether the other device's [index] has something newer than here, or not here. */
@@ -266,7 +295,9 @@ export class LibrarySync {
   }
 
   private record(k: string): Rec[] {
-    const s = this.shadow!.get(k)!;
+    const s = this.shadow!.get(k);
+    // It went with its list.
+    if (!s) return [];
     const value = s.gone ? null : collectionOf(k) === 'play' && s.d !== this.me ? s.v : this.values.get(k);
     // Something this library could not hold: it has nothing to say of it.
     return value === undefined ? [] : [[idOf(k), s.t, s.d, value]];
@@ -301,17 +332,25 @@ export class LibrarySync {
     const changed = this.compare(before, firstAt, dirty);
 
     const taken: [string, Rec][] = [];
+    const listThere = new Map<string, boolean>();
     for (const c of COLLECTIONS) {
       for (const rec of incoming[c] ?? []) {
-        const k = keyOf(c, rec[0]);
-        const mine = c === 'play' && rec[0].startsWith(`${this.me}|`);
+        const [id, t, d, value] = rec;
+        // Of a list removed here: the other device keeps it, whole, when it hears that and this was not known here.
+        if (isPart(c) && !(listThere.get(listOf(id)) ?? !shadow.get(keyOf('list', listOf(id)))?.gone)) continue;
+        const k = keyOf(c, id);
+        const mine = c === 'play' && id.startsWith(`${this.me}|`);
         const here = shadow.get(k);
-        if (mine || !newer({ t: rec[1], d: rec[2] }, here)) continue;
-        if (rec[3] === null && here?.fresh) {
-          shadow.set(k, { k, t: rec[1] + 1, d: this.me, l: here.l });
+        if (mine || !newer({ t, d }, here)) continue;
+        const parts = c === 'list' && value === null && here && !here.gone ? this.partsOf(id) : [];
+        if (value === null && here && (here.fresh || (c === 'list' && [here, ...parts].some(wouldBeLost)))) {
+          shadow.set(k, { k, t: t + 1, d: this.me, l: here.l, untold: true });
           dirty.add(k);
-          changed.push(k);
-        } else taken.push([k, rec]);
+          changed.push(k, ...parts.map((s) => s.k));
+          continue;
+        }
+        if (c === 'list') listThere.set(id, value !== null);
+        taken.push([k, rec]);
       }
     }
     const touched = new Set<'track' | 'playlist' | 'playlist_entry' | 'listening'>();
@@ -324,6 +363,10 @@ export class LibrarySync {
           lists.add(id);
           if (value === null) {
             touched.add('playlist').add('playlist_entry');
+            for (const s of this.partsOf(id)) {
+              shadow.delete(s.k);
+              dirty.add(s.k);
+            }
             for (const e of rows.entries.get(homeId(id)) ?? []) void tx.objectStore('playlist_entry').delete(e.entryId);
             rows.entries.delete(homeId(id));
             rows.playlists.delete(homeId(id));
@@ -331,53 +374,52 @@ export class LibrarySync {
           } else {
             const v = readList(value);
             if (v) {
-              const { order, ...details } = v;
               const old = rows.playlists.get(homeId(id));
-              const row: PlaylistRow = {
-                ...old,
-                id: homeId(id),
-                title: id === LIKED && old ? old.title : details.title,
-                createdAt: details.createdAt,
-                updatedAt: t,
-                pinned: details.pinned,
-                sourceId: details.sourceId,
-                kind: details.kind,
-                // A cover made here is a picture of this computer: only another picture takes its place.
-                coverUrl: details.coverUrl ?? (old?.coverUrl && !webArt(old.coverUrl) ? old.coverUrl : null),
-              };
-              if (details.note) row.note = details.note;
-              else delete row.note;
+              const { title, ...rest } = v;
+              const row: PlaylistRow = { title, coverUrl: null, pinned: false, ...old, ...rest, id: homeId(id), updatedAt: t };
               rows.playlists.set(row.id, row);
               void tx.objectStore('playlist').put(row);
               touched.add('playlist');
-              // Its songs may come later: the order they go in has to outlive this message.
-              next.v = order;
             }
           }
+        } else if (c === 'detail') {
+          const field = FIELDS.find((f) => f === partOf(id));
+          const row = rows.playlists.get(homeId(listOf(id)));
+          if (field === 'order') {
+            // Its songs may come later: the order they go in has to outlive this message.
+            next.v = readOrder(value);
+            lists.add(listOf(id));
+            touched.add('playlist_entry');
+          } else if (field && row && !(field === 'title' && listOf(id) === LIKED)) {
+            const changedRow = { ...withDetail(row, field, value), updatedAt: Math.max(row.updatedAt, t) };
+            rows.playlists.set(row.id, changedRow);
+            void tx.objectStore('playlist').put(changedRow);
+            touched.add('playlist');
+          }
         } else if (c === 'item') {
-          const list = rows.entries.get(homeId(listOfItem(id))) ?? [];
-          const at = list.findIndex((e) => songKey(rows.tracks.get(e.trackId) ?? { videoId: null, spotifyId: null }) === songOfItem(id));
+          const list = rows.entries.get(homeId(listOf(id))) ?? [];
+          const at = list.findIndex((e) => songKey(rows.tracks.get(e.trackId) ?? { videoId: null, spotifyId: null }) === partOf(id));
           const v = value === null ? null : readItem(value);
           if (value === null && at >= 0) {
             void tx.objectStore('playlist_entry').delete(list[at]!.entryId);
             list.splice(at, 1);
-            lists.add(listOfItem(id));
-          } else if (v && songKey(v.song) === songOfItem(id) && rows.playlists.has(homeId(listOfItem(id)))) {
-            let track = this.trackOf(rows, songOfItem(id));
+            lists.add(listOf(id));
+          } else if (v && songKey(v.song) === partOf(id) && rows.playlists.has(homeId(listOf(id)))) {
+            let track = this.trackOf(rows, partOf(id));
             if (!track) {
               const { id: _none, ...row } = newTrack({ ...v.song, addedAt: v.addedAt || t });
               void _none;
               track = { ...row, id: await tx.objectStore('track').add(row as TrackRow) };
               rows.tracks.set(track.id, track);
-              this.byKey?.set(songOfItem(id), track);
+              this.byKey?.set(partOf(id), track);
               touched.add('track');
             }
             if (at < 0) {
-              const entry = { playlistId: homeId(listOfItem(id)), trackId: track.id, position: list.length, ...(v.addedAt && { addedAt: v.addedAt }) };
+              const entry = { playlistId: homeId(listOf(id)), trackId: track.id, position: list.length, ...(v.addedAt && { addedAt: v.addedAt }) };
               const entryId = (await tx.objectStore('playlist_entry').add(entry)) as number;
               list.push({ ...entry, entryId });
               rows.entries.set(entry.playlistId, list);
-              lists.add(listOfItem(id));
+              lists.add(listOf(id));
             }
           }
           touched.add('playlist_entry');
@@ -399,7 +441,7 @@ export class LibrarySync {
       for (const id of lists) {
         const list = rows.entries.get(homeId(id));
         if (!list) continue;
-        const order = (shadow.get(keyOf('list', id))?.v as string[] | undefined) ?? (before.get(keyOf('list', id)) as ListValue | undefined)?.order ?? [];
+        const order = (shadow.get(keyOf('detail', `${id}\norder`))?.v ?? before.get(keyOf('detail', `${id}\norder`)) ?? []) as string[];
         arrange(list, (e) => songKey(rows.tracks.get(e.trackId) ?? { videoId: null, spotifyId: null }), order, id === LIKED).forEach((e, position) => {
           if (e.position !== position) void tx.objectStore('playlist_entry').put(Object.assign(e, { position }));
         });
@@ -409,6 +451,12 @@ export class LibrarySync {
 
       // What the library shows now is what was agreed on, not a change to tell: also where taking it in moved something else.
       const after = this.project(rows, plays);
+      // A list just made has a name and an order until its own come: older than any, or they would pass for a change made here.
+      for (const [k, value] of after) {
+        if (collectionOf(k) !== 'detail' || shadow.has(k)) continue;
+        shadow.set(k, { k, t: 0, d: '', l: print(k, value) });
+        dirty.add(k);
+      }
       for (const [k, s] of shadow) {
         const c = collectionOf(k);
         if (c === 'play' && (!plays || s.d !== this.me)) continue;
@@ -425,7 +473,7 @@ export class LibrarySync {
     if (touched.size) notifyStores(...touched);
 
     const out: Recs = {};
-    for (const k of changed) {
+    for (const k of new Set(changed)) {
       // What the other device changed later than this one is settled already.
       if (taken.some(([other]) => other === k)) continue;
       const rec = this.record(k);
@@ -442,7 +490,7 @@ export class LibrarySync {
     const changed: string[] = [];
     const mark = (k: string, l: string | null) => {
       const old = shadow.get(k);
-      shadow.set(k, { k, t: old ? Math.max(now, old.t + 1) : first ? firstAt : now, d: this.me, l, ...(l === null && { gone: true as const }), ...(!old && first && firstAt < now && { fresh: true as const }) });
+      shadow.set(k, { k, t: old ? Math.max(now, old.t + 1) : first ? firstAt : now, d: this.me, l, ...(l === null ? { gone: true as const } : { untold: true as const }), ...(!old && first && firstAt < now && { fresh: true as const }) });
       dirty.add(k);
       changed.push(k);
     };
@@ -450,12 +498,25 @@ export class LibrarySync {
       const l = print(k, value);
       if (shadow.get(k)?.l !== l) mark(k, l);
     }
+    // A list goes with all that was in it: one record says it.
+    for (const s of [...shadow.values()]) {
+      if (collectionOf(s.k) !== 'list' || s.l === null || values.has(s.k)) continue;
+      mark(s.k, null);
+      for (const part of this.partsOf(idOf(s.k))) {
+        shadow.delete(part.k);
+        dirty.add(part.k);
+      }
+    }
     for (const s of [...shadow.values()]) {
       const c = collectionOf(s.k);
       if (s.l === null || values.has(s.k) || c === 'play') continue;
       mark(s.k, null);
     }
     return changed;
+  }
+
+  private partsOf(list: string): Shadow[] {
+    return [...this.shadow!.values()].filter((s) => isPart(collectionOf(s.k)) && listOf(idOf(s.k)) === list);
   }
 
   private byKey: Map<string, TrackAt> | null = null;
@@ -500,16 +561,9 @@ export class LibrarySync {
           addedAt: Math.round(e.addedAt ?? 0),
         } satisfies ItemValue);
       }
-      out.set(keyOf('list', id), {
-        title: p.title,
-        createdAt: Math.round(p.createdAt),
-        pinned: p.pinned === true,
-        sourceId: p.sourceId ?? null,
-        kind: p.kind ?? kindOf(p.sourceId),
-        coverUrl: webArt(p.coverUrl),
-        note: p.note ?? null,
-        order,
-      } satisfies ListValue);
+      out.set(keyOf('list', id), { title: p.title, createdAt: Math.round(p.createdAt), sourceId: p.sourceId ?? null, kind: p.kind ?? kindOf(p.sourceId) } satisfies ListValue);
+      const details: Record<Field, unknown> = { title: id === LIKED ? null : p.title, pinned: p.pinned === true || null, cover: webArt(p.coverUrl), note: p.note || null, order };
+      for (const f of FIELDS) if (details[f] !== null) out.set(keyOf('detail', `${id}\n${f}`), details[f]);
     }
     for (const a of rows.artists) out.set(keyOf('artist', a.id), { name: a.name, thumb: webArt(a.thumb), originService: a.originService ?? null, originId: a.originId ?? null, addedAt: a.addedAt });
     if (plays) {
@@ -531,7 +585,10 @@ export class LibrarySync {
     if (!keys.size) return;
     const db = await openShadow();
     const tx = db.transaction('rec', 'readwrite');
-    for (const k of keys) void tx.store.put(this.shadow!.get(k)!);
+    for (const k of keys) {
+      const s = this.shadow!.get(k);
+      void (s ? tx.store.put(s) : tx.store.delete(k));
+    }
     await tx.done;
     db.close();
   }

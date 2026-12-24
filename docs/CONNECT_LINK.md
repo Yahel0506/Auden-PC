@@ -84,14 +84,15 @@ reintentar. Mientras tanto no sincroniza; al acabar envía su `digest`.
 
 ## 6. Sincronizar
 
-La biblioteca son registros en cuatro colecciones. Cada registro tiene una versión `(t, d)`: `t`, los milisegundos en que
+La biblioteca son registros en cinco colecciones. Cada registro tiene una versión `(t, d)`: `t`, los milisegundos en que
 cambió **según el reloj del servidor** (el propio corregido con el `serverMs` del `welcome`); `d`, el `deviceId` de quien
 lo cambió. Gana la `t` mayor y, si empatan, la `d` mayor comparada como texto. Un cambio usa `max(ahora, t anterior + 1)`.
 Un registro borrado sigue existiendo con valor `null`.
 
 | colección | id | valor |
 | --- | --- | --- |
-| `list` | id de la lista en el teléfono; `liked` para Me gusta | `{title, createdAt, pinned, sourceId, kind, coverUrl, note, order}` |
+| `list` | id de la lista en el teléfono; `liked` para Me gusta | `{title, createdAt, sourceId, kind}`: que la lista existe |
+| `detail` | `<id de lista>\n<dato>` | un dato de la lista: `title`, `pinned`, `cover`, `note` u `order` |
 | `item` | `<id de lista>\n<clave de canción>` | `{song, addedAt}` |
 | `artist` | id del artista | `{name, thumb, originService, originId, addedAt}` |
 | `play` | `<deviceId>\|<AAAA-MM>` | lo oído **en ese dispositivo** ese mes, con el formato de `listening` de la copia |
@@ -99,40 +100,59 @@ Un registro borrado sigue existiendo con valor `null`.
 - `song`: `{videoId, spotifyId, isrc, title, artist, artistId, album, albumId, thumbnailUrl, durationMs, isVideo}`; lo
   que no se sabe, `null`.
 - Clave de canción: `v:<videoId>`; si no hay, `s:<spotifyId>`. Una que solo es un archivo del dispositivo no se envía.
+- El `title` de `list` solo sirve para crearla; su nombre es el `detail` `title`, y cambiarlo no cambia el registro `list`.
+- Valores de `detail`: `title`, texto; `pinned`, `true`; `cover`, URL; `note`, texto; `order`, array de claves. Uno que
+  está como en una lista nueva (sin fijar, sin portada web, sin nota) no tiene registro; si lo tenía, pasa a `null`.
+  `title` y `order` existen siempre, salvo el `title` de `liked`.
 - `order`: las claves de la lista en orden, sin repetir. Una canción que está en la lista y no en `order` va al final por
   `addedAt`; en Me gusta, al principio, la más nueva primero. Los archivos locales se quedan tras la que tenían delante.
 - `kind`: `PLAYLIST` o `ALBUM`. Los álbumes guardados son listas.
-- El título de `liked` se ignora: cada app usa el suyo.
-- `coverUrl`, `thumbnailUrl`, `thumb` y `art`: solo `http(s)`; si no, `null`. Al recibir `null` se conserva la portada
+- `liked` no tiene `detail` `title`, y el de su `list` se ignora: cada app usa el suyo.
+- `cover`, `thumbnailUrl`, `thumb` y `art`: solo `http(s)`; si no, `null`. Al recibir `null` se conserva la portada
   hecha en el dispositivo.
 - Los datos de una canción que ya está no cuentan como cambio: solo que entre o salga de la lista.
 
 ### Mensajes
 
-- `{"k":"digest","c":{"list":"<hex>","item":"<hex>","artist":"<hex>","play":"<hex>"}}`. Cada hex es el sha256 de las líneas
+- `{"k":"digest","c":{"list":"<hex>","detail":"<hex>","item":"<hex>","artist":"<hex>","play":"<hex>"}}`. Cada hex es el sha256 de las líneas
   `id|t|d` de todos sus registros, borrados incluidos, ordenadas y unidas con el carácter U+0000. El orden es por
   unidades UTF-16 (el de `String` en Kotlin y JavaScript).
 - `{"k":"index","c":"<colección>","r":[[id,t,d],…]}`, con `"re":true` si contesta a otro índice.
 - `{"k":"put","c":"<colección>","r":[[id,t,d,valor|null],…]}`, hasta unos 400 registros (4 en `play`).
+- `{"k":"ack","c":"<colección>","r":[[id,t,d],…]}`: contesta a cada `put`, menos a los de `play`, con las versiones
+  recibidas. No se incluyen las de `item` y `detail` que se ignoran por ser de una lista borrada aquí.
 
 ### Cuándo
 
+0. También sin conexión: cada cambio se apunta con la hora en que se hizo, no con la de reconectar.
 1. Al llegar `hi`, con `sync` en los dos: cada uno envía su `digest`.
-2. Al recibir un `digest`: por cada colección distinta, en el orden de la tabla, se envía el `index` propio.
-3. Al recibir un `index`: si trae algo más nuevo o que aquí falta y no es `re`, se contesta con el `index` propio con
+2. Al recibir un `digest`: las colecciones iguales quedan confirmadas (ver «sin confirmar»). Por cada colección distinta, en el orden de la tabla, se envía el `index` propio.
+3. Al recibir un `index`: confirma los registros con la misma `t` y `d`. Si trae algo más nuevo o que aquí falta y no es `re`, se contesta con el `index` propio con
    `re:true`. Después se envía en `put` lo que aquí sea más nuevo o allí falte.
 4. Al recibir un `put`: se aplica solo lo más nuevo, y se guarda **la versión recibida**, no una nueva. No se reenvía al
-   mismo equipo; el teléfono sí lo pasa a sus otros equipos en línea.
+   mismo equipo; el teléfono sí lo pasa a sus otros equipos en línea. Se contesta `ack` **antes** de enviar nada más.
 5. Con los dos conectados, cada cambio se envía en `put` a los pocos segundos. `play`, cada unos 5 minutos.
 
-Las listas van siempre antes que sus canciones.
+El orden es siempre el de la tabla: `list`, `detail`, `item`, `artist`, `play`.
 
 ### Reglas que evitan perder o duplicar datos
 
 - **La primera vez no hay borrados.** Los registros nacen con `t = 1` en el equipo y `t = 2` en el teléfono: se suman las
   dos bibliotecas y, si algo coincide, vale lo del teléfono.
-- **Un borrado de antes del vínculo no borra nada.** Lo que ya estaba al vincular se marca como nuevo hasta que se envía
-  al otro. Si llega un borrado para algo marcado, no se aplica: se conserva con `t = t del borrado + 1` y se envía.
+- **Un borrado de antes del vínculo no borra nada.** Lo que ya estaba al vincular se marca como nuevo hasta que el
+  otro lo confirma. Si llega un borrado para algo marcado, no se aplica: se conserva con `t = t del borrado + 1` y se envía.
+- **Sin confirmar.** Un registro cambiado aquí queda marcado hasta que el otro confirma esa versión exacta (`ack`,
+  `index` con la misma versión o `digest` igual). Haberlo enviado no basta. El teléfono lleva la marca por cada equipo, y
+  lo que le llega de uno queda sin confirmar para los demás.
+- **Borrar una lista** es un solo registro: `list` a `null`. Quien la borra **olvida** sus `item` y `detail`, sin
+  marcarlos como borrados, e ignora los que le lleguen mientras siga borrada.
+- **Una lista borrada en un lado y cambiada en el otro se conserva entera.** Al llegar un `list` `null` más nuevo, si aquí
+  hay algo de esa lista sin confirmar (el propio `list`, un `item` presente o un `detail` con valor, menos `order`), no se
+  borra: `list` queda con `t = t del borrado + 1` y el `d` propio, sin confirmar, y se envían su `list` y **todos** sus
+  `detail` e `item`, en ese orden. Si no hay nada sin confirmar, se borra y se olvidan sus `item` y `detail`. Quitar
+  canciones o reordenar no salva una lista borrada.
+- **Una lista recién recibida** tiene un nombre y un orden provisionales hasta que llegan sus `detail`: no son cambios
+  propios. Se apuntan con `t = 0` y `d = ""`.
 - Lo que un dispositivo no puede guardar se recuerda con su versión, pero nunca se convierte en un borrado.
 - **Escuchas:** cada dispositivo escribe solo su propio `play`. Su total es lo propio más lo recibido; al llegar una
   versión nueva del `play` de otro, se resta la anterior y se suma la nueva. Hay que guardar la última recibida de cada
