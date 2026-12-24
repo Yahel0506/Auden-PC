@@ -504,7 +504,7 @@ export default function ArtistPage() {
 
   const data = artist.data;
   const aboutSignature = apple?.logoUrl ? signature : null;
-  const topSongs = { title: translateUi('ui.artist_top_songs_queue', { name: data.name }), type: 'artist' as const, id: data.id };
+  const topSongs = { title: translateUi('ui.artist_top_songs_queue', { name: data.name }), type: 'artist' as const, id: data.id, name: data.name, image: data.heroImage };
   const latestRelease = pickLatestRelease(data.shelves);
   const activeMotion = heroSource === 'apple-motion';
   const heroAspect = activeMotion && motionAspect && motionAspect >= 1.35 ? motionAspect : 1165 / 604;

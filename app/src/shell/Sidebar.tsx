@@ -2,7 +2,7 @@ import { GlassRim } from '@/auden/appearance/glass/GlassRim';
 import { MAX_PINNED, usePins } from '@/auden/playlists/pins';
 import { PinMenuItem } from '@/auden/playlists/ui/PinMenuItem';
 import { useEffect, useRef, useState } from 'react';
-import { RECENTS_SHOWN, startRecording, useRecents, type RecentList } from '@/auden/library/recents';
+import { recentHref, RECENTS_SHOWN, startRecording, useRecents } from '@/auden/library/recents';
 import { Menu, type MenuPoint } from '@/components/Menu';
 import { BcPin, MdAdd, SfAlbum, SfChevronRight, SfDownload, SfPlaylistPlay, SfExtension } from '@/components/icons/mobile';
 import type { CSSProperties, MouseEvent } from 'react';
@@ -127,6 +127,8 @@ function SectionNavLink({
       end={end}
       state={{ restoreScroll: true }}
       className={className}
+      // The router compares paths only: a device group's page is its section's plus `?group=`, and is current only as a whole.
+      aria-current={target.includes('?group=') && !sameHref ? 'false' : 'page'}
       onClick={(e: MouseEvent<HTMLAnchorElement>) => {
         if (sameHref) {
           e.preventDefault();
@@ -165,8 +167,6 @@ function RecentsNav({ onNavigate, entries }: { onNavigate: () => void; entries: 
   const [menu, setMenu] = useState<{ anchor: HTMLElement; id: string; at: MenuPoint } | null>(null);
   if (lists.length === 0) return null;
   const shown = open ? lists : lists.slice(0, RECENTS_SHOWN);
-  const target = (r: RecentList) =>
-    r.kind === 'radio' ? `/radio/${encodeURIComponent(r.id)}` : r.kind === 'dj' ? '/dj' : r.kind === 'album' ? `/album/${encodeURIComponent(r.id)}` : r.kind === 'spotify' ? `/spotify/playlist/${encodeURIComponent(r.id)}` : r.kind === 'local' ? `/local/playlist/${encodeURIComponent(r.id)}` : `/playlist/${encodeURIComponent(r.id)}`;
   return (
     <>
       <h2 className={sectionHeader}>{translateUi('sidebar.recents')}</h2>
@@ -184,11 +184,11 @@ function RecentsNav({ onNavigate, entries }: { onNavigate: () => void; entries: 
                 setMenu({ anchor: e.currentTarget, id: r.id, at: { x: e.clientX, y: e.clientY } });
               }}
             >
-              <SectionNavLink to={target(r)} className={item} onNavigate={onNavigate}>
+              <SectionNavLink to={recentHref(r)} className={item} onNavigate={onNavigate}>
                 <span className={icon}>
                   {own ? <LocalPlaylistCover summary={own} /> : r.thumbnail ? (
-                    <span className="block size-6 overflow-hidden rounded-[6px]"><Artwork src={r.thumbnail} displayWidth={24} radius="6px" /></span>
-                  ) : r.kind === 'album' ? <SfAlbum size={17} /> : <SfPlaylistPlay size={17} />}
+                    <span className={`block size-6 overflow-hidden ${r.kind === 'artist' ? 'rounded-full' : 'rounded-[6px]'}`}><Artwork src={r.thumbnail} displayWidth={24} radius={r.kind === 'artist' ? '50%' : '6px'} /></span>
+                  ) : r.kind === 'album' || r.kind === 'device-album' ? <SfAlbum size={17} /> : r.kind === 'artist' || r.kind === 'device-artist' ? <ArtistsIcon size={24} /> : <SfPlaylistPlay size={17} />}
                 </span>
                 <span className={navLabel}>{r.title}</span>
               </SectionNavLink>

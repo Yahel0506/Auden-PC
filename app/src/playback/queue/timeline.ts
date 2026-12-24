@@ -23,6 +23,9 @@ export interface QueueSource {
   title: string;
   type: QueueSourceType;
   id?: string | null;
+  /** An artist's own name and picture: [title] says what of theirs is playing. */
+  name?: string;
+  image?: string | null;
 }
 
 export interface QueueEntry {
