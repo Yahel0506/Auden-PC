@@ -62,7 +62,7 @@
   "device_picker.how_devices_meet": "Nếu điện thoại của bạn dùng YouTube Music, hãy đăng nhập tại đây bằng cùng tài khoản. Nếu không, các thiết bị tìm thấy nhau bằng cùng tài khoản Spotify, hoặc trên cùng mạng với cùng tên (ở đây: {name}).",
   "device_picker.open_auden_on_another_device": "Mở Auden trên thiết bị khác bằng tài khoản này để thiết bị đó xuất hiện tại đây.",
   "connect_ui_devicepicker_connecting": "Đang kết nối…",
-  "connect_ui_devicepicker_not_connected_yet_devices_appear": "Chưa kết nối. Các thiết bị dùng cùng tài khoản YouTube Music hoặc Spotify (qua tiện ích Auden) sẽ xuất hiện; khi không có tài khoản, chúng cần cùng tên phòng trên mạng này.",
+  "device_picker.not_connected_yet": "Chưa kết nối.",
   "connect_ui_this_browser": "Máy tính này",
   "connect_ui_auden_for_android": "Auden cho Android",
   "connect_ui_auden_for_tv": "Auden cho TV",

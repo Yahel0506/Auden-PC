@@ -62,7 +62,7 @@
   "device_picker.how_devices_meet": "If your phone uses YouTube Music, sign in here with the same account. Without it, devices find each other with the same Spotify account, or on the same network with the same name (here: {name}).",
   "device_picker.open_auden_on_another_device": "Open Auden on another device with this account and it shows up here.",
   "connect_ui_devicepicker_connecting": "Connecting…",
-  "connect_ui_devicepicker_not_connected_yet_devices_appear": "Not connected yet. Devices appear with the same YouTube Music or Spotify account (through the Auden extension) — or, with no account, the same party name on this network.",
+  "device_picker.not_connected_yet": "Not connected yet.",
   "connect_ui_this_browser": "This computer",
   "connect_ui_auden_for_android": "Auden for Android",
   "connect_ui_auden_for_tv": "Auden for TV",

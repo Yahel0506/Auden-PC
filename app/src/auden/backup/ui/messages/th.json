@@ -62,7 +62,7 @@
   "device_picker.connect_to_a_device": "เชื่อมต่อกับอุปกรณ์",
   "device_picker.how_devices_meet": "หากโทรศัพท์ของคุณใช้ YouTube Music ให้ลงชื่อเข้าใช้ที่นี่ด้วยบัญชีเดียวกัน หากไม่มี อุปกรณ์จะพบกันด้วยบัญชี Spotify เดียวกัน หรือบนเครือข่ายเดียวกันด้วยชื่อเดียวกัน (ที่นี่: {name})",
   "device_picker.open_auden_on_another_device": "เปิด Auden บนอุปกรณ์อีกเครื่องด้วยบัญชีนี้ แล้วอุปกรณ์นั้นจะแสดงที่นี่",
-  "connect_ui_devicepicker_not_connected_yet_devices_appear": "ยังไม่ได้เชื่อมต่อ อุปกรณ์จะแสดงขึ้นเมื่อใช้บัญชี YouTube Music หรือ Spotify เดียวกัน (ผ่านส่วนขยาย Auden) หรือเมื่อใช้ชื่อปาร์ตี้เดียวกันบนเครือข่ายนี้โดยไม่ต้องมีบัญชี",
+  "device_picker.not_connected_yet": "ยังไม่ได้เชื่อมต่อ",
   "connect_ui_this_browser": "คอมพิวเตอร์เครื่องนี้",
   "connect_ui_auden_for_android": "Auden สำหรับ Android",
   "connect_ui_auden_for_tv": "Auden สำหรับทีวี",

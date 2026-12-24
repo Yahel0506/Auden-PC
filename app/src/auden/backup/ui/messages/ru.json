@@ -62,7 +62,7 @@
   "device_picker.how_devices_meet": "Если на телефоне используется YouTube Music, войдите здесь в тот же аккаунт. Без него устройства находят друг друга через один аккаунт Spotify или в одной сети под одним именем (здесь: {name}).",
   "device_picker.open_auden_on_another_device": "Откройте Auden на другом устройстве с этим аккаунтом, и оно появится здесь.",
   "connect_ui_devicepicker_connecting": "Подключение…",
-  "connect_ui_devicepicker_not_connected_yet_devices_appear": "Устройства пока не подключены. Здесь появятся устройства с одним аккаунтом YouTube Music или Spotify (через расширение Auden) либо без аккаунта, но с одинаковым именем вечеринки в этой сети.",
+  "device_picker.not_connected_yet": "Устройства пока не подключены.",
   "connect_ui_this_browser": "Этот компьютер",
   "connect_ui_auden_for_android": "Auden для Android",
   "connect_ui_auden_for_tv": "Auden для ТВ",

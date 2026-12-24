@@ -62,7 +62,7 @@
   "device_picker.connect_to_a_device": "連線至裝置",
   "device_picker.how_devices_meet": "如果手機使用 YouTube Music，請在此登入同一帳號。否則，裝置會透過同一 Spotify 帳號，或在同一網路中以相同名稱（此處為：{name}）找到彼此。",
   "device_picker.open_auden_on_another_device": "在另一台裝置上使用相同帳號開啟 Auden，就會顯示在這裡。",
-  "connect_ui_devicepicker_not_connected_yet_devices_appear": "尚未連接。同一 YouTube Music 或 Spotify 帳號（通過 Auden 擴充功能）的設備會顯示在這裡；未登錄帳號時，同一網路上具有相同房間名稱的設備也會顯示。",
+  "device_picker.not_connected_yet": "尚未連接。",
   "connect_ui_this_browser": "這台電腦",
   "connect_ui_auden_for_android": "Android 版 Auden",
   "connect_ui_auden_for_tv": "TV 版 Auden",

@@ -1,9 +1,9 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { BcAudioOutput } from '@/components/icons/mobile';
+import { BcAudioOutput, BcPlus } from '@/components/icons/mobile';
 import { useCallback, useState } from 'react';
 import type { ConnectPlatform } from '@bitchord/shared/auden-connect';
 import { config } from '@/config';
-import { useYtAuth } from '@/extension/useYtAuth';
+import { openYouTubeSignIn, useYtAuth } from '@/extension/useYtAuth';
 import { deviceNickname, restoredRoomId } from '@/party/listenTogether';
 import { Menu, MenuHeader, MenuItem } from '@/components/Menu';
 import { switchTo } from '../session';
@@ -38,6 +38,8 @@ export function DevicePicker({
   const remote = useRemoteDevice();
   const yt = useYtAuth();
   const hasAccountRoom = (yt.state === 'ready' && yt.auth.signedIn) || restoredRoomId() !== null;
+  // A phone signed in to Google only looks in that account's room: this computer has to be in it too.
+  const canSignIn = yt.state === 'ready' && !yt.auth.browserSignedIn && restoredRoomId() === null;
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const close = useCallback(() => setAnchor(null), []);
 
@@ -49,6 +51,10 @@ export function DevicePicker({
   const others = online.filter((d) => d.deviceId !== myId);
   const pick = (id: string) => {
     switchTo(id);
+    close();
+  };
+  const signIn = () => {
+    openYouTubeSignIn();
     close();
   };
   const row = (id: string, name: string, platform: ConnectPlatform, subtitle: string) => {
@@ -87,16 +93,25 @@ export function DevicePicker({
           placement={placement}
           clearOf={clearBar ? document.querySelector<HTMLElement>('[data-player-pill]') : undefined}
         >
-          <MenuHeader>{translateUi('device_picker.connect_to_a_device')}</MenuHeader>
+          <MenuHeader
+            help={{
+              label: translateUi('menu.help'),
+              text: translateUi(hasAccountRoom ? 'device_picker.open_auden_on_another_device' : 'device_picker.how_devices_meet', { name: deviceNickname() || translateUi('profile.default_name') }),
+            }}
+          >
+            {translateUi('device_picker.connect_to_a_device')}
+          </MenuHeader>
           {status !== 'online' && (
-            <div className="px-2 py-1.5 text-secondary type-body">
-              {status === 'connecting' ? translateUi('connect_ui_devicepicker_connecting') : translateUi('connect_ui_devicepicker_not_connected_yet_devices_appear')}
+            <div className="px-3 py-1.5 text-[13px] leading-[17px] text-(--menu-secondary)">
+              {status === 'connecting' ? translateUi('connect_ui_devicepicker_connecting') : translateUi('device_picker.not_connected_yet')}
             </div>
           )}
           {status === 'online' && mine && row(mine.deviceId, translateUi('connect_ui_this_browser'), mine.platform, mine.name)}
           {status === 'online' && others.map((d) => row(d.deviceId, d.name, d.platform, platformSubtitle(d.platform)))}
-          {status === 'online' && others.length === 0 && (
-            <div className="px-2 py-1.5 text-secondary type-body">{translateUi(hasAccountRoom ? 'device_picker.open_auden_on_another_device' : 'device_picker.how_devices_meet', { name: deviceNickname() || translateUi('profile.default_name') })}</div>
+          {status === 'online' && others.length === 0 && canSignIn && (
+            <MenuItem icon={<BcPlus size={16} />} onSelect={signIn}>
+              {translateUi('ui.connect_youtube_music')}
+            </MenuItem>
           )}
         </Menu>
       )}

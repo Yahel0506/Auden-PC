@@ -1,5 +1,5 @@
 import { SfCheck, SfChevronRight } from '@/components/icons/mobile';
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { GlassRim } from '@/auden/appearance/glass/GlassRim';
 import { enterPopup, leavePopup, menuMotion } from './popup';
@@ -373,7 +373,63 @@ export function MenuSeparator() {
   return <div className="mx-3 my-1 h-px shrink-0 bg-(--menu-separator)" role="separator" />;
 }
 
-/** A non-interactive heading inside a menu. */
-export function MenuHeader({ children }: { children: ReactNode }) {
-  return <div className="px-3 pt-1.5 pb-1 text-[11px] leading-[14px] font-medium text-(--menu-secondary)">{children}</div>;
+/** A non-interactive heading inside a menu; [help] is a "?" after it that explains the menu in a card of its own. */
+export function MenuHeader({ children, help }: { children: ReactNode; help?: { label: string; text: string } }) {
+  return (
+    <div className="flex items-center gap-1.5 px-3 pt-1.5 pb-1 text-[11px] leading-[14px] font-medium text-(--menu-secondary)">
+      {children}
+      {help && <MenuHelp {...help} />}
+    </div>
+  );
+}
+
+/** The "?" of a heading: resting the pointer on it, or reaching it with the keyboard, floats [text] over the menu. */
+function MenuHelp({ label, text }: { label: string; text: string }) {
+  const layer = useContext(MenuRoot);
+  const button = useRef<HTMLButtonElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const id = useId();
+  const [open, setOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    const el = card.current;
+    if (!open || !el) return;
+    const from = button.current!.getBoundingClientRect();
+    const menu = button.current!.closest('[role="menu"]')!.getBoundingClientRect();
+    // Over the menu, so none of its rows are hidden; under its heading when there is no room above.
+    const over = menu.top - GAP - el.offsetHeight;
+    const top = over >= EDGE ? over : from.bottom + GAP;
+    const left = Math.max(EDGE, Math.min(from.left + from.width / 2 - el.offsetWidth / 2, window.innerWidth - EDGE - el.offsetWidth));
+    Object.assign(el.style, { left: `${left}px`, top: `${top}px` });
+    const motion = menuMotion(over >= EDGE ? 'bottom center' : 'top center');
+    enterPopup(el, null, motion);
+    return () => leavePopup(el, motion);
+  }, [open]);
+
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        aria-label={label}
+        aria-describedby={open ? id : undefined}
+        className="grid size-4 flex-none place-items-center rounded-full bg-(--menu-pressed) text-[10px] leading-none font-semibold hover:text-(--menu-label) focus-visible:text-(--menu-label)"
+        onPointerEnter={() => setOpen(true)}
+        onPointerLeave={() => setOpen(false)}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+      >
+        ?
+      </button>
+      {open &&
+        layer &&
+        createPortal(
+          <div ref={card} id={id} role="tooltip" data-popup-card="" className="glass-menu pointer-events-none fixed w-64 rounded-[33px]">
+            <GlassRim />
+            <div className="px-4 py-3 text-[12px] leading-[16px] text-(--menu-label)">{text}</div>
+          </div>,
+          layer,
+        )}
+    </>
+  );
 }

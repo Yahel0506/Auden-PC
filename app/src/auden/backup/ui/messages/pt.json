@@ -62,7 +62,7 @@
   "device_picker.how_devices_meet": "Se o seu celular usa o YouTube Music, entre aqui com a mesma conta. Sem ela, os dispositivos se encontram com a mesma conta do Spotify ou na mesma rede com o mesmo nome (aqui: {name}).",
   "device_picker.open_auden_on_another_device": "Abra o Auden em outro dispositivo com esta conta para que ele apareça aqui.",
   "connect_ui_devicepicker_connecting": "Conectando…",
-  "connect_ui_devicepicker_not_connected_yet_devices_appear": "Ainda não conectado. Os dispositivos aparecem com a mesma conta do YouTube Music ou do Spotify (pela extensão do Auden) ou, sem conta, com o mesmo nome de sala nesta rede.",
+  "device_picker.not_connected_yet": "Ainda não conectado.",
   "connect_ui_this_browser": "Este computador",
   "connect_ui_auden_for_android": "Auden para Android",
   "connect_ui_auden_for_tv": "Auden para TV",
