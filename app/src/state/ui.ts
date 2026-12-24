@@ -43,7 +43,7 @@ interface UiState {
   /** Android-parity Automix overview popup opened from player menu or Mixing label. */
   automixOverviewOpen: boolean;
   setAutomixOverviewOpen: (open: boolean) => void;
-  /** Monotonic token bumped by keyboard volume/mute shortcuts to briefly slide out the VolumeControl. */
+  /** Monotonic token bumped by keyboard volume/mute shortcuts to briefly raise the VolumeControl. */
   volumeRevealToken: number;
   revealVolume: () => void;
 }

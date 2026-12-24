@@ -1,24 +1,22 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useEffect, useRef, useState } from 'react';
+import { GlassRim } from '@/auden/appearance/glass/GlassRim';
 import { VolumeIcon } from '@/components/icons/Transport';
 import { usePlayer } from '@/state/player';
 import { nextVolumeFromWheel } from './wheelVolume';
 
 /**
- * Apple's volume control (report §1): the speaker mutes, and hovering it
- * slides the level in where the actions beside it were. Those actions fade
- * out while it's open, which is what [fadeForVolume] is for; both the player
- * pill and the full-screen player hold it in a `group/actions` row that
- * carries `data-volume-open`.
+ * The speaker mutes; pointing at it (or wheeling over it, or the volume keys) raises the level in a bubble of its own
+ * above it, so the buttons beside it stay where they are and can still be used.
  *
- * The level slides in from the row's right edge, clearing the speaker: set
- * `--volume-gap` on the row where the speaker is a different size.
+ * `--volume-lift` is how far the bubble's foot stands above the speaker's middle: set it where the speaker sits inside
+ * something taller than itself.
  */
-const slider = [
-  // h-8: the bar is 4px, but the area that takes the pointer is generous.
-  'group/volhit absolute top-1/2 right-[var(--volume-gap,33px)] -mt-4 flex h-8 w-24 items-center',
-  'pointer-events-none translate-x-2 opacity-0 transition-[opacity,translate]',
-  'data-open:pointer-events-auto data-open:translate-none data-open:opacity-100',
+// The box reaches down to the speaker, so the pointer crosses to the bubble without leaving the control.
+const riser = [
+  'absolute bottom-1/2 left-1/2 z-10 -translate-x-1/2 cursor-default pb-(--volume-lift,26px)',
+  'pointer-events-none invisible translate-y-2 transition-[translate,visibility] duration-200 ease-(--spring-soft) motion-reduce:transition-none',
+  'data-open:pointer-events-auto data-open:visible data-open:translate-y-0',
 ].join(' ');
 
 /** The level's track and thumb, filled to `--fill`; Karaoke's vocal slider wears it too. */
@@ -31,10 +29,6 @@ export const rangeLook = [
 
 /** How long the level stays after the pointer leaves the row, in case it's on its way to the bar. */
 export const VOLUME_LEAVE_GRACE_MS = 450;
-
-/** What the level slides in over: the actions sharing the row get out of its way. */
-export const fadeForVolume =
-  'transition-opacity group-data-volume-open/actions:pointer-events-none group-data-volume-open/actions:opacity-0';
 
 interface VolumeControlProps {
   open: boolean;
@@ -51,7 +45,7 @@ interface VolumeControlProps {
  * { passive: false }. The page only stops scrolling while the wheel actually
  * changes the volume; at the limits it does nothing, because the player pill
  * sits outside the page's scroll area and wheeling over any part of it never
- * scrolls the page. Each step calls onOpen (it opens the slider, so the level
+ * scrolls the page. Each step calls onOpen (it opens the bubble, so the level
  * shows while it moves), and reading the store via getState keeps the handler
  * free of stale volume/mute values — setVolume also clears mute, so scrolling
  * up while muted unmutes.
@@ -102,35 +96,50 @@ export function VolumeControl({ open, onOpen, className, iconSize = 20 }: Volume
   }, [dragging]);
 
   return (
-    <span ref={wheelRef}>
-      <div className={slider} data-open={open || undefined} data-dragging={dragging || undefined}>
-        <div
-          className="relative h-1 w-full overflow-hidden rounded-pill bg-quaternary transition-[height] duration-120 ease-in group-hover/volhit:h-2 group-data-dragging/volhit:h-2 "
-          aria-hidden="true"
-        >
+    <span ref={wheelRef} className="relative inline-grid">
+      <div
+        className={riser}
+        data-open={open || undefined}
+        // The bar behind opens the full screen when it is clicked; the bubble is not the bar.
+        onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
+        // Pressing its edge must not take the focus off the level: losing it closes the bubble.
+        onMouseDown={(e) => {
+          if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
+        }}
+      >
+        <div className="glass-menu group/volhit relative flex h-36 w-10 justify-center rounded-[20px] py-4 [--glass-r:20px]" data-dragging={dragging || undefined}>
+          <GlassRim />
           <div
-            className="size-full origin-left bg-secondary transition-[background-color] duration-120 ease-in group-hover/volhit:bg-primary group-data-dragging/volhit:bg-primary"
-            style={{ transform: `scaleX(${level})` }}
+            className="relative h-full w-1 overflow-hidden rounded-pill bg-quaternary transition-[width] duration-120 ease-in group-hover/volhit:w-2 group-data-dragging/volhit:w-2"
+            aria-hidden="true"
+          >
+            <div
+              className="size-full origin-bottom bg-secondary transition-[background-color] duration-120 ease-in group-hover/volhit:bg-primary group-data-dragging/volhit:bg-primary"
+              style={{ transform: `scaleY(${level})` }}
+            />
+          </div>
+          {/* Physical sides: with a vertical writing mode, inset-x and inset-y trade places. */}
+          <input
+            className={`absolute top-4 left-0 m-0 h-[calc(100%-32px)] w-full opacity-0 [direction:rtl] [writing-mode:vertical-lr] ${exclusiveActive ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+            type="range"
+            aria-orientation="vertical"
+            min={0}
+            max={1}
+            step={0.01}
+            value={level}
+            disabled={exclusiveActive}
+            title={exclusiveActive ? translateUi('ui.wasapi_exclusive_pass_through_adjust_vol') : undefined}
+            aria-label={translateUi('ui.volume')}
+            tabIndex={open ? 0 : -1}
+            onPointerDown={() => {
+              if (!exclusiveActive) setDragging(true);
+            }}
+            onChange={(e) => {
+              if (!exclusiveActive) setVolume(Number(e.currentTarget.value));
+            }}
           />
         </div>
-        <input
-          className={`absolute inset-0 size-full opacity-0 ${exclusiveActive ? 'cursor-not-allowed' : 'cursor-pointer'}`}
-          type="range"
-          min={0}
-          max={1}
-          step={0.01}
-          value={level}
-          disabled={exclusiveActive}
-          title={exclusiveActive ? translateUi('ui.wasapi_exclusive_pass_through_adjust_vol') : undefined}
-          aria-label={translateUi('ui.volume')}
-          tabIndex={open ? 0 : -1}
-          onPointerDown={() => {
-            if (!exclusiveActive) setDragging(true);
-          }}
-          onChange={(e) => {
-            if (!exclusiveActive) setVolume(Number(e.currentTarget.value));
-          }}
-        />
       </div>
       <button
         className={className}

@@ -47,7 +47,7 @@ import { QualityBadge } from './QualityBadge';
 import { useScrubber } from './useScrubber';
 import { VersionLoadingSheen, useVersionSwitching } from './VersionSheen';
 import { VideoQuality } from './VideoQuality';
-import { fadeForVolume, VOLUME_LEAVE_GRACE_MS, VolumeControl } from './VolumeControl';
+import { VOLUME_LEAVE_GRACE_MS, VolumeControl } from './VolumeControl';
 import { DevicePicker } from '@/auden/connect/ui/DevicePicker';
 
 /**
@@ -1146,15 +1146,13 @@ export function FullScreenPlayer() {
       >
         {showLyrics ? <LyricsActiveIcon size={18} /> : <LyricsIcon size={18} />}
       </button>
-      {/* Volume on the left (slider opens to its left), Up Next on the right. */}
+      {/* Volume on the left (its level rises above it), Up Next on the right. */}
       <div
         data-fs-corner
-        className={`group/actions absolute bottom-5 z-3 flex items-center gap-1 [--volume-gap:36px] transition-[opacity,right] duration-300 ease-panel${hidden}${
+        className={`absolute bottom-5 z-3 flex items-center gap-1 transition-[opacity,right] duration-300 ease-panel${hidden}${
           videoLyricsOpen ? ' right-5 sm:right-[360px]' : ' right-5'
         }`}
-        data-volume-open={volumeOpen || undefined}
-        // A moment's grace: the level sits a few pixels from the speaker, and the
-        // pointer crossing that gap (or overshooting the bar) shouldn't close it.
+        // A moment's grace: the pointer overshooting the bubble shouldn't close it.
         onPointerEnter={() => {
           if (volumeHideTimer.current) {
             clearTimeout(volumeHideTimer.current);
@@ -1172,7 +1170,7 @@ export function FullScreenPlayer() {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setVolumeOpen(false);
         }}
       >
-        <DevicePicker className={`${chromeStyle} ${fadeForVolume}`} />
+        <DevicePicker className={chromeStyle} />
         <div className="relative">
           <VolumeControl
             open={volumeOpen}

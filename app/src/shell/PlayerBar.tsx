@@ -26,7 +26,7 @@ import { useUi } from '@/state/ui';
 import { preloadFullScreenPlayer } from './fullScreenLoader';
 import { Lcd } from './Lcd';
 import { warmMeshBackdrop } from './MeshBackdrop';
-import { fadeForVolume, VOLUME_LEAVE_GRACE_MS, VolumeControl } from './VolumeControl';
+import { VOLUME_LEAVE_GRACE_MS, VolumeControl } from './VolumeControl';
 import { useVersionSwitching } from './VersionSheen';
 
 const control = 'grid place-items-center rounded-[6px] transition-colors disabled:opacity-40';
@@ -36,9 +36,6 @@ const transport = `${control} size-7 text-primary`;
 const actionBase =
   'grid h-7 w-6 place-items-center rounded-[6px] text-secondary transition-colors hover:text-primary aria-pressed:text-primary';
 const action = `${actionBase} aria-pressed:bg-quinary`;
-// The actions the volume level slides in over: they fade out while it's open.
-const fading = `${action} ${fadeForVolume}`;
-const fadingFavorite = `${actionBase} ${fadeForVolume}`;
 
 /** The floating glass player pill (report ┬º1). */
 export function PlayerBar() {
@@ -242,10 +239,8 @@ export function PlayerBar() {
         </div>
 
         <div
-          className="group/actions relative flex items-center justify-end gap-[9px]"
-          data-volume-open={volumeOpen || undefined}
-          // A moment's grace: the level sits a few pixels from the speaker, and the
-          // pointer crossing that gap (or overshooting the bar) shouldn't close it.
+          className="flex items-center justify-end gap-[9px] [--volume-lift:calc(var(--player-pill-height)/2+8px)]"
+          // A moment's grace: the pointer overshooting the bubble shouldn't close it.
           onPointerEnter={() => {
             if (volumeHideTimerRef.current) {
               clearTimeout(volumeHideTimerRef.current);
@@ -263,18 +258,18 @@ export function PlayerBar() {
             if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setVolumeOpen(false);
           }}
         >
-          <FavoriteButton videoId={videoId} track={track} className={fadingFavorite} />
-          {track && <TrackMenu track={track} className={fading} placement="above-end" variant="now-playing" clearBar />}
+          <FavoriteButton videoId={videoId} track={track} className={actionBase} />
+          {track && <TrackMenu track={track} className={action} placement="above-end" variant="now-playing" clearBar />}
           {/* Always here: the panel itself says whether this track has lyrics, and from where. */}
-          <button className={fading} aria-label={translateUi('ui.lyrics')} aria-pressed={sidePanel === 'lyrics'} onClick={() => toggleSidePanel('lyrics')}>
+          <button className={action} aria-label={translateUi('ui.lyrics')} aria-pressed={sidePanel === 'lyrics'} onClick={() => toggleSidePanel('lyrics')}>
             {sidePanel === 'lyrics' ? <LyricsActiveIcon size={18} /> : <LyricsIcon size={18} />}
           </button>
           {/* The DJ's button takes the queue's place while it is on, here too. */}
           {djOn ? (
-            <DjButton className={fading} />
+            <DjButton className={action} />
           ) : (
             <button
-              className={fading}
+              className={action}
               aria-label={translateUi('ui.up_next')}
               aria-pressed={sidePanel === 'up-next'}
               onClick={() => toggleSidePanel('up-next')}
@@ -282,7 +277,7 @@ export function PlayerBar() {
               <UpNextIcon size={18} />
             </button>
           )}
-          <DevicePicker className={fading} clearBar />
+          <DevicePicker className={action} clearBar />
           <VolumeControl
             open={volumeOpen}
             onOpen={() => {
