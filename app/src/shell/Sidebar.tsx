@@ -173,7 +173,8 @@ function RecentsNav({ onNavigate, entries }: { onNavigate: () => void; entries: 
       <ul className={list} aria-label={translateUi('sidebar.recents')} id="sidebar-recents">
         {shown.map((r) => {
           const own = r.kind === 'local' ? entries.find((e) => e.id === r.id)?.local : undefined;
-          const pinnable = r.kind !== 'album' && r.kind !== 'radio' && r.kind !== 'dj';
+          // Only a list of the library: Pinned has no other to show.
+          const pinnable = entries.some((e) => e.id === r.id);
           return (
             <li
               key={`${r.kind}-${r.id}`}

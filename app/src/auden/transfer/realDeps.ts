@@ -2,6 +2,7 @@ import { createPlaylist, fetchLibrary, setTrackLiked, type Paged } from '@/data/
 import type { BrowsePage } from '@/data/music/types';
 import { LIKED_ID, fetchSpotifyPlaylists } from '@/data/spotify/api';
 import { importFiles, saveSpotifyToDevice, saveYouTubeToDevice } from '../playlists/actions';
+import { importDeviceLikes } from '../library/deviceLikes';
 import { cloudDeps } from '../playlists/cloudDeps';
 import type { TransferDeps } from './session';
 import { unitId, type Offer, type Unit } from './model';
@@ -47,6 +48,8 @@ export const realDeps: TransferDeps = {
   readOffer: (source) => (source === 'spotify' ? readSpotifyOffer() : readYouTube()),
   saveYouTubeCopy: saveYouTubeToDevice,
   saveSpotifyCopy: saveSpotifyToDevice,
+  readYouTubeLikes: async () => (await cloudDeps.youtube('VLLM')).tracks,
+  likeOnDevice: importDeviceLikes,
   readSpotify: async (playlistId) => {
     const { items, complete } = await cloudDeps.spotify.tracks(playlistId);
     return { items, complete };

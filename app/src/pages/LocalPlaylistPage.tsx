@@ -1,7 +1,7 @@
 import { LIKED_PLAYLIST_ID } from '@/auden/library/deviceLikes';
 import { isAlbumList } from '@/auden/library/listKind';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { MdChecklist, MdContentCopy, MdMoreHoriz, MdSearch, SfFileUpload, SfPencil, SfTrash } from '@/components/icons/mobile';
+import { MdChecklist, MdContentCopy, MdMoreHoriz, MdSearch, MdSync, SfFileUpload, SfPencil, SfTrash } from '@/components/icons/mobile';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { DetailHeader, detailButton } from '@/components/music/DetailHeader';
@@ -14,7 +14,7 @@ import { TrackList } from '@/components/music/TrackList';
 import { Menu, MenuItem, MenuSeparator } from '@/components/Menu';
 import { PinMenuItem } from '@/auden/playlists/ui/PinMenuItem';
 import type { Track } from '@/data/music/types';
-import { downloadPlaylist, duplicate, moveInPlaylist, removeFromPlaylist, removePlaylist } from '@/auden/playlists/actions';
+import { downloadPlaylist, duplicate, moveInPlaylist, removeFromPlaylist, removePlaylist, updateFromSource } from '@/auden/playlists/actions';
 import { canReviewMatches, useMatchReview } from '@/auden/playlists/matchReview';
 import { useLocalPlaylist, useLocalLists, usePlaylistEntries } from '@/auden/playlists/store';
 import { SortButton, sortList, type ListSort } from '@/auden/playlists/ui/SortMenu';
@@ -154,6 +154,9 @@ export default function LocalPlaylistPage() {
           <MenuItem icon={<SfFileUpload size={16} />} onSelect={() => (closeMenu(), void downloadPlaylist(id, 'M3U8'))}>{translateUi("local_playlist_page.m3u8_songs_with_files")}</MenuItem>
           <MenuItem icon={<SfFileUpload size={16} />} onSelect={() => (closeMenu(), void downloadPlaylist(id, 'XSPF'))}>{translateUi("local_playlist_page.xspf")}</MenuItem>
           <MenuItem icon={<SfFileUpload size={16} />} onSelect={() => (closeMenu(), void downloadPlaylist(id, 'AUDEN'))}>{translateUi("local_playlist_page.auden_json_keeps_everything")}</MenuItem>
+          {playlist.data.sourceId && (
+            <MenuItem icon={<MdSync size={16} />} onSelect={() => (closeMenu(), void updateFromSource(playlist.data!.sourceId!, title))}>{translateUi('local_playlist_page.update_from_source')}</MenuItem>
+          )}
           {canReviewMatches(playlist.data) && (
             <MenuItem icon={<MdSearch size={16} />} onSelect={() => (closeMenu(), useMatchReview.getState().open(id))}>{translateUi('match_review.title')}</MenuItem>
           )}

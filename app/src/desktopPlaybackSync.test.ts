@@ -4,6 +4,7 @@ import { StrictMode, act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Track } from './data/music/types';
+import { notifyStores } from './auden/db/notify';
 
 const song: Track = {
   videoId: 'video123456',
@@ -40,7 +41,6 @@ const trayUpdates: Array<Record<string, unknown>> = [];
 const trayActionListeners = new Set<(action: string) => void>();
 const trayRpcListeners = new Set<(request: { id: number; type: 'getPlaylists' } | { id: number; type: 'addToPlaylist'; playlistId: string }) => void>();
 const trayRpcResults: unknown[] = [];
-let likeStatusMock: 'LIKE' | 'DISLIKE' | 'INDIFFERENT' = 'INDIFFERENT';
 const setTrackLikedSpy = vi.fn(async () => {});
 const fetchPlaylistOptionsSpy = vi.fn(async () => [{ playlistId: 'PL1', title: 'Favorites' }]);
 const addToPlaylistSpy = vi.fn(async () => {});
@@ -102,6 +102,19 @@ vi.mock('@/desktop', () => ({
   },
 }));
 
+const deviceLikes = new Set<string>();
+const setDeviceLikedSpy = vi.fn(async (track: { videoId: string }, on: boolean) => {
+  if (on) deviceLikes.add(track.videoId);
+  else deviceLikes.delete(track.videoId);
+  notifyStores('playlist_entry');
+  return on;
+});
+vi.mock('@/auden/library/deviceLikes', () => ({
+  canLike: (id: string | null | undefined) => !!id,
+  deviceLikedKeys: async () => new Set(deviceLikes),
+  setDeviceLiked: (track: { videoId: string }, on: boolean) => setDeviceLikedSpy(track, on),
+}));
+
 vi.mock('@/extension/useYtAuth', () => ({
   useYtAuth: () => authStatusMock,
   ytAuthSnapshot: () =>
@@ -115,7 +128,6 @@ vi.mock('@/data/music/api', async (importOriginal) => {
   return {
     ...actual,
     fetchLastPlayedFromYouTube: () => ytHistoryMock(),
-    fetchLikeStatus: async () => likeStatusMock,
     setTrackLiked: setTrackLikedSpy,
     fetchPlaylistOptions: fetchPlaylistOptionsSpy,
     addToPlaylist: addToPlaylistSpy,
@@ -534,7 +546,7 @@ describe('useDesktopPlaybackSync', () => {
       shuffle: true,
       repeat: 'one',
       muted: true,
-      canRate: false,
+      canRate: true,
       canRadio: true,
       radioActive: false,
       liked: false,
@@ -554,9 +566,8 @@ describe('useDesktopPlaybackSync', () => {
     muteSpy.mockRestore();
   });
 
-  it('likes tracks and adds to playlists directly from tray actions and RPCs when signed in', async () => {
+  it('likes tracks on the device, never in the account, and adds to playlists directly from tray actions and RPCs when signed in', async () => {
     authStatusMock = { state: 'ready', auth: { signedIn: true, active: { id: '0:own' } } };
-    likeStatusMock = 'INDIFFERENT';
     setTrackLikedSpy.mockClear();
     fetchPlaylistOptionsSpy.mockClear();
     addToPlaylistSpy.mockClear();
@@ -585,7 +596,8 @@ describe('useDesktopPlaybackSync', () => {
       for (const listener of trayActionListeners) listener('toggleLike');
     });
 
-    expect(setTrackLikedSpy).toHaveBeenCalledWith('v-like-1', true);
+    expect(setDeviceLikedSpy).toHaveBeenCalledWith(expect.objectContaining({ videoId: 'v-like-1' }), true);
+    expect(setTrackLikedSpy).not.toHaveBeenCalled();
     expect(trayUpdates.at(-1)).toMatchObject({ canRate: true, liked: true });
 
     await act(async () => {

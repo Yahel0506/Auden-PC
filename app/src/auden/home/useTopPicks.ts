@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Track } from '@/data/music/types';
-import { useSignedIn, useYouTubeReady } from '@/data/music/queries';
+import { useYouTubeReady } from '@/data/music/queries';
 import { useOnline } from '@/lib/useOnline';
 import { hasOfflineCopy } from '../offline/kept';
 import { openAudenDb } from '../db/schema';
 import type { TrackRow } from '../db/schema';
-import { listPlaylists, playlistTracks, trackFromRow } from '../playlists/store';
+import { LIKED_PLAYLIST_ID, listPlaylists, playlistTracks, trackFromRow } from '../playlists/store';
 import { hasLink, useLinkVersion } from '../library/linkIndex';
 import { appleGenres } from '../library/artistGenres';
 import { useLocalArt } from '../library/ui/data';
@@ -39,16 +39,6 @@ async function youTubeFetchers(): Promise<TopPickFetchers> {
     },
     artistImage: (name) => api.findArtistImage(name),
   };
-}
-
-/** The first page of the listener's liked songs; null when it could not be read. */
-async function likedSongs(): Promise<Track[] | null> {
-  try {
-    const api = await import('@/data/music/api');
-    return (await api.fetchLibrary('songs')).data.tracks;
-  } catch {
-    return null;
-  }
 }
 
 /** The artists the genre mix looks at (its TOP_ARTISTS). */
@@ -112,7 +102,6 @@ async function loadSource(art: ReadonlyMap<string, string>, online: boolean, lik
  */
 export function useTopPicks(): { picks: TopPick[]; loading: boolean } {
   const { ready } = useYouTubeReady();
-  const signedIn = useSignedIn();
   const online = useOnline();
   // Offline mode's own setting: with it on, the lists are made of what plays with no connection and nothing else; off, as always.
   const reason = useNet(reasonOf);
@@ -124,12 +113,12 @@ export function useTopPicks(): { picks: TopPick[]; loading: boolean } {
   const day = dayKey(Date.now());
 
   const query = useQuery({
-    queryKey: ['auden', 'top-picks', day, ready, signedIn, online, offlineOnly, art.size, linkVersion],
+    queryKey: ['auden', 'top-picks', day, ready, online, offlineOnly, art.size, linkVersion],
     queryFn: async (): Promise<TopPick[]> => {
       const stored = readStoredPicks(day);
       if (stored) return stored;
       const now = Date.now();
-      const likes = ready && signedIn ? await likedSongs() : [];
+      const likes = (await playlistTracks(LIKED_PLAYLIST_ID, art)).filter((t) => playableNow(t, streamable, hasFile));
       const source = await loadSource(art, streamable, likes, online);
       const fetchers = ready && online ? await youTubeFetchers() : null;
       const { picks, complete } = await buildTopPicks(source, now, fetchers);

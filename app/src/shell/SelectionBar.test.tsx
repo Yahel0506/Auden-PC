@@ -16,10 +16,8 @@ vi.mock('@/state/player', () => ({
   }),
 }));
 vi.mock('@/state/toast', () => ({ toast: (...args: unknown[]) => mockToast(...args) }));
-vi.mock('@/data/music/queries', () => ({
-  useSignedIn: () => false,
-  useSetLiked: () => ({ mutate: vi.fn() }),
-}));
+const mockLike = vi.fn(async (_t: Track, _on: boolean) => true);
+vi.mock('@/auden/library/deviceLikes', () => ({ canLike: () => true, setDeviceLiked: (t: Track, on: boolean) => mockLike(t, on) }));
 vi.mock('@/auden/playlists/store', () => ({ useLocalPlaylists: () => ({ data: [] }) }));
 vi.mock('@/auden/playlists/actions', () => ({ addToPlaylist: vi.fn(), newPlaylist: vi.fn() }));
 vi.mock('@/playback/download', () => ({ downloadTrack: vi.fn() }));
@@ -100,6 +98,13 @@ describe('SelectionBar', () => {
     act(() => button('Add to queue').click());
     expect(mockAddToQueue).toHaveBeenCalledTimes(1);
     expect(mockAddToQueue.mock.calls[0]![0]).toHaveLength(2);
+  });
+
+  it('likes the picked songs on this device, the first picked ending up on top', async () => {
+    useSelection.getState().selectAll([track('x'), track('y')]);
+    render();
+    await act(async () => button('Like').click());
+    expect(mockLike.mock.calls.map(([t, on]) => [t.videoId, on])).toEqual([['y', true], ['x', true]]);
   });
 
   it('Done leaves the selection', () => {

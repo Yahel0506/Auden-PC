@@ -133,4 +133,14 @@ export async function saveSpotifyToDevice(playlistId: string, title: string, cov
   return outcome;
 }
 
+/** Brings a saved copy up to date with the list it came from, when the listener asks. */
+export async function updateFromSource(sourceId: string, title: string): Promise<SaveOutcome> {
+  const jobId = `update:${sourceId}`;
+  useJobs.getState().start({ id: jobId, title: translateUi('playlists_actions.saving', { title }), total: 1 });
+  const outcome = await resaveCopy(cloudDeps, sourceId, title);
+  if (!('failed' in outcome)) void refreshCoverFor(outcome.playlistId);
+  useJobs.getState().finish(jobId, describeSave(outcome, title));
+  return outcome;
+}
+
 export { resaveCopy };

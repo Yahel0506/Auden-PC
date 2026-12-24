@@ -1,10 +1,9 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { BcShuffle, MdAdd, MdCheck } from '@/components/icons/mobile';
+import { BcShuffle } from '@/components/icons/mobile';
 import { useState } from 'react';
 import { BackButton } from '@/components/BackButton';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { PlayIcon } from '@/components/icons/Transport';
-import { useSetListSaved, useSignedIn } from '@/data/music/queries';
 import type { QueueSource } from '@/playback/queue/timeline';
 import { usePlayer } from '@/state/player';
 import { useUi } from '@/state/ui';
@@ -52,9 +51,6 @@ export const detailButton = {
 export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightActions, motion, cover, source }: DetailHeaderProps) {
   const [expanded, setExpanded] = useState(false);
   const fullBleed = useDisplay((s) => s.fullBleedDetail);
-  const signedIn = useSignedIn();
-  const setSaved = useSetListSaved();
-  const library = signedIn ? info.library : null;
   // The full-screen player covers the page: its motion artwork holds still under it.
   const covered = useUi((s) => s.fullScreen);
   const isCurrent = usePlayer((s) => {
@@ -154,18 +150,6 @@ export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightAct
             <PlayIcon size={18} />
             <span>{translateUi('ui.play')}</span>
           </button>
-          {library && (
-            <button
-              className={detailButton.circle}
-              aria-label={library.saved ? translateUi('ui.remove_from_library') : translateUi('ui.add_to_library')}
-              aria-pressed={library.saved}
-              title={library.saved ? translateUi('ui.in_your_library') : translateUi('ui.add_to_library')}
-              disabled={setSaved.isPending}
-              onClick={() => setSaved.mutate({ playlistId: library.playlistId, saved: !library.saved })}
-            >
-              {library.saved ? <MdCheck size={18} /> : <MdAdd size={18} />}
-            </button>
-          )}
           {extra}
           {rightActions && <div className="flex items-center gap-2.5 md:ml-auto">{rightActions}</div>}
         </div>

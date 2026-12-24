@@ -45,7 +45,6 @@ import {
   useRemoveFromHistory,
   useRemoveFromPlaylist,
   useSetDisliked,
-  useSetLiked,
   useSignedIn,
 } from '@/data/music/queries';
 import type { Track } from '@/data/music/types';
@@ -95,12 +94,12 @@ import { useUi } from '@/state/ui';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { DevicePlaylistChoices } from '@/auden/playlists/ui/DevicePlaylistChoices';
 import { TRACK_MENU_OPEN } from '@/shell/useRowContextMenu';
-import { setDeviceLiked, useDeviceLiked, usesDeviceLikes } from '@/auden/library/deviceLikes';
+import { canLike, setDeviceLiked, useDeviceLiked } from '@/auden/library/deviceLikes';
 import { audenKey } from '@/auden/db/queries';
 import { tracks } from '@/auden/db/dao';
 import { unlinkMatch } from '@/auden/library/unlink';
 import { useMatchDialog } from '@/data/spotify/matchDialog';
-import { localRowIdOf, sourceOf } from '@/playback/source';
+import { localRowIdOf, sourceOf, LOCAL_ID_PREFIX } from '@/playback/source';
 
 export type TrackMenuVariant = 'outside' | 'now-playing';
 
@@ -367,38 +366,21 @@ function LyricsOffsetChoices() {
 
 function QuickActionsGroup({ track, signedIn, nowPlaying }: { track: Track; signedIn: boolean; nowPlaying: boolean }) {
   const ownSong = !isAddonKey(track.videoId);
-  const status = useLikeStatus(signedIn && ownSong ? track.videoId : null);
-  const setLiked = useSetLiked();
+  // The heart is Auden's own ("Liked songs" here); only a dislike speaks to the account, to steer what it recommends.
+  const rated = signedIn && ownSong && canLike(track.videoId) && !track.videoId.startsWith(LOCAL_ID_PREFIX);
+  const status = useLikeStatus(rated ? track.videoId : null);
   const setDisliked = useSetDisliked();
-  const liked = status.data === 'LIKE';
   const disliked = status.data === 'DISLIKE';
-  const rated = signedIn && ownSong && !usesDeviceLikes(track.videoId, signedIn);
-  // A guest, a local file or an addon song is liked on the device (the "Liked songs" playlist), never on an account.
-  const onDeviceOnly = !rated && usesDeviceLikes(track.videoId, signedIn);
-  const deviceLiked = useDeviceLiked(track.videoId).data === true;
+  const liked = useDeviceLiked(track.videoId).data === true;
 
   return (
     <MenuQuickActions>
-      {onDeviceOnly && (
-        <MenuQuickAction
-          icon={deviceLiked ? <LikeFilledIcon size={20} /> : <LikeIcon size={20} />}
-          label={deviceLiked ? translateUi('track_menu.liked') : translateUi('selection.like')}
-          active={deviceLiked}
-          onSelect={() => void setDeviceLiked(track, !deviceLiked)}
-        />
-      )}
-      {rated && (
+      {canLike(track.videoId) && (
         <MenuQuickAction
           icon={liked ? <LikeFilledIcon size={20} /> : <LikeIcon size={20} />}
           label={liked ? translateUi('track_menu.liked') : translateUi('selection.like')}
           active={liked}
-          disabled={status.isPending || setLiked.isPending}
-          onSelect={() =>
-            setLiked.mutate(
-              { videoId: track.videoId, liked: !liked },
-              { onError: () => toast(translateUi('track_menu.likes_failed')) },
-            )
-          }
+          onSelect={() => void setDeviceLiked(track, !liked)}
         />
       )}
       {rated && (
@@ -412,6 +394,7 @@ function QuickActionsGroup({ track, signedIn, nowPlaying }: { track: Track; sign
               { videoId: track.videoId, disliked: !disliked },
               { onError: () => toast(translateUi('track_menu.rating_failed')) },
             );
+            if (!disliked && liked) void setDeviceLiked(track, false);
             // The phone's rule: disliking the song that's playing moves on from it.
             if (!disliked && nowPlaying && usePlayer.getState().nowPlaying?.videoId === track.videoId) {
               usePlayer.getState().next();

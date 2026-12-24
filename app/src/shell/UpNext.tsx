@@ -15,9 +15,9 @@ import { CROSSFADE_CHOICES, usePlayer } from '@/state/player';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { prefersReducedMotion } from '@/lib/reduceMotion';
 
-// The full screen's circles; the panel's use the theme's surfaces.
+// Flat, as every button of the player.
 const circleButton =
-  'glass-round lens-32 grid size-8 flex-none place-items-center text-primary';
+  'grid size-8 flex-none place-items-center rounded-full bg-quinary text-primary transition-[background-color] duration-100 ease-in hover:bg-quaternary';
 const list = 'flex flex-col';
 
 /** How far from the list's top or bottom a drag starts scrolling it, and how fast. */

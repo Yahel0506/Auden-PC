@@ -1,9 +1,6 @@
-import { useLibraryPlaylists } from '@/data/music/queries';
-import { hrefFor } from '@/components/music/links';
-import { useSpotifyPlaylists } from '@/data/spotify/queries';
 import { LIKED_PLAYLIST_ID, useLocalPlaylists, type PlaylistSummary } from '@/auden/playlists/store';
 
-/** One playlist of any of the three kinds, as the sidebar and the all-playlists page list it. */
+/** One playlist, as the sidebar and the all-playlists page list it. */
 export interface PlaylistEntry {
   id: string;
   kind: 'local' | 'youtube' | 'spotify';
@@ -17,16 +14,15 @@ export interface PlaylistEntry {
 
 const liked = (summary: PlaylistSummary) => Number(summary.playlist.id === LIKED_PLAYLIST_ID);
 
-/** "Liked songs" always first, then the device's lists newest first (LibraryOrder), then YouTube Music's, then Spotify's, each in its own order. */
+/**
+ * The library's playlists: "Liked songs" always first, then newest first (LibraryOrder). A connected account's are not
+ * here: they come in when the listener transfers them.
+ */
 export function usePlaylistEntries(): PlaylistEntry[] {
   const local = useLocalPlaylists().data;
-  const yt = useLibraryPlaylists().data;
-  const spotify = useSpotifyPlaylists().data;
   return [
     ...[...(local ?? [])]
       .sort((a, b) => liked(b) - liked(a) || b.playlist.createdAt - a.playlist.createdAt)
       .map((summary): PlaylistEntry => ({ id: summary.playlist.id, kind: 'local', title: summary.playlist.title, to: `/local/playlist/${encodeURIComponent(summary.playlist.id)}`, local: summary, sourceType: null })),
-    ...(yt ?? []).map((p): PlaylistEntry => ({ id: p.id, kind: 'youtube', title: p.title, to: hrefFor(p) ?? '/library/playlists', thumbnail: p.thumbnail, sourceType: 'playlist' })),
-    ...(spotify ?? []).map((p): PlaylistEntry => ({ id: p.id, kind: 'spotify', title: p.name, to: `/spotify/playlist/${encodeURIComponent(p.id)}`, thumbnail: p.imageUrl, sourceType: 'spotify-playlist' })),
   ];
 }

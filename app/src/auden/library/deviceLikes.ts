@@ -9,16 +9,15 @@ import { addTracks, entriesOf, LIKED_PLAYLIST_ID, moveEntry, removeEntry } from 
 
 /**
  * Likes kept on this device (Android's OfflinePlaylists "Liked"): a built-in playlist in the Library's playlists,
- * newest first. A heart is Auden's own, so nothing here is sent to an account. It is what a guest, a local file, a
- * download or an addon song is liked with; a YouTube song liked while signed in still goes to the account (see
- * `usesDeviceLikes`). The playlist is made on the first like, so an empty library shows no empty "Liked songs".
+ * newest first. A heart is Auden's own, signed in or not: nothing here is sent to an account, and an account's likes
+ * only come in when the listener transfers them. The playlist is made on the first like, so an empty library shows no
+ * empty "Liked songs".
  */
 export { LIKED_PLAYLIST_ID };
 
-/** True for the songs a heart is kept on the device for: no account to like against, or nothing an account has. */
-export function usesDeviceLikes(videoId: string | null | undefined, signedIn: boolean): boolean {
-  if (!videoId || videoId.startsWith(CLIP_ID_PREFIX)) return false;
-  return !signedIn || videoId.startsWith(LOCAL_ID_PREFIX) || videoId.startsWith('src:');
+/** True for whatever can be liked: every song but a clip. */
+export function canLike(videoId: string | null | undefined): videoId is string {
+  return !!videoId && !videoId.startsWith(CLIP_ID_PREFIX);
 }
 
 async function ensureLikedPlaylist(): Promise<void> {
@@ -34,7 +33,7 @@ async function ensureLikedPlaylist(): Promise<void> {
 }
 
 /** The ids a liked row answers to: its video id, and the synthetic id of its file. */
-async function likedKeys(): Promise<Array<{ entryId: number; keys: string[] }>> {
+async function likedEntries(): Promise<Array<{ entryId: number; keys: string[] }>> {
   const out: Array<{ entryId: number; keys: string[] }> = [];
   for (const { entry, row } of await entriesOf(LIKED_PLAYLIST_ID)) {
     if (!row) continue;
@@ -46,14 +45,19 @@ async function likedKeys(): Promise<Array<{ entryId: number; keys: string[] }>> 
   return out;
 }
 
+/** Every id liked here. */
+export async function deviceLikedKeys(): Promise<Set<string>> {
+  return new Set((await likedEntries()).flatMap((e) => e.keys));
+}
+
 export async function isDeviceLiked(videoId: string): Promise<boolean> {
-  return (await likedKeys()).some((e) => e.keys.includes(videoId));
+  return (await deviceLikedKeys()).has(videoId);
 }
 
 /** Likes or unlikes [track] on the device. A like goes to the top of the list; false when the song cannot be kept. */
 export async function setDeviceLiked(track: Track, liked: boolean): Promise<boolean> {
   if (!liked) {
-    for (const e of await likedKeys()) if (e.keys.includes(track.videoId)) await removeEntry(e.entryId);
+    for (const e of await likedEntries()) if (e.keys.includes(track.videoId)) await removeEntry(e.entryId);
     return true;
   }
   await ensureLikedPlaylist();
@@ -72,10 +76,17 @@ export async function setDeviceLiked(track: Track, liked: boolean): Promise<bool
 export function useDeviceLiked(videoId: string | null | undefined) {
   return useQuery({
     queryKey: audenKey('playlist_entry', 'device-liked'),
-    queryFn: async () => new Set((await likedKeys()).flatMap((e) => e.keys)),
+    queryFn: deviceLikedKeys,
     staleTime: Infinity,
     select: (keys) => (videoId ? keys.has(videoId) : false),
   });
+}
+
+/** Adds [tracks] (newest first) after the likes already here, each once: what transferring an account's likes does. */
+export async function importDeviceLikes(tracks: readonly Track[]): Promise<string> {
+  await ensureLikedPlaylist();
+  await addTracks(LIKED_PLAYLIST_ID, tracks, { exact: true });
+  return LIKED_PLAYLIST_ID;
 }
 
 /** Makes the liked list exactly [tracks], in that order (newest first): what a restore of the phone's Liked does. */

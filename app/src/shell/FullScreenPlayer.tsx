@@ -244,13 +244,13 @@ function Transport() {
 }
 
 // Close, browser full screen, the column toggles and the speaker, in the corners.
-// They have no circle of their own, so they are not glass; in the glassy theme they have one, and are.
+// No button of the player is glass: bare here, on a flat circle in the glassy theme.
 const chromeButton =
   'grid size-8 place-items-center rounded-full text-secondary transition-[background-color,color] duration-100 ease-in hover:bg-quinary hover:text-primary';
-const glassChromeButton = 'glass-round lens-32 grid size-8 place-items-center text-secondary transition-[color] duration-100 ease-in hover:text-primary';
-/** The song's star and menu: flat circles in every theme, never glass. */
+const circledChromeButton =
+  'grid size-8 place-items-center rounded-full bg-quinary text-secondary transition-[background-color,color] duration-100 ease-in hover:bg-quaternary hover:text-primary';
+/** The song's star and menu: flat circles in every theme. */
 const actionButton = 'grid size-8 flex-none place-items-center rounded-full bg-quinary text-primary transition-[background-color] duration-100 ease-in hover:bg-quaternary';
-const chrome = `absolute z-1 ${chromeButton}`;
 const artworkLayer = 'absolute inset-0 size-full rounded-inherit object-cover opacity-0 transition-opacity duration-300 ease-in';
 
 /** How long the pointer can rest before a playing music video hides its controls. */
@@ -849,7 +849,7 @@ export function FullScreenPlayer() {
   // ...and hides the controls and the pointer while it plays undisturbed.
   const hidden = theater && playing && idle ? ' pointer-events-none opacity-0' : '';
   const glassy = fullScreenTheme === 'glassy' && !theater;
-  const chromeStyle = glassy ? glassChromeButton : chromeButton;
+  const chromeStyle = glassy ? circledChromeButton : chromeButton;
   const corner = `absolute z-3 ${chromeStyle} transition-[background-color,color,opacity,right] duration-300 ease-panel${hidden}`;
   const showWindowFullScreen =
     !(windowMaximized && !windowFullScreen) && (Boolean(desktop?.window) || document.fullscreenEnabled);

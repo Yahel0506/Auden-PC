@@ -1,6 +1,5 @@
-import { date, number, t as translateUi } from '@/auden/backup/ui/i18n';
+import { date, t as translateUi } from '@/auden/backup/ui/i18n';
 import { useMemo, useRef, useState } from 'react';
-import { useEffect } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/PageHeader';
 import { EmptyState, stateStyles } from '@/components/music/States';
@@ -10,14 +9,11 @@ import { adoptPickedFiles, addFolder, fsaSupported, reconnect, removeFolder, use
 import { scanRoot, useScan } from '@/auden/library/scan/indexer';
 import { useLocalArt, useLocalItems } from '@/auden/library/ui/data';
 import { DeviceStatus, deviceButton } from '@/auden/library/ui/DeviceStatus';
-import { useLibrary, useSignedIn } from '@/data/music/queries';
-import { hrefFor } from '@/components/music/links';
 import { CoverGrid } from '@/auden/library/ui/CoverGrid';
 import { artKeyFromUrl } from '@/auden/library/scan/diff';
 import { useLocalAlbums } from '@/auden/playlists/store';
 import { readHeldExtras } from '@/auden/backup/passthrough';
 import { mergeByTitle, type Tile } from '@/auden/library/merge';
-
 import { GroupList } from '@/auden/library/ui/GroupList';
 import { LocalSortButton } from '@/auden/library/ui/LocalSortButton';
 import { sortedForLibrary, useLocalSort } from '@/auden/library/sort';
@@ -78,8 +74,8 @@ function FolderRow({ root, access, onPick }: { root: LibraryRootRow; access: Roo
 }
 
 /**
- * Artists, Albums, Genres and Folders of the device (no account needed). Artists and Albums also carry the account's
- * own, the device's added only when the account does not already hold one of that name.
+ * Artists, Albums, Genres and Folders of the library: the device's files, and what was saved or transferred to Auden.
+ * A connected account's own are not here until the listener brings them.
  */
 export default function LocalLibraryPage({ tab: forced }: { tab?: string }) {
   const routeTab = useParams().section ?? '';
@@ -90,7 +86,6 @@ export default function LocalLibraryPage({ tab: forced }: { tab?: string }) {
   const roots = useRoots((s) => s.roots);
   const access = useRoots((s) => s.access);
   const loaded = useRoots((s) => s.loaded);
-  const signedIn = useSignedIn();
   const sort = useLocalSort((s) => s.sort);
   const setSort = useLocalSort((s) => s.setSort);
   const [notice, setNotice] = useState<string | null>(null);
@@ -111,26 +106,12 @@ export default function LocalLibraryPage({ tab: forced }: { tab?: string }) {
     () => (openGroup ? sortedForLibrary(openGroup.songs.map((i) => ({ item: i, title: i.title, addedAt: i.row.addedAt, modifiedAt: i.row.modifiedAt })), sort).map((e) => e.item.track) : []),
     [openGroup, sort],
   );
-  // The account's own artists or albums, merged with the device's by title; the device's show even if the account fails.
   const gridTab = tab === 'artists' || tab === 'albums' || tab === 'genres';
-  const withAccount = tab === 'artists' || tab === 'albums';
-  const account = useLibrary(withAccount ? tab : 'artists');
-  useEffect(() => {
-    if (withAccount && account.hasNextPage && !account.isFetchingNextPage && !account.isFetchNextPageError) void account.fetchNextPage();
-  }, [withAccount, account]);
   // The albums saved to the library, from here or by the phone's backup: they are here, never among the playlists.
   const savedAlbums = useLocalAlbums().data;
   const art = useLocalArt();
   const tiles = useMemo<Tile[]>(() => {
     if (!gridTab) return [];
-    const fromAccount: Tile[] = (signedIn && withAccount ? (account.data?.pages.flatMap((p) => p.data.grid) ?? []) : []).map((item, i) => ({
-      key: `a-${item.id}-${i}`,
-      title: item.title,
-      subtitle: item.subtitle,
-      thumbnail: item.thumbnail,
-      round: item.kind === 'artist',
-      to: hrefFor(item),
-    }));
     const fromDevice: Tile[] = groups.map((g) => ({
       key: `d-${g.key}`,
       title: g.title,
@@ -142,12 +123,10 @@ export default function LocalLibraryPage({ tab: forced }: { tab?: string }) {
       onOpen: () => setParams({ group: g.key }),
     }));
     // Those followed in Auden on the phone, brought by its backup (its Library shows them the same way).
-    const held = new Set(fromAccount.map((t) => t.title.trim().toLowerCase()));
     const followed: Tile[] = (tab === 'artists' ? (readHeldExtras().followedArtists ?? []) : [])
-      .filter((a) => a.id.startsWith('UC') && !held.has(a.name.trim().toLowerCase()))
+      .filter((a) => a.id.startsWith('UC'))
       .map((a) => ({ key: `f-${a.id}`, title: a.name, subtitle: '', thumbnail: a.thumb, round: true, addedAt: a.addedAt, to: `/artist/${a.id}` }));
     const saved: Tile[] = (tab === 'albums' ? (savedAlbums ?? []) : [])
-      .filter((s) => !held.has(s.playlist.title.trim().toLowerCase()))
       .map((s) => {
         const url = s.playlist.coverUrl ?? s.thumbnails[0] ?? null;
         const key = artKeyFromUrl(url);
@@ -160,9 +139,8 @@ export default function LocalLibraryPage({ tab: forced }: { tab?: string }) {
           to: `/local/playlist/${encodeURIComponent(s.playlist.id)}`,
         };
       });
-    return mergeByTitle([...fromAccount, ...followed, ...saved], fromDevice);
-  }, [gridTab, signedIn, account.data, groups, tab, setParams, savedAlbums, art]);
-  const accountFailed = withAccount && signedIn && account.isError;
+    return mergeByTitle([...followed, ...saved], fromDevice);
+  }, [gridTab, groups, tab, setParams, savedAlbums, art]);
 
   const onAdd = async () => {
     if (!fsaSupported()) {
@@ -204,7 +182,7 @@ export default function LocalLibraryPage({ tab: forced }: { tab?: string }) {
     <CoverGrid tiles={tiles} label={tabLabel(tab)} />
   ) : !gridTab && groups.length ? (
     <GroupList groups={groups} round={false} onOpen={(key) => setParams({ group: key })} />
-  ) : signedIn && withAccount && account.isPending ? null : roots.length === 0 && tab !== 'folders' ? (
+  ) : roots.length === 0 && tab !== 'folders' ? (
     <div className={stateStyles.state}>
       <p className={stateStyles.title}>{translateUi('pages_locallibrarypage_add_your_music')}</p>
       <p className={stateStyles.detail}>{translateUi('pages_locallibrarypage_pick_a_folder_with_your')}</p>
@@ -260,12 +238,6 @@ export default function LocalLibraryPage({ tab: forced }: { tab?: string }) {
             />
           ))}
         </ul>
-      )}
-      {accountFailed && !openGroup && (
-        <div className={card} role="alert">
-          <span className="flex-1">{translateUi('states.load_failed')}</span>
-          <button className={button} onClick={() => void account.refetch()}>{translateUi('local_library_page.try_again')}</button>
-        </div>
       )}
       {body}
     </>

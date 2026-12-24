@@ -4,12 +4,10 @@ import { useEffect, useRef } from 'react';
 import {
   addToPlaylist,
   fetchLastPlayedFromYouTube,
-  fetchLikeStatus,
   fetchPlaylistOptions,
-  type LikeStatus,
-  setTrackLiked,
 } from '@/data/music/api';
-import { LIKED_MUSIC_PLAYLIST } from '@/data/music/library';
+import { subscribeToStores } from '@/auden/db/notify';
+import { canLike, deviceLikedKeys, setDeviceLiked } from '@/auden/library/deviceLikes';
 import type { Track } from '@/data/music/types';
 import { desktop, type SavedPlayback } from '@/desktop';
 import { extensionQueryKey } from '@/extension/useExtension';
@@ -453,24 +451,18 @@ export function useDesktopPlaybackSync(onNavigate?: (to: string) => void): void 
     const playbackApi = desktop?.playback;
     if (!playbackApi?.updateTray || !playbackApi?.onTrayAction) return;
 
-    const likeKey = (videoId: string) => ['music', 'like', videoId] as const;
-    let fetchedLikeFor: string | null = null;
+    // The hearts kept on this device, read once and again whenever a list changes.
+    let liked = new Set<string>();
+    const readLikes = () =>
+      void deviceLikedKeys().then((keys) => {
+        liked = keys;
+        pushTray();
+      }).catch(() => undefined);
 
     const pushTray = () => {
       const s = usePlayer.getState();
       const videoId = s.nowPlaying?.videoId ?? null;
-      const canRate = Boolean(signedIn && videoId && !videoId.startsWith('src:'));
-      const likeData = canRate && videoId ? queryClient.getQueryData<LikeStatus>(likeKey(videoId)) : undefined;
-      if (canRate && videoId && likeData === undefined && fetchedLikeFor !== videoId) {
-        fetchedLikeFor = videoId;
-        void queryClient
-          .fetchQuery({
-            queryKey: likeKey(videoId),
-            queryFn: () => fetchLikeStatus(videoId),
-            staleTime: 5 * 60_000,
-          })
-          .catch(() => undefined);
-      }
+      const canRate = canLike(videoId);
       const canRadio = Boolean(videoId && !videoId.startsWith('src:'));
       const radioActive = Boolean(
         canRadio && (s.radioActive || s.queue[s.index]?.source?.type === 'radio'),
@@ -485,7 +477,7 @@ export function useDesktopPlaybackSync(onNavigate?: (to: string) => void): void 
         canRate,
         canRadio,
         radioActive,
-        liked: likeData === 'LIKE',
+        liked: !!videoId && liked.has(videoId),
         title: s.nowPlaying?.title ?? null,
         artist: s.nowPlaying?.artist ?? null,
         artworkUrl: s.nowPlaying?.artworkUrl ?? null,
@@ -512,18 +504,13 @@ export function useDesktopPlaybackSync(onNavigate?: (to: string) => void): void 
       }
     });
 
-    const unsubCache = queryClient.getQueryCache().subscribe((event) => {
-      if (event.type !== 'updated') return;
-      if (event.action.type !== 'success' && event.action.type !== 'setState') return;
-      const key = event.query.queryKey;
-      const currentVideoId = usePlayer.getState().nowPlaying?.videoId;
-      if (currentVideoId && key[0] === 'music' && key[1] === 'like' && key[2] === currentVideoId) {
-        pushTray();
-      }
+    readLikes();
+    const unsubLikes = subscribeToStores((stores) => {
+      if (stores.includes('playlist_entry')) readLikes();
     });
 
     const unsubAction = playbackApi.onTrayAction((action) => {
-      const { togglePlay, previous, next, toggleShuffle, cycleRepeat, setRepeat, toggleMute, nowPlaying } =
+      const { togglePlay, previous, next, toggleShuffle, cycleRepeat, setRepeat, toggleMute } =
         usePlayer.getState();
       if (action === 'togglePlay') togglePlay();
       else if (action === 'previous') previous();
@@ -535,20 +522,8 @@ export function useDesktopPlaybackSync(onNavigate?: (to: string) => void): void 
       else if (action === 'repeatOne') setRepeat('one');
       else if (action === 'toggleMute') toggleMute();
       else if (action === 'toggleLike') {
-        const videoId = nowPlaying?.videoId;
-        if (!signedIn || !videoId || videoId.startsWith('src:')) return;
-        const previousLike = queryClient.getQueryData<LikeStatus>(likeKey(videoId));
-        const nextLiked = previousLike !== 'LIKE';
-        queryClient.setQueryData<LikeStatus>(likeKey(videoId), nextLiked ? 'LIKE' : 'INDIFFERENT');
-        void setTrackLiked(videoId, nextLiked)
-          .catch(() => {
-            queryClient.setQueryData(likeKey(videoId), previousLike);
-          })
-          .finally(() => {
-            void queryClient.invalidateQueries({ queryKey: ['music', 'library', 'songs'] });
-            void queryClient.invalidateQueries({ queryKey: ['music', 'playlist', LIKED_MUSIC_PLAYLIST] });
-            void queryClient.invalidateQueries({ queryKey: ['music', 'playlist', `VL${LIKED_MUSIC_PLAYLIST}`] });
-          });
+        const track = trackFromNowPlaying();
+        if (track && canLike(track.videoId)) void setDeviceLiked(track, !liked.has(track.videoId));
       } else if (action === 'startRadio') {
         const player = usePlayer.getState();
         const track = trackFromNowPlaying();
@@ -651,7 +626,7 @@ export function useDesktopPlaybackSync(onNavigate?: (to: string) => void): void 
 
     return () => {
       unsubPlayer();
-      unsubCache();
+      unsubLikes();
       unsubAction();
       unsubRpc?.();
     };

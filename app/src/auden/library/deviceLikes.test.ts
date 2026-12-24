@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Track } from '@/data/music/types';
 import { closeAudenDb } from '../db/schema';
 import { createPlaylist, entriesOf, getPlaylist, listPlaylists } from '../playlists/store';
-import { isDeviceLiked, LIKED_PLAYLIST_ID, replaceDeviceLiked, setDeviceLiked, usesDeviceLikes } from './deviceLikes';
+import { isDeviceLiked, LIKED_PLAYLIST_ID, replaceDeviceLiked, canLike, importDeviceLikes, setDeviceLiked } from './deviceLikes';
 
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
@@ -17,15 +17,18 @@ const song = (videoId: string, title = videoId): Track => ({
   videoId, title, artists: [{ name: 'A', id: null }], album: null, durationSec: 200, explicit: false, thumbnail: null, index: null, plays: null,
 });
 
-describe('who is liked on the device', () => {
-  it('a guest, a local file and an addon song are; a signed-in YouTube song and a clip are not', () => {
-    expect(usesDeviceLikes('abcdefghijk', false)).toBe(true);
-    expect(usesDeviceLikes('auden:local:7', true)).toBe(true);
-    expect(usesDeviceLikes('src:addon:1', true)).toBe(true);
-    expect(usesDeviceLikes('abcdefghijk', true)).toBe(false);
-    expect(usesDeviceLikes('auden:clip:1', false)).toBe(false);
-    expect(usesDeviceLikes(null, false)).toBe(false);
-  });
+it('every song can be liked here; a clip and nothing cannot', () => {
+  for (const id of ['abcdefghijk', 'auden:local:7', 'src:addon:1']) expect(canLike(id)).toBe(true);
+  for (const id of ['auden:clip:1', null, undefined]) expect(canLike(id)).toBe(false);
+});
+
+it('transferred likes go after the ones already here, each once, and again adds nothing', async () => {
+  await setDeviceLiked(song('aaaaaaaaaaa'), true);
+  const account = [song('bbbbbbbbbbb'), song('aaaaaaaaaaa'), song('ccccccccccc')];
+  expect(await importDeviceLikes(account)).toBe(LIKED_PLAYLIST_ID);
+  await importDeviceLikes(account);
+  expect((await entriesOf(LIKED_PLAYLIST_ID)).map((e) => e.row?.videoId)).toEqual(['aaaaaaaaaaa', 'bbbbbbbbbbb', 'ccccccccccc']);
+  expect((await listPlaylists()).length).toBe(1);
 });
 
 describe('device likes', () => {

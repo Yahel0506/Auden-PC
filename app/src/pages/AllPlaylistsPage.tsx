@@ -15,9 +15,6 @@ import { useNewPlaylistFlow } from '@/auden/playlists/ui/newPlaylistFlow';
 import { usePlaylistEntries, type PlaylistEntry } from '@/auden/library/ui/allPlaylists';
 import { seeAllGrid } from './pageStyles';
 
-const where = (entry: PlaylistEntry) =>
-  entry.kind === 'local' ? translateUi('sidebar.on_this_device') : entry.kind === 'spotify' ? 'Spotify' : 'YouTube Music';
-
 function Cover({ entry }: { entry: PlaylistEntry }) {
   const own = useCoverOf(entry.local);
   const src = own ?? entry.thumbnail ?? null;
@@ -30,7 +27,7 @@ function Cover({ entry }: { entry: PlaylistEntry }) {
   );
 }
 
-/** Every playlist: the device's, YouTube Music's and Spotify's in one grid of covers, signed in or not. */
+/** Every playlist of the library in one grid of covers. */
 export default function AllPlaylistsPage() {
   const entries = usePlaylistEntries();
   const activeSource = usePlayer((s) => (s.nowPlaying ? (s.queue[s.index]?.source ?? null) : null));
@@ -43,8 +40,8 @@ export default function AllPlaylistsPage() {
         title={translateUi('pc.playlists')}
         trailing={
           <>
-            {/* Spotify's own page: signing in and the connection live there, which this list does not have. */}
-            <PrefetchLink to="/spotify" className={action}>Spotify</PrefetchLink>
+            {/* What a connected service holds comes in from here, when the listener asks for it. */}
+            <PrefetchLink to="/transfer" className={action}>{translateUi('home_page.transfer_your_music')}</PrefetchLink>
             <button type="button" className={action} onClick={() => useNewPlaylistFlow.getState().open()}>
               <MdAdd size={14} />
               {translateUi('library.new_playlist')}
@@ -74,7 +71,6 @@ export default function AllPlaylistsPage() {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate type-body group-hover/tile:underline">{entry.title}</span>
                       {count && <span className="block truncate type-callout text-secondary">{count}</span>}
-                      <span className="block truncate type-callout text-secondary">{where(entry)}</span>
                     </span>
                     {current && <PlayingIndicator playing={playing} plate={false} className="shrink-0 [color:var(--keyColor)]" />}
                   </span>

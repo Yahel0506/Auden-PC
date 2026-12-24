@@ -6,12 +6,12 @@ import { PrefetchLink } from '@/components/PrefetchLink';
 import { ShelfView, TrackShelf } from '@/components/music/ShelfView';
 import { EmptyState, LoadError, LoadMoreError, NeedsExtension, stateStyles } from '@/components/music/States';
 import { useNewPlaylistFlow } from '@/auden/playlists/ui/newPlaylistFlow';
-import { useHome, useLibrary, useYouTubeReady } from '@/data/music/queries';
+import { useHome, useYouTubeReady } from '@/data/music/queries';
 import type { Shelf, Track } from '@/data/music/types';
 import { HomeSkeleton } from '@/skeletons/PageSkeletons';
 import { ShelfSkeleton } from '@/skeletons/ShelfSkeleton';
 import { compose, type HomeEntry } from '@/auden/home/composer';
-import { isRecentShelf, RECENT_TITLE, withoutVideos } from '@/auden/home/filter';
+import { isRecentShelf, withoutVideos } from '@/auden/home/filter';
 import { LOCAL_SHELF_KINDS } from '@/auden/home/shelves';
 import { useHomeSettings } from '@/auden/home/settings';
 import { DjCard } from '@/auden/dj/ui/DjCard';
@@ -26,19 +26,6 @@ import { ReplayChip, ReplayYearBanner, replaySeasonOn, replaySeasonYear } from '
 import { useOnline } from '@/lib/useOnline';
 
 const RECENT_LIMIT = 20;
-const RECENT_SOURCE = { title: RECENT_TITLE, type: 'home' as const };
-
-/**
- * The account's listening history, newest first, one row per song
- * (YtMusicRepository.recentlyPlayed): the first 20, signed in only. The same
- * query as Library's Recently Played, so either page warms the other.
- */
-function useRecentlyPlayed(): Track[] {
-  const history = useLibrary('recent');
-  const first = history.data?.pages[0]?.data.tracks ?? [];
-  const seen = new Set<string>();
-  return first.filter((t) => !seen.has(t.videoId) && seen.add(t.videoId)).slice(0, RECENT_LIMIT);
-}
 
 type Remote = { kind: 'recent'; tracks: Track[] } | { kind: 'feed'; shelf: Shelf };
 
@@ -57,8 +44,8 @@ export default function HomePage() {
   const { missing } = useYouTubeReady();
   const online = useOnline();
   const home = useHome();
-  const recent = useRecentlyPlayed();
   const local = useLocalHome();
+  const recent = local.recent.slice(0, RECENT_LIMIT);
   const topPicks = useTopPicks();
   const picks = useMemo(() => shuffledPicks(topPicks.picks), [topPicks.picks]);
   const weight = useHomeSettings((s) => s.localWeight);
@@ -94,19 +81,17 @@ export default function HomePage() {
   // Waiting for the feed's first page (and for the listener's own) before composing, so nothing jumps when it lands.
   if (local.loading || (remoteActive && home.isPending)) return <HomeSkeleton />;
 
-  // YouTube's feed can carry its own, older Recently Played; the history wins, as on the phone.
-  // Hide Recents takes the feed's own copy off too (otherwise it would come back when ours goes); Hide videos drops the feed's.
+  // Recently Played is what was played in Auden; the feed's own, the account's history, is never shown. Hide videos drops the feed's.
   const allFeed = home.data?.pages.flatMap((page) => page.data) ?? [];
   const feed = hideVideos ? withoutVideos(allFeed) : allFeed;
   const showRecent = !hideRecents && recent.length > 0;
-  const remote: Remote[] = remoteActive
-    ? [
-        ...(showRecent ? [{ kind: 'recent', tracks: recent } as Remote] : []),
-        ...feed.filter((shelf) => !((showRecent || hideRecents) && isRecentShelf(shelf))).map((shelf): Remote => ({ kind: 'feed', shelf })),
-      ]
-    : [];
+  const remote: Remote[] = [
+    // Heard here, so it shows without a network too.
+    ...(showRecent ? [{ kind: 'recent', tracks: recent } as Remote] : []),
+    ...(remoteActive ? feed.filter((shelf) => !isRecentShelf(shelf)).map((shelf): Remote => ({ kind: 'feed', shelf })) : []),
+  ];
   const enabled = new Set(LOCAL_SHELF_KINDS.filter((k) => enabledMap[k]));
-  let entries: HomeEntry<Remote>[] = compose(remote, local.shelves, { enabled, localWeight: weight }, remoteActive, (r) =>
+  let entries: HomeEntry<Remote>[] = compose(remote, local.shelves, { enabled, localWeight: weight }, true, (r) =>
     r.kind === 'recent' ? r.tracks.length > 0 : r.shelf.items.length > 0,
   );
   // While more feed pages are still to come, the listener's own shelves that did not fit between the pages wait,
@@ -162,7 +147,7 @@ export default function HomePage() {
           {entry.side === 'local' ? (
             <LocalShelfView shelf={entry.shelf} tracks={local.tracks} />
           ) : entry.shelf.kind === 'recent' ? (
-            <TrackShelf title={RECENT_TITLE} to="/library/recent" tracks={entry.shelf.tracks} source={RECENT_SOURCE} />
+            <TrackShelf title={translateUi('pc.recently_played')} to="/library/recent" tracks={entry.shelf.tracks} source={{ title: translateUi('pc.recently_played'), type: 'home' }} />
           ) : (
             <ShelfView shelf={entry.shelf.shelf} />
           )}

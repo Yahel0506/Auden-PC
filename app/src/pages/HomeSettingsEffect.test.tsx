@@ -11,17 +11,18 @@ const video = { type: 'song', videoId: 'v2', title: 'V', isVideo: true };
 vi.mock('@/data/music/queries', () => ({
   useYouTubeReady: () => ({ missing: false, ready: true }),
   useHome: () => ({
-    data: { pages: [{ data: [{ title: 'Feed A', layout: 'list', items: [song] }, { title: 'Vids', layout: 'video', items: [video] }] }] },
+    data: { pages: [{ data: [{ title: 'Feed A', layout: 'list', items: [song] }, { title: 'Recently Played', layout: 'list', items: [song] }, { title: 'Vids', layout: 'video', items: [video] }] }] },
     isPending: false,
     isError: false,
     hasNextPage: false,
   }),
-  useLibrary: () => ({ data: { pages: [{ data: { tracks: [{ videoId: 'r1', title: 'R' }] } }] } }),
 }));
-vi.mock('@/lib/useOnline', () => ({ useOnline: () => true }));
+let online = true;
+vi.mock('@/lib/useOnline', () => ({ useOnline: () => online }));
 vi.mock('@/auden/home/useLocalHome', () => ({
   useLocalHome: () => ({
     loading: false,
+    recent: [{ videoId: 'r1', title: 'R' }],
     tracks: [],
     shelves: [
       { kind: 'LOOP', title: 'Loop', subtitle: '', items: [song] },
@@ -67,11 +68,20 @@ function shown(): string[] {
 describe('the Home settings change Home', () => {
   it('shows everything by default', () => {
     const all = shown();
+    // The account's own history, inside the feed, never shows.
+    expect(all).not.toContain('feed:Recently Played');
     for (const t of ['recent', 'feed:Feed A', 'feed:Vids', 'local:LOOP', 'local:PLAYLISTS', 'mood', 'picks']) expect(all).toContain(t);
   });
   it('Hide Recents takes the Recently Played shelf off', () => {
     useHomeSettings.setState({ hideRecents: true });
     expect(shown()).not.toContain('recent');
+  });
+  it('without a network, what was heard here stays and the feed goes', () => {
+    online = false;
+    const all = shown();
+    online = true;
+    expect(all).toContain('recent');
+    expect(all.some((t) => t.startsWith('feed:'))).toBe(false);
   });
   it('Hide videos takes the video shelves off', () => {
     useHomeSettings.setState({ hideVideos: true });

@@ -3,7 +3,7 @@ import { MdAdd } from '@/components/icons/mobile';
 import { useState } from 'react';
 import { detailButton } from '@/components/music/DetailHeader';
 
-/** "Save to Device" in a detail header: keeps a copy on this device that gains new songs by itself. */
+/** "Save to Device" in a detail header: keeps a copy in the library, brought up to date from its own menu. */
 export function SaveToDeviceButton({ onSave }: { onSave: () => Promise<unknown> }) {
   const [busy, setBusy] = useState(false);
   return (

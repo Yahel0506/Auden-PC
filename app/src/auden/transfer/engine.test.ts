@@ -5,13 +5,23 @@ import { fakeDeps, unit } from './fakes';
 const base = { note: 'note' } as const;
 
 describe('to this computer', () => {
-  it('saves a YouTube playlist, an album and the likes as copies, and reads the likes as the liked-songs list', async () => {
+  it('saves a YouTube playlist and an album as copies, and the likes into the likes kept here', async () => {
     const deps = fakeDeps();
     const results = await runTransfer(deps, { ...base, source: 'ytmusic', target: 'device', units: [unit('likes', 'liked', 'Liked'), unit('playlist', 'VLPL1'), unit('album', 'MPREb_x')] });
     expect(results.map((r) => r.status)).toEqual(['done', 'done', 'done']);
-    expect(vi.mocked(deps.saveYouTubeCopy).mock.calls.map((c) => c[0])).toEqual(['VLLM', 'VLPL1', 'MPREb_x']);
+    expect(vi.mocked(deps.saveYouTubeCopy).mock.calls.map((c) => c[0])).toEqual(['VLPL1', 'MPREb_x']);
+    expect(vi.mocked(deps.likeOnDevice).mock.calls[0]![0].map((t) => t.videoId)).toEqual(['l1', 'l2']);
     expect(deps.createAccountPlaylist).not.toHaveBeenCalled();
     expect(deps.likeInAccount).not.toHaveBeenCalled();
+  });
+
+  it('looks up Spotify likes and adds what was found to the likes, naming the rest', async () => {
+    const deps = fakeDeps();
+    const [r] = await runTransfer(deps, { ...base, source: 'spotify', target: 'device', units: [unit('likes', 'liked', 'Liked')] });
+    expect(r).toMatchObject({ status: 'done', matched: 2, playlistId: 'liked' });
+    expect(r!.missing).toHaveLength(1);
+    expect(vi.mocked(deps.likeOnDevice).mock.calls[0]![0].map((t) => t.videoId)).toEqual(['yt-s1', 'yt-s2']);
+    expect(deps.saveSpotifyCopy).not.toHaveBeenCalled();
   });
 
   it('reports the Spotify songs that found no match, by name', async () => {

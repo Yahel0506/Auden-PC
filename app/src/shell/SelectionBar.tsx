@@ -6,7 +6,7 @@ import { addToPlaylist, newPlaylist } from '@/auden/playlists/actions';
 import { useLocalPlaylists } from '@/auden/playlists/store';
 import { Menu, MenuItem } from '@/components/Menu';
 import { AddToPlaylistIcon, DownloadIcon, LikeIcon, PlayLastIcon, PlayNextIcon, RemoveFromPlaylistIcon } from '@/components/icons/MenuIcons';
-import { useSetLiked, useSignedIn } from '@/data/music/queries';
+import { canLike, setDeviceLiked } from '@/auden/library/deviceLikes';
 import type { Track } from '@/data/music/types';
 import { downloadTrack } from '@/playback/download';
 import { usePlayer } from '@/state/player';
@@ -44,8 +44,6 @@ export function SelectionBar() {
   const selecting = useSelection((s) => s.selecting);
   const count = useSelection((s) => s.count);
   const selectionContext = useSelection((s) => s.selectionContext);
-  const signedIn = useSignedIn();
-  const setLiked = useSetLiked();
   const playlists = useLocalPlaylists();
   const sidePanel = useUi((s) => s.sidePanel);
   const [playlistAnchor, setPlaylistAnchor] = useState<HTMLElement | null>(null);
@@ -79,9 +77,12 @@ export function SelectionBar() {
     toast(t('selection.toast_added_to_queue'));
   };
 
-  const like = () => {
-    for (const track of picks().filter(ownSong)) {
-      setLiked.mutate({ videoId: track.videoId, liked: true }, { onError: () => toast(t('selection.toast_likes_failed')) });
+  const like = async () => {
+    // From the last to the first: each goes to the top, so the first picked ends up first.
+    try {
+      for (const track of picks().filter((p) => canLike(p.videoId)).reverse()) await setDeviceLiked(track, true);
+    } catch {
+      toast(t('selection.toast_likes_failed'));
     }
   };
 
@@ -138,7 +139,7 @@ export function SelectionBar() {
         <BarAction icon={<PlayNextIcon size={17} />} label={t('selection.play_next')} onClick={playNext} disabled={none} />
         <BarAction icon={<PlayLastIcon size={17} />} label={t('selection.add_to_queue')} onClick={addToQueue} disabled={none} />
         <BarAction icon={<AddToPlaylistIcon size={17} />} label={t('selection.add_to_playlist')} onClick={setPlaylistAnchor} disabled={none} />
-        {signedIn && <BarAction icon={<LikeIcon size={17} />} label={t('selection.like')} onClick={like} disabled={none} />}
+        <BarAction icon={<LikeIcon size={17} />} label={t('selection.like')} onClick={() => void like()} disabled={none} />
         {canRemove && (
           <BarAction icon={<RemoveFromPlaylistIcon size={17} />} label={t('selection.remove_from_playlist')} onClick={removeFromPlaylist} disabled={none} />
         )}

@@ -18,6 +18,8 @@ export function fakeDeps(over: Partial<TransferDeps> = {}) {
     saveSpotifyCopy: vi.fn(async (_id: string, title: string) => ({ playlistId: `copy-${title}`, created: true, added: 2, removed: 0, name: title, unmatched: 1, matched: 2, missing: ['Lost · Band'] })),
     readSpotify: vi.fn(async () => ({ items: [{ id: 's1', title: 'S1' }, { id: 's2', title: 'S2' }, { id: 's3', title: 'S3', artist: 'Nobody' }], complete: true })),
     match: vi.fn(async (item: { id: string }) => (item.id === 's3' ? null : track(`yt-${item.id}`))),
+    readYouTubeLikes: vi.fn(async () => [track('l1'), track('l2')]),
+    likeOnDevice: vi.fn(async (_tracks: Track[]) => 'liked'),
     createAccountPlaylist: vi.fn(async () => 'PL-new'),
     likeInAccount: vi.fn(async () => undefined),
     importFile: vi.fn(async () => ({ playlistId: 'imported' })),

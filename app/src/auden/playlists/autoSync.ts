@@ -35,12 +35,13 @@ interface AutoSyncSettings {
 export const useAutoSyncSettings = create<AutoSyncSettings>()(
   persist(
     (set) => ({
-      enabled: true,
+      enabled: false,
       alsoOnDataSaver: false,
       setEnabled: (enabled) => set({ enabled }),
       setAlsoOnDataSaver: (alsoOnDataSaver) => set({ alsoOnDataSaver }),
     }),
-    { name: 'auden:autosync', version: 1, partialize: (s) => ({ enabled: s.enabled, alsoOnDataSaver: s.alsoOnDataSaver }) },
+    // Version 2: off until asked for. A copy is brought up to date by hand, from its own menu.
+    { name: 'auden:autosync', version: 2, migrate: (old) => ({ ...(old as AutoSyncSettings), enabled: false }), partialize: (s) => ({ enabled: s.enabled, alsoOnDataSaver: s.alsoOnDataSaver }) },
   ),
 );
 
@@ -92,9 +93,9 @@ export interface OfflineReport {
   asking: number;
 }
 
-/** Whether the offline pass may run now: copies on, "Keep playlists updated" on, and a link that is not metered. */
-export function offlinePassAllowed(s: { enabled: boolean; keepUpdated: boolean }, dataSaver: boolean): boolean {
-  return s.enabled && s.keepUpdated && !dataSaver;
+/** Whether the offline pass may run now: "Keep playlists updated" on, and a link that is not metered. */
+export function offlinePassAllowed(s: { keepUpdated: boolean }, dataSaver: boolean): boolean {
+  return s.keepUpdated && !dataSaver;
 }
 
 const OFFLINE_STAMP = 'offline:';

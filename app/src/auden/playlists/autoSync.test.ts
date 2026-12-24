@@ -145,11 +145,10 @@ describe('announce / runOnce', () => {
 
 
 describe('the offline pass (Keep playlists updated)', () => {
-  it('needs copies on, the switch on, and a link that is not metered', () => {
-    expect(offlinePassAllowed({ enabled: true, keepUpdated: true }, false)).toBe(true);
-    expect(offlinePassAllowed({ enabled: false, keepUpdated: true }, false)).toBe(false);
-    expect(offlinePassAllowed({ enabled: true, keepUpdated: false }, false)).toBe(false);
-    expect(offlinePassAllowed({ enabled: true, keepUpdated: true }, true)).toBe(false);
+  it('needs the switch on and a link that is not metered', () => {
+    expect(offlinePassAllowed({ keepUpdated: true }, false)).toBe(true);
+    expect(offlinePassAllowed({ keepUpdated: false }, false)).toBe(false);
+    expect(offlinePassAllowed({ keepUpdated: true }, true)).toBe(false);
   });
 
   it('runs after the cloud copies even when their own switch is off, under the same lock, and speaks only when it did something', async () => {

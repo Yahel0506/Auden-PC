@@ -11,10 +11,9 @@ vi.mock('@/auden/playlists/ui/newPlaylistFlow', () => ({ useNewPlaylistFlow: { g
 vi.mock('@/data/music/queries', () => ({
   useYouTubeReady: () => ({ missing: false, ready: true }),
   useHome: () => ({ data: { pages: [{ data: [] }] }, isPending: false, isError: false, hasNextPage: false }),
-  useLibrary: () => ({ data: undefined }),
 }));
 vi.mock('@/lib/useOnline', () => ({ useOnline: () => true }));
-vi.mock('@/auden/home/useLocalHome', () => ({ useLocalHome: () => ({ loading: false, shelves: [], tracks: [] }) }));
+vi.mock('@/auden/home/useLocalHome', () => ({ useLocalHome: () => ({ loading: false, recent: [], shelves: [], tracks: [] }) }));
 vi.mock('@/auden/home/useTopPicks', () => ({ useTopPicks: () => ({ picks: [] }) }));
 vi.mock('@/auden/dj/ui/DjCard', () => ({ DjCard: () => null }));
 vi.mock('@/auden/replay/ui/useReplaySummary', () => ({ useHasReplay: () => true }));

@@ -15,13 +15,18 @@ import { buildLocalShelves, textFor, type LocalShelf } from './shelves';
 import type { Track } from '@/data/music/types';
 
 export interface LocalHome {
+  /** What was played here, the latest first. */
+  recent: Track[];
   shelves: LocalShelf[];
   tracks: ReadonlyMap<string, Track>;
   loading: boolean;
 }
 
-const EMPTY: LocalHome = { shelves: [], tracks: new Map(), loading: true };
-const FAILED: LocalHome = { shelves: [], tracks: new Map(), loading: false };
+/** The songs the Recently Played page lists. */
+const RECENT_KEPT = 200;
+
+const EMPTY: LocalHome = { recent: [], shelves: [], tracks: new Map(), loading: true };
+const FAILED: LocalHome = { recent: [], shelves: [], tracks: new Map(), loading: false };
 
 /**
  * The listener's own shelves. Recomputed when Home opens and when the library, a playlist, the covers or the
@@ -71,7 +76,8 @@ export function useLocalHome(): LocalHome {
         },
         { now, online },
       );
-      return { shelves: buildLocalShelves(inputs.played, inputs.library, inputs.playlists, now, textFor()), tracks: inputs.tracks, loading: false };
+      const recent = [...inputs.played].sort((a, b) => b.lastPlayedAt - a.lastPlayedAt).slice(0, RECENT_KEPT).flatMap((p) => inputs.tracks.get(p.id) ?? []);
+      return { recent, shelves: buildLocalShelves(inputs.played, inputs.library, inputs.playlists, now, textFor()), tracks: inputs.tracks, loading: false };
     },
   });
   if (query.isError) {

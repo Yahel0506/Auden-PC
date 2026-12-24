@@ -14,6 +14,10 @@ export interface EngineDeps {
   saveYouTubeCopy(browseId: string, title: string, thumbnail: string | null): Promise<SaveOutcome>;
   /** Saves a Spotify playlist as a copy on this computer, every song looked up on YouTube Music. */
   saveSpotifyCopy(playlistId: string, title: string, cover: string | null): Promise<SaveOutcome>;
+  /** The YouTube Music account's liked songs, newest first. */
+  readYouTubeLikes(): Promise<Track[]>;
+  /** Adds songs to "Liked songs" on this computer (a write to Auden only). Returns that list's id. */
+  likeOnDevice(tracks: Track[]): Promise<string>;
   /** A Spotify playlist's songs, and whether the read reached the end. */
   readSpotify(playlistId: string): Promise<{ items: SpotifyListItem[]; complete: boolean }>;
   /** The YouTube Music song for a Spotify song; null when none. */
@@ -100,14 +104,33 @@ function untilAborted<T>(work: Promise<T>, signal?: AbortSignal): Promise<T> {
 
 const failed = (unit: Unit, error: string): UnitResult => ({ unit, status: 'failed', matched: 0, missing: [], error });
 
-async function toDevice(unit: Unit, source: SourceId, deps: EngineDeps, o: RunOptions): Promise<UnitResult> {
+/** An account's likes become Auden's own likes, never a playlist of their own. */
+async function likesToDevice(unit: Unit, source: SourceId, deps: EngineDeps, o: RunOptions, within: (share: number) => void): Promise<UnitResult> {
+  let tracks: Track[];
+  let missing: string[] = [];
+  if (source === 'spotify') {
+    // Nothing is ever taken off here, so a read that stopped short still brings what it has.
+    const { items } = await deps.readSpotify(unit.ref);
+    let looked = 0;
+    const matches = await mapLimit(items, 4, o.signal, (item, i) => deps.match(item, i).catch(() => null), () => within(++looked / Math.max(1, items.length)));
+    tracks = matches.filter((m): m is Track => m !== null);
+    missing = items.filter((_, i) => matches[i] === null).map(label);
+  } else tracks = await deps.readYouTubeLikes();
+  if (!tracks.length) return { ...failed(unit, 'no songs'), missing };
+  if (o.signal?.aborted) throw new Cancelled();
+  const playlistId = await deps.likeOnDevice(tracks);
+  return { unit, status: 'done', matched: source === 'spotify' ? tracks.length : 0, missing, playlistId };
+}
+
+async function toDevice(unit: Unit, source: SourceId, deps: EngineDeps, o: RunOptions, within: (share: number) => void): Promise<UnitResult> {
   if (source === 'files') {
     const file = o.files?.get(unit.id);
     if (!file) return failed(unit, 'file missing');
     const made = await deps.importFile(file);
     return made.playlistId ? { unit, status: 'done', matched: 0, missing: [], playlistId: made.playlistId } : failed(unit, 'nothing made');
   }
-  const outcome = source === 'spotify' ? await deps.saveSpotifyCopy(unit.ref, unit.title, unit.thumbnail ?? null) : await deps.saveYouTubeCopy(unit.kind === 'likes' ? 'VLLM' : unit.ref, unit.title, unit.thumbnail ?? null);
+  if (unit.kind === 'likes') return likesToDevice(unit, source, deps, o, within);
+  const outcome = source === 'spotify' ? await deps.saveSpotifyCopy(unit.ref, unit.title, unit.thumbnail ?? null) : await deps.saveYouTubeCopy(unit.ref, unit.title, unit.thumbnail ?? null);
   if ('failed' in outcome) return failed(unit, outcome.failed);
   return { unit, status: 'done', matched: outcome.matched ?? 0, missing: outcome.missing ?? [], playlistId: outcome.playlistId };
 }
@@ -153,7 +176,7 @@ export async function runTransfer(deps: EngineDeps, o: RunOptions): Promise<Unit
     tell(0);
     let result: UnitResult;
     try {
-      result = await untilAborted(o.target === 'device' ? toDevice(unit, o.source, deps, o) : toAccount(unit, deps, o, tell), o.signal);
+      result = await untilAborted(o.target === 'device' ? toDevice(unit, o.source, deps, o, tell) : toAccount(unit, deps, o, tell), o.signal);
     } catch (error) {
       if (error instanceof Cancelled || o.signal?.aborted) throw new Cancelled();
       result = failed(unit, error instanceof Error ? error.message : 'failed');

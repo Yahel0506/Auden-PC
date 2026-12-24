@@ -4,12 +4,11 @@ import {
   useInfiniteQuery,
   useMutation,
   useQuery,
-  type InfiniteData,
 } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import type { DetectedExtension } from '@bitchord/shared/bridge';
 import { extensionQueryKey, useExtension } from '@/extension/useExtension';
-import { useYtAuth, ytAuthSnapshot } from '@/extension/useYtAuth';
+import { useYtAuth } from '@/extension/useYtAuth';
 import { queryClient } from '@/lib/queryClient';
 import {
   addToPlaylist,
@@ -19,7 +18,6 @@ import {
   fetchCategories,
   fetchExplore,
   fetchHome,
-  fetchLibrary,
   fetchLibraryPlaylists,
   fetchLikeStatus,
   fetchPlaylist,
@@ -27,8 +25,6 @@ import {
   fetchSearch,
   fetchSearchFiltered,
   fetchSuggestions,
-  setListSaved,
-  setTrackLiked,
   setTrackDisliked,
   removeFromPlaylist,
   removeFromHistory,
@@ -36,8 +32,8 @@ import {
   type Paged,
 } from './api';
 import type { ServerSearchFilter } from './searchFilter';
-import { isLibrarySection, LIKED_MUSIC_PLAYLIST, type LibrarySection } from './library';
-import type { AlbumPage, MusicItem, BrowseLink, BrowsePage, HeaderInfo, PlaylistPage, Shelf, Track } from './types';
+import { LIKED_MUSIC_PLAYLIST } from './library';
+import type { MusicItem, BrowseLink, PlaylistPage, Shelf, Track } from './types';
 
 // TanStack Query for every browse request (prompt §1: caching, dedupe,
 // retries). YouTube requests need the extension, so every query waits for it;
@@ -177,9 +173,6 @@ export function prefetchPageData(pathname: string): void {
   if (kind === 'album') void queryClient.prefetchQuery(albumQuery(decoded));
   else if (kind === 'artist') void queryClient.prefetchQuery(artistQuery(decoded));
   else if (kind === 'playlist') void queryClient.prefetchInfiniteQuery(playlistQuery(decoded));
-  else if (kind === 'library' && isLibrarySection(decoded) && ytAuthSnapshot().signedIn) {
-    void queryClient.prefetchInfiniteQuery(libraryQuery(decoded));
-  }
 }
 
 // ---- Signed in (prompt §5.3) ------------------------------------------------------
@@ -190,22 +183,7 @@ export function useSignedIn(): boolean {
   return auth.state === 'ready' && auth.auth.signedIn;
 }
 
-type LibraryPageParam = (() => Promise<Paged<BrowsePage>>) | null;
-export const libraryQuery = (section: LibrarySection) =>
-  infiniteQueryOptions({
-    queryKey: ['music', 'library', section],
-    queryFn: ({ pageParam }: { pageParam: LibraryPageParam }) => (pageParam ? pageParam() : fetchLibrary(section)),
-    initialPageParam: null as LibraryPageParam,
-    getNextPageParam: (last) => last.next ?? undefined,
-    staleTime: 2 * 60_000,
-  });
-
-export function useLibrary(section: LibrarySection) {
-  const signedIn = useSignedIn();
-  return useInfiniteQuery({ ...libraryQuery(section), enabled: signedIn });
-}
-
-/** The sidebar's playlist list. */
+/** The account's playlists: read only while the listener picks one to import. */
 export function useLibraryPlaylists() {
   const signedIn = useSignedIn();
   return useQuery({
@@ -225,52 +203,6 @@ export function useLikeStatus(videoId: string | null) {
     queryFn: () => fetchLikeStatus(videoId!),
     enabled: signedIn && !!videoId,
     staleTime: 5 * 60_000,
-  });
-}
-
-type LikeListener = (videoId: string, liked: boolean) => void;
-const likeListeners = new Set<LikeListener>();
-
-/** Hears every like or unlike made here (and its rollback), for Auden Connect to pass on. */
-export function onLocalLike(listener: LikeListener): () => void {
-  likeListeners.add(listener);
-  return () => likeListeners.delete(listener);
-}
-
-function announceLike(videoId: string, liked: boolean) {
-  for (const listener of likeListeners) listener(videoId, liked);
-}
-
-function refreshLikedLists() {
-  void queryClient.invalidateQueries({ queryKey: ['music', 'library', 'songs'] });
-  void queryClient.invalidateQueries({ queryKey: ['music', 'playlist', LIKED_MUSIC_PLAYLIST] });
-  void queryClient.invalidateQueries({ queryKey: ['music', 'playlist', `VL${LIKED_MUSIC_PLAYLIST}`] });
-}
-
-/**
- * A like made on another device that already told YouTube: repaint the star
- * and the liked lists here without rating again.
- */
-export function applyRemoteLike(videoId: string, liked: boolean) {
-  queryClient.setQueryData<LikeStatus>(likeKey(videoId), liked ? 'LIKE' : 'INDIFFERENT');
-  refreshLikedLists();
-}
-
-/** Like or unlike, shown at once and put back if YouTube refuses. */
-export function useSetLiked() {
-  return useMutation({
-    mutationFn: ({ videoId, liked }: { videoId: string; liked: boolean }) => setTrackLiked(videoId, liked),
-    onMutate: ({ videoId, liked }) => {
-      const previous = queryClient.getQueryData<LikeStatus>(likeKey(videoId));
-      queryClient.setQueryData<LikeStatus>(likeKey(videoId), liked ? 'LIKE' : 'INDIFFERENT');
-      announceLike(videoId, liked);
-      return { previous };
-    },
-    onError: (_error, { videoId }, context) => {
-      queryClient.setQueryData(likeKey(videoId), context?.previous);
-      announceLike(videoId, context?.previous === 'LIKE');
-    },
-    onSettled: refreshLikedLists,
   });
 }
 
@@ -311,28 +243,6 @@ export function useRemoveFromHistory() {
   return useMutation({
     mutationFn: ({ token }: { token: string }) => removeFromHistory(token),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['music', 'library'] }),
-  });
-}
-
-/** Writes an album's or playlist's "in library" state into whichever cached page shows it. */
-function markSaved(playlistId: string, saved: boolean) {
-  const apply = <T extends { library: HeaderInfo['library'] }>(page: T | null | undefined): T | null | undefined =>
-    page?.library?.playlistId === playlistId ? { ...page, library: { playlistId, saved } } : page;
-  queryClient.setQueriesData<AlbumPage>({ queryKey: ['music', 'album'] }, (page) => apply(page) ?? undefined);
-  queryClient.setQueriesData<InfiniteData<PlaylistChunk>>({ queryKey: ['music', 'playlist'] }, (data) =>
-    data && { ...data, pages: data.pages.map((chunk) => ({ ...chunk, header: apply(chunk.header) ?? null })) },
-  );
-}
-
-/** "Add to Library" on an album or playlist header. */
-export function useSetListSaved() {
-  return useMutation({
-    mutationFn: ({ playlistId, saved }: { playlistId: string; saved: boolean }) => setListSaved(playlistId, saved),
-    onMutate: ({ playlistId, saved }) => markSaved(playlistId, saved),
-    onError: (_error, { playlistId, saved }) => markSaved(playlistId, !saved),
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: ['music', 'library'] });
-    },
   });
 }
 
