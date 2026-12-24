@@ -181,6 +181,7 @@
   "playlists_cloud_saver.no_songs_matched": "לא נמצאה התאמה לאף שיר.",
   "playlists_cloud_saver.nothing_to_save": "לא היה מה לשמור.",
   "playlists_cloud_saver.save_failed": "לא ניתן לשמור את הפלייליסט. בדקו את החיבור ונסו שוב.",
+  "playlists_cloud_saver.search_limited": "YouTube Music מגביל כרגע חיפושים מהחיבור הזה. מה שנמצא נשמר; נסו שוב בעוד זמן מה.",
   "playlists_transfer.import_complete": "״{name}״: {count, plural, one {שיר אחד יובא.} other {# שירים יובאו.}}",
   "playlists_transfer.import_with_unmatched": "״{name}״: נמצאו {found} מתוך {total, plural, one {שיר אחד} other {# שירים}}, לא נמצאו {missing}.",
   "spotify_failure.connect_spotify_to_see_library": "חברו את חשבון Spotify כדי לראות את הספרייה שלכם",

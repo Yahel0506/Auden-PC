@@ -181,6 +181,7 @@
   "playlists_cloud_saver.no_songs_matched": "無法匹配任何歌曲。",
   "playlists_cloud_saver.nothing_to_save": "沒有需要儲存的內容。",
   "playlists_cloud_saver.save_failed": "無法儲存此播放清單。請檢查連接並重試。",
+  "playlists_cloud_saver.search_limited": "YouTube Music 目前限制了此網路連線的搜尋。已找到的內容會保留，請稍後再試。",
   "playlists_transfer.import_complete": "“{name}”：{count, plural, one {# 首歌曲已導入。} other {# 首歌曲已導入。}}",
   "playlists_transfer.import_with_unmatched": "“{name}”：共 {total, plural, one {# 首歌曲} other {# 首歌曲}}，找到 {found} 首，未找到 {missing} 首。",
   "spotify_failure.connect_spotify_to_see_library": "連線 Spotify 賬號以檢視你的媒體庫",

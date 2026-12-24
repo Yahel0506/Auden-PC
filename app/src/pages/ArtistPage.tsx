@@ -6,6 +6,8 @@ import { useParams } from 'react-router';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { BackButton, overlayGlassButtonClass } from '@/components/BackButton';
 import { ShareIcon } from '@/components/icons/MenuIcons';
+import { SfStar, SfStarFill } from '@/components/icons/mobile';
+import { followArtists, unfollowArtist, useFollowedArtists } from '@/auden/library/followedArtists';
 import { PlayIcon } from '@/components/icons/Transport';
 import { desktop } from '@/desktop';
 import { Artwork } from '@/components/music/Artwork';
@@ -437,6 +439,26 @@ function AboutSignature({
   );
 }
 
+/** The phone's star: keeps the artist in Auden's own library, on this device. Nothing is sent to any account. */
+function FollowButton({ id, name, thumb }: { id: string; name: string; thumb: string | null }) {
+  const followed = useFollowedArtists().some((a) => a.id === id);
+  if (!id.startsWith('UC')) return null;
+  const label = translateUi(followed ? 'ui.remove_from_library' : 'ui.add_to_library');
+  return (
+    <button
+      type="button"
+      className={`${overlayGlassButtonClass} absolute top-4 right-[calc(var(--body-gutter)+44px)] z-2`}
+      style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
+      aria-label={label}
+      aria-pressed={followed}
+      title={label}
+      onClick={() => (followed ? unfollowArtist(id) : followArtists([{ id, name, thumb, originService: 'YT_MUSIC', originId: id, addedAt: Date.now() }]))}
+    >
+      {followed ? <SfStarFill size={19} /> : <SfStar size={19} />}
+    </button>
+  );
+}
+
 /**
  * An artist (report §4): full-bleed hero with the name and Play, Top Songs,
  * then shelves. Where Apple Music has the artist, the page takes Apple's
@@ -539,6 +561,7 @@ export default function ArtistPage() {
         style={heroGlassStyle}
       >
         <BackButton variant="overlay" className="absolute top-4 left-(--body-gutter) z-2" />
+        <FollowButton id={data.id} name={data.name} thumb={data.heroImage} />
         <button
           type="button"
           className={`${overlayGlassButtonClass} absolute top-4 right-(--body-gutter) z-2`}

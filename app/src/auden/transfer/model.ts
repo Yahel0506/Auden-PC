@@ -12,6 +12,8 @@ export interface Unit {
   id: string;
   kind: Kind;
   title: string;
+  /** Who it is by: an album's artist, a playlist's owner. */
+  subtitle?: string | null;
   thumbnail?: string | null;
   ref: string;
 }
@@ -35,11 +37,8 @@ const NO = (reason: string): Support => ({ ok: false, reason });
 export function support(source: SourceId, target: TargetId, kind: Kind): Support {
   if (source === 'files') return target === 'device' && kind === 'file' ? { ok: true } : NO('transfer.no_pair');
   if (source === target) return NO('transfer.no_pair');
-  if (kind === 'artist') return NO(target === 'device' ? 'transfer.no_artists_here' : 'transfer.no_artists_write');
-  if (kind === 'album') {
-    if (source === 'spotify') return NO(target === 'device' ? 'transfer.no_spotify_albums' : 'transfer.no_albums_write');
-    return target === 'device' ? { ok: true } : NO('transfer.no_pair');
-  }
+  if (kind === 'artist' && target !== 'device') return NO('transfer.no_artists_write');
+  if (kind === 'album' && target !== 'device') return NO('transfer.no_albums_write');
   return { ok: true };
 }
 

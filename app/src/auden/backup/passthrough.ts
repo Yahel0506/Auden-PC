@@ -117,6 +117,11 @@ export function readHeldExtras(): HeldExtras {
   }
 }
 
+/** The artists followed here, kept where the phone's are: one list, whichever side it was made on. */
+export function setHeldFollowed(followedArtists: FollowedArtist[]): void {
+  localStorage.setItem(EXTRAS_KEY, JSON.stringify({ ...readHeldExtras(), followedArtists } satisfies HeldExtras));
+}
+
 export function holdExtras(file: Pick<BackupFile, 'library' | 'listenTogether'>): void {
   const { followedArtists, playlistOrigins } = file.library ?? {};
   const { listenTogether } = file;

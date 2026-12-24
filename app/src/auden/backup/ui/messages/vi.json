@@ -181,6 +181,7 @@
   "playlists_cloud_saver.no_songs_matched": "Không tìm thấy bài hát nào tương ứng.",
   "playlists_cloud_saver.nothing_to_save": "Không có gì để lưu.",
   "playlists_cloud_saver.save_failed": "Không thể lưu danh sách phát này. Hãy kiểm tra kết nối rồi thử lại.",
+  "playlists_cloud_saver.search_limited": "YouTube Music đang tạm giới hạn tìm kiếm từ kết nối này. Những gì đã tìm thấy vẫn được giữ lại; hãy thử lại sau.",
   "playlists_transfer.import_complete": "“{name}”: {count, plural, one {# bài hát đã nhập.} other {# bài hát đã nhập.}}",
   "playlists_transfer.import_with_unmatched": "“{name}”: tìm thấy {found} trên tổng {total, plural, one {# bài hát} other {# bài hát}}, không tìm thấy {missing}.",
   "spotify_failure.connect_spotify_to_see_library": "Kết nối tài khoản Spotify để xem thư viện",

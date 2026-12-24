@@ -181,6 +181,7 @@
   "playlists_cloud_saver.no_songs_matched": "Non è stato possibile abbinare alcun brano.",
   "playlists_cloud_saver.nothing_to_save": "Non c'era nulla da salvare.",
   "playlists_cloud_saver.save_failed": "Impossibile salvare questa playlist. Controlla la connessione e riprova.",
+  "playlists_cloud_saver.search_limited": "YouTube Music sta limitando le ricerche da questa connessione. Ciò che è stato trovato viene conservato; riprova più tardi.",
   "playlists_transfer.import_complete": "«{name}»: {count, plural, one {# brano importato.} other {# brani importati.}}",
   "playlists_transfer.import_with_unmatched": "«{name}»: trovati {found} brani su {total, plural, one {# brano} other {# brani}}, {missing} non trovati.",
   "spotify_failure.connect_spotify_to_see_library": "Collega il tuo account Spotify per vedere la libreria",

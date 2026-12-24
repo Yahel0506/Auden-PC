@@ -181,6 +181,7 @@
   "playlists_cloud_saver.no_songs_matched": "一致する曲が見つかりませんでした。",
   "playlists_cloud_saver.nothing_to_save": "保存するものがありませんでした。",
   "playlists_cloud_saver.save_failed": "プレイリストを保存できませんでした。接続を確認して再試行してください。",
+  "playlists_cloud_saver.search_limited": "YouTube Music は現在、この接続からの検索を制限しています。見つかった曲は保存されています。しばらくしてからもう一度お試しください。",
   "playlists_transfer.import_complete": "「{name}」：{count, plural, one {#曲をインポートしました。} other {#曲をインポートしました。}}",
   "playlists_transfer.import_with_unmatched": "「{name}」：{total, plural, one {#曲} other {#曲}}中{found}曲が見つかり、{missing}曲は見つかりませんでした。",
   "spotify_failure.connect_spotify_to_see_library": "ライブラリを表示するにはSpotifyアカウントを接続してください",

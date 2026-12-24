@@ -3,6 +3,7 @@ import type { Innertube, Types } from 'youtubei.js/web';
 import { getBridge } from '@/extension/bridge';
 import { ensureYtAuth, identityOf, noteMusicIdentity } from '@/extension/useYtAuth';
 import { trackLog } from '../trackLog';
+import { unlessBlocked } from './blocked';
 
 /**
  * The page's YouTube.js instance, created on first use (YouTube.js is large,
@@ -101,6 +102,9 @@ export async function browseAsAndroidMusic(yt: Innertube, browseId: string): Pro
 
 const YOUTUBE_HOSTS = new Set(['music.youtube.com', 'www.youtube.com', 'youtube.com']);
 
+/** A request YouTube never answers would leave whoever asked waiting for good: a call gets this long, a script twice. */
+const REQUEST_TIMEOUT_MS = 30_000;
+
 /** Headers a page may send without triggering a CORS preflight. */
 const SAFELISTED = new Set(['accept', 'accept-language', 'content-language']);
 
@@ -133,14 +137,17 @@ async function simpleRequestFetch(input: RequestInfo | URL, init?: RequestInit):
   }
   if (body != null) headers.set('Content-Type', 'text/plain;charset=UTF-8');
 
-  return fetch(url, {
+  const deadline = AbortSignal.timeout(isInnertubeCall(url) ? REQUEST_TIMEOUT_MS : REQUEST_TIMEOUT_MS * 2);
+  const asked = init?.signal ?? request?.signal;
+  const send = () => fetch(url, {
     method,
     headers,
     body: body ?? null,
-    signal: init?.signal ?? request?.signal ?? null,
+    signal: asked ? AbortSignal.any([asked, deadline]) : deadline,
     // Anonymous: the user's YouTube cookies never ride along on page requests.
     credentials: 'omit',
   });
+  return isInnertubeCall(url) ? unlessBlocked(url, send) : send();
 }
 
 function isInnertubeCall(url: URL): boolean {
@@ -166,15 +173,17 @@ async function signedFetch(input: RequestInfo | URL, init?: RequestInit): Promis
   if (body === undefined && request && method !== 'GET') body = await request.text();
   if (body != null && typeof body !== 'string') body = await new Response(body).text();
 
-  const response = await bridge.call(
-    'yt.fetch',
-    { url: url.toString(), method, headers, ...(typeof body === 'string' && { body }), auth: true },
-    { ...(init?.signal && { signal: init.signal }) },
-  );
-  const payload = response.bodyEncoding === 'base64' ? decodeBase64(response.body) : response.body;
-  return new Response(response.status === 204 || response.status === 304 ? null : payload, {
-    status: response.status,
-    headers: response.headers,
+  return unlessBlocked(url, async () => {
+    const response = await bridge.call(
+      'yt.fetch',
+      { url: url.toString(), method, headers, ...(typeof body === 'string' && { body }), auth: true },
+      { ...(init?.signal && { signal: init.signal }) },
+    );
+    const payload = response.bodyEncoding === 'base64' ? decodeBase64(response.body) : response.body;
+    return new Response(response.status === 204 || response.status === 304 ? null : payload, {
+      status: response.status,
+      headers: response.headers,
+    });
   });
 }
 

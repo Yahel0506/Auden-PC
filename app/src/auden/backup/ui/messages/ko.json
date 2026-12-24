@@ -181,6 +181,7 @@
   "playlists_cloud_saver.no_songs_matched": "일치하는 곡을 찾을 수 없습니다.",
   "playlists_cloud_saver.nothing_to_save": "저장할 항목이 없습니다.",
   "playlists_cloud_saver.save_failed": "재생목록을 저장할 수 없습니다. 연결 상태를 확인하고 다시 시도하세요.",
+  "playlists_cloud_saver.search_limited": "YouTube Music에서 현재 이 연결의 검색을 제한하고 있습니다. 찾은 항목은 유지됩니다. 잠시 후 다시 시도하세요.",
   "playlists_transfer.import_complete": "{count, plural, other {'{name}': 곡 #개를 가져왔습니다.}}",
   "playlists_transfer.import_with_unmatched": "{total, plural, other {'{name}': 곡 #개 중 {found}개를 찾았고 {missing}개는 찾지 못했습니다.}}",
   "spotify_failure.connect_spotify_to_see_library": "라이브러리를 보려면 Spotify 계정을 연결하세요",

@@ -2,15 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { fractionOf, support, targetsFor } from './model';
 
 describe('what can go where', () => {
-  it('YouTube Music to this computer: likes, playlists and albums, not artists', () => {
+  it('YouTube Music to this computer: likes, playlists, albums and artists', () => {
     expect(support('ytmusic', 'device', 'likes').ok).toBe(true);
     expect(support('ytmusic', 'device', 'playlist').ok).toBe(true);
     expect(support('ytmusic', 'device', 'album').ok).toBe(true);
-    expect(support('ytmusic', 'device', 'artist')).toEqual({ ok: false, reason: 'transfer.no_artists_here' });
+    expect(support('ytmusic', 'device', 'artist').ok).toBe(true);
   });
-  it('Spotify to this computer: likes and playlists; albums and artists have no reader', () => {
+  it('Spotify to this computer: likes, playlists, albums and artists', () => {
     expect(support('spotify', 'device', 'playlist').ok).toBe(true);
-    expect(support('spotify', 'device', 'album')).toEqual({ ok: false, reason: 'transfer.no_spotify_albums' });
+    expect(support('spotify', 'device', 'album').ok).toBe(true);
+    expect(support('spotify', 'device', 'artist').ok).toBe(true);
   });
   it('Spotify to the account: likes and playlists only', () => {
     expect(support('spotify', 'ytmusic', 'likes').ok).toBe(true);

@@ -181,6 +181,7 @@
   "playlists_cloud_saver.no_songs_matched": "Não foi possível encontrar nenhuma das músicas.",
   "playlists_cloud_saver.nothing_to_save": "Não havia nada para salvar.",
   "playlists_cloud_saver.save_failed": "Não foi possível salvar esta playlist. Verifique a conexão e tente novamente.",
+  "playlists_cloud_saver.search_limited": "O YouTube Music está limitando as buscas desta conexão no momento. O que foi encontrado fica guardado; tente de novo mais tarde.",
   "playlists_transfer.import_complete": "“{name}”: {count, plural, one {# música importada.} other {# músicas importadas.}}",
   "playlists_transfer.import_with_unmatched": "“{name}”: {found} de {total, plural, one {# música encontrada} other {# músicas encontradas}}, {missing} não encontradas.",
   "spotify_failure.connect_spotify_to_see_library": "Liga a tua conta Spotify para ver a biblioteca",

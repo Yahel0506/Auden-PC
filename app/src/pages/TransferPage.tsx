@@ -1,10 +1,13 @@
 import { AppleMusicMark, SpotifyMark, YtMusicMark } from '@/components/icons/brands';
-import { MdCheck, MdDescription, MdKeyboardArrowDown, MdUndo, SfTransfer, ServiceTidal } from '@/components/icons/mobile';
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { MdCheck, MdDescription, MdKeyboardArrowDown, MdUndo, SfHeartFill, SfTransfer, ServiceTidal } from '@/components/icons/mobile';
+import { SegmentedPills } from '@/components/SegmentedPills';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useMatchReview } from '@/auden/playlists/matchReview';
+import type { Progress } from '@/auden/transfer/engine';
 import { support, targetsFor, unitId, type Kind, type SourceId, type TargetId, type Unit } from '@/auden/transfer/model';
 import { useTransfer } from '@/auden/transfer/session';
+import { showTransferOnBanner } from '@/auden/transfer/banner';
 import { BackButton } from '@/components/BackButton';
 import { useSignedIn } from '@/data/music/queries';
 import { useExtension } from '@/extension/useExtension';
@@ -182,8 +185,9 @@ function Tick({ checked, onChange, children, label }: { checked: boolean; onChan
   );
 }
 
-function Cover({ url }: { url?: string | null }) {
-  return url ? <img src={url} alt="" loading="lazy" className="size-10 flex-none rounded-[6px] object-cover" /> : <span className="size-10 flex-none rounded-[6px] bg-quaternary" aria-hidden="true" />;
+function Cover({ url, round }: { url?: string | null; round: boolean }) {
+  const shape = `size-10 flex-none ${round ? 'rounded-full' : 'rounded-[6px]'}`;
+  return url ? <img src={url} alt="" loading="lazy" className={`${shape} object-cover`} /> : <span className={`${shape} bg-quaternary`} aria-hidden="true" />;
 }
 
 function Section({ kind, title, units, unreadable, reason }: { kind: Kind; title: string; units: Unit[]; unreadable?: boolean; reason?: string }) {
@@ -191,7 +195,7 @@ function Section({ kind, title, units, unreadable, reason }: { kind: Kind; title
   const all = units.length > 0 && units.every((u) => ticked.includes(u.id));
   return (
     <section>
-      <div className="mx-4 mt-8 mb-2 flex items-center gap-3">
+      <div className="mx-4 mt-6 mb-2 flex min-h-5 items-center gap-3">
         <h2 className="type-subhead-emphasized uppercase text-secondary tracking-[0.12em] opacity-80">{title}</h2>
         {units.length > 0 && (
           <button type="button" className="ms-auto cursor-pointer type-callout text-key " onClick={() => useTransfer.getState().toggleAll(kind)}>
@@ -208,10 +212,14 @@ function Section({ kind, title, units, unreadable, reason }: { kind: Kind; title
       ) : (
         <ul className={settingsUi.group}>
           {units.map((u) => (
-            <li key={u.id}>
+            // A long library is hundreds of rows: those off screen are not laid out.
+            <li key={u.id} className="[content-visibility:auto] [contain-intrinsic-size:auto_56px]">
               <Tick checked={ticked.includes(u.id)} onChange={() => useTransfer.getState().toggle(u.id)} label={u.title}>
-                <Cover url={u.thumbnail} />
-                <span className="min-w-0 flex-1 truncate text-[13px] leading-[18px]">{u.title}</span>
+                <Cover url={u.thumbnail} round={kind === 'artist'} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] leading-[18px]">{u.title}</span>
+                  {u.subtitle && <span className={`${settingsUi.rowDetail} block truncate`}>{u.subtitle}</span>}
+                </span>
               </Tick>
             </li>
           ))}
@@ -231,8 +239,15 @@ function Choosing() {
     const s = support(source, target, kind);
     return s.ok ? undefined : translateUi(s.reason);
   };
+  // One kind at a time: with a few hundred playlists the albums and artists would be a long scroll away.
+  const [shown, setShown] = useState<'playlist' | 'album' | 'artist'>('playlist');
   if (!offer) return null;
   const files = source === 'files';
+  const categories = [
+    { kind: 'playlist', title: translateUi('transfer.playlists'), units: offer.playlists },
+    { kind: 'album', title: translateUi('transfer.albums'), units: offer.albums },
+    { kind: 'artist', title: translateUi('transfer.artists'), units: offer.artists },
+  ] as const;
   return (
     <>
       <p className={note}>{sourceName(source)} → {targetName(target)}</p>
@@ -241,10 +256,12 @@ function Choosing() {
       ) : (
         <>
           {offer.likes && (
-            <section className="mt-6">
+            <section>
+              <h2 className="mx-4 mt-6 mb-2 type-subhead-emphasized uppercase text-secondary tracking-[0.12em] opacity-80">{translateUi('transfer.liked_songs')}</h2>
               <ul className={settingsUi.group}>
                 <li>
                   <Tick checked={ticked.includes(likesId)} onChange={() => useTransfer.getState().toggle(likesId)} label={translateUi('transfer.liked_songs')}>
+                    <span className="grid size-10 flex-none place-items-center rounded-[6px] bg-quaternary text-key" aria-hidden="true"><SfHeartFill size={20} /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-[13px] leading-[18px]">{translateUi('transfer.liked_songs')}</span>
                       <span className={settingsUi.rowDetail}>{translateUi('transfer.liked_songs_detail')}</span>
@@ -254,12 +271,19 @@ function Choosing() {
               </ul>
             </section>
           )}
-          <Section kind="playlist" title={translateUi('transfer.playlists')} units={offer.playlists} unreadable={offer.unreadable.has('playlist')} />
-          <Section kind="album" title={translateUi('transfer.albums')} units={offer.albums} unreadable={offer.unreadable.has('album')} reason={reasonFor('album')} />
-          <Section kind="artist" title={translateUi('transfer.artists')} units={[]} reason={reasonFor('artist')} />
+          <div className="mt-8">
+            <SegmentedPills
+              wide
+              label={translateUi('transfer.see_music')}
+              value={shown}
+              onChange={setShown}
+              options={categories.map((c) => ({ value: c.kind, label: c.units.length ? `${c.title} (${c.units.length})` : c.title }))}
+            />
+          </div>
+          <Section key={shown} {...categories.find((c) => c.kind === shown)!} unreadable={offer.unreadable.has(shown)} reason={reasonFor(shown)} />
         </>
       )}
-      <div className="sticky bottom-4 mt-8 flex items-center gap-3 rounded-pill bg-quinary px-4 py-2 shadow-[0_4px_20px_rgb(0_0_0/0.25)] ring-1 ring-white/10">
+      <div className="sticky bottom-(--bar-clearance) mt-8 flex items-center gap-3 rounded-pill bg-(--pageBG) bg-linear-to-r from-quinary to-quinary px-4 py-2 shadow-[0_4px_20px_rgb(0_0_0/0.25)] ring-1 ring-white/10">
         <span className="min-w-0 flex-1 type-body">{translateUi('transfer.selected', { count: ticked.length })}</span>
         <button type="button" className={secondary} onClick={() => useTransfer.getState().back()}>{translateUi('transfer.back')}</button>
         <button type="button" className={primary} disabled={ticked.length === 0} onClick={() => useTransfer.getState().review()}>{translateUi('transfer.review')}</button>
@@ -276,6 +300,7 @@ function Confirming() {
     summary.likes && translateUi('transfer.count_likes'),
     summary.playlists > 0 && translateUi('transfer.count_playlists', { count: summary.playlists }),
     summary.albums > 0 && translateUi('transfer.count_albums', { count: summary.albums }),
+    summary.artists > 0 && translateUi('replay.share_artist_count', { count: summary.artists }),
     summary.files > 0 && translateUi('transfer.count_files', { count: summary.files }),
   ]
     .filter(Boolean)
@@ -296,18 +321,29 @@ function Confirming() {
   );
 }
 
+/** What is happening to the unit in hand, with how many of its songs are looked up: a long list is seen to move. */
+function itemsLine({ unit, items }: Progress): string {
+  if (!items || items.stage === 'reading') return translateUi('transfer.reading');
+  return translateUi(unit.kind === 'artist' ? 'transfer.artists_of' : 'transfer.songs_of', { done: items.done, total: items.total });
+}
+
 function Running() {
   const progress = useTransfer((s) => s.progress);
   const fraction = progress?.fraction ?? 0;
   return (
-    <section className={`${settingsUi.group} p-5`} aria-live="polite">
-      <h2 className="text-[15px] leading-5 font-semibold">
-        {progress ? (progress.unit.kind === 'likes' ? translateUi('transfer.running_likes') : translateUi('transfer.running', { title: progress.unit.title })) : translateUi('transfer.preparing')}
+    <section className={`${settingsUi.group} p-5`}>
+      <h2 className="text-[15px] leading-5 font-semibold" aria-live="polite">
+        {progress ? (progress.unit.kind === 'likes' ? translateUi('transfer.running_likes') : progress.unit.kind === 'artist' ? translateUi('transfer.running_artists') : translateUi('transfer.running', { title: progress.unit.title })) : translateUi('transfer.preparing')}
       </h2>
       <div className="mt-4 h-1.5 overflow-hidden rounded-pill bg-quaternary" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fraction * 100)}>
         <div className="h-full origin-left rounded-pill bg-key-bg transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${Math.max(0.02, fraction)})` }} />
       </div>
-      {progress && <p className={`${note} mt-2`}>{translateUi('transfer.unit_of', { index: progress.index + 1, units: progress.units })}</p>}
+      {progress && (
+        <p className={`${note} mt-2 flex justify-between gap-3 tabular-nums`}>
+          <span>{progress.unit.kind === 'file' ? '' : itemsLine(progress)}</span>
+          <span>{translateUi('transfer.unit_of', { index: progress.index + 1, units: progress.units })}</span>
+        </p>
+      )}
       <p className={`${note} mt-3`}>{translateUi('transfer.stop_note')}</p>
       <div className="mt-4">
         <button type="button" className={secondary} onClick={() => useTransfer.getState().cancel()}>{translateUi('transfer.cancel')}</button>
@@ -340,23 +376,25 @@ function Done() {
   const results = useTransfer((s) => s.results);
   const target = useTransfer((s) => s.target);
   const resumable = useTransfer((s) => s.resumable);
+  const blocked = results.some((r) => r.error === 'blocked');
   const done = results.filter((r) => r.status === 'done').length;
   return (
     <>
       <section className={`${settingsUi.group} p-5`}>
-        <h2 className="text-[15px] leading-5 font-semibold">{translateUi('transfer.done_title')}</h2>
-        <p className="mt-1 type-callout text-secondary">{translateUi('transfer.done_summary', { done, total: results.length })}</p>
+        <h2 className="text-[15px] leading-5 font-semibold">{translateUi(blocked ? 'transfer.blocked_title' : 'transfer.done_title')}</h2>
+        <p className="mt-1 type-callout text-secondary">{blocked ? translateUi('playlists_cloud_saver.search_limited') : translateUi('transfer.done_summary', { done, total: results.length })}</p>
       </section>
       <ul className={`${settingsUi.group} mt-6`}>
         {results.map((r) => (
           <li key={r.unit.id} className={`${settingsUi.row} items-start gap-3`}>
             <span className={`${settingsUi.rowText} min-w-0`}>
-              <span className="truncate text-[13px] leading-[18px] font-semibold">{r.unit.kind === 'likes' ? translateUi('transfer.liked_songs') : r.unit.title}</span>
+              <span className="truncate text-[13px] leading-[18px] font-semibold">{r.unit.kind === 'likes' ? translateUi('transfer.liked_songs') : r.unit.kind === 'artist' ? translateUi('transfer.artists') : r.unit.title}</span>
               {r.status === 'failed' ? (
-                <span className={settingsUi.rowDetail}>{translateUi('transfer.failed_unit')}</span>
+                <span className={settingsUi.rowDetail}>{translateUi(r.error === 'not_found' ? 'transfer.album_not_found' : 'transfer.failed_unit')}</span>
               ) : (
-                <span className={settingsUi.rowDetail}>{r.matched > 0 ? translateUi('transfer.matched_count', { count: r.matched }) : ''}</span>
+                <span className={settingsUi.rowDetail}>{r.matched > 0 ? translateUi(r.unit.kind === 'artist' ? 'replay.share_artist_count' : 'transfer.matched_count', { count: r.matched }) : ''}</span>
               )}
+              {!!r.unsearched && <span className={settingsUi.rowDetail}>{translateUi('transfer.unsearched', { count: r.unsearched })}</span>}
               {r.missing.length > 0 && <Missing names={r.missing} />}
             </span>
             {r.status === 'done' && r.missing.length > 0 && target === 'device' && r.playlistId && (
@@ -382,6 +420,11 @@ export default function TransferPage() {
   const phase = useTransfer((s) => s.phase);
   const source = useTransfer((s) => s.source);
   const error = useTransfer((s) => s.error);
+  // While the page is left, the transfer goes on under the player.
+  useEffect(() => {
+    showTransferOnBanner(false);
+    return () => showTransferOnBanner(true);
+  }, []);
   return (
     <div className="mx-auto w-full max-w-[760px] pb-[60px] text-(--set-ink)">
       <div className="mx-(--body-gutter) flex min-h-7 items-center gap-2 pt-7">

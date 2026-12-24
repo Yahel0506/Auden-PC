@@ -12,7 +12,7 @@ import { DeviceStatus, deviceButton } from '@/auden/library/ui/DeviceStatus';
 import { CoverGrid } from '@/auden/library/ui/CoverGrid';
 import { artKeyFromUrl } from '@/auden/library/scan/diff';
 import { useLocalAlbums } from '@/auden/playlists/store';
-import { readHeldExtras } from '@/auden/backup/passthrough';
+import { isYouTubeArtist, useFollowedArtists } from '@/auden/library/followedArtists';
 import { mergeByTitle, type Tile } from '@/auden/library/merge';
 import { GroupList } from '@/auden/library/ui/GroupList';
 import { LocalSortButton } from '@/auden/library/ui/LocalSortButton';
@@ -111,6 +111,7 @@ export default function LocalLibraryPage({ tab: forced }: { tab?: string }) {
   const gridTab = tab === 'artists' || tab === 'albums' || tab === 'genres';
   // The albums saved to the library, from here or by the phone's backup: they are here, never among the playlists.
   const savedAlbums = useLocalAlbums().data;
+  const followedHere = useFollowedArtists();
   const art = useLocalArt();
   const tiles = useMemo<Tile[]>(() => {
     if (!gridTab) return [];
@@ -124,10 +125,9 @@ export default function LocalLibraryPage({ tab: forced }: { tab?: string }) {
       to: null,
       onOpen: () => setParams({ group: g.key }),
     }));
-    // Those followed in Auden on the phone, brought by its backup (its Library shows them the same way).
-    const followed: Tile[] = (tab === 'artists' ? (readHeldExtras().followedArtists ?? []) : [])
-      .filter((a) => a.id.startsWith('UC'))
-      .map((a) => ({ key: `f-${a.id}`, title: a.name, subtitle: '', thumbnail: a.thumb, round: true, addedAt: a.addedAt, to: `/artist/${a.id}` }));
+    // Those followed in Auden: here, by a transfer, or on the phone (its backup). One with no page here opens its search.
+    const followed: Tile[] = (tab === 'artists' ? followedHere : [])
+      .map((a) => ({ key: `f-${a.id}`, title: a.name, subtitle: '', thumbnail: a.thumb, round: true, addedAt: a.addedAt, to: isYouTubeArtist(a.id) ? `/artist/${a.id}` : `/search?q=${encodeURIComponent(a.name)}` }));
     const saved: Tile[] = (tab === 'albums' ? (savedAlbums ?? []) : [])
       .map((s) => {
         const url = s.playlist.coverUrl ?? s.thumbnails[0] ?? null;
@@ -142,7 +142,7 @@ export default function LocalLibraryPage({ tab: forced }: { tab?: string }) {
         };
       });
     return mergeByTitle([...followed, ...saved], fromDevice);
-  }, [gridTab, groups, tab, setParams, savedAlbums, art]);
+  }, [gridTab, groups, tab, setParams, savedAlbums, art, followedHere]);
 
   const onAdd = async () => {
     if (!fsaSupported()) {

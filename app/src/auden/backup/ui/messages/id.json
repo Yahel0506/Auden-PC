@@ -181,6 +181,7 @@
   "playlists_cloud_saver.no_songs_matched": "Tidak ada lagu yang cocok.",
   "playlists_cloud_saver.nothing_to_save": "Tidak ada yang perlu disimpan.",
   "playlists_cloud_saver.save_failed": "Tidak dapat menyimpan playlist ini. Periksa koneksi lalu coba lagi.",
+  "playlists_cloud_saver.search_limited": "YouTube Music sedang membatasi pencarian dari koneksi ini. Yang sudah ditemukan tetap disimpan; coba lagi nanti.",
   "playlists_transfer.import_complete": "“{name}”: {count, plural, one {# lagu diimpor.} other {# lagu diimpor.}}",
   "playlists_transfer.import_with_unmatched": "“{name}”: {found} dari {total, plural, one {# lagu} other {# lagu}} ditemukan, {missing} tidak ditemukan.",
   "spotify_failure.connect_spotify_to_see_library": "Hubungkan akun Spotify untuk melihat koleksi musik Anda",

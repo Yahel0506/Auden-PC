@@ -5,7 +5,7 @@ import { best } from '@/data/match/trackMatcher';
 import type { Track } from '@/data/music/types';
 import { useJobs } from '../jobs/jobs';
 import { cloudDeps } from './cloudDeps';
-import { type SaveOutcome, resaveCopy, saveSpotifyPlaylist, saveYouTubeList } from './cloudSaver';
+import { type SaveOptions, type SaveOutcome, resaveCopy, saveSpotifyPlaylist, saveYouTubeList } from './cloudSaver';
 import { refreshCoverFor } from './covers';
 import type { PlaylistEntry } from './files';
 import { addTracks, createPlaylist, deletePlaylist, duplicatePlaylist, moveEntry, removeEntry, renamePlaylist } from './store';
@@ -90,7 +90,7 @@ export async function importFiles(files: File[], opts: { online?: boolean } = {}
       const summary = await importPlaylistFile(file, {
         ...(opts.online ? { search: searchOnline } : {}),
         signal: controller.signal,
-        onProgress: (done, total) => useJobs.getState().update(jobId, { done, total, detail: translateUi('job_banner.progress', { done, total }) }),
+        onProgress: (done, total) => useJobs.getState().update(jobId, { done, total }),
       });
       void refreshCoverFor(summary.playlistId);
       last = summary.playlistId;
@@ -113,34 +113,46 @@ function describeSave(outcome: SaveOutcome, what: string): string {
     : translateUi('playlists_actions.up_to_date', { what, added: outcome.added, removed: outcome.removed, tail });
 }
 
+/** Runs a save under its line on the job banner, which counts the songs as they are looked up. A quiet one has none. */
+async function savingJob(jobId: string, title: string, options: SaveOptions, save: (options: SaveOptions) => Promise<SaveOutcome>): Promise<SaveOutcome> {
+  if (options.quiet) {
+    const outcome = await save(options);
+    if (!('failed' in outcome)) void refreshCoverFor(outcome.playlistId);
+    return outcome;
+  }
+  const jobs = useJobs.getState();
+  jobs.start({ id: jobId, title: translateUi('playlists_actions.saving', { title }), total: 1 });
+  try {
+    const outcome = await save({
+      ...options,
+      onProgress: (p) => {
+        if (p.stage === 'matching') jobs.update(jobId, { done: p.done, total: p.total });
+        options.onProgress?.(p);
+      },
+    });
+    if (!('failed' in outcome)) void refreshCoverFor(outcome.playlistId);
+    jobs.finish(jobId, describeSave(outcome, title));
+    return outcome;
+  } catch (error) {
+    // Stopped by the listener: there is nothing to tell them.
+    jobs.dismiss(jobId);
+    throw error;
+  }
+}
+
 /** Saves a YouTube Music playlist or album as a copy on this device. */
-export async function saveYouTubeToDevice(browseId: string, title: string, thumbnail: string | null): Promise<SaveOutcome> {
-  const jobId = `save:${browseId}`;
-  useJobs.getState().start({ id: jobId, title: translateUi('playlists_actions.saving', { title }), total: 1 });
-  const outcome = await saveYouTubeList(cloudDeps, browseId, { title, thumbnail });
-  if (!('failed' in outcome)) void refreshCoverFor(outcome.playlistId);
-  useJobs.getState().finish(jobId, describeSave(outcome, title));
-  return outcome;
+export function saveYouTubeToDevice(browseId: string, title: string, thumbnail: string | null, options: SaveOptions = {}): Promise<SaveOutcome> {
+  return savingJob(`save:${browseId}`, title, options, (o) => saveYouTubeList(cloudDeps, browseId, { title, thumbnail }, o));
 }
 
 /** Saves a Spotify playlist as a copy on this device (every song looked up on YouTube Music). */
-export async function saveSpotifyToDevice(playlistId: string, title: string, cover: string | null): Promise<SaveOutcome> {
-  const jobId = `save:spotify:${playlistId}`;
-  useJobs.getState().start({ id: jobId, title: translateUi('playlists_actions.saving', { title }), total: 1 });
-  const outcome = await saveSpotifyPlaylist(cloudDeps, playlistId, { title, cover });
-  if (!('failed' in outcome)) void refreshCoverFor(outcome.playlistId);
-  useJobs.getState().finish(jobId, describeSave(outcome, title));
-  return outcome;
+export function saveSpotifyToDevice(playlistId: string, title: string, cover: string | null, options: SaveOptions = {}): Promise<SaveOutcome> {
+  return savingJob(`save:spotify:${playlistId}`, title, options, (o) => saveSpotifyPlaylist(cloudDeps, playlistId, { title, cover }, o));
 }
 
 /** Brings a saved copy up to date with the list it came from, when the listener asks. */
-export async function updateFromSource(sourceId: string, title: string): Promise<SaveOutcome> {
-  const jobId = `update:${sourceId}`;
-  useJobs.getState().start({ id: jobId, title: translateUi('playlists_actions.saving', { title }), total: 1 });
-  const outcome = await resaveCopy(cloudDeps, sourceId, title);
-  if (!('failed' in outcome)) void refreshCoverFor(outcome.playlistId);
-  useJobs.getState().finish(jobId, describeSave(outcome, title));
-  return outcome;
+export function updateFromSource(sourceId: string, title: string): Promise<SaveOutcome> {
+  return savingJob(`update:${sourceId}`, title, {}, (o) => resaveCopy(cloudDeps, sourceId, title, o));
 }
 
 export { resaveCopy };

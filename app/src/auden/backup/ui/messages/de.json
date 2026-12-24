@@ -181,6 +181,7 @@
   "playlists_cloud_saver.no_songs_matched": "Keiner der Songs konnte zugeordnet werden.",
   "playlists_cloud_saver.nothing_to_save": "Es gab nichts zu speichern.",
   "playlists_cloud_saver.save_failed": "Diese Playlist konnte nicht gespeichert werden. Prüfe die Verbindung und versuche es erneut.",
+  "playlists_cloud_saver.search_limited": "YouTube Music begrenzt derzeit die Suchanfragen von dieser Verbindung. Bereits Gefundenes bleibt erhalten; versuche es später erneut.",
   "playlists_transfer.import_complete": "„{name}“: {count, plural, one {# Song importiert.} other {# Songs importiert.}}",
   "playlists_transfer.import_with_unmatched": "„{name}“: {found} von {total, plural, one {# Song} other {# Songs}} gefunden. Nicht gefunden: {missing}.",
   "spotify_failure.connect_spotify_to_see_library": "Verbinde dein Spotify-Konto, um deine Bibliothek zu sehen",

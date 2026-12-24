@@ -19,15 +19,8 @@ function bridge() {
 }
 
 /** Every playlist in the library, Liked Songs first, however many pages it takes. */
-export async function fetchSpotifyPlaylists(): Promise<SpotifyPlaylist[]> {
-  const out: SpotifyPlaylist[] = [];
-  for (let offset = 0; ; ) {
-    const page = await bridge().call('spotify.playlists', { offset }, { timeoutMs: 30_000 });
-    out.push(...page.items);
-    offset += page.raw;
-    if (page.raw === 0 || offset >= page.total) break;
-  }
-  return out;
+export function fetchSpotifyPlaylists(): Promise<SpotifyPlaylist[]> {
+  return pagedList((offset) => bridge().call('spotify.playlists', { offset }, { timeoutMs: 30_000 }));
 }
 
 /**
@@ -59,14 +52,22 @@ export function fetchSpotifyPlaylistInfo(playlistId: string) {
   return bridge().call('spotify.playlist', { playlistId }, { timeoutMs: 30_000 });
 }
 
-/** Every track of a playlist; [onPage] gets the running list after each page, so a long one fills in. */
-export async function fetchSpotifyTracks(playlistId: string, onPage: (soFar: SpotifyTrack[], total: number) => void): Promise<SpotifyTrack[]> {
+/**
+ * Every track of a playlist; [onPage] gets the running list after each page, so a long one fills in, with how many rows
+ * were read (`read` counts those that are no song, a local file or an episode, as `total` does).
+ */
+export async function fetchSpotifyTracks(
+  playlistId: string,
+  onPage: (soFar: SpotifyTrack[], total: number, read: number) => void,
+  signal?: AbortSignal,
+): Promise<SpotifyTrack[]> {
   const out: SpotifyTrack[] = [];
   for (let offset = 0; ; ) {
-    const page = await bridge().call('spotify.tracks', { playlistId, offset }, { timeoutMs: 30_000 });
+    const at = offset;
+    const page = await withSpotifyRetry(() => bridge().call('spotify.tracks', { playlistId, offset: at }, { timeoutMs: 30_000, signal }), { signal });
     out.push(...page.items);
     offset += page.raw;
-    onPage([...out], page.total);
+    onPage([...out], page.total, offset);
     if (page.raw === 0 || offset >= page.total) break;
   }
   return out;

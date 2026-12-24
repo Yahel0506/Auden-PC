@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Track } from '@/data/music/types';
 import { best, type MatchCandidate } from '@/data/match/trackMatcher';
+import { isMatching } from '../../playlists/matchAll';
 import { tracks } from '../../db/dao';
 import type { TrackRow } from '../../db/schema';
 import { parseDurationText } from '../identity';
@@ -125,6 +126,11 @@ async function run(search: SongSearch, opts: { retryMisses?: boolean }): Promise
   const retry: TrackRow[] = [];
   const worker = async () => {
     while (!cancelled && failures < 3) {
+      // A list the listener is bringing over searches first: together they are what YouTube cuts off.
+      if (isMatching()) {
+        await new Promise((r) => setTimeout(r, 1000));
+        continue;
+      }
       const row = retry.shift() ?? pending[next++];
       if (!row) return;
       try {

@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import type { Track } from '@/data/music/types';
+import type { SaveOptions } from '../playlists/cloudSaver';
 import type { TransferDeps } from './session';
 import type { Offer, Unit } from './model';
 import { unitId } from './model';
@@ -14,8 +15,10 @@ export const offerOf = (over: Partial<Offer> = {}): Offer => ({ likes: true, pla
 export function fakeDeps(over: Partial<TransferDeps> = {}) {
   const deps = {
     readOffer: vi.fn(async () => offerOf()),
-    saveYouTubeCopy: vi.fn(async (_id: string, title: string) => ({ playlistId: `copy-${title}`, created: true, added: 3, removed: 0, name: title, unmatched: 0 })),
-    saveSpotifyCopy: vi.fn(async (_id: string, title: string) => ({ playlistId: `copy-${title}`, created: true, added: 2, removed: 0, name: title, unmatched: 1, matched: 2, missing: ['Lost · Band'] })),
+    saveYouTubeCopy: vi.fn(async (_id: string, title: string, _thumb?: string | null, _o?: SaveOptions) => ({ playlistId: `copy-${title}`, created: true, added: 3, removed: 0, name: title, unmatched: 0 })),
+    saveSpotifyCopy: vi.fn(async (_id: string, title: string, _cover?: string | null, _o?: SaveOptions) => ({ playlistId: `copy-${title}`, created: true, added: 2, removed: 0, name: title, unmatched: 1, matched: 2, missing: ['Lost · Band'] })),
+    findAlbum: vi.fn(async (title: string): Promise<{ id: string; title: string; thumbnail: string | null } | null> => ({ id: `MPREb_${title}`, title, thumbnail: null })),
+    followArtists: vi.fn(async (artists: readonly Unit[]) => artists.length),
     readSpotify: vi.fn(async () => ({ items: [{ id: 's1', title: 'S1' }, { id: 's2', title: 'S2' }, { id: 's3', title: 'S3', artist: 'Nobody' }], complete: true })),
     match: vi.fn(async (item: { id: string }) => (item.id === 's3' ? null : track(`yt-${item.id}`))),
     readYouTubeLikes: vi.fn(async () => [track('l1'), track('l2')]),

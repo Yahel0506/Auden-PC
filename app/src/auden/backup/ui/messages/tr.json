@@ -181,6 +181,7 @@
   "playlists_cloud_saver.no_songs_matched": "Hiçbir şarkı eşleştirilemedi.",
   "playlists_cloud_saver.nothing_to_save": "Kaydedilecek bir şey yoktu.",
   "playlists_cloud_saver.save_failed": "Bu çalma listesi kaydedilemedi. Bağlantıyı kontrol edip yeniden deneyin.",
+  "playlists_cloud_saver.search_limited": "YouTube Music şu anda bu bağlantıdan yapılan aramaları sınırlıyor. Bulunanlar saklanır; bir süre sonra yeniden deneyin.",
   "playlists_transfer.import_complete": "“{name}”: {count, plural, one {# şarkı içe aktarıldı.} other {# şarkı içe aktarıldı.}}",
   "playlists_transfer.import_with_unmatched": "“{name}”: {total, plural, one {# şarkıdan} other {# şarkıdan}} {found} tanesi bulundu, {missing} bulunamadı.",
   "spotify_failure.connect_spotify_to_see_library": "Kitaplığını görmek için Spotify hesabını bağla",

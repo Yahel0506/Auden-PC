@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Cancelled, runTransfer } from './engine';
-import { fakeDeps, unit } from './fakes';
+import { resetYouTubeBlocked, unlessBlocked } from '@/playback/youtube/blocked';
+import type { SaveOptions } from '../playlists/cloudSaver';
+import { fakeDeps, track, unit } from './fakes';
 
 const base = { note: 'note' } as const;
 
@@ -42,6 +44,53 @@ describe('to this computer', () => {
     const u = unit('file', '0:mix.m3u8', 'mix');
     const results = await runTransfer(deps, { ...base, source: 'files', target: 'device', units: [u], files: new Map([[u.id, new File(['x'], 'mix.m3u8')]]) });
     expect(results[0]).toMatchObject({ status: 'done', playlistId: 'imported' });
+  });
+});
+
+describe('Spotify albums and artists', () => {
+  it('copies the YouTube Music album a Spotify album is, and names the one that has none', async () => {
+    const deps = fakeDeps({ findAlbum: vi.fn(async (title: string) => (title === 'Gone' ? null : { id: 'MPREb_1', title: 'Hit (Deluxe)', thumbnail: null })) });
+    const units = [{ ...unit('album', 'a1', 'Hit'), subtitle: 'Band' }, unit('album', 'a2', 'Gone')];
+    const results = await runTransfer(deps, { ...base, source: 'spotify', target: 'device', units });
+    expect(vi.mocked(deps.findAlbum).mock.calls[0]).toEqual(['Hit', 'Band']);
+    expect(vi.mocked(deps.saveYouTubeCopy).mock.calls.map((c) => c[0])).toEqual(['MPREb_1']);
+    expect(deps.saveSpotifyCopy).not.toHaveBeenCalled();
+    expect(results.map((r) => [r.status, r.error])).toEqual([['done', undefined], ['failed', 'not_found']]);
+  });
+
+  it('follows the artists together, as one step after the music, and marks each one done', async () => {
+    const deps = fakeDeps();
+    const onUnit = vi.fn();
+    const seen = new Set<number>();
+    const units = [unit('artist', 'x'), unit('playlist', 'p'), unit('artist', 'y')];
+    const results = await runTransfer(deps, { ...base, source: 'spotify', target: 'device', units, onUnit, onProgress: (p) => seen.add(p.units) });
+    expect(vi.mocked(deps.followArtists).mock.calls[0]![0].map((a) => a.ref)).toEqual(['x', 'y']);
+    expect(results.map((r) => r.unit.kind)).toEqual(['playlist', 'artist']);
+    expect(results[1]).toMatchObject({ status: 'done', matched: 2, covers: ['artist:x', 'artist:y'] });
+    expect([...seen]).toEqual([2]);
+  });
+});
+
+describe('songs that could not be looked up', () => {
+  it('are counted apart from those with no match', async () => {
+    const deps = fakeDeps({ match: vi.fn(async (item: { id: string }) => { if (item.id === 's1') throw new Error('timeout'); return item.id === 's3' ? null : track('yt-s2'); }) });
+    const [r] = await runTransfer(deps, { ...base, source: 'spotify', target: 'device', units: [unit('likes', 'liked')] });
+    expect(r).toMatchObject({ status: 'done', matched: 1, missing: ['S3 · Nobody'], unsearched: 1 });
+  });
+});
+
+describe('YouTube refusing the connection', () => {
+  it('stops there, says so, and leaves the rest for another try', async () => {
+    resetYouTubeBlocked();
+    const url = new URL('https://music.youtube.com/youtubei/v1/search');
+    const refused = () => unlessBlocked(url, async () => new Response('Sorry', { status: 403, headers: { 'content-type': 'text/html' } })).then(() => null);
+    const deps = fakeDeps({ match: vi.fn(refused) });
+    const onUnit = vi.fn();
+    const results = await runTransfer(deps, { ...base, source: 'spotify', target: 'device', units: [unit('likes', 'liked'), unit('album', 'a'), unit('album', 'b')], onUnit });
+    resetYouTubeBlocked();
+    expect(results).toMatchObject([{ status: 'failed', error: 'blocked' }]);
+    expect(deps.findAlbum).not.toHaveBeenCalled();
+    expect(onUnit).not.toHaveBeenCalled();
   });
 });
 
@@ -92,6 +141,24 @@ describe('progress and resuming', () => {
     expect(results).toHaveLength(2);
     expect(seen.every((f) => f < 1)).toBe(true);
     expect(seen).toEqual([...seen].sort((a, b) => a - b));
+  });
+});
+
+describe('the bar', () => {
+  it('moves with each song of a playlist copied from Spotify, never backwards', async () => {
+    const deps = fakeDeps({
+      saveSpotifyCopy: vi.fn(async (_i: string, title: string, _c?: string | null, o?: SaveOptions) => {
+        o?.onProgress?.({ stage: 'reading', done: 100, total: 200 });
+        for (let done = 1; done <= 200; done++) o?.onProgress?.({ stage: 'matching', done, total: 200 });
+        return { playlistId: 'x', created: true, added: 200, removed: 0, name: title, unmatched: 0 };
+      }),
+    });
+    const seen: number[] = [];
+    let last: unknown;
+    await runTransfer(deps, { ...base, source: 'spotify', target: 'device', units: [unit('playlist', 'a')], onProgress: (p) => { seen.push(p.fraction); last = p.items ?? last; } });
+    expect(new Set(seen).size).toBeGreaterThan(190);
+    expect(seen).toEqual([...seen].sort((a, b) => a - b));
+    expect(last).toEqual({ stage: 'matching', done: 200, total: 200 });
   });
 });
 

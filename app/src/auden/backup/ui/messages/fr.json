@@ -181,6 +181,7 @@
   "playlists_cloud_saver.no_songs_matched": "Aucune correspondance trouvée pour ces chansons.",
   "playlists_cloud_saver.nothing_to_save": "Aucun contenu à enregistrer.",
   "playlists_cloud_saver.save_failed": "Impossible d’enregistrer la playlist. Vérifiez la connexion et réessayez.",
+  "playlists_cloud_saver.search_limited": "YouTube Music limite pour le moment les recherches depuis cette connexion. Ce qui a été trouvé est conservé ; réessayez plus tard.",
   "playlists_transfer.import_complete": "« {name} » : {count, plural, one {# chanson importée.} other {# chansons importées.}}",
   "playlists_transfer.import_with_unmatched": "« {name} » : {found} sur {total, plural, one {# chanson} other {# chansons}} trouvées. Introuvables : {missing}.",
   "spotify_failure.connect_spotify_to_see_library": "Connectez votre compte Spotify pour voir votre bibliothèque",

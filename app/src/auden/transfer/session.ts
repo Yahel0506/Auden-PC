@@ -78,7 +78,7 @@ export const useTransfer = create<TransferState>()((set, get) => {
         note: translateUi('transfer.account_note'),
         onProgress: (progress) => set({ progress }),
         onUnit: (r) => {
-          done.add(r.unit.id);
+          for (const id of r.covers ?? [r.unit.id]) done.add(id);
           if (persist) writeResume({ source, target, units, done: [...done] });
         },
       });

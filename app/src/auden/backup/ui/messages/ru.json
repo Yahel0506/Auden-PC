@@ -181,6 +181,7 @@
   "playlists_cloud_saver.no_songs_matched": "Не удалось сопоставить ни одной песни.",
   "playlists_cloud_saver.nothing_to_save": "Сохранять было нечего.",
   "playlists_cloud_saver.save_failed": "Не удалось сохранить плейлист. Проверьте подключение и повторите попытку.",
+  "playlists_cloud_saver.search_limited": "YouTube Music сейчас ограничивает поиск с этого подключения. Найденное сохранено; повторите попытку позже.",
   "playlists_transfer.import_complete": "«{name}»: {count, plural, one {импортирована # песня.} few {импортированы # песни.} many {импортировано # песен.} other {импортировано # песни.}}",
   "playlists_transfer.import_with_unmatched": "«{name}»: найдено {found} из {total, plural, one {# песни} few {# песен} many {# песен} other {# песни}}, не найдено {missing}.",
   "spotify_failure.connect_spotify_to_see_library": "Подключите Spotify, чтобы увидеть медиатеку",

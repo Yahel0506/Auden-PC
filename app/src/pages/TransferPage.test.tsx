@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { fakeDeps } from '@/auden/transfer/fakes';
+import { fakeDeps, offerOf, unit } from '@/auden/transfer/fakes';
 import { setTransferDeps, useTransfer } from '@/auden/transfer/session';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -60,6 +60,29 @@ describe('Transfer page', () => {
   it('every button on the first screen does something: the main one waits for a choice', () => {
     render();
     expect(button(translateUi('transfer.see_music'))!.disabled).toBe(true);
+  });
+
+  it('shows the likes, playlists, albums and artists apart, each kind with its count', async () => {
+    const deps = fakeDeps({ readOffer: vi.fn(async () => offerOf({ albums: [{ ...unit('album', 'a', 'Kind of Blue'), subtitle: 'Miles Davis' }], artists: [unit('artist', 'r', 'Nina Simone')] })) });
+    setTransferDeps(deps);
+    render();
+    act(() => button('Spotify')!.click());
+    await act(async () => button(translateUi('transfer.see_music'))!.click());
+    await flush();
+    const tab = (name: string) => [...host.querySelectorAll<HTMLButtonElement>('[role=radio]')].find((b) => b.textContent?.startsWith(name))!;
+    expect([...host.querySelectorAll('[role=radio]')].map((b) => b.textContent)).toEqual(['Playlists (2)', 'Albums (1)', 'Artists (1)']);
+    expect(host.textContent).toContain('One');
+    expect(host.textContent).not.toContain('Kind of Blue');
+    act(() => tab('Albums').click());
+    expect(host.textContent).toContain('Kind of BlueMiles Davis');
+    expect(host.textContent).not.toContain('One');
+    act(() => tab('Artists').click());
+    act(() => [...host.querySelectorAll<HTMLInputElement>('input[type=checkbox]')].at(-1)!.click());
+    act(() => button(translateUi('transfer.review'))!.click());
+    expect(host.textContent).toContain('1 artist');
+    await act(async () => button(translateUi('transfer.confirm_button_device'))!.click());
+    await flush();
+    expect(vi.mocked(deps.followArtists).mock.calls[0]![0].map((a) => a.title)).toEqual(['Nina Simone']);
   });
 
   it('the account write is only offered after the confirmation shows the counts', async () => {

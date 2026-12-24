@@ -181,6 +181,7 @@
   "playlists_cloud_saver.no_songs_matched": "ไม่สามารถจับคู่เพลงใดได้",
   "playlists_cloud_saver.nothing_to_save": "ไม่มีข้อมูลให้บันทึก",
   "playlists_cloud_saver.save_failed": "ไม่สามารถบันทึกเพลย์ลิสต์นี้ได้ ตรวจสอบการเชื่อมต่อแล้วลองใหม่",
+  "playlists_cloud_saver.search_limited": "ขณะนี้ YouTube Music กำลังจำกัดการค้นหาจากการเชื่อมต่อนี้ รายการที่พบแล้วจะยังอยู่ โปรดลองอีกครั้งในภายหลัง",
   "playlists_transfer.import_complete": "“{name}”: {count, plural, one {นำเข้า # เพลงแล้ว} other {นำเข้า # เพลงแล้ว}}",
   "playlists_transfer.import_with_unmatched": "“{name}”: พบ {found} จาก {total, plural, one {# เพลง} other {# เพลง}} และไม่พบ {missing}",
   "spotify_failure.connect_spotify_to_see_library": "เชื่อมต่อบัญชี Spotify เพื่อดูคลังเพลงของคุณ",

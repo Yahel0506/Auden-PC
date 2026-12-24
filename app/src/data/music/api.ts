@@ -218,10 +218,19 @@ export function runsText(node: unknown): string {
 }
 
 /** One library page, a page of it at a time: grids continue as grids, song lists as song lists. */
-export async function fetchLibrary(section: LibrarySection): Promise<Paged<BrowsePage>> {
+export function fetchLibrary(section: LibrarySection): Promise<Paged<BrowsePage>> {
+  const { title, browseId } = LIBRARY_SECTIONS[section];
+  return libraryPage(browseId, title);
+}
+
+/** The artists the account is subscribed to (librarySubscriptions), not those it merely holds songs of. */
+export function fetchSubscriptions(): Promise<Paged<BrowsePage>> {
+  return libraryPage('FEmusic_library_corpus_artists', LIBRARY_SECTIONS.artists.title);
+}
+
+async function libraryPage(browseId: string, title: string): Promise<Paged<BrowsePage>> {
   const yt = await getSignedInnertube();
   const { YTNodes } = await import('youtubei.js/web');
-  const { title, browseId } = LIBRARY_SECTIONS[section];
   const response = await yt.actions.execute('/browse', { browseId, client: 'YTMUSIC', parse: true });
   const memo = response.contents_memo;
   const grids = memo?.getType(YTNodes.Grid) ?? [];
