@@ -1,3 +1,4 @@
+import { finishMosaics } from '@/auden/backup/mosaics';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { reasonOf, recheck, useNet, watchNetwork } from '@/auden/offline/state';
@@ -85,6 +86,8 @@ export function AppShell() {
   useEffect(() => installLocalLibrary(), []);
   // Saved copies of YouTube Music / Spotify playlists gain their new songs (at most every 6 h, when the tab is in front).
   useEffect(() => startAutoSync(), []);
+  // The covers a restored backup could not draw yet.
+  useEffect(() => finishMosaics(), []);
   // Counts this tab in the "listening now" figure beside the phone and PC apps.
   useEffect(() => startLivePresence(), []);
   // Desktop app: mirror settings into the user's Music folder config file.

@@ -1,13 +1,15 @@
-import { PARTY_SETTINGS_EVENT } from '@/party/listenTogether';
 import type { StoreNames } from 'idb';
 import { queryClient } from '@/lib/queryClient';
 import { notifyStores } from '../db/notify';
 import { openAudenDb, type AudenDb, type AudenDBSchema, type PlaylistRow, type StoreName, type StoredBucket, type TrackRow } from '../db/schema';
 import { artKeyFromUrl } from '../library/scan/diff';
+import { normalizeKey, sameSong } from '../library/identity';
+import { coverImagePrefix, isCustomCover, isReplayCover } from '../playlists/store';
 import { discardPendingListening } from '../stats/listening';
-import { BackupError, LEGACY_APP_TAG, type BackupEntry, type BackupFile, type LibraryData } from './format';
+import { BackupError, LEGACY_APP_TAG, type BackupEntry, type BackupFile, type LibraryData, type PcFiles, type PcPart } from './format';
+import { homePlaylistId } from './ids';
 import { forgetHeldOffline, holdExtras, holdSettings } from './passthrough';
-import { applyOfflinePlaylists } from './deviceLikesBackup';
+import { applyOfflinePlaylists, type LikedFile } from './deviceLikesBackup';
 import { LIKED_PLAYLIST_ID } from '../library/deviceLikes';
 
 /**
@@ -83,7 +85,9 @@ export interface ImportPreview {
     webLyrics: number;
     folders: number;
   };
-  /** The phone's settings in the file: held to hand back on export, never applied here. */
+  /** Songs that were only files on the computer that wrote the file, and are not in the folders here. */
+  filesNotFound: number;
+  /** The settings in the file: what this app has too is applied (backup.ts), the rest is held to hand back on export. */
   settings: number;
 }
 
@@ -104,6 +108,7 @@ export interface ImportSummary {
   webFilesKept: number;
   relinked: number;
   orphanArtRemoved: number;
+  filesNotFound: number;
 }
 
 // ---- Planning (pure) ------------------------------------------------------------------------------------------
@@ -123,6 +128,7 @@ interface PreparedEntry {
   oldTrackId: number;
   position: number;
   fromSpotifyId?: string;
+  addedAt?: number;
 }
 
 interface Prepared {
@@ -132,6 +138,11 @@ interface Prepared {
   lyricsVariants: LibraryData['lyricsVariants'];
   lyricsPrefs: LibraryData['lyricsPrefs'];
   spotifyMatches: LibraryData['spotifyMatches'];
+  /** What only this app writes; its files stand in [entries] under negative ids (fileId) until they are found here. */
+  pc: PcPart;
+  /** Places in Liked, which the phone's own store carries: put back after it (applyOfflinePlaylists). */
+  likedFiles: PcFiles['entries'];
+  fromPc: boolean;
   entriesDropped: number;
   songsDropped: number;
   duplicateFilesCleared: number;
@@ -143,6 +154,9 @@ const lastById = <T>(rows: readonly T[], key: (row: T) => string): T[] => [...ne
 /** The file's months, one bucket each (a later one wins, as a put would). */
 const monthsOf = (file: BackupFile): StoredBucket[] => lastById(file.listening, (b) => b.month);
 
+/** The id a file of [PcFiles] goes by until it is found: below every real one. */
+const fileId = (index: number): number => -1 - index;
+
 /**
  * Everything the file alone decides. A song's file that is not this browser's cannot be opened here:
  * - one in a browser folder (`auden-file://`, another browser's) is dropped when the song has no YouTube id, else forgotten;
@@ -150,7 +164,7 @@ const monthsOf = (file: BackupFile): StoredBucket[] => lastById(file.listening, 
  *   it for a browser file; the export writes it back. Two songs naming one file (Room's unique index) keep it on the first.
  * Entries keep their order, renumbered from 0 per playlist; those whose song or playlist is missing are dropped.
  */
-function prepareLibrary(lib: LibraryData): Prepared {
+function prepareLibrary(lib: LibraryData, { pc = {}, origin }: Pick<BackupFile, 'pc' | 'origin'>): Prepared {
   const tracks: PreparedTrack[] = [];
   const ids = new Set<number>();
   const seenFiles = new Set<string>();
@@ -188,9 +202,9 @@ function prepareLibrary(lib: LibraryData): Prepared {
     tracks.push({ oldId, row });
   }
 
-  // The PC's own export names its Liked list the phone's way (`sp_local_liked`); it comes back as the one it is.
-  const home = (id: string) => (id === 'sp_local_liked' ? LIKED_PLAYLIST_ID : id);
-  const playlists = lastById(lib.playlists, (p) => p.id).map((p) => ({ ...p, id: home(p.id) }));
+  // The phone's ids are this app's behind another prefix (ids.ts): each list comes back as the one it is.
+  const home = homePlaylistId;
+  const playlists = lastById(lib.playlists.map((p) => ({ ...p, id: home(p.id) })), (p) => p.id);
   const playlistIds = new Set(playlists.map((p) => p.id));
   const byPlaylist = new Map<string, BackupEntry[]>();
   let entriesDropped = 0;
@@ -204,11 +218,17 @@ function prepareLibrary(lib: LibraryData): Prepared {
     if (list) list.push(e);
     else byPlaylist.set(e.playlistId, [e]);
   }
+  // The computer's own files go back where they were among the songs the phone knows.
+  const filesIn = new Map<string, PcFiles['entries']>();
+  for (const e of pc.files?.entries ?? []) filesIn.set(home(e.playlistId), [...(filesIn.get(home(e.playlistId)) ?? []), e]);
   const entries: PreparedEntry[] = [];
-  for (const [playlistId, list] of byPlaylist) {
-    list
-      .sort((a, b) => a.position - b.position || a.entryId - b.entryId)
-      .forEach((e, position) => entries.push({ playlistId, oldTrackId: e.trackId, position, ...(e.fromSpotifyId && { fromSpotifyId: e.fromSpotifyId }) }));
+  for (const playlistId of playlistIds) {
+    const extra = ({ fromSpotifyId, addedAt }: { fromSpotifyId?: string; addedAt?: number }) => ({ ...(fromSpotifyId && { fromSpotifyId }), ...(addedAt !== undefined && { addedAt }) });
+    const list = (byPlaylist.get(playlistId) ?? []).sort((a, b) => a.position - b.position || a.entryId - b.entryId).map((e) => ({ oldTrackId: e.trackId, ...extra(e) }));
+    for (const f of (filesIn.get(playlistId) ?? []).sort((a, b) => a.position - b.position)) {
+      list.splice(Math.max(0, Math.min(f.position, list.length)), 0, { oldTrackId: fileId(f.file), ...extra(f) });
+    }
+    list.forEach((e, position) => entries.push({ ...e, playlistId, position }));
   }
 
   return {
@@ -218,6 +238,9 @@ function prepareLibrary(lib: LibraryData): Prepared {
     lyricsVariants: lastById(lib.lyricsVariants, (v) => `${v.songKey}\u0000${v.provider}`),
     lyricsPrefs: lastById(lib.lyricsPrefs, (p) => p.songKey),
     spotifyMatches: lastById(lib.spotifyMatches, (m) => m.spotifyId),
+    pc,
+    likedFiles: playlistIds.has(LIKED_PLAYLIST_ID) ? [] : (filesIn.get(LIKED_PLAYLIST_ID) ?? []),
+    fromPc: origin === 'web',
     entriesDropped,
     songsDropped,
     duplicateFilesCleared,
@@ -233,31 +256,72 @@ interface TrackPlan {
   /** Songs from the file that get a fresh id. */
   added: PreparedTrack[];
   orphanArt: string[];
+  /** The files of [PcFiles] that are here, by their index. */
+  files: Map<number, TrackRow & { id: number }>;
+}
+
+const identityOf = (t: Omit<TrackRow, 'id'>) => ({ videoId: t.videoId, localUri: t.localUri, title: t.title, artist: t.artist, durationSec: t.durationMs ? t.durationMs / 1000 : null });
+
+/** The listening of the files that are here, back in their months under the ids they have now. */
+function withFileListening(listening: readonly StoredBucket[], prep: Prepared, plan: TrackPlan): StoredBucket[] {
+  return listening.map((b) => {
+    const own = (prep.pc.files?.listening ?? []).flatMap(({ month, file, entry }) => {
+      const row = month === b.month ? plan.files.get(file) : undefined;
+      return row ? [{ ...entry, id: `auden:local:${row.id}`, art: row.thumbnailUrl ?? null }] : [];
+    });
+    return own.length ? { ...b, tracks: [...b.tracks, ...own] } : b;
+  });
 }
 
 /**
- * Plans the song rows against this browser's file rows. A file row with a YouTube id that a song in the file has
- * too (and that song brings no file of its own) is the same song: as LibraryIndexer links a file to the streaming
- * row, the song's details go onto the file row, which keeps its id (so `auden:local:<id>` and its cover stay
- * valid; its lyrics key is the video id either way). Covers no song, playlist or month of listening points at go.
+ * The playlists with what the phone keeps nothing of: a cover made here comes back from the file when this app wrote
+ * it, and else stays, with the note, on the list of the same id that is already here.
+ */
+function withOwnCovers(prep: Prepared, before: readonly PlaylistRow[]): PlaylistRow[] {
+  const covers = new Map((prep.pc.covers ?? []).map((c) => [homePlaylistId(c.playlistId), c]));
+  const mine = new Map(before.map((p) => [homePlaylistId(p.id), p]));
+  return prep.playlists.map((p) => {
+    const cover = covers.get(p.id);
+    const key = artKeyFromUrl(cover?.coverUrl);
+    if (cover && cover.pictures.some((x) => x.key === key)) return { ...p, coverUrl: cover.coverUrl, ...(cover.design && { coverDesign: cover.design }) };
+    const old = prep.fromPc ? undefined : mine.get(p.id);
+    if (!old) return p;
+    const keeps = !p.coverUrl?.startsWith('http') && (isCustomCover(old.coverUrl) || isReplayCover(old.coverUrl));
+    return { ...p, ...(!p.note && old.note && { note: old.note }), ...(keeps && { coverUrl: old.coverUrl, ...(old.coverDesign && { coverDesign: old.coverDesign }) }) };
+  });
+}
+
+const bytesOf = (base64: string): ArrayBuffer => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)).buffer;
+
+/**
+ * Plans the song rows against this computer's file rows. A file row with a YouTube id that a song in the file has too
+ * is the same song, and so is one a file of the phone is by its title, artist and length: as LibraryIndexer links a file
+ * to the streaming row, the song's details go onto the file row, which keeps its id (so `auden:local:<id>` and its cover
+ * stay valid) and what the phone's file was, for the next export. Covers no song, playlist or month of listening points
+ * at go.
  */
 function planTracks(prep: Prepared, webRows: readonly TrackRow[], artKeys: readonly string[], listening: readonly StoredBucket[], playlists: readonly PlaylistRow[]): TrackPlan {
   const byVideo = new Map<string, TrackRow>();
   for (const w of [...webRows].sort((a, b) => (a.id ?? 0) - (b.id ?? 0))) if (w.videoId && !byVideo.has(w.videoId)) byVideo.set(w.videoId, w);
+  const byTitle = new Map<string, TrackRow[]>();
+  for (const w of webRows) if (w.id !== undefined) byTitle.set(normalizeKey(w.title), [...(byTitle.get(normalizeKey(w.title)) ?? []), w]);
   const taken = new Set<number>();
   const merged: TrackPlan['merged'] = [];
   const added: PreparedTrack[] = [];
   for (const t of prep.tracks) {
-    const w = t.row.videoId && !t.row.androidFile ? byVideo.get(t.row.videoId) : undefined;
+    let w = t.row.videoId ? byVideo.get(t.row.videoId) : undefined;
+    if ((w?.id === undefined || taken.has(w.id)) && t.row.androidFile) {
+      w = (byTitle.get(normalizeKey(t.row.title)) ?? []).find((r) => !taken.has(r.id!) && !(r.videoId && t.row.videoId) && sameSong(identityOf(r), identityOf(t.row)));
+    }
     if (w?.id !== undefined && !taken.has(w.id)) {
       taken.add(w.id);
-      const { androidFile: _none, ...song } = t.row;
-      void _none;
+      const song = t.row;
       merged.push({
         oldId: t.oldId,
         row: {
           ...song,
           id: w.id,
+          videoId: song.videoId ?? w.videoId,
           localUri: w.localUri,
           path: w.path,
           folder: w.folder,
@@ -272,6 +336,17 @@ function planTracks(prep: Prepared, webRows: readonly TrackRow[], artKeys: reado
   }
   const kept = webRows.filter((w) => w.id !== undefined && !taken.has(w.id));
 
+  const files: TrackPlan['files'] = new Map();
+  const byUri = new Map(webRows.map((w) => [w.localUri, w]));
+  const byPath = new Map(webRows.map((w) => [`${w.path}\u0000${w.sizeBytes}`, w]));
+  prep.pc.files?.files.forEach((f, index) => {
+    const row =
+      byUri.get(f.uri) ??
+      (f.path && f.size !== null ? byPath.get(`${f.path}\u0000${f.size}`) : undefined) ??
+      (byTitle.get(normalizeKey(f.title)) ?? []).find((r) => sameSong(identityOf(r), { videoId: null, localUri: null, title: f.title, artist: f.artist, durationSec: f.durationMs === null ? null : f.durationMs / 1000 }));
+    if (row?.id !== undefined) files.set(index, { ...row, id: row.id });
+  });
+
   const used = new Set<string>();
   const use = (url: string | null | undefined) => {
     const key = artKeyFromUrl(url);
@@ -282,7 +357,9 @@ function planTracks(prep: Prepared, webRows: readonly TrackRow[], artKeys: reado
   for (const a of added) use(a.row.thumbnailUrl);
   for (const p of playlists) use(p.coverUrl);
   for (const b of listening) for (const e of [...b.tracks, ...b.artists, ...b.albums]) use(e.art);
-  return { kept, merged, added, orphanArt: artKeys.filter((k) => !used.has(k)) };
+  // The pictures inside a cover's design go by the playlist's id, and no url names them.
+  const designs = playlists.filter((p) => p.coverDesign).map((p) => coverImagePrefix(p.id));
+  return { kept, merged, added, files, orphanArt: artKeys.filter((k) => !used.has(k) && !designs.some((d) => k.startsWith(d))) };
 }
 
 // ---- Reading the current state --------------------------------------------------------------------------------
@@ -312,7 +389,7 @@ export async function previewImport(file: BackupFile): Promise<ImportPreview> {
     tx.done,
   ]);
   const listening = monthsOf(file);
-  const prep = lib ? prepareLibrary(lib) : null;
+  const prep = lib ? prepareLibrary(lib, file) : null;
   const plan = prep ? planTracks(prep, webRows, [], listening, prep.playlists) : null;
   return {
     replaces: lib ? 'library' : 'listening',
@@ -342,7 +419,8 @@ export async function previewImport(file: BackupFile): Promise<ImportPreview> {
     duplicateFilesCleared: prep?.duplicateFilesCleared ?? 0,
     androidFiles: prep?.androidRowsStashed ?? 0,
     kept: { webFiles: webRows.length, relinked: plan?.merged.length ?? 0, webLyrics: webVariants + webPrefs, folders },
-    settings: Object.keys(file.settings).length,
+    filesNotFound: (prep?.pc.files?.files.length ?? 0) - (plan?.files.size ?? 0),
+    settings: Object.keys(file.settings).filter((k) => !k.startsWith('pc_')).length,
   };
 }
 
@@ -354,8 +432,8 @@ export const isRestoring = (): boolean => restoring;
 
 /**
  * Restores [file] (already read by parseBackup). Throws, having changed nothing, if anything fails. Only after the
- * commit are the phone's settings held for the next export and the app told what changed. NOTHING from
- * `file.settings` is applied here. What stays stale in memory afterwards (the queue, an open playlist…) is the
+ * commit are the phone's settings held for the next export and the app told what changed. The settings themselves are
+ * applied by the caller (restoreBackup in backup.ts). What stays stale in memory afterwards (the queue, an open playlist…) is the
  * caller's to refresh: see the Settings screen, which offers a reload.
  */
 export async function importBackup(file: BackupFile): Promise<ImportSummary> {
@@ -363,19 +441,17 @@ export async function importBackup(file: BackupFile): Promise<ImportSummary> {
   restoring = true;
   try {
     const lib = libraryOf(file);
-    const prep = lib ? prepareLibrary(lib) : null;
+    const prep = lib ? prepareLibrary(lib, file) : null;
     const listening = monthsOf(file);
-    const summary = await withAutosyncHeld(async () => {
+    const { likedFiles, ...summary } = await withAutosyncHeld(async () => {
       const db = await openAudenDb();
       return prep ? writeLibrary(db, prep, listening) : writeListening(db, listening);
     });
     // Committed: only now may anything outside the database change.
     holdSettings(file);
     holdExtras(file);
-    // The phone's Connect room may have come with them (restoredRoomId): Connect follows at once.
-    globalThis.window?.dispatchEvent(new Event(PARTY_SETTINGS_EVENT));
     // The phone's on-device likes: its streams become this device's Liked, the rest is held to hand back.
-    if (file.offlinePlaylists) await applyOfflinePlaylists(file.offlinePlaylists, file.exportedAt);
+    if (file.offlinePlaylists) await applyOfflinePlaylists(file.offlinePlaylists, file.exportedAt, likedFiles);
     // The library (Liked with it) was replaced by a file without them: an older held store no longer matches it.
     else if (prep) forgetHeldOffline();
     const touched: StoreName[] = prep ? [...LIBRARY_STORES] : ['listening'];
@@ -426,7 +502,7 @@ async function run<T>(tx: Tx, body: (req: <R>(p: Promise<R>) => Promise<R>) => P
   }
 }
 
-type Written = Omit<ImportSummary, 'bitchord'>;
+type Written = Omit<ImportSummary, 'bitchord'> & { likedFiles: LikedFile[] };
 
 function writeListening(db: AudenDb, listening: StoredBucket[]): Promise<Written> {
   const tx = openTx(db, ['listening']);
@@ -443,6 +519,7 @@ function writeListening(db: AudenDb, listening: StoredBucket[]): Promise<Written
 }
 
 const zero: Written = {
+  likedFiles: [],
   replacedLibrary: false,
   songs: 0,
   playlists: 0,
@@ -458,6 +535,7 @@ const zero: Written = {
   webFilesKept: 0,
   relinked: 0,
   orphanArtRemoved: 0,
+  filesNotFound: 0,
 };
 
 function writeLibrary(db: AudenDb, prep: Prepared, listening: StoredBucket[]): Promise<Written> {
@@ -466,7 +544,8 @@ function writeLibrary(db: AudenDb, prep: Prepared, listening: StoredBucket[]): P
     const track = tx.objectStore('track');
     // Read inside the transaction, so a scan writing between a read and this restore cannot be lost or undone.
     const [webRows, artKeys] = await Promise.all([req(track.index('localUri').getAll(webUris())), req(tx.objectStore('local_art').getAllKeys())]);
-    const plan = planTracks(prep, webRows, artKeys, listening, prep.playlists);
+    const playlists = withOwnCovers(prep, await req(tx.objectStore('playlist').getAll()));
+    const plan = planTracks(prep, webRows, artKeys, listening, playlists);
 
     // Replace. Range deletes leave the lyrics saved under a browser file's uri; the clears take the rest.
     req(track.clear());
@@ -479,6 +558,14 @@ function writeLibrary(db: AudenDb, prep: Prepared, listening: StoredBucket[]): P
     req(prefs.delete(IDBKeyRange.lowerBound(WEB_FILE_END)));
     const art = tx.objectStore('local_art');
     for (const key of plan.orphanArt) req(art.delete(key));
+    for (const p of playlists) {
+      const cover = prep.pc.covers?.find((c) => homePlaylistId(c.playlistId) === p.id && c.coverUrl === p.coverUrl);
+      for (const { key, mime, data } of cover?.pictures ?? []) {
+        // Only its own picture and those of its design: a file must not write over any other.
+        const own = key === artKeyFromUrl(cover!.coverUrl) && key.startsWith('playlist:');
+        if (own || key.startsWith(coverImagePrefix(p.id))) req(art.put({ key, mime, bytes: bytesOf(data) }));
+      }
+    }
 
     // Songs: the browser's file rows back under their ids, then the file's songs under fresh ones.
     const newId = new Map<number, number>();
@@ -490,24 +577,39 @@ function writeLibrary(db: AudenDb, prep: Prepared, listening: StoredBucket[]): P
     const fresh = await Promise.all(plan.added.map((t) => req(track.add(t.row as TrackRow))));
     plan.added.forEach((t, i) => newId.set(t.oldId, fresh[i]!));
 
+    plan.files.forEach((row, index) => newId.set(fileId(index), row.id));
+
     const playlist = tx.objectStore('playlist');
-    for (const p of prep.playlists) req(playlist.put(p));
+    for (const p of playlists) req(playlist.put(p));
     const entry = tx.objectStore('playlist_entry');
-    for (const e of prep.entries) {
-      req(entry.add({ playlistId: e.playlistId, trackId: newId.get(e.oldTrackId)!, position: e.position, ...(e.fromSpotifyId && { fromSpotifyId: e.fromSpotifyId }) }));
+    const next = new Map<string, number>();
+    let entriesWritten = 0;
+    for (const { oldTrackId, ...e } of prep.entries) {
+      const trackId = newId.get(oldTrackId);
+      // A file that is not in the folders here: its place closes up.
+      if (trackId === undefined) continue;
+      const position = next.get(e.playlistId) ?? 0;
+      next.set(e.playlistId, position + 1);
+      entriesWritten++;
+      req(entry.add({ ...e, trackId, position }));
     }
     for (const v of prep.lyricsVariants) req(variants.put(v));
     for (const p of prep.lyricsPrefs) req(prefs.put(p));
     const matches = tx.objectStore('spotify_match');
     for (const m of prep.spotifyMatches) req(matches.put(m));
     const months = tx.objectStore('listening');
-    for (const b of listening) req(months.put(b));
+    for (const b of withFileListening(listening, prep, plan)) req(months.put(b));
 
     return {
+      likedFiles: prep.likedFiles.flatMap(({ file, position, addedAt }) => {
+        const row = plan.files.get(file);
+        return row ? [{ trackId: row.id, position, ...(addedAt !== undefined && { addedAt }) }] : [];
+      }),
+      filesNotFound: (prep.pc.files?.files.length ?? 0) - plan.files.size,
       replacedLibrary: true,
       songs: prep.tracks.length,
       playlists: prep.playlists.length,
-      entries: prep.entries.length,
+      entries: entriesWritten,
       lyrics: prep.lyricsVariants.length,
       lyricsChoices: prep.lyricsPrefs.length,
       matches: prep.spotifyMatches.length,

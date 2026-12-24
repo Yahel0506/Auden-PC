@@ -90,6 +90,8 @@ export interface PlaylistEntryRow {
    * "hand-added" from the shared track row's spotifyId, which a later sync can set on it.)
    */
   fromSpotifyId?: string;
+  /** When it was added, as the phone records it. Absent on what was added before this was kept. */
+  addedAt?: number;
 }
 
 export interface LyricsVariantRow {

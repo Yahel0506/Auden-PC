@@ -21,14 +21,18 @@ export const chosenLanguage: string | null = (() => {
     return null;
   }
 })();
-/** Keeps the choice (null: follow the system) and reloads, which is when the catalogue is read. */
-export function setLanguage(code: string | null): void {
+/** Keeps the choice (null: follow the system) for the next start, which is when the catalogue is read. */
+export function keepLanguage(code: string | null): void {
   try {
     if (code) localStorage.setItem(LANGUAGE_KEY, code);
     else localStorage.removeItem(LANGUAGE_KEY);
   } catch {
     // Storage unavailable: nothing to keep.
   }
+}
+/** Keeps the choice and reloads. */
+export function setLanguage(code: string | null): void {
+  keepLanguage(code);
   location.reload();
 }
 export const locale = (() => {

@@ -123,12 +123,25 @@ describe('importing: the phone\'s Liked becomes this device\'s Liked', () => {
 });
 
 describe('exporting', () => {
-  it('never writes the field when no phone backup was imported, and Liked stays an ordinary playlist', async () => {
+  it('sends Liked as the phone’s own likes even when no phone backup was imported, and as nothing else', async () => {
     await setDeviceLiked(song('aaaaaaaaaaa', 'One'), true);
     const { file: out } = buildBackup(await readSnapshot(), null, { heldOffline: readHeldOffline() });
-    expect(out.offlinePlaylists).toBeUndefined();
-    expect(out.library!.playlists.map((p) => p.id)).toEqual(['sp_local_liked']);
-    expect(out.library!.entries).toHaveLength(1);
+    expect(phoneLiked(out.offlinePlaylists)).toEqual([expect.objectContaining({ videoId: 'aaaaaaaaaaa', title: 'One' })]);
+    expect(out.library!.playlists).toEqual([]);
+  });
+
+  it('writes no likes when this computer has none and no phone backup was imported', async () => {
+    expect(buildBackup(await readSnapshot(), null, {}).file.offlinePlaylists).toBeUndefined();
+  });
+
+  it('a song the phone downloaded is liked here too, and goes back with its file; unliked here, it goes', async () => {
+    const saved = { ...stream('bbbbbbbbbbb', 'Saved'), localUri: 'content://media/7' };
+    await applyOfflinePlaylists(phonePrefs([stream('aaaaaaaaaaa', 'One'), saved]), 't');
+    expect(await likedTitles()).toEqual(['One', 'Saved']);
+    const out = async () => phoneLiked(buildBackup(await readSnapshot(), null, { heldOffline: readHeldOffline() }).file.offlinePlaylists);
+    expect((await out())![1]).toEqual(saved);
+    await setDeviceLiked(song('bbbbbbbbbbb', 'Saved'), false);
+    expect((await out())!.map((s) => s.title)).toEqual(['One']);
   });
 
   it('with the store held: Liked updated from the PC (new first, unliked gone), files in place, the rest untouched, and not also a playlist', async () => {

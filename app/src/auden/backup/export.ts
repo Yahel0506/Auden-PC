@@ -1,7 +1,8 @@
 import { kindOf } from '../library/listKind';
 import { openAudenDb, type DayStats, type NameEntry, type StoredBucket, type TrackEntry } from '../db/schema';
-import { APP_TAG, SCHEMA_VERSION, suggestedBackupName, type BackupEntry, type BackupFile, type BackupTrack, type LibraryData } from './format';
-import { readHeldExtras, readHeldOffline, readHeldSettings, type HeldExtras, type HeldOffline, type HeldSettings } from './passthrough';
+import { APP_TAG, PC_DJ_SETS_KEY, PC_FILES_KEY, SCHEMA_VERSION, type BackupEntry, type BackupFile, type BackupTrack, type LibraryData, type PcFiles, type PcPart, type PrefValue } from './format';
+import { phonePlaylistId } from './ids';
+import type { HeldExtras, HeldOffline, HeldSettings } from './passthrough';
 import { mergeLiked, phoneSongOfRow, type PhoneSong } from './deviceLikesBackup';
 import { LIKED_PLAYLIST_ID } from '../library/deviceLikes';
 
@@ -10,8 +11,9 @@ import { LIKED_PLAYLIST_ID } from '../library/deviceLikes';
  * the phone would choke on or destroy is mapped before it goes: every Long/Int is a whole number (kotlinx
  * refuses 5000.3 for a Long, and one such value rejects the whole file), nothing non-nullable is null,
  * ids are real, positions are dense, and no entry points at a song or playlist that is not in the file
- * (Room enforces foreign keys inside its restore). Files that exist only in a browser folder cannot travel:
- * the phone would delete one with no video id at its next index, so those are left out and counted.
+ * (Room enforces foreign keys inside its restore). Files that exist only in a folder of this computer are no songs of
+ * the phone's: it would delete one with no video id at its next index. They travel apart, with their places (pcFiles),
+ * for a restore on the computer.
  */
 
 export interface ExportReport {
@@ -21,7 +23,7 @@ export interface ExportReport {
   lyrics: number;
   matches: number;
   months: number;
-  /** Songs that are only a file in a browser folder: not exported, and dropped from the playlists that held them. */
+  /** Songs that are only a file in a folder here: the phone cannot have them, a restore on this computer puts them back. */
   webFilesLeftOut: number;
   /** Playlist entries not exported (their song was left out, or was missing). */
   entriesLeftOut: number;
@@ -41,15 +43,13 @@ export interface Snapshot {
 
 const WEB_FILE = 'auden-file://';
 const WEB_ART = 'auden-art://';
-const LOCAL_PREFIX = 'local:playlist:';
-const PHONE_PREFIX = 'sp_local_';
+const LOCAL_SONG = 'auden:local:';
+/** What fits in one of the phone's settings, which come back from it; anything larger goes where only this app reads it. */
+const MAX_CARRIED = 128 * 1024;
 
 /** A whole number for a Kotlin Long/Int; null stays null, anything not finite is dropped. */
 const int = (n: number | null | undefined): number | null => (typeof n === 'number' && Number.isFinite(n) ? Math.round(n) : null);
 const int0 = (n: number | null | undefined): number => int(n) ?? 0;
-
-/** The id the phone knows a playlist by: its own `sp_local_` form (its lookups strip `local:playlist:`, so the web's would miss). */
-export const phonePlaylistId = (id: string): string => (id.startsWith(LOCAL_PREFIX) ? PHONE_PREFIX + id.slice(LOCAL_PREFIX.length) : id);
 
 /** What the phone reads off a source id (LibraryKind.of): an album page or the playlist behind one, or a service's album. */
 
@@ -85,16 +85,71 @@ function bucket(b: StoredBucket): StoredBucket {
   };
 }
 
+const isPcFile = (t: Snapshot['tracks'][number]): boolean => !!t.localUri?.startsWith(WEB_FILE) && !t.videoId && !t.androidFile;
+
+/** The songs that are only files here, with what hangs from them: their places in the playlists and their listening. */
+function pcFilesOf(snapshot: Snapshot): PcFiles | null {
+  const files: PcFiles['files'] = [];
+  const at = new Map<number, number>();
+  for (const t of snapshot.tracks) {
+    if (typeof t.id !== 'number' || !isPcFile(t)) continue;
+    at.set(t.id, files.length);
+    files.push({ uri: t.localUri!, path: t.path ?? null, size: int(t.sizeBytes), title: t.title ?? '', artist: t.artist ?? '', durationMs: int(t.durationMs) });
+  }
+  if (!files.length) return null;
+  const lists = new Map<string, Snapshot['entries']>();
+  for (const e of snapshot.entries) {
+    const list = lists.get(e.playlistId);
+    if (list) list.push(e);
+    else lists.set(e.playlistId, [e]);
+  }
+  const entries: PcFiles['entries'] = [];
+  for (const [id, list] of lists) {
+    [...list]
+      .sort((a, b) => a.position - b.position || (a.entryId ?? 0) - (b.entryId ?? 0))
+      .forEach((e, position) => {
+        const file = at.get(e.trackId);
+        if (file === undefined) return;
+        entries.push({ playlistId: phonePlaylistId(id), file, position, ...(e.addedAt !== undefined && { addedAt: int0(e.addedAt) }), ...(e.fromSpotifyId && { fromSpotifyId: e.fromSpotifyId }) });
+      });
+  }
+  const listening = snapshot.listening.flatMap((b) =>
+    b.tracks.flatMap((t) => {
+      const file = t.id.startsWith(LOCAL_SONG) ? at.get(Number(t.id.slice(LOCAL_SONG.length))) : undefined;
+      return file === undefined ? [] : [{ month: b.month, file, entry: { ...t, art: portableArt(t.art) } }];
+    }),
+  );
+  return { files, entries, listening };
+}
+
 /** Builds the file from a snapshot of the stores. Pure: the same snapshot gives the same file. */
 export function buildBackup(
   snapshot: Snapshot,
   held: HeldSettings | null,
-  { now = new Date(), versionName = 'web', heldOffline = null, heldExtras = {} }: { now?: Date; versionName?: string; heldOffline?: HeldOffline | null; heldExtras?: HeldExtras } = {},
+  {
+    now = new Date(),
+    versionName = 'web',
+    heldOffline = null,
+    heldExtras = {},
+    settings = held?.settings ?? {},
+    nickname = heldExtras.listenTogether?.nickname,
+    djSets,
+    covers,
+  }: {
+    now?: Date;
+    versionName?: string;
+    heldOffline?: HeldOffline | null;
+    heldExtras?: HeldExtras;
+    /** The settings as they are now (currentSettings); the held ones as they came when not given. */
+    settings?: Record<string, PrefValue>;
+    nickname?: string;
+  } & Pick<PcPart, 'djSets' | 'covers'> = {},
 ): { file: BackupFile; report: ExportReport } {
-  // With the phone's device store held, Liked travels in it (updated) and nowhere else; with none held, writing that
-  // field would REPLACE the phone's own likes and device playlists with only these, so Liked stays an ordinary playlist.
+  const pcFiles = pcFilesOf(snapshot);
+  // Liked travels as the phone's own likes, in its device store (the held one brought up to date) and nowhere else. A
+  // restore replaces that store as it does the library, so a file from here does what one from another phone would.
   let offlinePlaylists: BackupFile['offlinePlaylists'];
-  if (heldOffline) {
+  if (heldOffline || snapshot.playlists.some((p) => p.id === LIKED_PLAYLIST_ID)) {
     const byEntry = new Map(snapshot.tracks.map((t) => [t.id, t]));
     const liked: PhoneSong[] = [];
     snapshot.entries
@@ -105,7 +160,7 @@ export function buildBackup(
         const song = row && phoneSongOfRow(row);
         if (song) liked.push(song);
       });
-    offlinePlaylists = mergeLiked(heldOffline.prefs, liked);
+    offlinePlaylists = mergeLiked(heldOffline?.prefs ?? {}, liked, heldOffline?.downloadsShown);
     snapshot = {
       ...snapshot,
       playlists: snapshot.playlists.filter((p) => p.id !== LIKED_PLAYLIST_ID),
@@ -115,16 +170,10 @@ export function buildBackup(
   // Songs: which travel, and under which fields.
   const tracks: BackupTrack[] = [];
   const kept = new Set<number>();
-  let webFilesLeftOut = 0;
-  const leftOutKeys = new Set<string>();
   for (const t of snapshot.tracks) {
     if (typeof t.id !== 'number') continue;
     const onWeb = !!t.localUri?.startsWith(WEB_FILE);
-    if (onWeb && !t.videoId) {
-      webFilesLeftOut++;
-      leftOutKeys.add(t.localUri!);
-      continue;
-    }
+    if (isPcFile(t)) continue;
     // A song the phone had a file for gets it back exactly; a web file with a video id travels as a plain stream
     // (the phone would detach it at its next index anyway).
     const phone = t.androidFile;
@@ -152,12 +201,11 @@ export function buildBackup(
     kept.add(t.id);
   }
 
-  // Playlists, under the phone's ids; their covers that live only in this browser are not carried.
+  // Playlists, under the phone's ids; their covers that live only here travel apart (covers), for this app.
   const idMap = new Map<string, string>();
   const playlists = snapshot.playlists.map((p) => {
     const id = phonePlaylistId(p.id);
     idMap.set(p.id, id);
-    // The design belongs to a cover drawn in this browser, which is not carried: so it is not either.
     const { coverDesign: _design, ...kept } = p;
     return {
       ...kept,
@@ -216,18 +264,33 @@ export function buildBackup(
   };
   const listening = [...snapshot.listening].sort((a, b) => (a.month < b.month ? -1 : 1)).map(bucket);
 
+  // What only this app has: in the settings while it fits, since those come back from the phone; else in its own field.
+  const carried: Record<string, PrefValue> = { ...settings };
+  const pc: PcPart = { ...(covers?.length && { covers }) };
+  for (const [key, field, value] of [
+    [PC_FILES_KEY, 'files', pcFiles],
+    [PC_DJ_SETS_KEY, 'djSets', djSets],
+  ] as const) {
+    delete carried[key];
+    if (!value) continue;
+    const text = JSON.stringify(value);
+    if (text.length <= MAX_CARRIED) carried[key] = { type: 'string', value: text, values: [] };
+    else Object.assign(pc, { [field]: value });
+  }
+
   const file: BackupFile = {
     app: APP_TAG,
     version: SCHEMA_VERSION,
     versionName,
     exportedAt: now.toISOString(),
-    settings: held?.settings ?? {},
+    settings: carried,
     listening,
     library,
     origin: 'web',
     ...(held && { settingsCapturedAt: held.capturedAt }),
     ...(offlinePlaylists && { offlinePlaylists }),
-    ...(heldExtras.listenTogether && { listenTogether: heldExtras.listenTogether }),
+    ...(nickname !== undefined && { listenTogether: { nickname } }),
+    ...(Object.keys(pc).length > 0 && { pc }),
   };
   return {
     file,
@@ -238,7 +301,7 @@ export function buildBackup(
       lyrics: lyricsVariants.length,
       matches: library.spotifyMatches.length,
       months: listening.length,
-      webFilesLeftOut,
+      webFilesLeftOut: pcFiles?.files.length ?? 0,
       entriesLeftOut,
       phoneSettings: held ? { capturedAt: held.capturedAt, versionName: held.versionName } : null,
     },
@@ -280,14 +343,4 @@ export function selfCheck(file: BackupFile): string[] {
   if (lib.entries.some((e) => !songs.has(e.trackId) || !lists.has(e.playlistId))) problems.push('a playlist entry points at nothing');
   if (lib.tracks.some((t) => !Number.isSafeInteger(t.id) || t.id < 1)) problems.push('a song has no usable id');
   return problems;
-}
-
-/** The backup as text, its suggested name and what it holds and leaves out. */
-export async function exportBackup(versionName = 'web'): Promise<{ text: string; name: string; report: ExportReport }> {
-  const { file, report } = buildBackup(await readSnapshot(), readHeldSettings(), { versionName, heldOffline: readHeldOffline(), heldExtras: readHeldExtras() });
-  const problems = selfCheck(file);
-  // Better no file than one the phone would refuse, or one that makes it lose a song's place in a playlist.
-  if (problems.length) throw new Error(`The backup was not written: ${problems.join('; ')}.`);
-  // Android pretty-prints; so does this, so the two read alike in a diff.
-  return { text: JSON.stringify(file, null, 2), name: suggestedBackupName(), report };
 }

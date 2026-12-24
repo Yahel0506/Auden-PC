@@ -62,7 +62,7 @@ export interface BackupFile {
   version: number;
   versionName: string;
   exportedAt: string;
-  /** The phone's preferences. The web never applies them: it keeps them to hand back unchanged. */
+  /** The phone's preferences: what this app has too is applied (settingsMap.ts), the rest is held to hand back. */
   settings: Record<string, PrefValue>;
   listening: StoredBucket[];
   /** Null in a BitChord file, or one from before the library existed: an import then leaves the library alone. */
@@ -75,9 +75,37 @@ export interface BackupFile {
    * file has none, or has one that cannot be read: it is never a reason to refuse the file.
    */
   offlinePlaylists?: Record<string, PrefValue>;
-  /** The phone's Listen Together nickname: held to hand back. */
+  /** The name used in Listen Together. */
   listenTogether?: { nickname: string };
+  /** What only this app has. The phone drops the field, so what is small enough travels in the settings (PC_FILES_KEY). */
+  pc?: PcPart;
 }
+
+export interface PcPart {
+  files?: PcFiles;
+  djSets?: unknown;
+  covers?: PcCover[];
+}
+
+/** Songs that are only a file on the computer: the phone cannot have them, a restore on the computer puts them back. */
+export interface PcFiles {
+  files: Array<{ uri: string; path: string | null; size: number | null; title: string; artist: string; durationMs: number | null }>;
+  /** Their places in the playlists (under the phone's ids), counted in the whole list. */
+  entries: Array<{ playlistId: string; file: number; position: number; addedAt?: number; fromSpotifyId?: string }>;
+  listening: Array<{ month: string; file: number; entry: TrackEntry }>;
+}
+
+/** A cover made on the computer: the picture, the design it was made with and the pictures in it. */
+export interface PcCover {
+  playlistId: string;
+  coverUrl: string;
+  design?: string;
+  pictures: Array<{ key: string; mime: string; data: string }>;
+}
+
+/** Where [PcFiles] travels when it fits: a setting the phone stores and exports again without reading. */
+export const PC_FILES_KEY = 'pc_files';
+export const PC_DJ_SETS_KEY = 'pc_dj_sets';
 
 export class BackupError extends Error {
   constructor(message: string) {
@@ -191,6 +219,7 @@ function readEntry(v: unknown): BackupEntry {
     trackId: rowId(o, 'trackId', w),
     position: num(o, 'position', w),
     ...(fromSpotifyId && { fromSpotifyId }),
+    ...(typeof o.addedAt === 'number' && Number.isFinite(o.addedAt) && { addedAt: o.addedAt }),
   };
 }
 
@@ -243,27 +272,30 @@ function readName(v: unknown, where: string): NameEntry {
   };
 }
 
+function readPlayed(v: unknown): TrackEntry {
+  const w = 'a month of listening';
+  const e = row(v, w);
+  return {
+    id: reqStr(e, 'id', w),
+    title: e.title === undefined ? '' : reqStr(e, 'title', w),
+    artist: e.artist === undefined ? '' : reqStr(e, 'artist', w),
+    album: optStr(e, 'album', w),
+    albumId: optStr(e, 'albumId', w),
+    artistId: optStr(e, 'artistId', w),
+    art: optStr(e, 'art', w),
+    ms: num(e, 'ms', w, 0),
+    plays: num(e, 'plays', w, 0),
+    last: num(e, 'last', w, 0),
+    days: readDays(e.days, w),
+  };
+}
+
 function readBucket(v: unknown): StoredBucket {
   const o = row(v, 'the listening');
   const w = 'a month of listening';
   const month = reqStr(o, 'month', w);
   if (!/^\d{4}-\d{2}$/.test(month)) fail(w, `has a month that is not YYYY-MM (${month})`);
-  const tracks: TrackEntry[] = arr(o.tracks, w).map((t) => {
-    const e = row(t, w);
-    return {
-      id: reqStr(e, 'id', w),
-      title: e.title === undefined ? '' : reqStr(e, 'title', w),
-      artist: e.artist === undefined ? '' : reqStr(e, 'artist', w),
-      album: optStr(e, 'album', w),
-      albumId: optStr(e, 'albumId', w),
-      artistId: optStr(e, 'artistId', w),
-      art: optStr(e, 'art', w),
-      ms: num(e, 'ms', w, 0),
-      plays: num(e, 'plays', w, 0),
-      last: num(e, 'last', w, 0),
-      days: readDays(e.days, w),
-    };
-  });
+  const tracks = arr(o.tracks, w).map(readPlayed);
   const hours = arr(o.hours, w).map((h) => (typeof h === 'number' && Number.isFinite(h) ? h : fail(w, 'has hours that are not numbers')));
   const days: Record<number, number> = {};
   if (o.days !== undefined && o.days !== null) {
@@ -326,6 +358,59 @@ function readFollowed(v: unknown): FollowedArtist[] | undefined {
 const readOrigins = (v: unknown): Record<string, unknown>[] | undefined =>
   Array.isArray(v) ? v.filter(isObj).filter((o) => typeof o.playlistId === 'string') : undefined;
 
+/** What only this app has, read row by row: one that cannot be read is left out, never a reason to refuse the file. */
+function readPcPart(v: unknown, settings: Record<string, PrefValue>): PcPart | undefined {
+  const pc = isObj(v) ? v : {};
+  let carried: unknown = null;
+  try {
+    carried = JSON.parse(settings[PC_FILES_KEY]?.value ?? 'null');
+  } catch {
+    // Not ours to read.
+  }
+  const each = <T>(list: unknown, read: (o: Obj) => T | null): T[] =>
+    (Array.isArray(list) ? list : []).filter(isObj).flatMap((o) => {
+      try {
+        const out = read(o);
+        return out === null ? [] : [out];
+      } catch {
+        return [];
+      }
+    });
+  const w = 'a file';
+  const raw = isObj(pc.files) ? pc.files : isObj(carried) ? carried : null;
+  let files: PcFiles | undefined;
+  if (raw && Array.isArray(raw.files)) {
+    // The places point at the files by their index, so an unreadable file keeps its slot (nothing matches it).
+    const list = raw.files.map((f) => {
+      const o = isObj(f) ? f : {};
+      const text = (x: unknown) => (typeof x === 'string' ? x : '');
+      const number = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+      return { uri: text(o.uri), path: text(o.path) || null, size: number(o.size), title: text(o.title), artist: text(o.artist), durationMs: number(o.durationMs) };
+    });
+    const known = (n: number) => Number.isInteger(n) && n >= 0 && n < list.length;
+    files = {
+      files: list,
+      entries: each(raw.entries, (o) => {
+        const file = num(o, 'file', w);
+        const fromSpotifyId = optStr(o, 'fromSpotifyId', w);
+        const addedAt = optNum(o, 'addedAt', w);
+        return known(file) ? { playlistId: reqStr(o, 'playlistId', w), file, position: num(o, 'position', w), ...(addedAt !== null && { addedAt }), ...(fromSpotifyId && { fromSpotifyId }) } : null;
+      }),
+      listening: each(raw.listening, (o) => {
+        const file = num(o, 'file', w);
+        return known(file) ? { month: reqStr(o, 'month', w), file, entry: readPlayed(o.entry) } : null;
+      }),
+    };
+  }
+  const covers = each(pc.covers, (o): PcCover | null => {
+    const design = optStr(o, 'design', w);
+    const pictures = each(o.pictures, (p) => (/^image\/(png|jpeg|webp|gif|avif)$/.test(reqStr(p, 'mime', w)) ? { key: reqStr(p, 'key', w), mime: reqStr(p, 'mime', w), data: reqStr(p, 'data', w) } : null));
+    return { playlistId: reqStr(o, 'playlistId', w), coverUrl: reqStr(o, 'coverUrl', w), ...(design && { design }), pictures };
+  });
+  const part: PcPart = { ...(files && { files }), ...(isObj(pc.djSets) && { djSets: pc.djSets }), ...(covers.length && { covers }) };
+  return Object.keys(part).length ? part : undefined;
+}
+
 /**
  * Reads a backup. Refuses what the phone refuses: not JSON, a missing or foreign `app`, a missing or newer
  * `version` (Android's defaults would let `{}` pass for a file that wipes the listening), a row of the wrong
@@ -360,18 +445,21 @@ export function parseBackup(text: string, now = Date.now()): BackupFile {
           }
         : fail('the library', 'is not an object');
 
+  const settings = readSettings(data.settings);
+  const pc = readPcPart(data.pc, settings);
   return {
     app: data.app,
     version: data.version,
     versionName: typeof data.versionName === 'string' ? data.versionName : '',
     exportedAt: typeof data.exportedAt === 'string' ? data.exportedAt : '',
-    settings: readSettings(data.settings),
+    settings,
     listening: arr(data.listening, 'the listening').map(readBucket),
     library,
     ...(data.origin === 'web' && { origin: 'web' as const }),
     ...(typeof data.settingsCapturedAt === 'string' && { settingsCapturedAt: data.settingsCapturedAt }),
     ...(readOffline(data.offlinePlaylists) && { offlinePlaylists: readOffline(data.offlinePlaylists)! }),
     ...(isObj(data.listenTogether) && typeof data.listenTogether.nickname === 'string' && { listenTogether: { nickname: data.listenTogether.nickname } }),
+    ...(pc && { pc }),
   };
 }
 

@@ -3,9 +3,10 @@ import { useRef, useState } from 'react';
 import { Dialog, DialogButton } from '@/components/Dialog';
 import { SettingsGroup, SettingsRow } from '@/pages/settingsKit';
 import { settingsUi } from '@/pages/settingsStyles';
-import { exportBackup, type ExportReport } from '../export';
+import { exportBackup, restoreBackup } from '../backup';
+import type { ExportReport } from '../export';
 import { BackupError, MAX_BACKUP_BYTES, parseBackup, type BackupFile } from '../format';
-import { importBackup, isRestoring, previewImport, type ImportPreview, type ImportSummary } from '../import';
+import { isRestoring, previewImport, type ImportPreview, type ImportSummary } from '../import';
 import { readHeldSettings } from '../passthrough';
 
 const note = 'px-4 pb-2.5 text-[12px] leading-4 text-(--set-muted)';
@@ -33,7 +34,6 @@ function backupErrorText(error: BackupError): string {
 /** The listener's own copy of what they have here, and the way back from one (Backup.kt on the phone). */
 export function BackupSection() {
   const held = readHeldSettings();
-  const [ack, setAck] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exported, setExported] = useState<ExportReport | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -89,7 +89,7 @@ export function BackupSection() {
     setRestoring(true);
     setProblem(null);
     try {
-      setRestored(await importBackup(pending.file));
+      setRestored(await restoreBackup(pending.file));
       setPending(null);
     } catch (error) {
       // Nothing was changed: the restore is one transaction.
@@ -107,18 +107,13 @@ export function BackupSection() {
         <SettingsRow
           title={translateUi(exporting ? 'backup_ui_backupsection_exporting' : 'phone.export_data')}
           detail={translateUi('backup_section.songs_playlists_saved_lyrics_spotify')}
-          disabled={exporting || (!held && !ack)}
+          disabled={exporting}
           onClick={() => void save()}
           under={
             <>
-              {held ? (
-                <p className={note}>{translateUi('backup_section.held_phone_settings', { date: when(held.capturedAt) })}</p>
-              ) : (
-                <label className={`${note} flex cursor-pointer items-start gap-2`}>
-                  <input type="checkbox" className="mt-0.5 accent-key" checked={ack} onChange={(e) => setAck(e.currentTarget.checked)} />
-                  <span>{translateUi('backup_section.this_browser_has_no_settings')}</span>
-                </label>
-              )}
+              <p className={note}>
+                {held ? translateUi('backup_section.held_phone_settings', { date: when(held.capturedAt) }) : translateUi('backup_section.this_browser_has_no_settings')}
+              </p>
               {exported && (
                 <p className={note} role="status">
                   {translateUi('backup_section.exported_summary', { songs: count(exported.songs, 'songs'), playlists: count(exported.playlists, 'playlists'), months: count(exported.months, 'months') })}
@@ -146,6 +141,7 @@ export function BackupSection() {
                 : translateUi('backup_section.restored_history_summary', { months: count(restored.months, 'months') })}
               {restored.songsDropped + restored.entriesDropped > 0 && ` ${translateUi('backup_section.restored_items_dropped', { items: count(restored.songsDropped + restored.entriesDropped, 'items') })}`}
             </p>
+            {restored.filesNotFound > 0 && <p className="mt-1">{translateUi('backup_section.files_not_found', { songs: count(restored.filesNotFound, 'songs') })}</p>}
             <p className="mt-1">{translateUi("backup_section.reload_to_see_everything_as")}</p>
                   <button className={`mt-2 ${settingsUi.secondaryButton}`} onClick={() => window.location.reload()}>
                     {translateUi('backup_section.reload')}
@@ -172,8 +168,8 @@ export function BackupSection() {
               <DialogButton disabled={restoring} onClick={() => setPending(null)}>
                 {translateUi('backup_section.cancel')}
               </DialogButton>
-              {/* A copy of what is here now, before it is replaced: under the same acknowledgement as Export, since that file would reset the phone's settings. */}
-              <DialogButton disabled={restoring || exporting || (!held && !ack)} onClick={() => void save()}>
+              {/* A copy of what is here now, before it is replaced. */}
+              <DialogButton disabled={restoring || exporting} onClick={() => void save()}>
                 {translateUi('backup_section.export_a_copy_first')}
               </DialogButton>
               <DialogButton tone="destructive" disabled={restoring || isRestoring()} onClick={() => void restore()}>
@@ -219,6 +215,7 @@ export function BackupSection() {
                 .
               </p>
             )}
+            {preview.filesNotFound > 0 && <p>{translateUi('backup_section.files_not_found', { songs: count(preview.filesNotFound, 'songs') })}</p>}
             {preview.settings > 0 && <p>{translateUi('backup_section.phone_settings_kept', { settings: count(preview.settings, 'settings') })}</p>}
               {problem && (
                 <p className="text-red" role="alert">

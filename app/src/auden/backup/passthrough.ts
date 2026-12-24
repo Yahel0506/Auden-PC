@@ -37,6 +37,8 @@ export function holdSettings(file: Pick<BackupFile, 'settings' | 'exportedAt' | 
   try {
     if (Object.keys(file.settings).length === 0) return;
     const fromWeb = file.origin === 'web';
+    // A computer's file with none of a phone's settings in it: what is held of the phone stays.
+    if (fromWeb && !file.settingsCapturedAt) return;
     const before = readHeldSettings();
     localStorage.setItem(
       KEY,
@@ -70,6 +72,8 @@ const OFFLINE_KEY = 'auden:backup:androidOfflinePlaylists';
 export interface HeldOffline {
   prefs: Record<string, PrefValue>;
   capturedAt: string;
+  /** The songs it has downloaded were shown in Liked too, so one that is gone from there was unliked here. */
+  downloadsShown?: boolean;
 }
 
 export function readHeldOffline(): HeldOffline | null {
@@ -83,7 +87,7 @@ export function readHeldOffline(): HeldOffline | null {
 
 export function holdOffline(prefs: Record<string, PrefValue>, capturedAt: string): void {
   try {
-    localStorage.setItem(OFFLINE_KEY, JSON.stringify({ prefs, capturedAt } satisfies HeldOffline));
+    localStorage.setItem(OFFLINE_KEY, JSON.stringify({ prefs, capturedAt, downloadsShown: true } satisfies HeldOffline));
   } catch {
     // A full store only costs the round trip of the phone's device playlists.
   }

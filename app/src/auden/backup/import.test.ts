@@ -136,11 +136,11 @@ describe('importBackup: library', () => {
     expect(imported.find((t) => t.title === 'Unavailable')).toMatchObject({ videoId: null, localUri: null });
 
     const entries = await db.getAll('playlist_entry');
-    expect(entries.filter((e) => e.playlistId === 'sp_local_mix').map((e) => e.position).sort()).toEqual([0, 1, 2]);
+    expect(entries.filter((e) => e.playlistId === 'local:playlist:mix').map((e) => e.position).sort()).toEqual([0, 1, 2]);
     expect(entries.find((e) => e.fromSpotifyId)).toMatchObject({ fromSpotifyId: 'sp77', position: 1 });
     expect(entries.map((e) => e.entryId)).not.toContain(9);
-    // Playlists keep their ids, both forms.
-    expect((await db.getAllKeys('playlist')).sort()).toEqual(['local:playlist:web', 'sp_local_mix']);
+    // The phone's lists are this app's under its own prefix.
+    expect((await db.getAllKeys('playlist')).sort()).toEqual(['local:playlist:mix', 'local:playlist:web']);
     expect(await db.getAll('spotify_match')).toEqual([{ spotifyId: 'sp1', status: 'AUTO', songJson: null, matchedAt: 1_700_000_000_000 }]);
     expect(await db.getAll('play_event')).toEqual([]);
     expect(summary).toMatchObject({ bitchord: false, replacedLibrary: true, songs: 3, playlists: 2, entries: 4, lyrics: 1, matches: 1, months: 2, entriesDropped: 0, webFilesKept: 2 });
@@ -201,14 +201,22 @@ describe('importBackup: library', () => {
     expect(summary).toMatchObject({ relinked: 1, webFilesKept: 2, songs: 4 });
   });
 
-  it('does not link a browser file to a song that brings its own phone file', async () => {
-    const { webId } = await seed();
+  it('links a file here to the song the phone has as a file too, and hands the phone its own file back', async () => {
+    const { webId, plainWebId } = await seed();
     const file = phoneFile();
-    file.library!.tracks.push({ ...file.library!.tracks[0]!, id: 42, videoId: 'vidShared', localUri: 'content://media/external/audio/media/9' });
+    const uri = 'content://media/external/audio/media/9';
+    file.library!.tracks.push(
+      { ...file.library!.tracks[0]!, id: 42, videoId: 'vidShared', localUri: uri },
+      { ...file.library!.tracks[0]!, id: 43, videoId: null, title: 'plain.mp3', artist: 'Unknown Artist', localUri: 'content://media/external/audio/media/10' },
+    );
     await importBackup(file);
     const db = await openAudenDb();
-    expect(await db.get('track', webId)).toMatchObject({ title: 'linked.mp3' });
-    expect((await db.getAll('track')).filter((t) => t.videoId === 'vidShared')).toHaveLength(2);
+    expect(await db.get('track', webId)).toMatchObject({ localUri: localUriOf(ROOT, 'linked.mp3'), androidFile: { localUri: uri } });
+    expect(await db.get('track', plainWebId)).toMatchObject({ localUri: localUriOf(ROOT, 'plain.mp3'), androidFile: { localUri: 'content://media/external/audio/media/10' } });
+    expect((await db.getAll('track')).filter((t) => t.videoId === 'vidShared')).toHaveLength(1);
+    const { file: out, report } = buildBackup(await readSnapshot(), null);
+    expect(out.library!.tracks.flatMap((t) => t.localUri ?? []).sort()).toEqual(['content://media/external/audio/media/10', uri]);
+    expect(report.webFilesLeftOut).toBe(0);
   });
 
   it('keeps a phone file aside: the row shows no file, the export writes it back unchanged', async () => {
@@ -256,7 +264,7 @@ describe('importBackup: library', () => {
     file.library!.entries.push({ entryId: 60, playlistId: 'sp_local_mix', trackId: 999, position: 0 }, { entryId: 61, playlistId: 'sp_local_gone', trackId: 5, position: 0 });
     const summary = await importBackup(file);
     expect(await graph()).toEqual({ Mix: ['Song 1000', 'Unavailable', 'Song 5'], 'Web made': ['Song 1000'] });
-    expect((await (await openAudenDb()).getAll('playlist_entry')).every((e) => e.playlistId !== 'sp_local_gone')).toBe(true);
+    expect((await (await openAudenDb()).getAll('playlist_entry')).every((e) => !e.playlistId.endsWith('gone'))).toBe(true);
     expect(summary.entriesDropped).toBe(2);
   });
 
@@ -398,6 +406,7 @@ describe('previewImport', () => {
       duplicateFilesCleared: 0,
       androidFiles: 1,
       kept: { webFiles: 2, relinked: 1, webLyrics: 2, folders: 1 },
+      filesNotFound: 0,
       settings: 1,
     });
   });

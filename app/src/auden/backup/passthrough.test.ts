@@ -21,9 +21,10 @@ describe('holdSettings', () => {
     expect(readHeldSettings()).toMatchObject({ capturedAt: '2026-10-03T08:00:00Z', versionName: '1.10.2' });
   });
 
-  it('a web file with no capture date falls back to its own, and leaves the build unknown rather than claiming "web"', () => {
-    holdSettings({ settings, exportedAt: '2026-11-06T12:00:00Z', versionName: 'web', origin: 'web' });
-    expect(readHeldSettings()).toMatchObject({ capturedAt: '2026-11-06T12:00:00Z', versionName: '' });
+  it('a file of the computer with none of a phone’s settings leaves the ones held of the phone alone', () => {
+    holdSettings({ settings, exportedAt: '2026-10-03T08:00:00Z', versionName: '1.10.2' });
+    holdSettings({ settings: { b: settings.a }, exportedAt: '2026-11-06T12:00:00Z', versionName: 'web', origin: 'web' });
+    expect(readHeldSettings()).toMatchObject({ settings, versionName: '1.10.2' });
   });
 
   it('a file with no settings leaves the ones already held alone', () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { StoredBucket, TrackRow } from '../db/schema';
-import { buildBackup, phonePlaylistId, selfCheck, type Snapshot } from './export';
+import { buildBackup, selfCheck, type Snapshot } from './export';
+import { homePageId, homePlaylistId, phonePageId, phonePlaylistId } from './ids';
 import { parseBackup } from './format';
 import type { HeldSettings } from './passthrough';
 
@@ -109,6 +110,10 @@ describe('playlists', () => {
   it('uses the phone\'s ids (its lookups strip `local:playlist:`, so the web\'s would miss) and rewrites the entries to match', () => {
     expect(phonePlaylistId('local:playlist:abc')).toBe('sp_local_abc');
     expect(phonePlaylistId('sp_local_123')).toBe('sp_local_123');
+    expect(homePlaylistId('sp_local_abc')).toBe('local:playlist:abc');
+    for (const id of ['local:playlist:abc', 'local:playlist:liked']) expect(homePageId(phonePageId(id))).toBe(id);
+    expect(phonePageId('local:playlist:abc')).toBe('local:playlist:sp_local_abc');
+    expect(homePageId('local:offline:p1')).toBeNull();
     const { file } = build({ tracks: [track(1)], playlists: [playlist('local:playlist:abc'), playlist('sp_local_9')], entries: [entry(1, 'local:playlist:abc', 1, 0)] });
     expect(file.library!.playlists.map((p) => p.id)).toEqual(['sp_local_abc', 'sp_local_9']);
     expect(file.library!.entries[0]!.playlistId).toBe('sp_local_abc');

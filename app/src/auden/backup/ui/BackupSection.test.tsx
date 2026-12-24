@@ -50,10 +50,9 @@ async function choose(content: unknown | string) {
 }
 
 describe('Auden backup section', () => {
-  it('requires acknowledgement before exporting settings without a phone backup', async () => {
-    expect(button('Export data')?.disabled).toBe(true);
-    await act(async () => (host.querySelector('input[type=checkbox]') as HTMLInputElement).click());
-    expect(button('Export data')?.disabled).toBe(false);
+  it('exports without a phone backup, saying what a phone would lose', async () => {
+    expect(host.querySelector('input[type=checkbox]')).toBeNull();
+    expect(host.textContent).toContain('return to their defaults');
     await act(async () => button('Export data')?.click());
     await settle();
     expect(downloads[0]).toMatch(/^auden-backup-\d{4}-\d{2}-\d{2}\.json$/);

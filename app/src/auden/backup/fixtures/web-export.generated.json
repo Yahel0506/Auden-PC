@@ -410,32 +410,32 @@
     "entries": [
       {
         "playlistId": "sp_local_1730000000000",
-        "trackId": 1,
         "position": 0,
+        "trackId": 1,
         "entryId": 1
       },
       {
         "playlistId": "sp_local_1730000000000",
-        "trackId": 2,
         "position": 1,
+        "trackId": 2,
         "entryId": 2
       },
       {
         "playlistId": "sp_local_1730000000000",
-        "trackId": 3,
         "position": 2,
+        "trackId": 3,
         "entryId": 3
       },
       {
         "playlistId": "sp_local_1730000600000",
-        "trackId": 4,
         "position": 0,
+        "trackId": 4,
         "entryId": 4
       },
       {
         "playlistId": "sp_local_1730000600000",
-        "trackId": 1,
         "position": 1,
+        "trackId": 1,
         "entryId": 5
       }
     ],

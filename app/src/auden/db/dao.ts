@@ -158,7 +158,7 @@ export const playlists = {
     const range = IDBKeyRange.bound([playlistId, -Infinity], [playlistId, Infinity]);
     const last = await tx.objectStore('playlist_entry').index('playlist_position').openKeyCursor(range, 'prev');
     const position = last ? (last.key as [string, number])[1] + 1 : 0;
-    const row: PlaylistEntryRow = { playlistId, trackId, position };
+    const row: PlaylistEntryRow = { playlistId, trackId, position, addedAt: Date.now() };
     const entryId = await tx.objectStore('playlist_entry').add(row);
     const playlist = await tx.objectStore('playlist').get(playlistId);
     if (playlist) await tx.objectStore('playlist').put({ ...playlist, updatedAt: Date.now() });

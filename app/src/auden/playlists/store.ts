@@ -176,7 +176,7 @@ async function dropOwnedArt(tx: WTx, coverUrl: string | null, playlistId: string
 }
 
 /** The `local_art` key of a picture the playlist's cover creator uses: `playlist-cover-image:<playlistId>:<n>`. */
-const coverImagePrefix = (playlistId: string): string => `playlist-cover-image:${playlistId}:`;
+export const coverImagePrefix = (playlistId: string): string => `playlist-cover-image:${playlistId}:`;
 const coverImageRange = (playlistId: string): IDBKeyRange => {
   const prefix = coverImagePrefix(playlistId);
   return IDBKeyRange.bound(prefix, `${prefix}\uffff`);
@@ -339,7 +339,7 @@ async function insertPlaylist(
     seen.add(c.key);
     const trackId = await rowIdOf(tx, c, inserted);
     const fromSpotifyId = opts.fromSpotifyIds?.[i];
-    await tx.objectStore('playlist_entry').add({ playlistId: row.id, trackId, position: position++, ...(fromSpotifyId ? { fromSpotifyId } : {}) });
+    await tx.objectStore('playlist_entry').add({ playlistId: row.id, trackId, position: position++, addedAt: Date.now(), ...(fromSpotifyId ? { fromSpotifyId } : {}) });
   }
   return { row, first, added: position, duplicates, skipped };
 }
@@ -435,7 +435,7 @@ export async function duplicatePlaylist(id: string): Promise<string | null> {
     await store.add(row);
     const entries = await entriesIn(tx, id);
     for (let i = 0; i < entries.length; i++) {
-      await tx.objectStore('playlist_entry').add({ playlistId: row.id, trackId: entries[i]!.trackId, position: i });
+      await tx.objectStore('playlist_entry').add({ playlistId: row.id, trackId: entries[i]!.trackId, position: i, addedAt: Date.now() });
     }
     return row.id;
   });
@@ -482,7 +482,7 @@ export async function addTracks(
       held.push(c);
       const trackId = await rowIdOf(tx, c, inserted);
       const fromSpotifyId = opts.fromSpotifyIds?.[i];
-      await tx.objectStore('playlist_entry').add({ playlistId, trackId, position: position++, ...(fromSpotifyId ? { fromSpotifyId } : {}) });
+      await tx.objectStore('playlist_entry').add({ playlistId, trackId, position: position++, addedAt: Date.now(), ...(fromSpotifyId ? { fromSpotifyId } : {}) });
       result.added++;
     }
     if (result.added) await touch(tx, playlistId);
@@ -770,7 +770,7 @@ export async function saveFromSource(input: SaveFromSourceInput): Promise<SaveRe
       let position = gone.size ? kept.length : entries.length ? entries[entries.length - 1]!.position + 1 : 0;
       for (const m of plan.add) {
         const trackId = await rowIdOf(tx, m.c, inserted);
-        await store.add({ playlistId: existing.id, trackId, position: position++, ...(m.spotifyId ? { fromSpotifyId: m.spotifyId } : {}) });
+        await store.add({ playlistId: existing.id, trackId, position: position++, addedAt: Date.now(), ...(m.spotifyId ? { fromSpotifyId: m.spotifyId } : {}) });
       }
 
       const cover = storableUrl(input.coverUrl) ?? existing.coverUrl;
