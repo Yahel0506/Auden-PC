@@ -1,9 +1,5 @@
 import { useRef, useState } from 'react';
-import { useConnectSettings } from '@/auden/connect/store';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { config } from '@/config';
-import { useSpotifyAuth } from '@/extension/useSpotifyAuth';
-import { useYtAuth } from '@/extension/useYtAuth';
 import { rename } from '@/party/listenTogether';
 import { SettingsGroup, SettingsRow } from '@/pages/settingsKit';
 import { settingsUi } from '@/pages/settingsStyles';
@@ -16,14 +12,8 @@ export function ProfileSettings() {
   const [draft, setDraft] = useState(name);
   const file = useRef<HTMLInputElement>(null);
   const [failed, setFailed] = useState(false);
-  // Renaming moves the local Connect room of someone with no account (useConnectSession): say so, only then.
-  const connectOn = useConnectSettings((c) => c.enabled);
-  const yt = useYtAuth();
-  const spotify = useSpotifyAuth();
-  const noAccount = yt.state === 'ready' && !yt.auth.active && spotify.state === 'ready' && !spotify.auth.signedIn;
-  const movesRoom = Boolean(config.connectUrl) && connectOn && noAccount;
   return (
-    <SettingsGroup header={translateUi('profile.account')} footer={translateUi(movesRoom ? 'profile.name_footer_room' : 'profile.name_footer')}>
+    <SettingsGroup header={translateUi('profile.account')} footer={translateUi('profile.name_footer')}>
       <SettingsRow
         media={<ProfilePicture size={44} />}
         title={name || translateUi('profile.default_name')}

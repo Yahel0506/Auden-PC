@@ -49,9 +49,14 @@ export function unfollowArtist(id: string): void {
   save(followedArtists().filter((a) => a.id !== id && a.originId !== id));
 }
 
+/** Makes the list exactly [artists]: what linked devices agreed on. */
+export const setFollowedArtists = (artists: FollowedArtist[]): void => save(artists);
+
+export function subscribeToFollowed(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
 export function useFollowedArtists(): FollowedArtist[] {
-  return useSyncExternalStore((listener) => {
-    listeners.add(listener);
-    return () => void listeners.delete(listener);
-  }, followedArtists);
+  return useSyncExternalStore(subscribeToFollowed, followedArtists);
 }

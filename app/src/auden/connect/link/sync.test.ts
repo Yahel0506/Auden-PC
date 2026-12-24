@@ -1,0 +1,290 @@
+// @vitest-environment happy-dom
+import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { newTrack } from '@/auden/db/dao';
+import { openAudenDb, closeAudenDb, type PlaylistRow, type StoredBucket } from '@/auden/db/schema';
+import { followedArtists, setFollowedArtists } from '@/auden/library/followedArtists';
+import { LIKED_PLAYLIST_ID } from '@/auden/playlists/store';
+import { COLLECTIONS, LibrarySync, type Recs } from './sync';
+
+/** A device: its own databases and settings, put in place while it acts. */
+class Device {
+  private idb = new IDBFactory();
+  private settings = new Map<string, string>();
+  readonly sync: LibrarySync;
+  constructor(readonly id: string, private readonly clock: { now: number }, readonly firstAt = 1) {
+    this.sync = new LibrarySync(id, () => clock.now);
+  }
+  async as<T>(job: () => Promise<T>): Promise<T> {
+    await closeAudenDb();
+    globalThis.indexedDB = this.idb;
+    localStorage.clear();
+    for (const [k, v] of this.settings) localStorage.setItem(k, v);
+    setFollowedArtists(this.artists);
+    const out = await job();
+    this.artists = followedArtists();
+    this.settings = new Map(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)!]));
+    return out;
+  }
+  private artists: ReturnType<typeof followedArtists> = [];
+  look(incoming: Recs = {}, plays = true) {
+    return this.as(() => this.sync.exchange(incoming, { plays, firstAt: this.firstAt }));
+  }
+  list(id: string, title: string, over: Partial<PlaylistRow> = {}) {
+    return this.as(async () => void (await (await openAudenDb()).put('playlist', { id, title, createdAt: 1, updatedAt: 1, sourceId: null, coverUrl: null, ...over } as PlaylistRow)));
+  }
+  add(list: string, song: string | null, title = song ?? 'file', position?: number) {
+    return this.as(async () => {
+      const db = await openAudenDb();
+      const { id: _id, ...row } = newTrack({ videoId: song, title, artist: 'X', ...(song ? {} : { localUri: `/m/${title}` }) } as Parameters<typeof newTrack>[0]);
+      void _id;
+      const trackId = (await db.add('track', row as never)) as number;
+      const n = (await db.getAll('playlist_entry')).filter((e) => e.playlistId === list).length;
+      await db.add('playlist_entry', { playlistId: list, trackId, position: position ?? n, addedAt: this.clock.now } as never);
+    });
+  }
+  drop(list: string, title: string) {
+    return this.as(async () => {
+      const db = await openAudenDb();
+      for (const e of await db.getAll('playlist_entry')) if (e.playlistId === list && (await db.get('track', e.trackId))?.title === title) await db.delete('playlist_entry', e.entryId!);
+    });
+  }
+  songs(list: string) {
+    return this.as(async () => {
+      const db = await openAudenDb();
+      const entries = (await db.getAll('playlist_entry')).filter((e) => e.playlistId === list).sort((a, b) => a.position - b.position);
+      return Promise.all(entries.map(async (e) => (await db.get('track', e.trackId))!.title));
+    });
+  }
+  row(id: string) {
+    return this.as(async () => (await openAudenDb()).get('playlist', id));
+  }
+  hear(month: string, id: string, ms: number, plays: number) {
+    return this.as(async () => {
+      const db = await openAudenDb();
+      const old = await db.get('listening', month);
+      const { withShare } = await import('./listening');
+      await db.put('listening', withShare(old, share(month, id, ms, plays)));
+    });
+  }
+  heard(month: string) {
+    return this.as(async () => Object.fromEntries(((await (await openAudenDb()).get('listening', month))?.tracks ?? []).map((t) => [t.id, [Math.round(t.ms), t.plays]])));
+  }
+}
+
+const share = (month: string, id: string, ms: number, plays: number): StoredBucket => ({
+  month,
+  tracks: [{ id, title: id, artist: 'X', artistId: null, albumId: null, cover: null, ms, plays, days: { [`${month}-05`]: { ms, plays } } }],
+  artists: [{ name: 'X', id: null, cover: null, sub: null, ms, plays, days: { [`${month}-05`]: { ms, plays } } }],
+  albums: [],
+  hours: Array.from({ length: 24 }, (_, i) => (i === 9 ? ms : 0)),
+  days: { [`${month}-05`]: ms },
+  trackDays: {},
+  artistDays: {},
+  albumDays: {},
+}) as unknown as StoredBucket;
+
+/** What two devices do when they meet. */
+async function meet(a: Device, b: Device) {
+  await a.look();
+  await b.look();
+  for (const c of COLLECTIONS) {
+    const [ia, ib] = [await a.sync.indexOf(c), await b.sync.indexOf(c)];
+    const [ra, rb] = [await a.sync.newerThan(c, ib), await b.sync.newerThan(c, ia)];
+    await b.look({ [c]: ra });
+    await a.look({ [c]: rb });
+  }
+  return [await a.sync.digest(), await b.sync.digest()];
+}
+
+let clock: { now: number };
+let pc: Device;
+let phone: Device;
+beforeEach(() => {
+  clock = { now: 1_000_000 };
+  pc = new Device('pc', clock, 1);
+  phone = new Device('phone', clock, 2);
+});
+const same = async (list: string) => {
+  const [a, b] = [await pc.songs(list), await phone.songs(list)];
+  expect(b).toEqual(a);
+  return a;
+};
+
+describe('two linked libraries', () => {
+  it('become the sum of both the first time, and nothing is taken for removed', async () => {
+    await pc.list('p1', 'Mine');
+    await pc.add('p1', 'aaa');
+    await phone.list('p2', 'Theirs');
+    await phone.add('p2', 'bbb');
+    await pc.list(LIKED_PLAYLIST_ID, 'Me gusta');
+    await pc.add(LIKED_PLAYLIST_ID, 'l1');
+    await phone.list(LIKED_PLAYLIST_ID, 'Liked');
+    await phone.add(LIKED_PLAYLIST_ID, 'l2');
+    const [x, y] = await meet(pc, phone);
+    expect(x).toEqual(y);
+    expect(await same('p1')).toEqual(['aaa']);
+    expect(await same('p2')).toEqual(['bbb']);
+    expect((await same(LIKED_PLAYLIST_ID)).sort()).toEqual(['l1', 'l2']);
+    expect((await pc.row(LIKED_PLAYLIST_ID))?.title).toBe('Me gusta');
+    expect((await phone.row(LIKED_PLAYLIST_ID))?.title).toBe('Liked');
+  });
+
+  it('carry a rename, a song added, a song removed and a list removed, live', async () => {
+    await pc.list('p1', 'Mine');
+    for (const s of ['a', 'b', 'c']) await pc.add('p1', s);
+    await meet(pc, phone);
+    clock.now += 1000;
+    await phone.drop('p1', 'b');
+    await phone.add('p1', 'd');
+    await phone.list('p1', 'Renamed');
+    const told = await phone.look();
+    expect(told.item?.length).toBe(2);
+    expect(await pc.look(told)).toEqual({});
+    expect(await same('p1')).toEqual(['a', 'c', 'd']);
+    expect((await pc.row('p1'))?.title).toBe('Renamed');
+    expect(await pc.sync.digest()).toEqual(await phone.sync.digest());
+    clock.now += 1000;
+    await pc.as(async () => {
+      const db = await openAudenDb();
+      await db.delete('playlist', 'p1');
+      for (const e of await db.getAll('playlist_entry')) await db.delete('playlist_entry', e.entryId!);
+    });
+    expect(await phone.look(await pc.look())).toEqual({});
+    expect(await phone.row('p1')).toBeUndefined();
+    expect(await phone.songs('p1')).toEqual([]);
+    const [x, y] = await meet(pc, phone);
+    expect(x).toEqual(y);
+    expect(await pc.row('p1')).toBeUndefined();
+  });
+
+  it('settle what both changed while apart: later wins, songs of both stay', async () => {
+    await pc.list('p1', 'One');
+    await pc.add('p1', 'a');
+    await meet(pc, phone);
+    clock.now += 1000;
+    await pc.list('p1', 'From PC');
+    await pc.add('p1', 'b');
+    await pc.look();
+    clock.now += 1000;
+    await phone.list('p1', 'From phone');
+    await phone.add('p1', 'c');
+    await phone.look();
+    const [x, y] = await meet(pc, phone);
+    expect(x).toEqual(y);
+    expect((await pc.row('p1'))?.title).toBe('From phone');
+    expect((await same('p1')).sort()).toEqual(['a', 'b', 'c']);
+  });
+
+  it('leave alone a file only this computer has, where it was', async () => {
+    await pc.list('p1', 'Mixed');
+    await pc.add('p1', 'a');
+    await pc.add('p1', null, 'file');
+    await pc.add('p1', 'b');
+    await meet(pc, phone);
+    expect(await phone.songs('p1')).toEqual(['a', 'b']);
+    clock.now += 1000;
+    await phone.drop('p1', 'b');
+    await phone.add('p1', 'z');
+    await pc.look(await phone.look());
+    expect(await pc.songs('p1')).toEqual(['a', 'file', 'z']);
+  });
+
+  it('keep the cover made here when the other has none to show', async () => {
+    await pc.list('p1', 'Art', { coverUrl: 'data:image/png;base64,AAAA' });
+    await meet(pc, phone);
+    clock.now += 1000;
+    await phone.list('p1', 'Art 2');
+    await pc.look(await phone.look());
+    expect(await pc.row('p1')).toMatchObject({ title: 'Art 2', coverUrl: 'data:image/png;base64,AAAA' });
+  });
+
+  it('follow and leave the same artists', async () => {
+    await pc.as(async () => setFollowedArtists([{ id: 'UC1', name: 'Uno', thumb: null, originService: null, originId: null, addedAt: 5 }]));
+    await meet(pc, phone);
+    expect(await phone.as(async () => followedArtists().map((a) => a.id))).toEqual(['UC1']);
+    clock.now += 1000;
+    await phone.as(async () => setFollowedArtists([]));
+    await pc.look(await phone.look());
+    expect(await pc.as(async () => followedArtists())).toEqual([]);
+  });
+
+  it('add up what was heard on each once, however often they meet', async () => {
+    await pc.hear('2026-12', 'a', 60_000, 1);
+    await phone.hear('2026-12', 'a', 30_000, 2);
+    await phone.hear('2026-12', 'b', 10_000, 1);
+    for (let i = 0; i < 3; i++) {
+      const [x, y] = await meet(pc, phone);
+      expect(x).toEqual(y);
+      expect(await pc.heard('2026-12')).toEqual({ a: [90_000, 3], b: [10_000, 1] });
+      expect(await phone.heard('2026-12')).toEqual({ a: [90_000, 3], b: [10_000, 1] });
+      clock.now += 1000;
+    }
+    await phone.hear('2026-12', 'b', 5_000, 1);
+    await meet(pc, phone);
+    expect(await pc.heard('2026-12')).toEqual({ a: [90_000, 3], b: [15_000, 2] });
+    await pc.as(() => pc.sync.forget());
+    await phone.as(() => phone.sync.forget());
+    await meet(pc, phone);
+    expect(await pc.heard('2026-12')).toEqual({ a: [90_000, 3], b: [15_000, 2] });
+  });
+
+  it('do not count again the listening a computer was set up with', async () => {
+    await phone.hear('2026-11', 'a', 60_000, 2);
+    await pc.hear('2026-11', 'a', 60_000, 2);
+    await pc.as(() => pc.sync.forget({ heard: { device: 'phone', months: [share('2026-11', 'a', 60_000, 2)] } }));
+    await meet(pc, phone);
+    expect(await pc.heard('2026-11')).toEqual({ a: [60_000, 2] });
+    expect(await phone.heard('2026-11')).toEqual({ a: [60_000, 2] });
+  });
+
+  it('take a restored backup as changed now, without removing what it does not name', async () => {
+    await pc.list('p1', 'Old');
+    await pc.add('p1', 'a');
+    await meet(pc, phone);
+    clock.now += 1000;
+    await pc.as(async () => {
+      const db = await openAudenDb();
+      await db.delete('playlist', 'p1');
+      for (const e of await db.getAll('playlist_entry')) await db.delete('playlist_entry', e.entryId!);
+    });
+    await pc.list('p9', 'Restored');
+    await pc.as(() => pc.sync.forget({ asOfNow: true }));
+    await meet(pc, phone);
+    expect((await phone.row('p1'))?.title).toBe('Old');
+    expect((await phone.row('p9'))?.title).toBe('Restored');
+    expect(await same('p1')).toEqual(['a']);
+  });
+
+  it('do not lose on linking what the phone had removed long before, and do afterwards', async () => {
+    const other = new Device('other', clock);
+    await phone.list('p1', 'Album');
+    await phone.add('p1', 'a');
+    await meet(other, phone);
+    clock.now += 1000;
+    await phone.drop('p1', 'a');
+    await phone.look();
+    clock.now += 1000;
+    await pc.list('p1', 'Album');
+    await pc.add('p1', 'a');
+    await meet(pc, phone);
+    const [x, y] = await meet(pc, phone);
+    expect(x).toEqual(y);
+    expect(await same('p1')).toEqual(['a']);
+    clock.now += 1000;
+    await phone.drop('p1', 'a');
+    await pc.look(await phone.look());
+    expect(await pc.songs('p1')).toEqual([]);
+  });
+
+  it('are not harmed by nonsense', async () => {
+    await pc.list('p1', 'Mine');
+    await pc.look();
+    await pc.look({ list: [['p2', 5e6, 'phone', { title: 7 }]], item: [['p1\nv:q', 5e6, 'phone', 'x']], artist: [['UC', 5e6, 'phone', 3]], play: [['phone|2026-12', 5e6, 'phone', { month: 1 }]] });
+    expect(await pc.row('p2')).toBeUndefined();
+    expect(await pc.songs('p1')).toEqual([]);
+    clock.now = 9e6;
+    expect(await pc.look()).toEqual({});
+  });
+});

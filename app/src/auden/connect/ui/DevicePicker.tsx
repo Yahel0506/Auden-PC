@@ -1,11 +1,10 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { BcAudioOutput, BcPlus, SfClose } from '@/components/icons/mobile';
-import { useCallback, useRef, useState } from 'react';
+import { BcAudioOutput, BcPlus } from '@/components/icons/mobile';
+import { useCallback, useState } from 'react';
 import type { ConnectPlatform } from '@bitchord/shared/auden-connect';
 import { config } from '@/config';
-import { MAX_BACKUP_BYTES, parseBackup } from '@/auden/backup/format';
-import { toast } from '@/state/toast';
-import { linkPhone, phoneLink, unlinkPhone } from '../phoneLink';
+import { LinkDialog } from '../link/LinkCode';
+import { useLink } from '../link/store';
 import { Menu, MenuHeader, MenuItem } from '@/components/Menu';
 import { switchTo } from '../session';
 import { useConnect, useConnectSettings } from '../store';
@@ -37,7 +36,8 @@ export function DevicePicker({
   const activeId = useConnect((s) => s.activeId);
   const myId = useConnect((s) => s.myId);
   const remote = useRemoteDevice();
-  const file = useRef<HTMLInputElement>(null);
+  const linked = useLink((s) => s.link !== null);
+  const [linking, setLinking] = useState(false);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const close = useCallback(() => setAnchor(null), []);
 
@@ -50,12 +50,6 @@ export function DevicePicker({
   const pick = (id: string) => {
     switchTo(id);
     close();
-  };
-  // The phone's backup, read only for the room it waits in.
-  const link = async (picked: File | undefined) => {
-    if (!picked) return;
-    const linked = picked.size <= MAX_BACKUP_BYTES && (await picked.text().then((text) => linkPhone(parseBackup(text))).catch(() => false));
-    toast(translateUi(linked ? 'device_picker.phone_linked' : 'device_picker.phone_not_linked'));
   };
   const row = (id: string, name: string, platform: ConnectPlatform, subtitle: string) => {
     const active = activeId === id;
@@ -85,16 +79,7 @@ export function DevicePicker({
       >
         {elsewhere && remote ? connectPlatformIcon(remote.platform, 18) : <BcAudioOutput size={18} />}
       </button>
-      <input
-        ref={file}
-        type="file"
-        accept=".json,application/json"
-        hidden
-        onChange={(e) => {
-          void link(e.currentTarget.files?.[0]);
-          e.currentTarget.value = '';
-        }}
-      />
+      {linking && <LinkDialog onClose={() => setLinking(false)} />}
       {anchor && (
         <Menu
           anchor={anchor}
@@ -111,21 +96,19 @@ export function DevicePicker({
           >
             {translateUi('device_picker.connect_to_a_device')}
           </MenuHeader>
-          {status !== 'online' && (
+          {linked && status !== 'online' && (
             <div className="px-3 py-1.5 text-[13px] leading-[17px] text-(--menu-secondary)">
               {status === 'connecting' ? translateUi('connect_ui_devicepicker_connecting') : translateUi('device_picker.not_connected_yet')}
             </div>
           )}
           {status === 'online' && mine && row(mine.deviceId, translateUi('connect_ui_this_browser'), mine.platform, mine.name)}
           {status === 'online' && others.map((d) => row(d.deviceId, d.name, d.platform, platformSubtitle(d.platform)))}
-          {others.length === 0 && (
-            <MenuItem icon={<BcPlus size={16} />} onSelect={() => (close(), file.current?.click())}>
-              {translateUi('device_picker.link_phone')}
-            </MenuItem>
+          {linked && status === 'online' && others.length === 0 && (
+            <div className="px-3 py-1.5 text-[13px] leading-[17px] text-(--menu-secondary)">{translateUi('link.phone_away')}</div>
           )}
-          {others.length === 0 && phoneLink() && (
-            <MenuItem icon={<SfClose size={16} />} onSelect={() => (close(), unlinkPhone())}>
-              {translateUi('device_picker.unlink_phone')}
+          {!linked && (
+            <MenuItem icon={<BcPlus size={16} />} onSelect={() => (close(), setLinking(true))}>
+              {translateUi('link.title')}
             </MenuItem>
           )}
         </Menu>

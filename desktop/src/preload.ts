@@ -56,10 +56,6 @@ contextBridge.exposeInMainWorld('bitchordDesktop', {
     remove: (path: string) => ipcRenderer.invoke('bitchord-downloads:remove', path),
     reveal: (path: string | null) => ipcRenderer.invoke('bitchord-downloads:reveal', path),
   },
-  connect: {
-    /** Where the page reaches [server]'s local rooms over one family: `<url>/4` and `<url>/6` (connectRelay.ts). */
-    relay: (server: string) => ipcRenderer.invoke('auden-connect:relay', server),
-  },
   folders: {
     /** Runs the page's own `__audenRestoreFolders` as if from a click (folderAccess.ts). */
     restore: () => ipcRenderer.invoke('auden-folders:restore'),

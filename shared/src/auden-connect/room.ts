@@ -142,6 +142,10 @@ export function onMessage(room: RoomState, from: string, msg: ClientMessage, onl
       out.push({ all: true, except: msg.to, message: devicesFrame(next, online, now) });
       return { room: next, out };
     }
+    case 'data': {
+      const known = room.devices[msg.to] && online.has(msg.to);
+      return { room, out: [known ? { to: msg.to, message: { type: 'data', serverMs: now, from, data: msg.data } } : { to: from, message: { type: 'error', code: 'unknown_device' } }] };
+    }
     case 'command': {
       const target = msg.to ?? room.activeDeviceId;
       if (!target) return { room, out: [{ to: from, message: { type: 'error', code: 'no_active' } }] };

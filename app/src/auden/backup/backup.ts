@@ -1,4 +1,4 @@
-import { PARTY_SETTINGS_EVENT } from '@/party/listenTogether';
+import { LIBRARY_RESTORED, librarySync } from '../connect/link/sync';
 import { openAudenDb } from '../db/schema';
 import { artKeyFromUrl } from '../library/scan/diff';
 import { drawMosaics, MOSAICS_PENDING } from './mosaics';
@@ -75,10 +75,11 @@ export async function restoreBackup(file: BackupFile): Promise<ImportSummary> {
   if (isBitChord(file)) return summary;
   applySettings(file.settings, file.pc?.djSets);
   if (file.listenTogether) applyNickname(file.listenTogether.nickname);
-  // The phone's Connect room may have come with its profile (restoredRoomId): Connect follows at once.
-  window.dispatchEvent(new Event(PARTY_SETTINGS_EVENT));
   // Once now and once more at the next start, where the network may have what it did not have here.
   localStorage.setItem(MOSAICS_PENDING, '1');
+  // To a linked phone this is what the library is now, not a list of things removed one by one.
+  await librarySync().forget({ asOfNow: true });
+  window.dispatchEvent(new Event(LIBRARY_RESTORED));
   await drawMosaics();
   return summary;
 }

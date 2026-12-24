@@ -8,9 +8,8 @@ import {
   type ServerMessage,
 } from '@bitchord/shared/auden-connect';
 import { config } from '@/config';
-import { desktop } from '@/desktop';
 import type { Track } from '@/data/music/types';
-import { connectRoomIds, deviceId, useParty } from '@/party/listenTogether';
+import { deviceId, useParty } from '@/party/listenTogether';
 import { isRestoredPlayback } from '@/state/player';
 import {
   adoptShuffleOrder,
@@ -25,7 +24,7 @@ import {
   type MirrorHooks,
   type MirrorView,
 } from '@/state/player';
-import { ConnectClient, MultiConnectClient, type RoomAt, type ConnectLink, type ConnectStatus } from './client';
+import { ConnectClient, type ConnectStatus } from './client';
 import { applyOptimistic } from './optimistic';
 import { remotePlayheadSec, useConnect } from './store';
 import { isShareable as isShareableSource } from '@/playback/source';
@@ -41,7 +40,7 @@ import { isShareable as isShareableSource } from '@/playback/source';
  * AutoPlay and Listen Together all follow that store, and none of them acts on a song that plays on a phone.
  */
 
-let client: ConnectLink | null = null;
+let client: ConnectClient | null = null;
 /** The ids of the entries last published, by published index: a remote's "jump" names one. */
 let published: string[] = [];
 let heartbeat: ReturnType<typeof setInterval> | null = null;
@@ -55,11 +54,11 @@ const iAmActive = () => {
   return s.myId !== '' && s.activeId === s.myId;
 };
 
-function platform(): ConnectPlatform {
+export function platform(): ConnectPlatform {
   return config.desktop ? 'pc' : 'web';
 }
 
-function deviceName(): string {
+export function deviceName(): string {
   if (config.desktop) return 'Auden PC';
   const ua = navigator.userAgent;
   const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
@@ -437,29 +436,17 @@ export function remoteCommand(command: Command): boolean {
 
 // ---- Lifecycle ------------------------------------------------------------------------------
 
-/**
- * Where each room is. The local one is a different room over IPv4 and over IPv6 (the server tells networks by address),
- * and nothing says which one the phone took: this computer waits in both.
- */
-async function reach(rooms: string[]): Promise<RoomAt[]> {
-  const url = config.connectUrl;
-  const relay = rooms.some((room) => room.startsWith('local/')) ? await desktop?.connect?.relay(url).catch(() => null) : null;
-  return rooms.flatMap((room) => (relay && room.startsWith('local/') ? ['4', '6'].map((family) => ({ url: `${relay}/${family}`, room })) : [{ url, room }]));
-}
-
-/** Joins the account's room until the returned function is called. A no-op without a server or a signed-in account. */
-export async function startConnect(identity: { room?: string; deviceId?: string; name?: string } = {}): Promise<() => void> {
-  if (!config.connectUrl) return () => {};
-  const rooms = await reach(identity.room ? [identity.room] : await connectRoomIds());
-  if (!rooms.length) return () => {};
+/** Joins [room], the linked phone's, until the returned function is called. */
+export function startConnect(room: string, identity: { deviceId?: string; name?: string } = {}): () => void {
   const myId = identity.deviceId ?? deviceId();
   useConnect.setState({ myId, devices: [], activeId: null, remote: null });
-  const link = {
+  const c = new ConnectClient({
+    url: config.connectUrl,
+    room,
     device: { deviceId: myId, name: identity.name ?? deviceName(), platform: platform() },
     onMessage,
     onStatus: (status: ConnectStatus) => useConnect.setState({ status }),
-  };
-  const c: ConnectLink = rooms.length === 1 ? new ConnectClient({ ...link, ...rooms[0]! }) : new MultiConnectClient({ ...link, rooms });
+  });
   client = c;
   c.start();
 
@@ -511,7 +498,7 @@ export async function startConnect(identity: { room?: string; deviceId?: string;
 if (import.meta.env.DEV && typeof window !== 'undefined') {
   Object.assign(window, {
     __bcConnect: {
-      start: (room: string, id = 'web-dev', name = 'Dev browser') => startConnect({ room, deviceId: id, name }),
+      start: (room: string, id = 'web-dev', name = 'Dev browser') => startConnect(room, { deviceId: id, name }),
       useConnect,
     },
   });

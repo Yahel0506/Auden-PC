@@ -17,7 +17,7 @@ vi.mock('@/state/player', async (importOriginal) => {
   return { ...actual, isRestoredPlayback: () => restoring.on };
 });
 vi.mock('@/config', () => ({ config: { connectUrl: 'https://connect.test' } }));
-vi.mock('@/party/listenTogether', () => ({ connectRoomIds: async () => ['a'.repeat(32)], deviceId: () => 'web1', useParty: { getState: () => ({ code: null }) } }));
+vi.mock('@/party/listenTogether', () => ({ deviceId: () => 'web1', useParty: { getState: () => ({ code: null }) } }));
 vi.mock('./client', () => ({
   ConnectClient: class {
     constructor(o: { onMessage: typeof handler; onStatus: typeof setStatus }) {
@@ -100,7 +100,7 @@ const last = (): Command => commands().at(-1)!;
 let stop: (() => void) | null = null;
 async function join(over: Partial<Extract<ServerMessage, { type: 'welcome' }>> = {}) {
   sent.length = 0;
-  stop = await startConnect();
+  stop = startConnect('ab'.repeat(16));
   setStatus('online');
   handler({ type: 'welcome', serverMs: NOW, stateServerMs: NOW - 1_000, devices, activeDeviceId: 'phone', state: phoneState(), ...over });
 }

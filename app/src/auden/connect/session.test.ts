@@ -8,7 +8,7 @@ let handler: (m: ServerMessage) => void = () => {};
 let setStatus: (s: 'off' | 'connecting' | 'online') => void = () => {};
 
 vi.mock('@/config', () => ({ config: { connectUrl: 'https://connect.test', desktop: false } }));
-vi.mock('@/party/listenTogether', () => ({ connectRoomIds: async () => ['a'.repeat(32)], deviceId: () => 'web1', useParty: { getState: () => ({ code: null }) } }));
+vi.mock('@/party/listenTogether', () => ({ deviceId: () => 'web1', useParty: { getState: () => ({ code: null }) } }));
 vi.mock('./client', () => ({
   ConnectClient: class {
     constructor(o: { onMessage: typeof handler; onStatus: typeof setStatus }) {
@@ -81,7 +81,7 @@ const { useConnect } = await import('./store');
 
 async function join(over: Partial<Extract<ServerMessage, { type: 'welcome' }>> = {}) {
   sent.length = 0;
-  const stop = await startConnect();
+  const stop = startConnect('ab'.repeat(16));
   setStatus('online');
   handler({
     type: 'welcome', serverMs: 10_000, stateServerMs: 9_000, devices: [

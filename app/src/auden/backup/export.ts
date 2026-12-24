@@ -56,14 +56,14 @@ const int0 = (n: number | null | undefined): number => int(n) ?? 0;
 const days = (d: Record<string, DayStats> | null): Record<string, DayStats> | null =>
   d && Object.fromEntries(Object.entries(d).map(([k, v]) => [k, { ms: int0(v.ms), plays: int0(v.plays) }]));
 
-const portableArt = (art: string | null | undefined): string | null => (art && !art.startsWith('blob:') && !art.startsWith(WEB_ART) ? art : null);
+export const portableArt = (art: string | null | undefined): string | null => (art && !art.startsWith('blob:') && !art.startsWith(WEB_ART) ? art : null);
 
 function name(e: NameEntry): NameEntry {
   // Kotlin refuses a null where a String is declared, whatever its default.
   return { ...e, name: e.name ?? '', art: portableArt(e.art), ms: int0(e.ms), plays: int0(e.plays), days: days(e.days) ?? {} };
 }
 
-function bucket(b: StoredBucket): StoredBucket {
+export function bucket(b: StoredBucket): StoredBucket {
   const tracks: TrackEntry[] = b.tracks
     // A file in a browser folder has no meaning on the phone, and its id would be a dangling `auden:local:` one.
     .filter((t) => !t.id.startsWith('auden:'))

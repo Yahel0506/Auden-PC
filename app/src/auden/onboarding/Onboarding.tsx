@@ -5,6 +5,10 @@ import { photoDataUrl, useProfile } from '@/auden/profile/store';
 import { useNewPlaylistFlow } from '@/auden/playlists/ui/newPlaylistFlow';
 import { LiquidSwitch } from '@/components/LiquidSwitch';
 import { useTurnOnAutomix } from '@/shell/AutomixWarning';
+import { LinkCode } from '@/auden/connect/link/LinkCode';
+import { setUpFromPhone } from '@/auden/connect/link/link';
+import { useLinkStatus } from '@/auden/connect/link/store';
+import { config } from '@/config';
 import { rename } from '@/party/listenTogether';
 import { usePlayer } from '@/state/player';
 
@@ -30,6 +34,8 @@ export function Onboarding() {
 
 function Setup({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState(0);
+  const [fromPhone, setFromPhone] = useState(false);
+  const setup = useLinkStatus((s) => s.setup);
   const [name, setName] = useState('');
   const photo = useProfile((s) => s.photo);
   const automix = usePlayer((s) => s.automix);
@@ -39,7 +45,19 @@ function Setup({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     root.current?.querySelector<HTMLElement>('[data-first]')?.focus();
-  }, [step]);
+  }, [step, fromPhone]);
+
+  // Everything came with the phone's own: there is nothing left to ask.
+  useEffect(() => {
+    if (!fromPhone || setup?.state !== 'done') return;
+    localStorage.setItem(ONBOARDED_KEY, '1');
+    onDone();
+  }, [fromPhone, setup, onDone]);
+
+  const leavePhone = () => {
+    useLinkStatus.setState({ setup: null });
+    setFromPhone(false);
+  };
 
   const finish = (bring: boolean) => {
     if (name.trim()) rename(name);
@@ -92,6 +110,11 @@ function Setup({ onDone }: { onDone: () => void }) {
           <button type="button" className={primary} disabled={!shown} onClick={() => setStep(1)}>
             {translateUi('setup.next')}
           </button>
+          {config.connectUrl && (
+            <button type="button" className={quiet} onClick={() => setFromPhone(true)}>
+              {translateUi('setup.from_phone')}
+            </button>
+          )}
           <button type="button" className={quiet} onClick={() => finish(false)}>
             {translateUi('setup.skip')}
           </button>
@@ -131,7 +154,26 @@ function Setup({ onDone }: { onDone: () => void }) {
       ),
     },
   ];
-  const page = steps[step]!;
+  const failed = setup?.state === 'failed';
+  const busy = setup?.state === 'restoring';
+  const page = fromPhone
+    ? {
+        title: translateUi('setup.from_phone'),
+        body: translateUi(!setup ? 'link.how' : failed ? 'setup.phone_failed' : busy ? 'setup.phone_restoring' : 'setup.phone_receiving'),
+        content: !setup ? (
+          <LinkCode onLinked={setUpFromPhone} />
+        ) : failed ? undefined : (
+          <div role="progressbar" aria-label={translateUi('setup.from_phone')} aria-valuenow={setup.state === 'receiving' ? Math.round(setup.fraction * 100) : undefined} className="h-1.5 overflow-hidden rounded-pill bg-white/15">
+            <div className="h-full origin-left rounded-pill bg-white transition-transform duration-300 ease-(--spring-soft)" style={{ transform: `scaleX(${setup.state === 'receiving' ? setup.fraction : busy ? 1 : 0.04})` }} />
+          </div>
+        ),
+        footer: failed ? (
+          <button data-first type="button" className={primary} onClick={setUpFromPhone}>
+            {translateUi('setup.phone_retry')}
+          </button>
+        ) : null,
+      }
+    : steps[step]!;
 
   return (
     <div
@@ -139,16 +181,16 @@ function Setup({ onDone }: { onDone: () => void }) {
       role="dialog"
       aria-modal="true"
       aria-label={translateUi('setup.welcome_title')}
-      onKeyDown={(e) => e.key === 'Escape' && finish(false)}
+      onKeyDown={(e) => e.key === 'Escape' && (fromPhone ? !busy && leavePhone() : finish(false))}
       className="fixed inset-0 z-(--z-web-chrome) grid place-items-center overflow-y-auto bg-[radial-gradient(120%_90%_at_20%_0%,#5b3b8c_0%,#1d1630_45%,#0b0b10_100%)] p-6 text-white"
       data-onboarding
     >
-      {step > 0 && (
-        <button type="button" className="glass-round glass-dark lens-40 absolute top-14 left-6 grid size-10 place-items-center" aria-label={translateUi('setup.back')} onClick={() => setStep(step - 1)}>
+      {(fromPhone ? !busy : step > 0) && (
+        <button type="button" className="glass-round glass-dark lens-40 absolute top-14 left-6 grid size-10 place-items-center" aria-label={translateUi('setup.back')} onClick={() => (fromPhone ? leavePhone() : setStep(step - 1))}>
           <SfArrowBack size={20} />
         </button>
       )}
-      <div key={step} className="animate-profile-in flex w-[min(100%,380px)] flex-col items-center gap-6 text-center motion-reduce:animate-none">
+      <div key={fromPhone ? 'phone' : step} className="animate-profile-in flex w-[min(100%,380px)] flex-col items-center gap-6 text-center motion-reduce:animate-none">
         <header>
           {step === 0 && <p className="mb-2 type-callout-emphasized text-white/60">{translateUi('setup.welcome_title')}</p>}
           <h1 className="text-[34px] leading-[1.15] font-bold text-balance">{page.title}</h1>
@@ -156,7 +198,7 @@ function Setup({ onDone }: { onDone: () => void }) {
         </header>
         {page.content && <div className="w-full">{page.content}</div>}
         <div className="flex w-full flex-col items-center gap-2">{page.footer}</div>
-        <div className="flex gap-1.5" aria-hidden>
+        <div className={`flex gap-1.5 ${fromPhone ? 'invisible' : ''}`} aria-hidden>
           {steps.map((_, i) => (
             <span key={i} className={`h-1.5 rounded-pill transition-all duration-300 ease-(--spring-soft) ${i === step ? 'w-5 bg-white' : 'w-1.5 bg-white/35'}`} />
           ))}
