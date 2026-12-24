@@ -24,6 +24,7 @@ import { parseDurationText, sameSong, type IdentitySong } from '../library/ident
 import { artKeyFromUrl, artUrlOf } from '../library/scan/diff';
 import { trackOfRow, useLocalArt } from '../library/ui/data';
 import { isPhoneArt, streamThumb } from '../stats/phoneArt';
+import { usePins } from './pins';
 import { reconcile } from './reconcile';
 
 export { reconcile } from './reconcile';
@@ -389,6 +390,8 @@ export async function deletePlaylist(id: string): Promise<boolean> {
     await tx.objectStore('playlist').delete(id);
     return true;
   });
+  // A pin of a list that is no more would still take one of the few places.
+  if (done) usePins.getState().unpin(id);
   notifyStores('playlist', 'playlist_entry', ...(art ? (['local_art'] as const) : []));
   return done;
 }
@@ -821,7 +824,9 @@ export async function listPlaylists(): Promise<PlaylistSummary[]> {
     }
     // Liked is always first, as on the phone.
     const liked = (p: PlaylistSummary) => Number(p.playlist.id === LIKED_PLAYLIST_ID);
-    return out.sort((a, b) => liked(b) - liked(a) || Number(b.playlist.pinned) - Number(a.playlist.pinned) || b.playlist.createdAt - a.playlist.createdAt);
+    const pins = usePins.getState().pinned;
+    const pinned = (p: PlaylistSummary) => Number(pins.includes(p.playlist.id));
+    return out.sort((a, b) => liked(b) - liked(a) || pinned(b) - pinned(a) || b.playlist.createdAt - a.playlist.createdAt);
   });
 }
 

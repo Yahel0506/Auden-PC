@@ -65,6 +65,7 @@ export interface PlaylistRow {
   title: string;
   createdAt: number;
   updatedAt: number;
+  /** Only carried in backups: what is pinned here is in playlists/pins.ts. */
   pinned: boolean;
   sourceId: string | null;
   coverUrl: string | null;

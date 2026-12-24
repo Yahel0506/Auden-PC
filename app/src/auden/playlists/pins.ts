@@ -9,6 +9,8 @@ interface PinState {
   pinned: string[];
   /** False when it was not pinned and the pins are full: nothing is pushed out to make room. */
   toggle: (id: string) => boolean;
+  /** Takes [id] out of the pins, if there. */
+  unpin: (id: string) => void;
 }
 
 export const usePins = create<PinState>()(
@@ -21,6 +23,9 @@ export const usePins = create<PinState>()(
         else if (pinned.length >= MAX_PINNED) return false;
         else set({ pinned: [...pinned, id] });
         return true;
+      },
+      unpin: (id) => {
+        if (get().pinned.includes(id)) get().toggle(id);
       },
     }),
     { name: 'auden:playlists:pinned' },

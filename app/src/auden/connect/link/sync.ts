@@ -7,6 +7,7 @@ import { openAudenDb, type PlaylistEntryRow, type PlaylistRow, type StoredBucket
 import { followedArtists, setFollowedArtists } from '@/auden/library/followedArtists';
 import { kindOf } from '@/auden/library/listKind';
 import { deviceId } from '@/party/listenTogether';
+import { MAX_PINNED, usePins } from '@/auden/playlists/pins';
 import { LIKED_PLAYLIST_ID } from '@/auden/playlists/store';
 import { isSilent, portableShare, webArt, withoutShare, withShare } from './listening';
 
@@ -66,6 +67,8 @@ interface Shadow {
   fresh?: true;
   /** Changed here, and the other device has not said it has it. */
   untold?: true;
+  /** Pinned on the other device, with no place left for it here: still told as pinned, or it would be unpinned there. */
+  full?: true;
   /** What the library itself cannot answer: another device's listening, the order another device gave a list. */
   v?: unknown;
 }
@@ -102,6 +105,21 @@ function hash(value: unknown): string {
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 }
 
+/** Pins a list, at the end; false when there is no place for it. As the pins are now, and in [rows] as they were read. */
+function pin(rows: Rows, id: string): boolean {
+  const now = usePins.getState().pinned;
+  if (!now.includes(id)) {
+    if (now.length >= MAX_PINNED) return false;
+    usePins.setState({ pinned: [...now, id] });
+  }
+  if (!rows.pins.includes(id)) rows.pins.push(id);
+  return true;
+}
+function unpin(rows: Rows, id: string): void {
+  usePins.getState().unpin(id);
+  rows.pins = rows.pins.filter((p) => p !== id);
+}
+
 /** What tells that a record changed. A song in a list is there or not: its details fill in on each device by themselves. */
 function print(k: string, value: unknown): string {
   const c = collectionOf(k);
@@ -117,6 +135,8 @@ interface Rows {
   entries: Map<string, EntryAt[]>;
   listening: Map<string, StoredBucket>;
   artists: FollowedArtist[];
+  /** Pinned lists, by their id here. */
+  pins: string[];
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -135,7 +155,6 @@ const readOrder = (v: unknown): string[] | undefined => (Array.isArray(v) ? v.fi
 function withDetail(row: PlaylistRow, field: Field, value: unknown): PlaylistRow {
   const next = { ...row };
   if (field === 'title') next.title = str(value) ?? row.title;
-  else if (field === 'pinned') next.pinned = value === true;
   // A cover made here is a picture of this computer: only another picture takes its place.
   else if (field === 'cover') next.coverUrl = webArt(str(value)) ?? (row.coverUrl && !webArt(row.coverUrl) ? row.coverUrl : null);
   else if (field === 'note') {
@@ -319,6 +338,7 @@ export class LibrarySync {
       entries: new Map(),
       listening: new Map(listening.map((b) => [b.month, b])),
       artists: followedArtists(),
+      pins: [...usePins.getState().pinned],
     };
     for (const e of entries as EntryAt[]) {
       const list = rows.entries.get(e.playlistId);
@@ -328,6 +348,13 @@ export class LibrarySync {
     for (const list of rows.entries.values()) list.sort((a, b) => a.position - b.position || a.entryId - b.entryId);
 
     const dirty = new Set<string>();
+    // One there was no place for, pinned here since: a pin like any other.
+    for (const id of rows.pins) {
+      const s = shadow.get(keyOf('detail', `${wireId(id)}\npinned`));
+      if (!s?.full) continue;
+      delete s.full;
+      dirty.add(s.k);
+    }
     const before = this.project(rows, plays);
     const changed = this.compare(before, firstAt, dirty);
 
@@ -371,6 +398,7 @@ export class LibrarySync {
             rows.entries.delete(homeId(id));
             rows.playlists.delete(homeId(id));
             void tx.objectStore('playlist').delete(homeId(id));
+            unpin(rows, homeId(id));
           } else {
             const v = readList(value);
             if (v) {
@@ -390,6 +418,9 @@ export class LibrarySync {
             next.v = readOrder(value);
             lists.add(listOf(id));
             touched.add('playlist_entry');
+          } else if (field === 'pinned') {
+            if (value !== true) unpin(rows, homeId(listOf(id)));
+            else if (row && !pin(rows, row.id)) next.full = true;
           } else if (field && row && !(field === 'title' && listOf(id) === LIKED)) {
             const changedRow = { ...withDetail(row, field, value), updatedAt: Math.max(row.updatedAt, t) };
             rows.playlists.set(row.id, changedRow);
@@ -562,7 +593,7 @@ export class LibrarySync {
         } satisfies ItemValue);
       }
       out.set(keyOf('list', id), { title: p.title, createdAt: Math.round(p.createdAt), sourceId: p.sourceId ?? null, kind: p.kind ?? kindOf(p.sourceId) } satisfies ListValue);
-      const details: Record<Field, unknown> = { title: id === LIKED ? null : p.title, pinned: p.pinned === true || null, cover: webArt(p.coverUrl), note: p.note || null, order };
+      const details: Record<Field, unknown> = { title: id === LIKED ? null : p.title, pinned: rows.pins.includes(p.id) || !!this.shadow!.get(keyOf('detail', `${id}\npinned`))?.full || null, cover: webArt(p.coverUrl), note: p.note || null, order };
       for (const f of FIELDS) if (details[f] !== null) out.set(keyOf('detail', `${id}\n${f}`), details[f]);
     }
     for (const a of rows.artists) out.set(keyOf('artist', a.id), { name: a.name, thumb: webArt(a.thumb), originService: a.originService ?? null, originId: a.originId ?? null, addedAt: a.addedAt });

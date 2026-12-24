@@ -1,8 +1,18 @@
 # Corrección al protocolo de Auden Connect (para Auden móvil)
 
 Corrige la **sección 6, «Sincronizar»**, de `CONNECT_LINK.md`. Todo lo demás sigue igual: servidor y mensaje `data`,
-sellado, vincular, las dos salas, `hi`, `unlink` y configurar desde el teléfono. `hi` sigue con `v: 1`, porque la versión
-anterior no se publicó. Auden Desktop ya funciona así; **no es compatible con la sección 6 anterior**.
+sellado, vincular, las dos salas, `unlink` y configurar desde el teléfono. Auden Desktop ya funciona así; **no es
+compatible con la sección 6 anterior**, y por eso `hi` pasa a `v: 2`.
+
+## Versión vieja contra versión nueva
+
+- `hi` lleva ahora `"v":2`. Solo se sincroniza si los dos dicen `v: 2` y `sync: true`.
+- Con otra `v`, o sin ella, no se envía ni se aplica ningún `digest`, `index`, `put` ni `ack`. No se pierde nada: cada uno
+  sigue apuntando sus cambios, y se ponen al día cuando los dos tengan la versión nueva.
+- Vincular, reproducir, desvincular y configurar desde el teléfono funcionan con cualquier `v`.
+- En el móvil, `LinkHub.kt` pone `theySync = true` al recibir un `digest`, `index` o `put`: eso ya solo vale con `v: 2`.
+- Lo guardado con el formato anterior (la tabla de sincronización, no la biblioteca) se descarta una vez. La primera
+  sincronización vuelve a sumar las dos bibliotecas. Se conservan los `play` de otros dispositivos, o se contarían dos veces.
 
 ## Por qué
 
@@ -35,6 +45,18 @@ Colección nueva, `detail`. El orden es ahora `list`, `detail`, `item`, `artist`
 - Al recibir `cover` en `null` se conserva la portada hecha en el dispositivo.
 - Al crear una lista recibida, su nombre y su orden provisionales **no son cambios propios**: se apuntan con `t = 0` y
   `d = ""`, para que gane lo que llegue después.
+
+### Fijadas
+
+- La única fuente es la lista de fijadas de la interfaz (en el móvil, `AppSettings.pinnedPlaylists`). Auden Desktop leía otro
+  campo, y por eso no se sincronizaban; ya está corregido.
+- `liked` también se puede fijar: `detail` con id `liked\npinned`.
+- Fijar es `true`; desfijar, `null`. **No** se envía `false`.
+- Si llega una fijada y ya hay 6: no se quita otra ni se devuelve `null`. Se guarda el registro y se sigue contando como
+  `true`, recordando que aquí no cupo. Es el `pinRefused` del móvil, que pasa de `list` al `detail` `pinned`. No se fija sola
+  al quedar sitio; si se fija a mano, pasa a ser una normal.
+- Una que llega se pone al final. El orden de las fijadas no viaja.
+- Las fijadas que no son listas de la biblioteca no se tocan ni se envían. Al borrar una lista se quita de las fijadas.
 
 ## Cambio 2: mensaje nuevo `ack`
 
@@ -86,6 +108,9 @@ La lista «Viaje» tiene las canciones a, b y c, y está igual en los dos. Los c
 | el móvil la borra | nadie más la toca | borrada |
 | el móvil agrega d y luego la borra | nadie más la toca | borrada |
 | los dos la renombran | | el nombre más reciente |
+| el móvil fija la lista y Me gusta | nadie más las toca | fijadas en los dos |
+| el móvil la fija y Desktop ya tiene 6 | Desktop le agrega d | sigue fijada solo en el móvil; d en los dos |
+| estaba fijada en los dos y el móvil la desfija | Desktop agrega d | sin fijar en los dos, con d |
 | el móvil oye una canción 2 veces | Desktop la oye 1 vez | 3 en los dos, también tras reconectar |
 
 Al terminar, los dos `digest` deben ser iguales y no debe quedar nada sin confirmar.

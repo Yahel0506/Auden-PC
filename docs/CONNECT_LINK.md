@@ -68,10 +68,12 @@ cuenta, de Spotify, del nombre o de la red.** Las salas admiten 8 dispositivos: 
 
 Cada vez que el otro aparece en línea (en `welcome` o `devices`), los dos envían:
 
-`{"k":"hi","v":1,"name":"<nombre>","sync":true|false,"room":"<sala de reproducción>"}` (`room`, solo el teléfono)
+`{"k":"hi","v":2,"name":"<nombre>","sync":true|false,"room":"<sala de reproducción>"}` (`room`, solo el teléfono)
 
 `sync` es el interruptor «Sincronizar biblioteca», encendido de fábrica; al cambiarlo se vuelve a enviar `hi`. Solo se
-sincroniza si los dos lo tienen encendido.
+sincroniza si los dos lo tienen encendido **y los dos dicen `v: 2`**. Con otra `v` (o sin ella) no se envía ni se aplica
+ningún `digest`, `index`, `put` ni `ack`: el formato de antes desharía nombres, fijadas y orden. Vincular, reproducir,
+desvincular y configurar desde el teléfono funcionan igual con cualquier `v`.
 
 **Desvincular**: `{"k":"unlink"}`. Quien lo recibe borra el vínculo; la música de cada uno se queda. Si el otro no está
 en línea, simplemente deja de encontrarlo. Al quitar un equipo, el teléfono crea otra sala de reproducción y se la dice
@@ -106,6 +108,12 @@ Un registro borrado sigue existiendo con valor `null`.
   `title` y `order` existen siempre, salvo el `title` de `liked`.
 - `order`: las claves de la lista en orden, sin repetir. Una canción que está en la lista y no en `order` va al final por
   `addedAt`; en Me gusta, al principio, la más nueva primero. Los archivos locales se quedan tras la que tenían delante.
+- `pinned`: la única fuente es la lista de fijadas de la interfaz, no la fila de la lista. `liked` también se puede fijar.
+  Quitar la marca es `null`. Fijar o desfijar se envía como cualquier otro cambio. El orden de las fijadas no viaja: una que
+  llega se pone al final. Las fijadas que no son listas de la biblioteca no se tocan ni se envían.
+- **Si llega una fijada y ya hay 6**, no se quita otra ni se envía `null`: el registro se guarda y se sigue contando como
+  `true`, recordando que aquí no cupo. No se fija sola al quedar sitio. Si se fija a mano, pasa a ser una normal.
+- Al borrar una lista se quita de las fijadas.
 - `kind`: `PLAYLIST` o `ALBUM`. Los álbumes guardados son listas.
 - `liked` no tiene `detail` `title`, y el de su `list` se ignora: cada app usa el suyo.
 - `cover`, `thumbnailUrl`, `thumb` y `art`: solo `http(s)`; si no, `null`. Al recibir `null` se conserva la portada

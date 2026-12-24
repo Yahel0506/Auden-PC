@@ -4,6 +4,7 @@ import { restoreBackup } from '@/auden/backup/backup';
 import { drawMosaics } from '@/auden/backup/mosaics';
 import { subscribeToStores } from '@/auden/db/notify';
 import { subscribeToFollowed } from '@/auden/library/followedArtists';
+import { usePins } from '@/auden/playlists/pins';
 import { config } from '@/config';
 import { deviceId } from '@/party/listenTogether';
 import { ConnectClient } from '../client';
@@ -135,6 +136,9 @@ const PLAYS_MS = 5 * 60_000;
 const RECORDS = 400;
 const SETUP_STALL_MS = 60_000;
 
+/** How the library is told. One that tells it in another way would undo names, pins and orders: nothing is synced with it. */
+const SYNC_VERSION = 2;
+
 let current: { unlink(): Promise<void>; setUp(): void } | null = null;
 
 /** Talks to the linked phone until the returned function is called. */
@@ -160,7 +164,7 @@ export function startLink(link: PhoneLink): () => void {
   const say = (message: Record<string, unknown>) => (online && talk ? talk.send(phone, message) : Promise.resolve(false));
   const syncing = () => useLink.getState().sync && theySync && !settingUp();
 
-  const greet = () => say({ k: 'hi', v: 1, name: me().name, sync: useLink.getState().sync });
+  const greet = () => say({ k: 'hi', v: SYNC_VERSION, name: me().name, sync: useLink.getState().sync });
   const tell = async (recs: Recs) => {
     for (const c of COLLECTIONS) {
       const all = recs[c] ?? [];
@@ -193,7 +197,8 @@ export function startLink(link: PhoneLink): () => void {
     const r = Array.isArray(message.r) ? (message.r as unknown[]).filter((x) => Array.isArray(x) && typeof x[0] === 'string' && Number.isFinite(x[1]) && typeof x[2] === 'string') : [];
     switch (message.k) {
       case 'hi': {
-        theySync = message.sync === true;
+        theySync = message.sync === true && message.v === SYNC_VERSION;
+        if (message.v !== SYNC_VERSION) console.warn('Auden sync: the phone has another version', message.v);
         const name = typeof message.name === 'string' && message.name.trim() ? message.name.trim().slice(0, 80) : link.phone.name;
         const now = useLink.getState().link;
         const room = isHex(message.room, 32) ? message.room : now?.room;
@@ -300,6 +305,7 @@ export function startLink(link: PhoneLink): () => void {
     () => window.removeEventListener(LIBRARY_RESTORED, onRestored),
     subscribeToStores((stores) => stores.some((s) => s === 'playlist' || s === 'playlist_entry' || s === 'track' || s === 'listening') && soon()),
     subscribeToFollowed(soon),
+    usePins.subscribe(soon),
     // Turning it on or off is told, and answered with a comparison.
     useLink.subscribe((s, before) => {
       if (s.sync !== before.sync) void greet().then(() => (s.sync ? compare() : undefined));

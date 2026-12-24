@@ -9,4 +9,11 @@ describe('pinned playlists', () => {
     expect(usePins.getState().toggle('p0')).toBe(true);
     expect(pinnedFirst(['a', 'p2', 'b', 'p1'], (x) => x, usePins.getState().pinned)).toEqual(['p1', 'p2', 'a', 'b']);
   });
+
+  it('takes one out, and never puts one in', () => {
+    usePins.setState({ pinned: ['a', 'b'] });
+    usePins.getState().unpin('a');
+    usePins.getState().unpin('c');
+    expect(usePins.getState().pinned).toEqual(['b']);
+  });
 });

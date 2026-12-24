@@ -8,6 +8,7 @@ import { audenKey } from '../db/queries';
 import { openAudenDb } from '../db/schema';
 import { hasLink, useLinkVersion } from '../library/linkIndex';
 import { useLocalArt } from '../library/ui/data';
+import { usePins } from '../playlists/pins';
 import { listPlaylists, realPlaylists } from '../playlists/store';
 import { listeningMonths } from '../stats/listening';
 import { loadHomeInputs, resolveArt } from './data';
@@ -40,6 +41,7 @@ export function useLocalHome(): LocalHome {
   const online = useOnline() && !missing;
   const art = useLocalArt();
   const linkVersion = useLinkVersion((s) => s.v);
+  const pins = usePins((s) => s.pinned);
   const queryClient = useQueryClient();
 
   useEffect(
@@ -52,7 +54,7 @@ export function useLocalHome(): LocalHome {
 
   const query = useQuery({
     // Under the `track` key, so a scan or an identification (throttled) refreshes it.
-    queryKey: audenKey('track', 'home', online, linkVersion, art.size),
+    queryKey: audenKey('track', 'home', online, linkVersion, art.size, pins),
     refetchOnMount: 'always',
     // A new key (covers loaded, link index rebuilt, network flipped) keeps showing the last shelves while it recomputes.
     placeholderData: keepPreviousData,
@@ -68,7 +70,7 @@ export function useLocalHome(): LocalHome {
               id: s.playlist.id,
               title: s.playlist.title,
               count: s.count,
-              pinned: s.playlist.pinned,
+              pinned: pins.includes(s.playlist.id),
               art: resolveArt(s.playlist.coverUrl ?? s.thumbnails.find(Boolean) ?? null, art),
             })),
           art,
