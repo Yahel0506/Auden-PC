@@ -132,7 +132,8 @@ Un registro borrado sigue existiendo con valor `null`.
 
 ### Cuándo
 
-0. También sin conexión: cada cambio se apunta con la hora en que se hizo, no con la de reconectar.
+0. Mientras haya vínculo, cada cambio se apunta con la hora en que se hizo, no con la de reconectar: también sin conexión,
+   con Connect apagado o con «Sincronizar biblioteca» apagado.
 1. Al llegar `hi`, con `sync` en los dos: cada uno envía su `digest`.
 2. Al recibir un `digest`: las colecciones iguales quedan confirmadas (ver «sin confirmar»). Por cada colección distinta, en el orden de la tabla, se envía el `index` propio.
 3. Al recibir un `index`: confirma los registros con la misma `t` y `d`. Si trae algo más nuevo o que aquí falta y no es `re`, se contesta con el `index` propio con

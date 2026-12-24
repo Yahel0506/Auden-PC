@@ -92,7 +92,7 @@ Quitar **una canción** no cambia: su `item` pasa a `null`.
 ## Importante: apuntar los cambios sin conexión
 
 `t` es la hora en que se hizo el cambio, no la de reconectar. El móvil tiene que registrar los cambios también sin red y
-con Connect desconectado. Si los descubre todos al reconectar, parecerán los más recientes y ganarán a los de Desktop.
+con Connect o «Sincronizar biblioteca» apagados. Si los descubre todos al reconectar, parecerán los más recientes y ganarán a los de Desktop.
 
 ## Casos que debe pasar
 

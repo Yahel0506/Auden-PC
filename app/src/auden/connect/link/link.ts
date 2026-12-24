@@ -139,6 +139,47 @@ const SETUP_STALL_MS = 60_000;
 /** How the library is told. One that tells it in another way would undo names, pins and orders: nothing is synced with it. */
 const SYNC_VERSION = 2;
 
+const settingUp = (): boolean => {
+  const setup = useLinkStatus.getState().setup;
+  return !!setup && setup.state !== 'done' && setup.state !== 'failed';
+};
+
+/** Tells the phone what changed, while there is a conversation with it. */
+let spread: ((changed: Recs) => Promise<void>) | null = null;
+let playsAt = 0;
+
+/**
+ * Notes each change to the library as it is made, until the returned function is called: with the phone away, Connect
+ * off or syncing off too, so that a change never passes for one made when they meet again.
+ */
+export function recordChanges(): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let stopped = false;
+  const look = async () => {
+    if (stopped || settingUp() || !useLink.getState().link) return;
+    const plays = Date.now() - playsAt > PLAYS_MS;
+    if (plays) playsAt = Date.now();
+    const changed = await librarySync().exchange({}, { plays });
+    await spread?.(changed);
+  };
+  const soon = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => void look().catch((error: unknown) => console.warn('Auden sync', error)), LOOK_MS);
+  };
+  const offs = [
+    subscribeToStores((stores) => stores.some((s) => s === 'playlist' || s === 'playlist_entry' || s === 'track' || s === 'listening') && soon()),
+    subscribeToFollowed(soon),
+    usePins.subscribe(soon),
+  ];
+  // What changed just before the app was closed.
+  soon();
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+    offs.forEach((off) => off());
+  };
+}
+
 let current: { unlink(): Promise<void>; setUp(): void } | null = null;
 
 /** Talks to the linked phone until the returned function is called. */
@@ -147,14 +188,8 @@ export function startLink(link: PhoneLink): () => void {
   let talk: Conversation | null = null;
   let online = false;
   let theySync = false;
-  let playsAt = 0;
-  let timer: ReturnType<typeof setTimeout> | undefined;
   const phone = link.phone.id;
   const status = useLinkStatus.setState;
-  const settingUp = () => {
-    const setup = useLinkStatus.getState().setup;
-    return !!setup && setup.state !== 'done' && setup.state !== 'failed';
-  };
   // A phone that goes quiet half way leaves a way to try again.
   let stall: ReturnType<typeof setTimeout> | undefined;
   const stillComing = () => {
@@ -178,19 +213,6 @@ export function startLink(link: PhoneLink): () => void {
     await librarySync().exchange({}, { plays: true });
     await say({ k: 'digest', c: await librarySync().digest() });
   };
-  const look = async () => {
-    if (stopped || settingUp() || !useLink.getState().sync) return;
-    const plays = Date.now() - playsAt > PLAYS_MS;
-    if (plays) playsAt = Date.now();
-    // Looked at with the phone away too, so each change keeps the time it was made.
-    const changed = await librarySync().exchange({}, { plays });
-    if (syncing()) await tell(changed);
-  };
-  const soon = () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => void look().catch((error: unknown) => console.warn('Auden sync', error)), LOOK_MS);
-  };
-
   const onMessage = async (message: Record<string, unknown>, from: string): Promise<void> => {
     if (from !== phone || stopped) return;
     const c = COLLECTIONS.find((x) => x === message.c) as Collection | undefined;
@@ -235,7 +257,7 @@ export function startLink(link: PhoneLink): () => void {
         return;
       }
       case 'ack':
-        if (c) await librarySync().told(c, r as Index);
+        if (c && syncing()) await librarySync().told(c, r as Index);
         return;
       case 'setup':
         if (settingUp()) await setUpFrom(message.file);
@@ -299,13 +321,12 @@ export function startLink(link: PhoneLink): () => void {
     });
   });
 
+  const pass = async (changed: Recs) => void (syncing() && (await tell(changed)));
+  spread = pass;
   const onRestored = () => void compare();
   window.addEventListener(LIBRARY_RESTORED, onRestored);
   const offs = [
     () => window.removeEventListener(LIBRARY_RESTORED, onRestored),
-    subscribeToStores((stores) => stores.some((s) => s === 'playlist' || s === 'playlist_entry' || s === 'track' || s === 'listening') && soon()),
-    subscribeToFollowed(soon),
-    usePins.subscribe(soon),
     // Turning it on or off is told, and answered with a comparison.
     useLink.subscribe((s, before) => {
       if (s.sync !== before.sync) void greet().then(() => (s.sync ? compare() : undefined));
@@ -329,7 +350,7 @@ export function startLink(link: PhoneLink): () => void {
   return () => {
     stopped = true;
     if (current === mine) current = null;
-    clearTimeout(timer);
+    if (spread === pass) spread = null;
     clearTimeout(drawing);
     clearTimeout(stall);
     offs.forEach((off) => off());
