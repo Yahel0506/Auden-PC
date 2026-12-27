@@ -1,6 +1,6 @@
 name: Desktop
 
-# BitChord for Windows, macOS and Linux (Electron). Each OS builds on its own
+# Auden for Windows, macOS and Linux (Electron). Each OS builds on its own
 # runner, since installers are best made on the system they're for.
 #
 # - Pushes to main and pull requests: build all three and keep the installers
@@ -75,18 +75,18 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y rpm
 
       # A release ships Listen Together and addon auth, so it needs the real
-      # addresses: the repository secrets VITE_PARTY_SERVER_URL and
-      # BITCHORD_ADDON_AUTH_URL, the values app/.env.local holds locally.
+      # addresses: VITE_PARTY_SERVER_URL and BITCHORD_ADDON_AUTH_URL, repository
+      # variables or secrets, the values app/.env.local holds locally.
       # Other builds fall back to a placeholder, as the Checks workflow does.
       - name: Check the release settings
         if: github.event_name == 'release'
         env:
           PARTY: ${{ secrets.VITE_PARTY_SERVER_URL || vars.VITE_PARTY_SERVER_URL }}
-          AUTH: ${{ secrets.BITCHORD_ADDON_AUTH_URL }}
+          AUTH: ${{ secrets.BITCHORD_ADDON_AUTH_URL || vars.BITCHORD_ADDON_AUTH_URL }}
         run: |
           missing=0
-          if [ -z "$PARTY" ]; then echo "::error::Set the repository secret VITE_PARTY_SERVER_URL before releasing the desktop app."; missing=1; fi
-          if [ -z "$AUTH" ]; then echo "::error::Set the repository secret BITCHORD_ADDON_AUTH_URL before releasing the desktop app."; missing=1; fi
+          if [ -z "$PARTY" ]; then echo "::error::Set the repository variable or secret VITE_PARTY_SERVER_URL before releasing the desktop app."; missing=1; fi
+          if [ -z "$AUTH" ]; then echo "::error::Set the repository variable or secret BITCHORD_ADDON_AUTH_URL before releasing the desktop app."; missing=1; fi
           exit $missing
 
       - name: Version from the release tag
@@ -119,7 +119,7 @@ jobs:
         run: pnpm --filter @auden/desktop build:app
         env:
           VITE_PARTY_SERVER_URL: ${{ secrets.VITE_PARTY_SERVER_URL || vars.VITE_PARTY_SERVER_URL || 'https://party.example.com' }}
-          BITCHORD_ADDON_AUTH_URL: ${{ secrets.BITCHORD_ADDON_AUTH_URL }}
+          BITCHORD_ADDON_AUTH_URL: ${{ secrets.BITCHORD_ADDON_AUTH_URL || vars.BITCHORD_ADDON_AUTH_URL }}
 
       - name: Check the native audio engine
         if: matrix.name == 'Windows'
@@ -195,7 +195,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: BitChord-${{ matrix.name }}
+          name: Auden-${{ matrix.name }}
           path: |
             desktop/release/*.exe
             desktop/release/*.dmg
@@ -217,7 +217,7 @@ jobs:
         run: |
           shopt -s nullglob
           have=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
-          for file in *.exe *.dmg *.AppImage *.deb; do
+          for file in *.exe *.dmg *.AppImage *.deb *.rpm; do
             if grep -qxF "$file" <<< "$have"; then
               echo "::notice::$file is already on $TAG, so it stays (and keeps its download count)."
             else
@@ -228,7 +228,7 @@ jobs:
   # Once every installer is built: SHA256SUMS, and a GitHub build provenance
   # attestation for each installer and for SHA256SUMS, which ties the file to
   # this repository, this workflow and this commit. Anyone can check one with
-  # `gh attestation verify <file> -R TeamBitChord/BitChord-PC`. A release gets
+  # `gh attestation verify <file> -R Yahel0506/Auden-PC`. A release gets
   # SHA256SUMS attached; Run workflow keeps it as a run artifact.
   checksums:
     name: Checksums and attestations
@@ -242,7 +242,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: BitChord-*
+          pattern: Auden-*
           path: installers
           merge-multiple: true
 

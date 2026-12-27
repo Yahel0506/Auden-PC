@@ -1,4 +1,4 @@
-# BitChord Desktop
+# Auden Desktop
 
 The web player (`app`) as an app for Windows, macOS and Linux, built with Electron. It needs no browser extension: the main process does the extension's work itself.
 
@@ -23,7 +23,7 @@ The page side is `app/src/addons/`, ported from the Android app (`AddonClient`, 
 
 The song's menu has Upgrade Quality and Revert to Original (a revert is remembered). A substitute that breaks goes back to YouTube for the rest of the launch. Settings → Addons adds, tests, orders and switches addons; Search has an Addons scope for playing an addon's rows directly.
 
-**Addon auth.** The phone proves it's the genuine app with hardware key attestation; a computer can't. The desktop checks in at the auth service's `POST /v1/attest-desktop` (bitchordAddonAuth) on its own, the first time an addon asks for auth: a fresh P-256 key and the service's challenge signed with it. The service admits any desktop, so the token proves nothing about the app; its `sl` claim is `desktop`, and an addon that wants the phone only refuses those. The token is bound to that key, and every request to an addon that asks for auth carries it and a fresh proof, exactly as on the phone, so addon verifiers need no change. The service's address comes from `BITCHORD_ADDON_AUTH_URL` at build time (`app/.env.local`; in CI the repository secret of that name), so it isn't in the source; set at run time, the same variable points the app at a staging service.
+**Addon auth.** The phone proves it's the genuine app with hardware key attestation; a computer can't. The desktop checks in at the auth service's `POST /v1/attest-desktop` (bitchordAddonAuth) on its own, the first time an addon asks for auth: a fresh P-256 key and the service's challenge signed with it. The service admits any desktop, so the token proves nothing about the app; its `sl` claim is `desktop`, and an addon that wants the phone only refuses those. The token is bound to that key, and every request to an addon that asks for auth carries it and a fresh proof, exactly as on the phone, so addon verifiers need no change. The service's address comes from `BITCHORD_ADDON_AUTH_URL` at build time (`app/.env.local`; in CI the repository variable or secret of that name), so it isn't in the source; set at run time, the same variable points the app at a staging service.
 
 Listen Together: the party server accepts native clients, which send no `Origin`. The app removes `Origin` from requests to the party API, as the Android app does.
 
@@ -47,9 +47,9 @@ This writes the installer for the current OS to `release/`. CI (`.github/workflo
 
 - **Windows**: NSIS installer (x64)
 - **macOS**: DMG (Apple silicon and Intel), ad-hoc signed
-- **Linux**: AppImage and .deb (x64)
+- **Linux**: AppImage, .deb and .rpm (x64)
 
-A push to `main` or a pull request builds all three and keeps the installers as run artifacts. *Run workflow* does the same on any branch and adds `SHA256SUMS` and build provenance attestations. When a GitHub release is published, the workflow builds with the version from the tag (`v1.10` becomes `1.10.0`), signs where the signing secrets exist, and attaches the installers and `SHA256SUMS` to that release. A release build needs the repository secrets `VITE_PARTY_SERVER_URL` and `BITCHORD_ADDON_AUTH_URL`.
+A push to `main` or a pull request builds all three and keeps the installers as run artifacts. *Run workflow* does the same on any branch and adds `SHA256SUMS` and build provenance attestations. When a GitHub release is published, the workflow builds with the version from the tag (`v1.10` becomes `1.10.0`), signs where the signing secrets exist, and attaches the installers and `SHA256SUMS` to that release. A release build needs `VITE_PARTY_SERVER_URL` and `BITCHORD_ADDON_AUTH_URL`, as repository variables or secrets.
 
 The icon is `build/icon.png`, rendered from `app/public/favicon.svg` by `corepack pnpm --dir desktop icon`.
 

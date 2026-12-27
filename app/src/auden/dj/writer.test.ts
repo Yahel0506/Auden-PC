@@ -230,6 +230,7 @@ describe('phrase tables', () => {
     expect(phrasesFor('en').templates('constructor')).toEqual([]);
   });
 
+  // Thousands of lines: past the 5 s default on a busy machine.
   it('no generated line contains a brace, in any theme, mood or hour, in either language', () => {
     // Rich songs have every fact a line can name; bare songs have none of them.
     const rich = [1, 2, 3, 4].map((n) =>
@@ -311,5 +312,5 @@ describe('phrase tables', () => {
 
     expect(generated).toBeGreaterThan(5000);
     expect(offenders.slice(0, 20)).toEqual([]);
-  });
+  }, 30_000);
 });

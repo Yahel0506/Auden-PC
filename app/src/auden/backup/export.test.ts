@@ -122,8 +122,8 @@ describe('playlists', () => {
 
   it('says which lists are albums, as the phone does: what its backup said, or read off the source', () => {
     const { file } = build({ playlists: [playlist('sp_local_1', { sourceId: 'MPREb_x' }), playlist('sp_local_2', { sourceId: 'PLx' }), playlist('sp_local_3'), playlist('sp_local_4', { kind: 'ALBUM' }), playlist('sp_local_5', { sourceId: 'deezer:album:7' })] });
-    expect(file.library.playlists.map((p) => p.kind)).toEqual(['ALBUM', 'PLAYLIST', 'PLAYLIST', 'ALBUM', 'ALBUM']);
-    expect(parseBackup(JSON.stringify(file)).library.playlists.map((p) => p.kind)).toEqual(['ALBUM', 'PLAYLIST', 'PLAYLIST', 'ALBUM', 'ALBUM']);
+    expect(file.library!.playlists.map((p) => p.kind)).toEqual(['ALBUM', 'PLAYLIST', 'PLAYLIST', 'ALBUM', 'ALBUM']);
+    expect(parseBackup(JSON.stringify(file)).library!.playlists.map((p) => p.kind)).toEqual(['ALBUM', 'PLAYLIST', 'PLAYLIST', 'ALBUM', 'ALBUM']);
   });
 
   it('does not carry a cover that lives only in this browser', () => {

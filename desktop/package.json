@@ -1,7 +1,7 @@
 {
   "name": "@auden/desktop",
   "private": true,
-  "version": "1.11.0",
+  "version": "0.1.0",
   "description": "Auden for Windows, macOS and Linux",
   "author": "Kushagra Singh",
   "main": "out/main.cjs",
