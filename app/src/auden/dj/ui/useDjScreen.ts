@@ -5,7 +5,7 @@ import { usePlayer } from '@/state/player';
 import { useUi } from '@/state/ui';
 import { useDj } from '../session';
 import { useDjMenu } from './menuState';
-import { MESH_CYCLE_MS, isDjScreen, paletteAt, paletteCells } from './djScreen';
+import { MESH_CYCLE_MS, isDjScreen, paletteAt, paletteCells } from './djScreenState';
 
 import { reducedMotionMedia } from '@/lib/reduceMotion';
 /** Whether the DJ's own screen is up now (see isDjScreen): the one answer the player, its mesh and its chrome all follow. */

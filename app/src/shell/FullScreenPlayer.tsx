@@ -35,7 +35,7 @@ import { LyricsPanel, preloadLyricFont } from './LyricsPanel';
 import { DjButton } from '@/auden/dj/ui/DjMenu';
 import { DjMeshBackdrop } from '@/auden/dj/ui/DjMeshBackdrop';
 import { DJ_SCRIM, DjScreen } from '@/auden/dj/ui/DjScreen';
-import { DJ_MESH_PACE, MESH_CYCLE_MS } from '@/auden/dj/ui/djScreen';
+import { DJ_MESH_PACE, MESH_CYCLE_MS } from '@/auden/dj/ui/djScreenState';
 import { useDjMeshColors, useDjOn, useDjScreen } from '@/auden/dj/ui/useDjScreen';
 import { useCoverSlide } from './coverSlide';
 import { useCoverSwipe } from './coverSwipe';

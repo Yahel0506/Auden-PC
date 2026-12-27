@@ -10,7 +10,7 @@ import { sameSet, typedEntry, useDjSets, variantKey, type SessionEntry } from '.
 import { startDj, stopDj, useDj } from '../session';
 import { buildShelves, surpriseSet, type DjHome, type DjSection, type DjSetCard } from '../shelves';
 import { cardWords } from './cardWords';
-import { DJ_MESH_PACE, MESH_CYCLE_MS } from './djScreen';
+import { DJ_MESH_PACE, MESH_CYCLE_MS } from './djScreenState';
 import { DjMeshBackdrop } from './DjMeshBackdrop';
 import { CoverRow, ExploreBlock, MomentBlock, RowList, WideRow } from './home/shapes';
 import { SessionList } from './home/SessionList';

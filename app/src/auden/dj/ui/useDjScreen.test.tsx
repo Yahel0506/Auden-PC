@@ -10,7 +10,7 @@ vi.mock('@/playback/fileEngine', () => ({ FileEngine: class {} }));
 
 const { usePlayer } = await import('@/state/player');
 const { useDj } = await import('../session');
-const { MESH_CYCLE_MS, paletteAt, paletteCells } = await import('./djScreen');
+const { MESH_CYCLE_MS, paletteAt, paletteCells } = await import('./djScreenState');
 const { useDjMeshColors, useDjScreen, useQueueClosedByDj } = await import('./useDjScreen');
 const { useUi } = await import('@/state/ui');
 const { useDjMenu } = await import('./menuState');

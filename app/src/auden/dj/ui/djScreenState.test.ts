@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DJ_MESH_PALETTES, MESH_CYCLE_MS, isDjScreen, paletteAt, paletteCells, tuned } from './djScreen';
+import { DJ_MESH_PALETTES, MESH_CYCLE_MS, isDjScreen, paletteAt, paletteCells, tuned } from './djScreenState';
 
 describe('isDjScreen', () => {
   it('is up while the DJ chooses, whatever is playing', () => {

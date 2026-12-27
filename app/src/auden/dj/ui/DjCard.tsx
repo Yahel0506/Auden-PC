@@ -9,7 +9,7 @@ import { useUi } from '@/state/ui';
 import { loadDjPool } from '../loadPool';
 import { TICK_MS, lineAt, type LinePosition } from '../lineClock';
 import { startDj, useDj } from '../session';
-import { DJ_MESH_PACE, MESH_CYCLE_MS } from './djScreen';
+import { DJ_MESH_PACE, MESH_CYCLE_MS } from './djScreenState';
 import { DjRing } from './DjRing';
 import { useDjMeshColors } from './useDjScreen';
 
