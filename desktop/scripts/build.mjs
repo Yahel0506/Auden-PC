@@ -19,8 +19,12 @@ const extensionPackage = JSON.parse(readFileSync(new URL('../../extension/packag
 // .env.local) and the environment, the environment winning (CI sets secrets there).
 const vitePath = createRequire(`${appDir}package.json`).resolve('vite');
 const { loadEnv } = await import(pathToFileURL(vitePath).href);
-const appEnv = { ...loadEnv('production', appDir, 'BITCHORD_'), ...process.env };
+const appEnv = { ...loadEnv('production', appDir, ['BITCHORD_', 'FISH_']), ...process.env };
 const addonAuthUrl = (appEnv.BITCHORD_ADDON_AUTH_URL ?? '').trim();
+// The DJ's voice, compiled into the main process as the phone compiles it into its app: whoever takes the installer
+// apart can read it. Never given to the site (app), whose pages are public.
+const fishKey = (appEnv.FISH_API_KEY ?? '').trim();
+if (!fishKey) console.warn('FISH_API_KEY is not set (app/.env.local): the Auden DJ shows its words and has no voice in this build.');
 if (!addonAuthUrl) console.warn('BITCHORD_ADDON_AUTH_URL is not set (app/.env.local): addons that ask for BitChord auth won’t work in this build.');
 
 if (process.argv.includes('--with-app')) {
@@ -47,6 +51,7 @@ const common = {
     'import.meta.env.FIREFOX': 'false',
     __DISCORD_PRESENCE__: 'true',
     __ADDON_AUTH_URL__: JSON.stringify(addonAuthUrl),
+    __FISH_API_KEY__: JSON.stringify(fishKey),
   },
 };
 

@@ -120,6 +120,8 @@ jobs:
         env:
           VITE_PARTY_SERVER_URL: ${{ secrets.VITE_PARTY_SERVER_URL || vars.VITE_PARTY_SERVER_URL || 'https://party.example.com' }}
           BITCHORD_ADDON_AUTH_URL: ${{ secrets.BITCHORD_ADDON_AUTH_URL || vars.BITCHORD_ADDON_AUTH_URL }}
+          # The DJ's voice, in release builds only: the artifacts of other runs can be downloaded from the repository.
+          FISH_API_KEY: ${{ github.event_name == 'release' && secrets.FISH_API_KEY || '' }}
 
       - name: Check the native audio engine
         if: matrix.name == 'Windows'

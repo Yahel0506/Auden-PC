@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { errorResponse, isBridgeRequest, type BridgeEvent, type Capability } from '@bitchord/shared/bridge';
 import { handleAddonRequest, isAddonRequest, mediaScheme, serveAddonMedia } from './addons';
 import * as discord from '../../extension/lib/discord';
+import { answerDjVoice, DJ_VOICE_PATH } from './djVoice';
 import { createCookieWatcher, createDispatcher } from '../../extension/lib/dispatch';
 import { LYRIC_ORIGINS } from '../../extension/lib/lyricHosts';
 import { installRules } from '../../extension/lib/rules';
@@ -108,6 +109,10 @@ let thumbar: ThumbarController | null = null;
 function serveRenderer(): void {
   protocol.handle(APP_SCHEME, (request) => {
     const { pathname } = new URL(request.url);
+    if (pathname === DJ_VOICE_PATH) {
+      const key = (process.env.FISH_API_KEY || __FISH_API_KEY__).trim();
+      return answerDjVoice(request, key, APP_ORIGIN, (input, init) => net.fetch(input as string, init));
+    }
     const relative = normalize(decodeURIComponent(pathname)).replace(/^[\\/]+/, '');
     let file = join(RENDERER_DIR, relative);
     if (!file.startsWith(RENDERER_DIR + sep) || !existsSync(file) || statSync(file).isDirectory()) {
