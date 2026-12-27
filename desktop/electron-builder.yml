@@ -3,7 +3,7 @@
 # .github/workflows/desktop.yml, one runner per OS.
 appId: app.auden.desktop
 productName: Auden
-copyright: Copyright © Kushagra Singh
+copyright: Copyright © Yahel0506
 directories:
   output: release
   buildResources: build
@@ -52,7 +52,7 @@ linux:
   # The package name (@auden/desktop) can't name a file; Linux programs are lowercase.
   executableName: auden
   category: AudioVideo;Audio;Player
-  maintainer: Kushagra Singh
+  maintainer: Yahel0506
   synopsis: Music player for YouTube Music
   target:
     - target: AppImage
