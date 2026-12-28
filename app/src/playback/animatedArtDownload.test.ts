@@ -14,7 +14,7 @@ vi.mock('@/data/spotify/api', () => ({
   fetchCanvas: (...args: unknown[]) => mockFetchCanvas(...args),
 }));
 
-import { downloadAnimatedSongArt, selectHlsVariantUrl } from './animatedArtDownload';
+import { downloadAnimatedCover, downloadSpotifyCanvas, selectHlsVariantUrl } from './animatedArtDownload';
 
 const track: Track = {
   videoId: 'v1',
@@ -77,7 +77,7 @@ describe('animatedArtDownload', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    const art = await downloadAnimatedSongArt(track);
+    const art = await downloadAnimatedCover(track);
     expect(art).not.toBeNull();
     expect(art!.ext).toBe('mp4');
     expect(art!.bytes).toEqual(mp4Bytes);
@@ -117,12 +117,23 @@ describe('animatedArtDownload', () => {
       }),
     );
 
-    const art = await downloadAnimatedSongArt(track);
+    const art = await downloadAnimatedCover(track);
     expect(art).not.toBeNull();
     expect(art!.ext).toBe('mp4');
     expect(art!.bytes).toEqual(new Uint8Array([1, 2, 3, 4, 5, 6, 7]));
     expect(mockFetchCanvas).not.toHaveBeenCalled();
 
+    vi.unstubAllGlobals();
+  });
+
+  it('saves a Spotify Canvas, says when there is none, and fails when it could not be read', async () => {
+    mockFetchCanvas.mockResolvedValue('https://canvaz.example.com/clip.mp4');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, arrayBuffer: async () => new Uint8Array([9, 9]).buffer }));
+    expect(await downloadSpotifyCanvas(track)).toEqual({ bytes: new Uint8Array([9, 9]), ext: 'mp4' });
+    mockFetchCanvas.mockResolvedValue(null);
+    expect(await downloadSpotifyCanvas(track)).toBeNull();
+    mockFetchCanvas.mockRejectedValue(new Error('Spotify is out of reach'));
+    await expect(downloadSpotifyCanvas(track)).rejects.toThrow('out of reach');
     vi.unstubAllGlobals();
   });
 });

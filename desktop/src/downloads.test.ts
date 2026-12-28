@@ -19,7 +19,7 @@ vi.mock('electron', () => ({
 }));
 
 import { APP_SUBFOLDERS, ensureAppFolders } from './appPaths';
-import { cleanFileName, deleteDownload, downloadFolderStatus, downloadsStorage, clearCacheFolder, listDownloadsWithStatus, safeSegments, setDownloadFolder, downloadExists, findAnimatedArt, handleLocalAudioRequest, handleLocalThumbRequest, listDownloads, readDownloadCover, readLyrics, revealDownload, saveAnimatedArt, saveDownload, saveLyrics } from './downloads';
+import { cleanFileName, deleteDownload, findCanvas, saveCanvas, downloadFolderStatus, downloadsStorage, clearCacheFolder, listDownloadsWithStatus, safeSegments, setDownloadFolder, downloadExists, findAnimatedArt, handleLocalAudioRequest, handleLocalThumbRequest, listDownloads, readDownloadCover, readLyrics, revealDownload, saveAnimatedArt, saveDownload, saveLyrics } from './downloads';
 
 beforeEach(() => {
   configReset();
@@ -279,6 +279,20 @@ describe('download folders and structure', () => {
     expect(await deleteDownload(other)).toBe(true);
     expect(existsSync(join(musicRoot, 'BitChord', 'songs', 'Artist'))).toBe(false);
     expect(existsSync(join(musicRoot, 'BitChord', 'songs'))).toBe(true);
+  });
+
+  it("keeps a song's Spotify Canvas apart from its animated cover, and removes it with the song", async () => {
+    const song = (await saveDownload('Artist/Album/03 - Song', 'flac', AUDIO))!;
+    const clip = await saveCanvas(song, 'mp4', new Uint8Array([0, 0, 0, 24]));
+    expect(clip).toBe(join(musicRoot, 'BitChord', 'thumbnails', 'Artist', 'Album', '03 - Song.canvas.mp4'));
+    expect(await findAnimatedArt({ songPath: song, title: '03 - Song' })).toBeNull();
+    expect(await findCanvas(song)).toContain('bitchord-thumb://track/');
+    expect((await handleLocalThumbRequest(new Request(findCanvas(song)!))).status).toBe(200);
+    expect((await listDownloads())[0]).toMatchObject({ animatedArtExt: null, hasCanvas: true });
+    expect(await saveCanvas(join(outside, 'x.flac'), 'mp4', new Uint8Array([1]))).toBeNull();
+    expect(await deleteDownload(song)).toBe(true);
+    expect(existsSync(clip!)).toBe(false);
+    expect(findCanvas(song)).toBeNull();
   });
 
   it('refuses a symlinked folder or file that points outside every managed root', async () => {

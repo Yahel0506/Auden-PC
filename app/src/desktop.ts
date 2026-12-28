@@ -195,6 +195,7 @@ export interface ListedDownloadFile {
   mtimeMs: number;
   lyricsExt: 'ttml' | 'lrc' | null;
   animatedArtExt: string | null;
+  hasCanvas?: boolean;
   title?: string | null;
   artist?: string | null;
   album?: string | null;
@@ -228,6 +229,10 @@ interface DesktopApi {
       artist?: string | null;
       album?: string | null;
     }): Promise<{ fileName: string; ext: string; url: string } | null>;
+    /** Saves the Spotify Canvas of a downloaded song beside its animated cover; the full path, or null when refused. */
+    saveCanvas?(songPath: string, extension: string, bytes: Uint8Array): Promise<string | null>;
+    /** The saved Canvas of a downloaded song, as an address the page can play. */
+    findCanvas?(songPath: string): Promise<string | null>;
     /** Whether a saved song file still exists on disk. */
     exists?(path: string): Promise<boolean>;
     /** Lists saved songs on disk inside Music/BitChord/songs. */

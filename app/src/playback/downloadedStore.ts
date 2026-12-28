@@ -12,6 +12,8 @@ export interface DownloadedTrackMeta {
   downloadedAt: number;
   lyricsExt?: 'ttml' | 'lrc' | null;
   animatedArtExt?: string | null;
+  /** The song's Spotify Canvas is saved with it. */
+  hasCanvas?: boolean;
 }
 
 export interface CollectionDownload {
@@ -108,6 +110,17 @@ export function setDownloadedEntry(videoId: string, path: string | null, entryMe
     persistDownloaded(downloaded);
     persistDownloadedMeta(meta);
     return { downloaded, meta };
+  });
+}
+
+/** Adds to what is known of a song that is saved; nothing for one that has been removed since. */
+export function patchDownloadedMeta(videoId: string, patch: Partial<DownloadedTrackMeta>): void {
+  useDownloads.setState((s) => {
+    const known = s.meta[videoId];
+    if (!known) return s;
+    const meta = { ...s.meta, [videoId]: { ...known, ...patch } };
+    persistDownloadedMeta(meta);
+    return { meta };
   });
 }
 

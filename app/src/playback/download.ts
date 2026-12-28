@@ -13,7 +13,7 @@ import type { LyricsResult } from '@/lyrics/repository';
 import { useLyricsUi } from '@/lyrics/useLyrics';
 import { fetchTrackAudio } from '@/playback/automix/fetchAudio';
 import { fetchManifestAudio } from '@/playback/manifestFile';
-import { downloadAnimatedSongArt, type DownloadedAnimatedArt } from '@/playback/animatedArtDownload';
+import { downloadAnimatedCover, type DownloadedAnimatedArt } from '@/playback/animatedArtDownload';
 import { fetchTrackCover, tagAudioFile } from '@/playback/mediaTagger';
 import { premiumRouteActive } from '@/playback/youtube/premium';
 import { trackLog } from '@/playback/trackLog';
@@ -60,7 +60,9 @@ export type DownloadQuality = 'auto' | 'high' | 'lossless' | 'standard';
 export interface DownloadSettings {
   quality: DownloadQuality;
   downloadLyrics: boolean;
+  /** Each song's animated cover, and its Spotify Canvas, chosen apart (playback/clipDownloads.ts). */
   downloadAnimatedArt: boolean;
+  downloadCanvas: boolean;
   /** How many songs of an album or playlist download at once (1-4). */
   concurrency: number;
   /** A downloaded playlist that gains songs in the library downloads them too (the phone's "sync downloaded playlists"). */
@@ -170,6 +172,8 @@ function loadSettings(): DownloadSettings {
       quality,
       downloadLyrics: typeof saved.downloadLyrics === 'boolean' ? saved.downloadLyrics : true,
       downloadAnimatedArt: typeof saved.downloadAnimatedArt === 'boolean' ? saved.downloadAnimatedArt : false,
+      // One switch had both.
+      downloadCanvas: typeof saved.downloadCanvas === 'boolean' ? saved.downloadCanvas : saved.downloadAnimatedArt === true,
       concurrency: clampConcurrency(saved.concurrency),
       syncDownloadedLists: typeof saved.syncDownloadedLists === 'boolean' ? saved.syncDownloadedLists : true,
       folderTemplate:
@@ -178,7 +182,7 @@ function loadSettings(): DownloadSettings {
           : DEFAULT_FOLDER_TEMPLATE,
     };
   } catch {
-    return { quality: 'auto', downloadLyrics: true, downloadAnimatedArt: false, concurrency: DEFAULT_CONCURRENCY, syncDownloadedLists: true, folderTemplate: DEFAULT_FOLDER_TEMPLATE };
+    return { quality: 'auto', downloadLyrics: true, downloadAnimatedArt: false, downloadCanvas: false, concurrency: DEFAULT_CONCURRENCY, syncDownloadedLists: true, folderTemplate: DEFAULT_FOLDER_TEMPLATE };
   }
 }
 
@@ -388,6 +392,7 @@ export async function syncDownloadsWithDisk(): Promise<void> {
       downloadedAt: existing?.downloadedAt ?? file.mtimeMs,
       lyricsExt: file.lyricsExt,
       animatedArtExt: file.animatedArtExt,
+      hasCanvas: file.hasCanvas ?? false,
     };
   }
 
@@ -627,6 +632,11 @@ function albumArtKey(track: Track): string | null {
   return album || null;
 }
 
+/** The animated cover of a song that is saved already, saved with it; its extension, or null when it has none. */
+export async function saveCoverForDownloaded(track: Track, songPath: string, signal: AbortSignal): Promise<string | null> {
+  return saveAnimatedArtSidecar(track, await resolveAnimatedArtSidecar(track, signal), songPath, track.title);
+}
+
 async function resolveAnimatedArtSidecar(
   track: Track,
   signal: AbortSignal,
@@ -645,7 +655,7 @@ async function resolveAnimatedArtSidecar(
   if (key) {
     let pending = inFlightAlbumArt.get(key);
     if (!pending) {
-      pending = downloadAnimatedSongArt(track, signal).finally(() => {
+      pending = downloadAnimatedCover(track, signal).finally(() => {
         if (inFlightAlbumArt.get(key) === pending) inFlightAlbumArt.delete(key);
       });
       inFlightAlbumArt.set(key, pending);
@@ -654,7 +664,7 @@ async function resolveAnimatedArtSidecar(
     return art ? { kind: 'downloaded', art, albumName } : null;
   }
 
-  const art = await downloadAnimatedSongArt(track, signal);
+  const art = await downloadAnimatedCover(track, signal);
   return art ? { kind: 'downloaded', art, albumName: null } : null;
 }
 

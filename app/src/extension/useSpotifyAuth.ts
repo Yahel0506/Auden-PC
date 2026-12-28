@@ -37,6 +37,13 @@ async function readAuth(refresh: boolean): Promise<SpotifyAuthState> {
   return state;
 }
 
+/** Whether the listener's Spotify answers, for work that runs outside of a component. */
+export const isSpotifySignedIn = (): Promise<boolean> =>
+  queryClient.fetchQuery({ queryKey: spotifyAuthQueryKey, queryFn: () => readAuth(false), staleTime: 60_000, retry: false }).then(
+    (auth) => auth.signedIn,
+    () => false,
+  );
+
 export type SpotifyAuthStatus = { state: 'checking' } | { state: 'unavailable' } | { state: 'ready'; auth: SpotifyAuthState };
 
 export function useSpotifyAuth(): SpotifyAuthStatus {

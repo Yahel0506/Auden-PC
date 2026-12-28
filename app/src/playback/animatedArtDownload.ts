@@ -193,47 +193,35 @@ async function downloadHlsMotion(playlistUrl: string, signal?: AbortSignal): Pro
   return { bytes, ext: hasMp4Init ? 'mp4' : 'ts' };
 }
 
-/**
- * Fetches animated motion artwork (Apple Music HLS loop or Spotify Canvas MP4)
- * for a downloaded track, returning null cleanly when none is available.
- */
-export async function downloadAnimatedSongArt(
-  track: Track,
-  signal?: AbortSignal,
-): Promise<DownloadedAnimatedArt | null> {
-  if (signal?.aborted) return null;
+/** The animated cover of a downloaded song, from Apple Music, saved from its HLS loop; null when there is none. */
+export async function downloadAnimatedCover(track: Track, signal?: AbortSignal): Promise<DownloadedAnimatedArt | null> {
   const artist = track.artists.map((a) => a.name).join(', ');
-  if (track.title.trim() && artist.trim()) {
-    const motion =
-      (await fetchTrackMotion(track.title, artist, track.album?.name ?? null).catch(() => null)) ??
-      (track.album?.name ? await fetchAlbumMotion(track.album.name, artist).catch(() => null) : null);
-    if (motion && !signal?.aborted) {
-      for (const candidate of [motion.url, motion.fallbackUrl]) {
-        if (!candidate) continue;
-        try {
-          return await downloadHlsMotion(candidate, signal);
-        } catch {
-          if (signal?.aborted) return null;
-        }
-      }
-    }
-  }
-
-  if (!signal?.aborted && track.title.trim()) {
-    const canvasUrl = await fetchCanvas({
-      videoId: track.videoId,
-      title: track.title,
-      artist,
-      durationSec: track.durationSec ?? 0,
-    }).catch(() => null);
-    if (canvasUrl && !signal?.aborted) {
-      try {
-        const bytes = await fetchUrlBytes(canvasUrl, signal);
-        if (bytes.byteLength > 0) return { bytes, ext: 'mp4' };
-      } catch {
-        return null;
-      }
+  if (signal?.aborted || !track.title.trim() || !artist.trim()) return null;
+  const motion =
+    (await fetchTrackMotion(track.title, artist, track.album?.name ?? null).catch(() => null)) ??
+    (track.album?.name ? await fetchAlbumMotion(track.album.name, artist).catch(() => null) : null);
+  for (const candidate of [motion?.url, motion?.fallbackUrl]) {
+    if (!candidate || signal?.aborted) continue;
+    try {
+      return await downloadHlsMotion(candidate, signal);
+    } catch {
+      // The other rendition, if there is one.
     }
   }
   return null;
+}
+
+/** The Spotify Canvas of a downloaded song; null when it has none. Throws when Spotify, or the clip, could not be read. */
+export async function downloadSpotifyCanvas(track: Track, signal?: AbortSignal): Promise<DownloadedAnimatedArt | null> {
+  if (!track.title.trim()) return null;
+  const url = await fetchCanvas({
+    videoId: track.videoId,
+    title: track.title,
+    artist: track.artists.map((a) => a.name).join(', '),
+    durationSec: track.durationSec ?? 0,
+  });
+  if (!url) return null;
+  const bytes = await fetchUrlBytes(url, signal);
+  if (!bytes.byteLength) throw new Error('Empty Canvas');
+  return { bytes, ext: 'mp4' };
 }

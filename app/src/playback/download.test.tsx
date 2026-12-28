@@ -27,7 +27,7 @@ const mockFetchTrackAudio = vi.fn();
 const mockAddonStreamFor = vi.fn();
 const mockStreamForKey = vi.fn();
 const mockLookupLyrics = vi.fn<() => Promise<LyricsResult | null>>();
-const mockDownloadAnimatedSongArt = vi.fn();
+const mockDownloadAnimatedCover = vi.fn();
 const mockToast = vi.fn();
 let mockPickedLyrics: Record<string, string> = {};
 
@@ -47,7 +47,7 @@ vi.mock('@/desktop', () => ({
 }));
 
 vi.mock('@/playback/animatedArtDownload', () => ({
-  downloadAnimatedSongArt: (...args: unknown[]) => mockDownloadAnimatedSongArt(...args),
+  downloadAnimatedCover: (...args: unknown[]) => mockDownloadAnimatedCover(...args),
 }));
 
 vi.mock('@/playback/automix/fetchAudio', () => ({
@@ -250,8 +250,8 @@ beforeEach(() => {
   mockAddonStreamFor.mockReset();
   mockStreamForKey.mockReset();
   mockLookupLyrics.mockReset();
-  mockDownloadAnimatedSongArt.mockReset();
-  mockDownloadAnimatedSongArt.mockResolvedValue(null);
+  mockDownloadAnimatedCover.mockReset();
+  mockDownloadAnimatedCover.mockResolvedValue(null);
   mockFetchTrackLinks.mockReset();
   mockFetchTrackLinks.mockResolvedValue(null);
   mockToast.mockClear();
@@ -640,12 +640,12 @@ describe('TrackMenu download UI lifecycle', () => {
     );
     expect(mockLookupLyrics).not.toHaveBeenCalled();
     expect(mockDesktopSaveLyrics).not.toHaveBeenCalled();
-    expect(mockDownloadAnimatedSongArt).not.toHaveBeenCalled();
+    expect(mockDownloadAnimatedCover).not.toHaveBeenCalled();
 
     // Lossless quality asks the addons (and keeps only a lossless answer); Animated art ON saves one tagged MP4 per album into thumbnails.
     useDownloads.setState({ downloaded: {} });
     setDownloadSettings({ quality: 'lossless', downloadLyrics: true, downloadAnimatedArt: true });
-    mockDownloadAnimatedSongArt.mockResolvedValue({ bytes: new Uint8Array([0, 0, 0, 12]), ext: 'mp4' });
+    mockDownloadAnimatedCover.mockResolvedValue({ bytes: new Uint8Array([0, 0, 0, 12]), ext: 'mp4' });
     await downloadTrack(track);
     expect(mockAddonStreamFor).toHaveBeenCalledWith(expect.any(Object), expect.any(AbortSignal), { forDownload: true, requireLossless: true });
     expect(mockDesktopSaveLyrics).toHaveBeenCalled();
@@ -656,7 +656,7 @@ describe('TrackMenu download UI lifecycle', () => {
     );
 
     // Downloading another track from the same album reuses the saved album animated art without re-downloading.
-    mockDownloadAnimatedSongArt.mockClear();
+    mockDownloadAnimatedCover.mockClear();
     mockDesktopSaveAnimatedArt.mockClear();
     mockDesktopFindAnimatedArt.mockResolvedValue({
       fileName: 'Rick Astley - Whenever You Need Somebody.mp4',
@@ -669,12 +669,12 @@ describe('TrackMenu download UI lifecycle', () => {
       title: 'Together Forever',
     };
     await downloadTrack(secondAlbumTrack);
-    expect(mockDownloadAnimatedSongArt).not.toHaveBeenCalled();
+    expect(mockDownloadAnimatedCover).not.toHaveBeenCalled();
     expect(mockDesktopSaveAnimatedArt).not.toHaveBeenCalled();
     expect(useDownloads.getState().meta['vid-same-album-2']?.animatedArtExt).toBe('mp4');
   });
 
-  it('renders DownloadsSettingsPage with Download Lyrics ON and Animated Song Art OFF by default', () => {
+  it('renders DownloadsSettingsPage with Download Lyrics ON, and Canvas and animated covers OFF and apart', () => {
     act(() => {
       root.render(
         <QueryClientProvider client={queryClient}>
@@ -686,20 +686,19 @@ describe('TrackMenu download UI lifecycle', () => {
     });
 
     expect(host.textContent).toContain('Download Lyrics with Songs');
-    expect(host.textContent).toContain('Download animated song art');
+    expect(host.textContent).toContain('Spotify Canvas');
+    expect(host.textContent).toContain('Animated covers');
 
     const switches = Array.from(host.querySelectorAll('input[type="checkbox"]')) as HTMLInputElement[];
-    expect(switches).toHaveLength(3);
-    expect(switches[2]!.checked).toBe(true);
-    expect(switches[0]!.checked).toBe(true);
-    expect(switches[1]!.checked).toBe(false);
+    expect(switches.map((s) => s.checked)).toEqual([true, false, false, true]);
 
     act(() => {
       switches[0]!.click();
-      switches[1]!.click();
+      switches[2]!.click();
     });
     expect(useDownloadSettings.getState()).toMatchObject({
       downloadLyrics: false,
+      downloadCanvas: false,
       downloadAnimatedArt: true,
     });
   });

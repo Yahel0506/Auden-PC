@@ -33,6 +33,7 @@ import { PlayerBar } from './PlayerBar';
 import { SelectionBar } from './SelectionBar';
 import { SidePanel } from './SidePanel';
 import { QualityInfoDialog } from './QualityInfoDialog';
+import { startClipDownloads } from '@/playback/clipDownloads';
 import { ScrollEdge } from './ScrollEdge';
 import { Sidebar } from './Sidebar';
 import { TitleBar } from './TitleBar';
@@ -90,6 +91,8 @@ export function AppShell() {
   useEffect(() => installLocalLibrary(), []);
   // Saved copies of YouTube Music / Spotify playlists gain their new songs (at most every 6 h, when the tab is in front).
   useEffect(() => startAutoSync(), []);
+  // Spotify Canvas and animated covers kept with downloaded songs, one at a time.
+  useEffect(() => startClipDownloads(), []);
   // The covers a restored backup could not draw yet.
   useEffect(() => finishMosaics(), []);
   // Counts this tab in the "listening now" figure beside the phone and PC apps.

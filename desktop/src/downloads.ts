@@ -21,6 +21,8 @@ const MAX_ANIMATED_ART_BYTES = 128 * 1024 * 1024;
 const AUDIO_EXTENSIONS = new Set(['.flac', '.m4a', '.mp3', '.opus', '.ogg', '.webm', '.wav', '.aac', '.alac', '.mp4']);
 const LYRICS_EXTENSIONS = new Set(['.ttml', '.lrc']);
 const ANIMATED_ART_EXTENSIONS = new Set(['.mp4', '.m4v', '.mov', '.webm', '.ts']);
+/** A song's Spotify Canvas is kept beside its animated cover, under this second extension: `03 - Song.canvas.mp4`. */
+const CANVAS_MARK = '.canvas';
 const MAX_FOLDER_DEPTH = 4;
 const MAX_SEGMENT = 120;
 const MAX_REL_LENGTH = 220;
@@ -319,6 +321,33 @@ export async function saveAnimatedArt(name: unknown, extension: unknown, bytes: 
   return path;
 }
 
+/** Writes [bytes] as the Spotify Canvas of the downloaded song at [songPath]; its full path, or null when refused. */
+export async function saveCanvas(songPath: unknown, extension: unknown, bytes: unknown): Promise<string | null> {
+  if (typeof extension !== 'string' || !(bytes instanceof Uint8Array)) return null;
+  const ext = `.${extension.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+  const song = sidecarSegments(songPath);
+  if (!song || !ANIMATED_ART_EXTENSIONS.has(ext) || bytes.byteLength === 0 || bytes.byteLength > MAX_ANIMATED_ART_BYTES) return null;
+  const path = newFilePath(song.root, 'thumbnails', song.segments, CANVAS_MARK + ext, false);
+  if (!path) return null;
+  await writeFile(path, bytes);
+  return path;
+}
+
+function canvasFile(root: ManagedRoot, rel: string): string | null {
+  for (const ext of ANIMATED_ART_EXTENSIONS) {
+    const path = join(dirOf(root, 'thumbnails'), rel + CANVAS_MARK + ext);
+    if (existsSync(path) && locate('thumbnails', path, ANIMATED_ART_EXTENSIONS)) return path;
+  }
+  return null;
+}
+
+/** The saved Spotify Canvas of the downloaded song at [songPath], as an address the page can play. */
+export function findCanvas(songPath: unknown): string | null {
+  const song = sidecarSegments(songPath);
+  const path = song && canvasFile(song.root, song.segments.join(sep));
+  return path ? `bitchord-thumb://track/${encodeURIComponent(urlName(song.root, 'thumbnails', path))}` : null;
+}
+
 /** Shows [path] in the file manager, if it's a saved song, lyrics, or animated art file; otherwise opens the current `songs` folder. */
 export function revealDownload(path: unknown): boolean {
   if (typeof path === 'string') {
@@ -352,6 +381,8 @@ export interface ListedDownloadFile {
   mtimeMs: number;
   lyricsExt: 'ttml' | 'lrc' | null;
   animatedArtExt: string | null;
+  /** The song has its Spotify Canvas saved. */
+  hasCanvas: boolean;
   title: string | null;
   artist: string | null;
   album: string | null;
@@ -581,6 +612,8 @@ async function indexThumbnails(): Promise<IndexedThumb[]> {
     for (const file of await walk(dir, ANIMATED_ART_EXTENSIONS)) {
       if (!locate('thumbnails', file.full, ANIMATED_ART_EXTENSIONS)) continue;
       const extDot = extname(file.rel).toLowerCase();
+      // A Canvas belongs to its one song, and is nobody's cover.
+      if (file.rel.slice(0, file.rel.length - extDot.length).endsWith(CANVAS_MARK)) continue;
       items.push({
         fileName: file.rel,
         fullPath: file.full,
@@ -744,6 +777,7 @@ export async function listDownloadsWithStatus(): Promise<ListedDownloads> {
           mtimeMs: info.mtimeMs,
           lyricsExt: sidecarExt(lyrics, relNoExt),
           animatedArtExt: thumbMatch?.ext ?? null,
+          hasCanvas: canvasFile(root, relNoExt) !== null,
           title: tags.title,
           artist: tags.artist,
           album: tags.album,
@@ -813,6 +847,8 @@ export async function deleteDownload(path: unknown): Promise<boolean> {
     }
     pruneEmpty(dirname(join(dirOf(root, kind), rel)), dirOf(root, kind));
   };
+  const canvas = canvasFile(root, rel);
+  if (canvas) await unlink(canvas).catch(() => {});
   await removeSidecars('lyrics', LYRICS_EXTENSIONS);
   await removeSidecars('thumbnails', ANIMATED_ART_EXTENSIONS);
 

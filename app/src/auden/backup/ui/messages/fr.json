@@ -1063,5 +1063,15 @@
   "replay.stories_share": "Partager mon Auden Rewind",
   "replay.empty_description": "Écoutez encore un peu et votre historique apparaîtra dans Auden Rewind.",
   "ui.mono": "Mono",
-  "ui.stereo": "Stéréo"
+  "ui.stereo": "Stéréo",
+  "dl.canvas": "Spotify Canvas",
+  "dl.canvas_detail": "Keeps each downloaded song's Canvas, to see it offline",
+  "dl.canvas_needs_spotify": "Connect Spotify to download them",
+  "dl.covers": "Animated covers",
+  "dl.covers_detail": "Keeps each downloaded song's animated cover, to see it offline",
+  "dl.clips_existing_title": "Also for the songs you already have?",
+  "dl.canvas_existing": "You have {v1} downloaded songs without their Canvas.",
+  "dl.covers_existing": "You have {v1} downloaded songs without their animated cover.",
+  "dl.clips_existing_all": "Download them too",
+  "dl.clips_existing_new": "Only for new ones"
 }

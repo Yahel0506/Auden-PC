@@ -2190,5 +2190,17 @@
   "lyrics_panel.choose_provider_now": "Proveedor de letras: {provider}",
   "ui.mono": "Mono",
   "ui.stereo": "Estéreo",
-  "ui.local_file": "Archivo local"
+  "ui.local_file": "Archivo local",
+  "dl.canvas": "Spotify Canvas",
+  "dl.canvas_detail": "Guarda el Canvas de cada canción descargada, para verlo sin conexión",
+  "dl.canvas_needs_spotify": "Conecta Spotify para descargarlos",
+  "dl.covers": "Portadas animadas",
+  "dl.covers_detail": "Guarda la portada animada de cada canción descargada, para verla sin conexión",
+  "dl.clips_existing_title": "¿También para las canciones que ya tienes?",
+  "dl.canvas_existing": "Tienes {v1} canciones descargadas sin su Canvas.",
+  "dl.covers_existing": "Tienes {v1} canciones descargadas sin su portada animada.",
+  "dl.clips_existing_all": "Descargarlas también",
+  "dl.clips_existing_new": "Solo para las nuevas",
+  "dl.clips_left": "Faltan {left} · {kept} en esta computadora",
+  "dl.clips_kept": "{kept} en esta computadora"
 }

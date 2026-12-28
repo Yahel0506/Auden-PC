@@ -281,6 +281,8 @@ const SHARED: Shared<unknown>[] = [
     write: (v) => ({ app_font: str(v) }),
   }),
   boolean('full_bleed_detail_artwork', false, () => display().fullBleedDetail, (on) => display().setFullBleedDetail(on)),
+  boolean('download_canvas', false, () => useDownloadSettings.getState().downloadCanvas, (on) => setDownloadSettings({ downloadCanvas: on })),
+  boolean('download_animated_covers', false, () => useDownloadSettings.getState().downloadAnimatedArt, (on) => setDownloadSettings({ downloadAnimatedArt: on })),
   boolean('animated_canvas', true, () => useSpotifySettings.getState().canvas, (on) => useSpotifySettings.getState().setCanvas(on)),
   shared<{ enabled: boolean; apiUrl: string }>({
     keys: ['signature_api_enabled', 'signature_api_url'],

@@ -17,6 +17,8 @@ import {
   type DownloadsStorage,
   type SetFolderResult,
 } from '@/playback/download';
+import { useSpotifySignedIn } from '@/extension/useSpotifyAuth';
+import { clipCounts, songsWithout, stopWantingClips, useClipDownloads, wantClips, type ClipKind } from '@/playback/clipDownloads';
 import { useDownloads } from '@/playback/downloadedStore';
 import { toast } from '@/state/toast';
 import { SettingsPageFrame } from './SettingsFrame';
@@ -96,8 +98,51 @@ function DownloadsStorageCards() {
   );
 }
 
+/** One kind of moving picture kept with the songs. Turned on with songs already here, it asks whether to get theirs too. */
+function ClipRow({ kind }: { kind: ClipKind }) {
+  const isCanvas = kind === 'canvas';
+  const on = useDownloadSettings((s) => (isCanvas ? s.downloadCanvas : s.downloadAnimatedArt));
+  const meta = useDownloads((s) => s.meta);
+  const record = useClipDownloads();
+  const spotify = useSpotifySignedIn();
+  const [asking, setAsking] = useState<string[] | null>(null);
+  const { left, kept } = clipCounts(kind, meta, record);
+
+  const turn = (next: boolean) => {
+    setDownloadSettings(isCanvas ? { downloadCanvas: next } : { downloadAnimatedArt: next });
+    if (!next) return stopWantingClips(kind);
+    const without = songsWithout(kind);
+    if (without.length) setAsking(without);
+  };
+
+  let detail = translateUi(isCanvas ? 'dl.canvas_detail' : 'dl.covers_detail');
+  if (on && isCanvas && !spotify) detail = translateUi('dl.canvas_needs_spotify');
+  else if (on && left > 0) detail = translateUi('dl.clips_left', { left, kept });
+  else if (kept > 0) detail = translateUi('dl.clips_kept', { kept });
+
+  return (
+    <>
+      <Toggle label={translateUi(isCanvas ? 'dl.canvas' : 'dl.covers')} detail={detail} checked={on} onChange={turn} />
+      {asking && (
+        <ConfirmDialog
+          title={translateUi('dl.clips_existing_title')}
+          confirmLabel={translateUi('dl.clips_existing_all')}
+          cancelLabel={translateUi('dl.clips_existing_new')}
+          onConfirm={() => {
+            wantClips(kind, asking);
+            setAsking(null);
+          }}
+          onCancel={() => setAsking(null)}
+        >
+          {translateUi(isCanvas ? 'dl.canvas_existing' : 'dl.covers_existing', { v1: asking.length })}
+        </ConfirmDialog>
+      )}
+    </>
+  );
+}
+
 export function DownloadsRows() {
-  const { downloadLyrics, downloadAnimatedArt, concurrency, syncDownloadedLists, folderTemplate } = useDownloadSettings();
+  const { downloadLyrics, concurrency, syncDownloadedLists, folderTemplate } = useDownloadSettings();
   const [folders, setFolders] = useState<DownloadFolderStatus | null>(null);
   const isPreset = (FOLDER_PRESETS as readonly string[]).includes(folderTemplate);
   const [customOpen, setCustomOpen] = useState(!isPreset);
@@ -193,12 +238,8 @@ export function DownloadsRows() {
           checked={downloadLyrics}
           onChange={(on) => setDownloadSettings({ downloadLyrics: on })}
         />
-        <Toggle
-          label={translateUi('pc.download_animated_song_art')}
-          detail={translateUi('pc.save_apple_music_or_spotify_motion')}
-          checked={downloadAnimatedArt}
-          onChange={(on) => setDownloadSettings({ downloadAnimatedArt: on })}
-        />
+        {desktop && <ClipRow kind="canvas" />}
+        {desktop && <ClipRow kind="cover" />}
       </SettingsGroup>
 
       <SettingsGroup header={translateUi('phone.settings_block_dl_playlists')}>

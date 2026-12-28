@@ -20,6 +20,7 @@ export interface MergedEntry {
   downloadedAt: number;
   lyricsExt: 'ttml' | 'lrc' | null;
   animatedArtExt: string | null;
+  hasCanvas: boolean;
 }
 
 /**
@@ -46,6 +47,7 @@ export function mergeDownloads<E extends MergedEntry>(
       downloadedAt: item.addedAt,
       lyricsExt: null,
       animatedArtExt: null,
+      hasCanvas: false,
     });
   }
   return out;

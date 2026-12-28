@@ -18,7 +18,7 @@ import { attachTrayWindow, closeToTray, flushDesktopSettings, onSessionEnd, reso
 import { setUpThumbar, type ThumbarController } from './thumbar';
 import { ensureAppFolders } from './appPaths';
 import { allowPickedFolders, restorePickedFolders } from './folderAccess';
-import { clearCacheFolder, deleteDownload, downloadExists, downloadFolderStatus, downloadsStorage, findAnimatedArt, handleLocalAudioRequest, handleLocalThumbRequest, listDownloads, listDownloadsWithStatus, readDownloadCover, readLyrics, revealDownload, saveAnimatedArt, saveDownload, saveLyrics, setDownloadFolder } from './downloads';
+import { clearCacheFolder, deleteDownload, downloadExists, downloadFolderStatus, downloadsStorage, findAnimatedArt, findCanvas, handleLocalAudioRequest, handleLocalThumbRequest, listDownloads, listDownloadsWithStatus, readDownloadCover, readLyrics, revealDownload, saveAnimatedArt, saveCanvas, saveDownload, saveLyrics, setDownloadFolder } from './downloads';
 import { configFlush, configGet, configSet } from './configStore';
 import { playbackFlush, playbackGet, playbackSaveNow, playbackSet } from './playbackStore';
 import { browserWindows, closeBrowserWindow, openBrowserWindow, openExternally, opensInApp } from './windows';
@@ -412,6 +412,10 @@ app.whenReady().then(async () => {
   ipcMain.handle('bitchord-downloads:save-animated-art', (event, name: unknown, extension: unknown, bytes: unknown, songPath?: unknown) =>
     fromPage(event) ? saveAnimatedArt(name, extension, bytes, songPath) : null,
   );
+  ipcMain.handle('bitchord-downloads:save-canvas', (event, songPath: unknown, extension: unknown, bytes: unknown) =>
+    fromPage(event) ? saveCanvas(songPath, extension, bytes) : null,
+  );
+  ipcMain.handle('bitchord-downloads:find-canvas', (event, songPath: unknown) => (fromPage(event) ? findCanvas(songPath) : null));
   ipcMain.handle('bitchord-downloads:find-animated-art', (event, query: unknown) =>
     fromPage(event) ? findAnimatedArt(query) : null,
   );

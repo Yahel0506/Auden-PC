@@ -52,6 +52,7 @@ export interface DownloadedEntry {
   downloadedAt: number;
   lyricsExt: 'ttml' | 'lrc' | null;
   animatedArtExt: string | null;
+  hasCanvas: boolean;
 }
 
 export interface DownloadedAlbumGroup {
@@ -132,6 +133,7 @@ function fallbackTrackFromPath(videoId: string, path: string): DownloadedTrackMe
     downloadedAt: 0,
     lyricsExt: null,
     animatedArtExt: null,
+    hasCanvas: false,
   };
 }
 
@@ -150,6 +152,7 @@ export function buildDownloadedEntries(
       downloadedAt: info.downloadedAt,
       lyricsExt: info.lyricsExt ?? null,
       animatedArtExt: info.animatedArtExt ?? null,
+      hasCanvas: info.hasCanvas ?? false,
     };
   });
 }
@@ -994,9 +997,9 @@ export default function DownloadsPage() {
                   </div>
 
                   <div className={DOWNLOADS_TIME_CELL}>
-                    {entry.animatedArtExt && (
+                    {(entry.animatedArtExt || entry.hasCanvas) && (
                       <span
-                        title={translateUi('ui.animated_song_art_saved')}
+                        title={[entry.animatedArtExt && translateUi('ui.animated_song_art_saved'), entry.hasCanvas && translateUi('dl.canvas')].filter(Boolean).join(' · ')}
                         className="rounded-[5px] bg-quinary px-1.5 py-[1px] type-caption-2 text-secondary ring-1 ring-white/10 max-lg:hidden"
                       >
                         {translateUi('ui.motion')}

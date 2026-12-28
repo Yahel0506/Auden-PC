@@ -2190,5 +2190,17 @@
   "lyrics_panel.choose_provider_now": "Lyrics provider: {provider}",
   "ui.mono": "Mono",
   "ui.stereo": "Stereo",
-  "ui.local_file": "Local file"
+  "ui.local_file": "Local file",
+  "dl.canvas": "Spotify Canvas",
+  "dl.canvas_detail": "Keeps each downloaded song's Canvas, to see it offline",
+  "dl.canvas_needs_spotify": "Connect Spotify to download them",
+  "dl.covers": "Animated covers",
+  "dl.covers_detail": "Keeps each downloaded song's animated cover, to see it offline",
+  "dl.clips_existing_title": "Also for the songs you already have?",
+  "dl.canvas_existing": "You have {v1} downloaded songs without their Canvas.",
+  "dl.covers_existing": "You have {v1} downloaded songs without their animated cover.",
+  "dl.clips_existing_all": "Download them too",
+  "dl.clips_existing_new": "Only for new ones",
+  "dl.clips_left": "{left} to go · {kept} on this computer",
+  "dl.clips_kept": "{kept} on this computer"
 }

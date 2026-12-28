@@ -153,7 +153,8 @@ function useMotionAllowed(): boolean {
   return enabled && !still && !metered();
 }
 
-const QUERY = { staleTime: Infinity, gcTime: 30 * 60_000, retry: false } as const;
+// Asked without a connection too: a sleeve saved with the song needs none.
+const QUERY = { staleTime: Infinity, gcTime: 30 * 60_000, retry: false, networkMode: 'always' } as const;
 
 /** Apple's animated sleeve for a track, preferring saved local animated art in BitChord/thumbnails. */
 export function useTrackMotion(
