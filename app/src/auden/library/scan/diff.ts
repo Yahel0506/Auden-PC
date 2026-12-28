@@ -3,7 +3,7 @@ import { normalizeKey } from '../identity';
 
 /** The incremental part of indexing, free of I/O so it can be tested: what to parse, and what is gone. */
 
-export const AUDIO_EXTENSIONS = ['mp3', 'm4a', 'aac', 'flac', 'ogg', 'oga', 'opus', 'wav', 'weba', 'wma', 'aif', 'aiff', 'alac', 'mka'];
+export const AUDIO_EXTENSIONS = ['mp3', 'm4a', 'aac', 'flac', 'ogg', 'oga', 'opus', 'wav', 'weba', 'webm', 'm4b', 'wma', 'aif', 'aiff', 'alac', 'mka'];
 
 export function isAudioName(name: string): boolean {
   const dot = name.lastIndexOf('.');

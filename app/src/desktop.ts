@@ -204,7 +204,22 @@ export interface ListedDownloadFile {
   coverUrl?: string | null;
 }
 
+/** A folder of music as the app reads it: every song in it, and the picture of each album's folder. */
+export interface ListedMusic {
+  files: { relPath: string; size: number; modifiedAt: number }[];
+  covers: Record<string, string>;
+  errors: string[];
+}
+
 interface DesktopApi {
+  /** The listener's folders of music, chosen in the system's dialog and read by the app itself, by id. */
+  music?: {
+    /** Null when the dialog is closed; `taken`, the folder it is, is in or has inside. */
+    pick(): Promise<{ id: string; name: string } | { taken: string } | null>;
+    list(id: string): Promise<ListedMusic | null>;
+    there(ids: string[]): Promise<Record<string, boolean>>;
+    remove(id: string): Promise<void>;
+  };
   platform: string;
   /** What the system calls this computer: its name among the listener's devices until they give it another. */
   deviceName?: string;

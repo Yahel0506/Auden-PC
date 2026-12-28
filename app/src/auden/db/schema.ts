@@ -200,7 +200,9 @@ export interface AudenDBSchema extends DBSchema {
 export interface LibraryRootRow {
   id: string;
   name: string;
-  kind: 'fsa' | 'files';
+  /** `path`: the desktop app's own, read by it from the disk ([folderId], desktop/src/musicFolders.ts). */
+  kind: 'fsa' | 'files' | 'path';
+  folderId?: string;
   handle?: FileSystemDirectoryHandle;
   addedAt: number;
   scannedAt: number | null;

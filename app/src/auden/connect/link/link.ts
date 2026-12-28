@@ -11,7 +11,7 @@ import { ConnectClient } from '../client';
 import { deviceName, platform } from '../session';
 import { useConnectSettings } from '../store';
 import { linkChannel, newCode, newDeviceKeys, Opener, pairChannel, readCode, seal, sharedSecret, type Channel } from './crypto';
-import { aloneNet, cleanName, isHex, MAX_DEVICES, memberOf, membersOf, mergeNets, moved, othersOf, parseNet, renamed, roomOwner, sameNet, withMember, withoutMember, withRoom, type Net, type Self } from './network';
+import { aloneNet, cleanName, isHex, joinNets, MAX_DEVICES, memberOf, membersOf, mergeNets, moved, othersOf, parseNet, renamed, roomOwner, sameNet, withMember, withoutMember, withRoom, type Net, type Self } from './network';
 import { forgetAll, isLinked, useLink, useLinkStatus } from './store';
 import { COLLECTIONS, LIBRARY_RESTORED, librarySync, serverNow, setServerOffset, type Collection, type Index, type Rec, type Recs } from './sync';
 
@@ -192,7 +192,7 @@ async function met(other: Other, secret: string): Promise<void> {
   await update(
     (net) => {
       const mine = mineNow(net);
-      return other.net ? mergeNets(mine, other.net) : withMember(mine, other, deviceId(), now);
+      return other.net ? joinNets(mine, other.net, [deviceId(), other.id], deviceId(), now) : withMember(mine, other, deviceId(), now);
     },
     { secrets: { [other.id]: secret }, ...(!other.net && { said: { [other.id]: other.name } }) },
   );
@@ -257,7 +257,7 @@ export function pair(onState: (state: Pairing) => void): () => void {
         if (stopped || message.k !== 'pair' || !isHex(message.key, 64) || !device) return;
         const theirs = parseNet(message.net);
         const mine = mineNow(await ready());
-        const both = theirs ? mergeNets(mine, theirs) : withMember(mine, { ...device, plat: room.kindOf(from) }, deviceId(), serverNow());
+        const both = theirs ? joinNets(mine, theirs, [deviceId(), from], deviceId(), serverNow()) : withMember(mine, { ...device, plat: room.kindOf(from) }, deviceId(), serverNow());
         if (membersOf(both).length > MAX_DEVICES) {
           await talk!.send(from, { k: 'pair.no', why: 'full' });
           return onState({ state: 'full' });

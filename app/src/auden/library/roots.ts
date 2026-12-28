@@ -1,7 +1,10 @@
 import { create } from 'zustand';
 import { libraryRoots } from '../db/libraryDao';
 import { requestPersistence } from '../db/persist';
+import { knownFiles } from './scan/apply';
+import { plausiblySameFolder } from './scan/diff';
 import type { LibraryRootRow } from '../db/schema';
+import { desktop } from '@/desktop';
 
 /**
  * Folder access for this session. Chromium keeps a directory handle per root and re-asks permission with a
@@ -15,7 +18,7 @@ export type RootAccess = 'granted' | 'prompt' | 'files' | 'offline';
 /** Files picked with `<input webkitdirectory>` this session: rootId → relPath → File. */
 export const sessionFiles = new Map<string, Map<string, File>>();
 
-export const fsaSupported = (): boolean => typeof window !== 'undefined' && 'showDirectoryPicker' in window;
+export const fsaSupported = (): boolean => !!desktop?.music || (typeof window !== 'undefined' && 'showDirectoryPicker' in window);
 
 interface RootsState {
   roots: LibraryRootRow[];
@@ -31,6 +34,7 @@ type PermissionHandle = FileSystemDirectoryHandle & {
 
 /** Query only, never request: this runs without a gesture (a crossfade, a queue advance). */
 export async function accessOf(root: LibraryRootRow): Promise<RootAccess> {
+  if (root.kind === 'path') return root.folderId && (await desktop?.music?.there([root.folderId]).catch(() => null))?.[root.folderId] ? 'granted' : 'offline';
   if (root.kind === 'files') return sessionFiles.has(root.id) ? 'files' : 'offline';
   if (!root.handle) return 'offline';
   try {
@@ -62,8 +66,47 @@ export function isUsable(rootId: string): boolean {
 
 const newId = (): string => (crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10));
 
+/** Where the desktop app serves a song or picture of one of its folders (desktop/src/musicFolders.ts). */
+export const musicUrl = (folderId: string, relPath: string): string => `/__music/${folderId}/${relPath.split('/').map(encodeURIComponent).join('/')}`;
+
+/** The desktop app: the system's own dialog, and the app reads the folder itself. */
+async function addDesktopFolder(music: NonNullable<NonNullable<typeof desktop>['music']>): Promise<LibraryRootRow | { duplicate: string } | null> {
+  const picked = await music.pick();
+  if (!picked) return null;
+  const roots = await libraryRoots.all();
+  if ('taken' in picked) {
+    const there = roots.find((r) => r.folderId === picked.taken);
+    if (there) return { duplicate: there.name };
+    // Known to the app and to nobody here (a library that was replaced): forgotten, and chosen again.
+    await music.remove(picked.taken);
+    return addDesktopFolder(music);
+  }
+  // Added when the browser read the folders (Desktop 0.1.0): the same one goes on, with what was known of its songs.
+  const before = roots.find((r) => r.kind === 'fsa' && r.name === picked.name);
+  const same = before && (await isSameFolder(before.id, picked.id, music));
+  const { handle: _handle, ...kept } = (same ? before : { id: newId(), name: picked.name, addedAt: Date.now() }) as LibraryRootRow;
+  void _handle;
+  const row: LibraryRootRow = { ...kept, kind: 'path', folderId: picked.id, scannedAt: null };
+  await libraryRoots.put(row);
+  void requestPersistence();
+  await refreshRoots();
+  return row;
+}
+
+async function isSameFolder(rootId: string, folderId: string, music: NonNullable<NonNullable<typeof desktop>['music']>): Promise<boolean> {
+  const known = (await knownFiles(rootId)).map(([path]) => path);
+  return plausiblySameFolder(known, ((await music.list(folderId))?.files ?? []).map((f) => f.relPath));
+}
+
 /** Chromium: pick a folder. Must be called straight from a click. Null when cancelled; `failed` when the browser would not give it. */
 export async function addFolder(): Promise<LibraryRootRow | { duplicate: string } | { failed: string } | null> {
+  if (desktop?.music) {
+    try {
+      return await addDesktopFolder(desktop.music);
+    } catch (error) {
+      return { failed: error instanceof Error ? error.message : String(error) };
+    }
+  }
   const picker = (window as unknown as { showDirectoryPicker(o?: object): Promise<FileSystemDirectoryHandle> }).showDirectoryPicker;
   let handle: FileSystemDirectoryHandle;
   try {
@@ -141,6 +184,8 @@ export async function adoptPickedFiles(files: File[], reconnectRootId?: string):
 
 export async function removeFolder(rootId: string): Promise<void> {
   sessionFiles.delete(rootId);
+  const folderId = (await libraryRoots.get(rootId))?.folderId;
   await libraryRoots.remove(rootId);
+  if (folderId) await desktop?.music?.remove(folderId);
   await refreshRoots();
 }

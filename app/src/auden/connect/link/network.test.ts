@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { linkChannel, newDeviceKeys, readCode, sharedSecret } from './crypto';
-import { aloneNet, membersOf, mergeNets, moved, parseNet, renamed, roomOwner, sameNet, withMember, withoutMember, type Net } from './network';
+import { aloneNet, joinNets, membersOf, mergeNets, moved, parseNet, renamed, roomOwner, sameNet, withMember, withoutMember, type Net } from './network';
 
 const self = (id: string) => ({ id, plat: 'pc', name: `PC ${id}`, pub: `04${id.repeat(128)}`.slice(0, 130) });
 const three = (): Net => withMember(withMember(aloneNet(self('a')), self('b'), 'a', 10), { ...self('c'), plat: 'android' }, 'b', 20);
@@ -61,6 +61,12 @@ describe('the list of a network', () => {
     expect(roomOwner(old)?.id).toBe('p');
     expect(moved(old, 'a', 99).room).toEqual(old.room);
     expect(moved(three(), 'a', 99).room.id).not.toBe(three().room.id);
+  });
+
+  it('linking puts both in, though one is said to have left later than now', () => {
+    const theirs = withoutMember(three(), 'a', 'c', 9_000);
+    const net = joinNets(withMember(aloneNet(self('a')), self('a'), 'a', 100), theirs, ['a', 'c'], 'a', 100);
+    expect(net.dev.find((m) => m.id === 'a')).toMatchObject({ in: true, t: 9_001, d: 'a', pub: self('a').pub });
   });
 
   it('remembers those who left, up to a limit', () => {

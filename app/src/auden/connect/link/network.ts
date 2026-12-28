@@ -131,6 +131,13 @@ export const withRoom = (net: Net, room: string, by: string, now: number): Net =
 
 export const withoutMember = (net: Net, id: string, by: string, now: number): Net => change(net, id, (m) => ({ ...m, in: false, t: Math.max(now, m.t + 1), d: by }));
 
+/** [mine] and [theirs] as one, when two devices have just linked: both are in it, though a clock that is behind says one of them left later. */
+export function joinNets(mine: Net, theirs: Net, both: readonly string[], by: string, now: number): Net {
+  let net = mergeNets(mine, theirs);
+  for (const id of both) net = change(net, id, (m) => (m.in ? m : { ...m, in: true, t: Math.max(now, m.t + 1), d: by }));
+  return net;
+}
+
 /** A phone from before the network chooses the room itself and takes no other: while one is in, the room is its own. */
 export const roomOwner = (net: Net): Member | undefined => {
   const old = membersOf(net).filter((m) => !m.pub && m.plat === 'android');

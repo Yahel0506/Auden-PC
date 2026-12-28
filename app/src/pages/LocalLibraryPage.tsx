@@ -5,7 +5,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { EmptyState, stateStyles } from '@/components/music/States';
 import { TrackList } from '@/components/music/TrackList';
 import { albumsOf, artistsOf, foldersOf, genresOf } from '@/auden/library/groups';
-import { adoptPickedFiles, addFolder, fsaSupported, reconnect, removeFolder, useRoots, type RootAccess } from '@/auden/library/roots';
+import { adoptPickedFiles, addFolder, fsaSupported, reconnect, refreshRoots, removeFolder, useRoots, type RootAccess } from '@/auden/library/roots';
 import { scanRoot, useScan } from '@/auden/library/scan/indexer';
 import { useLocalArt, useLocalItems } from '@/auden/library/ui/data';
 import { DeviceStatus, deviceButton } from '@/auden/library/ui/DeviceStatus';
@@ -55,6 +55,9 @@ function FolderRow({ root, access, onPick }: { root: LibraryRootRow; access: Roo
         <button className={button} disabled={scanning} onClick={() => void scanRoot(root.id)}>
           {scanning ? translateUi("pages_locallibrarypage_indexing") : translateUi('local_library_page.rescan')}
         </button>
+      ) : root.kind === 'path' ? (
+        // A drive that wasn't plugged in: looked for again.
+        <button className={button} onClick={() => void refreshRoots().then(() => scanRoot(root.id))}>{translateUi("local_library_page.reconnect_folder")}</button>
       ) : root.kind === 'fsa' ? (
         <button
           className={button}

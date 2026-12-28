@@ -3,7 +3,8 @@ import { libraryRoots } from '../../db/libraryDao';
 import { planGone, plausiblySameFolder } from './diff';
 import { applyBatch, dropFiles, knownFiles, tellReaders } from './apply';
 import type { ScanArt, ScanEntry, ScanMessage, ScanRequest, ScanSource } from './protocol';
-import { sessionFiles, useRoots } from '../roots';
+import { desktop } from '@/desktop';
+import { musicUrl, sessionFiles, useRoots } from '../roots';
 import { useJobs } from '../../jobs/jobs';
 import { number, t as translateUi } from '../../backup/ui/i18n';
 
@@ -26,6 +27,12 @@ const running = new Map<string, Promise<void>>();
 async function sourceOf(rootId: string): Promise<ScanSource | null> {
   const root = await libraryRoots.get(rootId);
   if (!root) return null;
+  if (root.kind === 'path') {
+    const listed = root.folderId ? await desktop?.music?.list(root.folderId) : null;
+    if (!listed) return null;
+    const at = (relPath: string) => musicUrl(root.folderId!, relPath);
+    return { kind: 'urls', files: listed.files.map((f) => ({ ...f, url: at(f.relPath) })), covers: Object.fromEntries(Object.entries(listed.covers).map(([folder, relPath]) => [folder, at(relPath)])), errors: listed.errors };
+  }
   if (root.kind === 'fsa') return root.handle && useRoots.getState().access[rootId] === 'granted' ? { kind: 'dir', handle: root.handle } : null;
   const files = sessionFiles.get(rootId);
   return files ? { kind: 'files', files: [...files].map(([relPath, file]) => ({ relPath, file })) } : null;

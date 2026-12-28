@@ -505,7 +505,7 @@ function parseByteRange(header: string, sizeBytes: number): { start: number; end
 }
 
 /** Serves a validated local file with HTTP 200/206 byte ranges and CORS headers. */
-async function serveRangeRequest(
+export async function serveRangeRequest(
   request: Request,
   resolve: (fileName: string) => Promise<ResolvedLocalAudio | null>,
 ): Promise<Response> {

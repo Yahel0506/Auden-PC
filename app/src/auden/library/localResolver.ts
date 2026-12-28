@@ -4,7 +4,7 @@ import { libraryRoots } from '../db/libraryDao';
 import { subscribeToStores } from '../db/notify';
 import { setLocalResolver } from '@/playback/source';
 import { clearLinkCache, hasLink, linksOf, rebuildLinkIndex, type LinkEntry } from './linkIndex';
-import { isUsable, onRootsChanged, refreshRoots, sessionFiles, restoreAccess, useRoots } from './roots';
+import { isUsable, musicUrl, onRootsChanged, refreshRoots, sessionFiles, restoreAccess, useRoots } from './roots';
 import { scanRoot } from './scan/indexer';
 
 /** The file behind one index entry. Query-only: there is no gesture here, so a root that needs a tap is "not there". */
@@ -17,6 +17,14 @@ async function fileOf(entry: LinkEntry): Promise<File | null> {
     return file && (entry.row.sizeBytes == null || entry.row.sizeBytes === file.size) ? file : null;
   }
   const root = await libraryRoots.get(entry.rootId);
+  if (root?.kind === 'path') {
+    const url = musicUrl(root.folderId ?? '', entry.relPath);
+    const response = await fetch(url);
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`The file could not be read (${response.status})`);
+    if (entry.row.sizeBytes != null && entry.row.sizeBytes !== Number(response.headers.get('content-length') ?? entry.row.sizeBytes)) return null;
+    return new File([await response.blob()], entry.relPath.slice(entry.relPath.lastIndexOf('/') + 1), { type: response.headers.get('content-type') ?? '' });
+  }
   if (!root?.handle) return null;
   const parts = entry.relPath.split('/');
   let dir: FileSystemDirectoryHandle = root.handle;

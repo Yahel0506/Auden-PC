@@ -66,6 +66,13 @@ contextBridge.exposeInMainWorld('bitchordDesktop', {
     /** Runs the page's own `__audenRestoreFolders` as if from a click (folderAccess.ts). */
     restore: () => ipcRenderer.invoke('auden-folders:restore'),
   },
+  /** The listener's folders of music, read by the app itself (musicFolders.ts). */
+  music: {
+    pick: () => ipcRenderer.invoke('auden-music:pick'),
+    list: (id: string) => ipcRenderer.invoke('auden-music:list', id),
+    there: (ids: string[]) => ipcRenderer.invoke('auden-music:there', ids),
+    remove: (id: string) => ipcRenderer.invoke('auden-music:remove', id),
+  },
   config: {
     get: () => ipcRenderer.invoke('bitchord-config:get'),
     set: (patch: unknown) => ipcRenderer.invoke('bitchord-config:set', patch),

@@ -2,6 +2,7 @@
 import { chromeUserAgent, EXTENSION_ORIGIN, extensionStorage, setTabsHost } from './browserShim';
 
 import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, session } from 'electron';
+import { randomUUID } from 'node:crypto';
 import { existsSync, statSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { join, normalize, sep } from 'node:path';
@@ -19,7 +20,8 @@ import { attachTrayWindow, closeToTray, flushDesktopSettings, onSessionEnd, reso
 import { setUpThumbar, type ThumbarController } from './thumbar';
 import { ensureAppFolders } from './appPaths';
 import { allowPickedFolders, restorePickedFolders } from './folderAccess';
-import { clearCacheFolder, deleteDownload, downloadExists, downloadFolderStatus, downloadsStorage, findAnimatedArt, findCanvas, handleLocalAudioRequest, handleLocalThumbRequest, listDownloads, listDownloadsWithStatus, readDownloadCover, readLyrics, revealDownload, saveAnimatedArt, saveCanvas, saveDownload, saveLyrics, setDownloadFolder } from './downloads';
+import { MUSIC_PATH, MusicFolders } from './musicFolders';
+import { clearCacheFolder, deleteDownload, downloadExists, downloadFolderStatus, downloadsStorage, findAnimatedArt, findCanvas, handleLocalAudioRequest, handleLocalThumbRequest, listDownloads, listDownloadsWithStatus, readDownloadCover, readLyrics, revealDownload, saveAnimatedArt, saveCanvas, saveDownload, saveLyrics, serveRangeRequest, setDownloadFolder } from './downloads';
 import { configFlush, configGet, configSet } from './configStore';
 import { playbackFlush, playbackGet, playbackSaveNow, playbackSet } from './playbackStore';
 import { browserWindows, closeBrowserWindow, openBrowserWindow, openExternally, opensInApp } from './windows';
@@ -106,6 +108,9 @@ let thumbar: ThumbarController | null = null;
 
 // ---- The site, from the app's own files ------------------------------------------
 
+/** The listener's own folders of music, chosen in the system's dialog (musicFolders.ts). */
+const musicFolders = new MusicFolders(() => join(app.getPath('userData'), 'music-folders.json'));
+
 /** app://bitchord/<path> → renderer/<path>; anything that isn't a file is the SPA's index.html. */
 function serveRenderer(): void {
   protocol.handle(APP_SCHEME, (request) => {
@@ -114,6 +119,7 @@ function serveRenderer(): void {
       const key = (process.env.FISH_API_KEY || __FISH_API_KEY__).trim();
       return answerDjVoice(request, key, APP_ORIGIN, (input, init) => net.fetch(input as string, init));
     }
+    if (pathname.startsWith(MUSIC_PATH)) return serveRangeRequest(request, (name) => musicFolders.fileAt(name.slice(MUSIC_PATH.length - 1)));
     const relative = normalize(decodeURIComponent(pathname)).replace(/^[\\/]+/, '');
     let file = join(RENDERER_DIR, relative);
     if (!file.startsWith(RENDERER_DIR + sep) || !existsSync(file) || statSync(file).isDirectory()) {
@@ -400,6 +406,16 @@ app.whenReady().then(async () => {
 
   // The app's own folder in the user's Music directory, and its JSON config.
   ipcMain.handle('auden-folders:restore', (event) => (fromPage(event) && event.senderFrame ? restorePickedFolders(event.senderFrame) : null));
+  ipcMain.handle('auden-music:pick', async (event) => {
+    if (!fromPage(event)) return null;
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const options: Electron.OpenDialogOptions = { properties: ['openDirectory'], defaultPath: app.getPath('music') };
+    const picked = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
+    return picked.canceled || !picked.filePaths[0] ? null : musicFolders.add(picked.filePaths[0], randomUUID().slice(0, 8));
+  });
+  ipcMain.handle('auden-music:list', (event, id: unknown) => (fromPage(event) && typeof id === 'string' ? musicFolders.list(id) : null));
+  ipcMain.handle('auden-music:there', (event, ids: unknown) => (fromPage(event) && Array.isArray(ids) ? musicFolders.there(ids.filter((x) => typeof x === 'string')) : {}));
+  ipcMain.handle('auden-music:remove', (event, id: unknown) => void (fromPage(event) && typeof id === 'string' && musicFolders.remove(id)));
   ipcMain.handle('bitchord-app:get-root', (event) => (fromPage(event) ? ensureAppFolders() : null));
   ipcMain.handle('bitchord-downloads:save', (event, name: unknown, extension: unknown, bytes: unknown) =>
     fromPage(event) ? saveDownload(name, extension, bytes) : null,

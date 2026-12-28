@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 import { parseBlob } from 'music-metadata';
-import { artKeyOf, isAudioName, needsParse } from './diff';
+import { artKeyOf, folderOf, isAudioName, needsParse } from './diff';
 import type { ParsedTags, ScanArt, ScanEntry, ScanMessage, ScanRequest } from './protocol';
 
 /**
@@ -40,6 +40,11 @@ async function* walk(handle: FileSystemDirectoryHandle, prefix: string, errors: 
     // entries() is in the File System Access spec; lib.dom in this TS version may not type it.
     const iterator = (handle as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries();
     for await (const [name, child] of iterator) {
+      // A name the browser can't tell comes empty, and leads back to this same folder.
+      if (!name) {
+        errors.push(`${prefix || '/'}: no name`);
+        continue;
+      }
       if (child.kind === 'directory') {
         yield* walk(child as FileSystemDirectoryHandle, prefix + name + '/', errors);
       } else if (isAudioName(name)) {
@@ -50,6 +55,29 @@ async function* walk(handle: FileSystemDirectoryHandle, prefix: string, errors: 
   } catch (error) {
     errors.push(`${prefix || '/'}: ${error instanceof Error ? error.name : String(error)}`);
   }
+}
+
+/** What reading tags needs of a file that is at [url]: any piece of it. Asked for in pieces of 256 KB, since tags are read a few bytes at a time. */
+function remoteFile(url: string, size: number, modifiedAt: number): File {
+  const PIECE = 256 * 1024;
+  let from = 0;
+  let held = new Uint8Array(0);
+  const read = async (start: number, end: number): Promise<ArrayBuffer> => {
+    if (start < from || end > from + held.length) {
+      const last = Math.min(size, Math.max(end, start + PIECE)) - 1;
+      const response = await fetch(url, { headers: { Range: `bytes=${start}-${last}` } });
+      if (!response.ok) throw new DOMException(`${response.status}`, 'NotReadableError');
+      held = new Uint8Array(await response.arrayBuffer());
+      from = start;
+    }
+    return held.slice(start - from, end - from).buffer;
+  };
+  const slice = (start = 0, end = size) => ({ arrayBuffer: () => (end > start ? read(start, Math.min(end, size)) : Promise.resolve(new ArrayBuffer(0))) });
+  return { size, lastModified: modifiedAt, type: '', slice } as unknown as File;
+}
+
+async function* fromUrls(files: Array<{ relPath: string; url: string; size: number; modifiedAt: number }>): AsyncGenerator<Found> {
+  for (const { relPath, url, size, modifiedAt } of files) yield { relPath, file: () => Promise.resolve(remoteFile(url, size, modifiedAt)), stat: { size, modifiedAt } };
 }
 
 async function* fromFiles(files: Array<{ relPath: string; file: File }>): AsyncGenerator<Found> {
@@ -74,7 +102,9 @@ async function scan(req: ScanRequest): Promise<void> {
     progress();
   };
   // Listed first (names only, quick even on a big folder), so the listener sees how much there is to read.
-  const source = req.source.kind === 'dir' ? walk(req.source.handle, '', errors) : fromFiles(req.source.files);
+  const source = req.source.kind === 'dir' ? walk(req.source.handle, '', errors) : req.source.kind === 'urls' ? fromUrls(req.source.files) : fromFiles(req.source.files);
+  const covers = req.source.kind === 'urls' ? req.source.covers : {};
+  if (req.source.kind === 'urls') errors.push(...req.source.errors);
   const files: Found[] = [];
   let total: number | null = null;
   let told = 0;
@@ -103,8 +133,10 @@ async function scan(req: ScanRequest): Promise<void> {
       const size = found.stat?.size ?? file.size;
       const modifiedAt = found.stat?.modifiedAt ?? file.lastModified;
       if (!needsParse(known.get(found.relPath), size, modifiedAt)) continue;
-      const { tags, cover } = await readTags(file);
+      const { tags, cover: own } = await readTags(file);
       const artKey = artKeyOf(tags, found.relPath);
+      // The picture in the song, or the one that is beside it.
+      const cover = own ?? (postedArt.has(artKey) ? null : await coverAt(covers[folderOf(found.relPath)]));
       if (cover && !postedArt.has(artKey)) {
         postedArt.add(artKey);
         art.push({ key: artKey, bytes: cover.bytes, mime: cover.mime });
@@ -143,6 +175,16 @@ async function readTags(file: File): Promise<{ tags: ParsedTags | null; cover: {
   } catch {
     // Unreadable tags still leave a playable file: it is indexed under its file name.
     return { tags: null, cover: null };
+  }
+}
+
+async function coverAt(url: string | undefined): Promise<{ bytes: ArrayBuffer; mime: string } | null> {
+  if (!url) return null;
+  try {
+    const response = await fetch(url);
+    return response.ok ? await shrinkCover(new Uint8Array(await response.arrayBuffer()), response.headers.get('content-type') ?? 'image/jpeg') : null;
+  } catch {
+    return null;
   }
 }
 

@@ -34,7 +34,9 @@ export type ScanSource =
    * Firefox: files from `<input webkitdirectory>`, already keyed by their path inside the folder (the main thread
    * reads `webkitRelativePath`; it is not relied on to survive being posted to a Worker).
    */
-  | { kind: 'files'; files: Array<{ relPath: string; file: File }> };
+  | { kind: 'files'; files: Array<{ relPath: string; file: File }> }
+  /** The desktop app: already listed, and read from these addresses. [covers]: the picture beside the songs of a folder. */
+  | { kind: 'urls'; files: Array<{ relPath: string; url: string; size: number; modifiedAt: number }>; covers: Record<string, string>; errors: string[] };
 
 export interface ScanRequest {
   type: 'scan';
