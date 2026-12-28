@@ -1208,6 +1208,57 @@
   }
 }
 
+/*
+ * The scroll edge (ScrollEdge.tsx). Each layer fades by itself: an opacity on the strip would make it a backdrop root,
+ * with nothing in it to blur. As tall as the phone's bar and the 16 its blur runs past it.
+ */
+@keyframes scroll-edge-in {
+  to {
+    opacity: 1;
+  }
+}
+@layer components {
+  #scrollable-page {
+    timeline-scope: --page-hero;
+  }
+  [data-page-hero] {
+    view-timeline: --page-hero block;
+  }
+  .scroll-edge {
+    --scroll-edge-color: var(--page-tint, var(--pageBG));
+    position: sticky;
+    top: 0;
+    z-index: calc(var(--z-default) + 4);
+    height: 0;
+    pointer-events: none;
+  }
+  [data-grouped] > .scroll-edge {
+    --scroll-edge-color: var(--page-tint, var(--set-page));
+  }
+  .scroll-edge > div {
+    @apply bleed-under-sidebar;
+    position: relative;
+    height: 68px;
+  }
+  .scroll-edge i {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    animation: scroll-edge-in linear both;
+    animation-timeline: scroll(nearest block);
+    animation-range: 0 64px;
+  }
+  /* Over a picture that is the page's heading, it waits until most of it is gone. */
+  #scrollable-page:has([data-page-hero]) .scroll-edge i {
+    animation-timeline: --page-hero;
+    animation-range: exit 55% exit 85%;
+  }
+  /* A page with a bar of its own along the top has no edge to soften. */
+  #scrollable-page:has([data-page-bar]) .scroll-edge {
+    display: none;
+  }
+}
+
 /* Desktop: a control under the window's drag strip (AppShell) is pressed, not dragged. */
 a,
 button,

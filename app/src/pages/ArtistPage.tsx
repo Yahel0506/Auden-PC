@@ -559,6 +559,7 @@ export default function ArtistPage() {
     <>
       {/* The hero (report §4): full-bleed 1165/604 frame matching Apple Art dimensions, expanding only for wide motion loops. */}
       <header
+        data-page-hero=""
         className="relative w-full min-h-[340px] max-h-[min(704px,82vh)] [--bleed:var(--web-navigation-width)] max-sm:[--bleed:0px]"
         style={heroGlassStyle}
       >
