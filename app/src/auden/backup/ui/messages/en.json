@@ -2165,5 +2165,8 @@
   "menu.previous": "Previous song",
   "menu.volume": "Volume up or down",
   "menu.mute": "Mute",
-  "menu.done": "Done"
+  "menu.done": "Done",
+  "sidebar.compact": "Compact the sidebar",
+  "sidebar.expand": "Expand the sidebar",
+  "sidebar.open_playlists": "See all playlists"
 }

@@ -27,6 +27,9 @@ interface UiState {
   /** The sidebar as a drawer, below 484px where it's otherwise hidden. */
   drawerOpen: boolean;
   setDrawerOpen: (open: boolean) => void;
+  /** The sidebar at the width of its icons, with no words. */
+  sidebarCompact: boolean;
+  setSidebarCompact: (compact: boolean) => void;
   /** The extension install banner, dismissed for this tab only. */
   installBannerDismissed: boolean;
   dismissInstallBanner: () => void;
@@ -52,6 +55,7 @@ const BANNER_KEY = 'bitchord:install-banner-dismissed';
 const THEME_KEY = 'bitchord:theme';
 const FS_PANEL_KEY = 'bitchord:fs-panel';
 const FS_THEME_KEY = 'bitchord:fs-theme';
+const SIDEBAR_COMPACT_KEY = 'auden:sidebar-compact';
 
 function readInitialFsPanel(): FullScreenPanel {
   const saved = localStorage.getItem(FS_PANEL_KEY);
@@ -80,6 +84,17 @@ function applyTheme(pref: ThemePreference, animate: boolean) {
   } else {
     commit();
   }
+}
+
+/** `<html data-sidebar-compact>` narrows the sidebar's column for everything laid out beside it (tokens.css). */
+function applySidebarCompact(compact: boolean): void {
+  document.documentElement.toggleAttribute('data-sidebar-compact', compact);
+}
+
+function readInitialSidebarCompact(): boolean {
+  const compact = localStorage.getItem(SIDEBAR_COMPACT_KEY) === '1';
+  applySidebarCompact(compact);
+  return compact;
 }
 
 function readInitialTheme(): ThemePreference {
@@ -120,6 +135,12 @@ export const useUi = create<UiState>()((set) => ({
     set((s) => (s.fullScreenPhase === 'closing' ? { fullScreenPhase: 'closed', fullScreen: false } : s)),
   drawerOpen: false,
   setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
+  sidebarCompact: readInitialSidebarCompact(),
+  setSidebarCompact: (sidebarCompact) => {
+    localStorage.setItem(SIDEBAR_COMPACT_KEY, sidebarCompact ? '1' : '0');
+    applySidebarCompact(sidebarCompact);
+    set({ sidebarCompact });
+  },
   installBannerDismissed: sessionStorage.getItem(BANNER_KEY) === '1',
   dismissInstallBanner: () => {
     sessionStorage.setItem(BANNER_KEY, '1');

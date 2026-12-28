@@ -182,6 +182,13 @@
   }
 }
 
+/* The sidebar compacted (ui.ts): its rows' icons where they were, and nothing beside them. Under 484px it is a drawer, always whole. */
+@media (min-width: 484px) {
+  :root[data-sidebar-compact] {
+    --web-navigation-width: 88px;
+  }
+}
+
 :root[data-theme='dark'] {
   color-scheme: dark;
 

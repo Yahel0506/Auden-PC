@@ -81,6 +81,7 @@ export class DropController {
   private ghostDirty = true;
   private lensHandle: LensFilterHandle | null = null;
   private lensKey = '';
+  private lensTimer: ReturnType<typeof setTimeout> | undefined;
   private taps: TapNode[] = [];
   private amountScale = 1;
   private reduce = false;
@@ -213,7 +214,7 @@ export class DropController {
       return;
     }
     this.motion.stepPx = t.pitch;
-    this.layoutLens(t);
+    this.queueLens(t);
     const pos = t.top / t.pitch;
     if (!prev || !this.shown) {
       this.motion.snapTo(pos);
@@ -237,6 +238,7 @@ export class DropController {
   }
 
   private prepareGhost(): void {
+    if (this.target) this.layoutLens(this.target);
     if (!this.ghostDirty && this.ghost.firstChild) return;
     this.ghostDirty = false;
     const { scroll } = this.els;
@@ -252,8 +254,16 @@ export class DropController {
     this.ghost.style.width = px(scroll.clientWidth);
   }
 
+  /** The lens is not seen at rest: while the bar is narrowing or widening it waits for the width it ends at, unless the drop has to lift now. */
+  private queueLens(t: Target): void {
+    clearTimeout(this.lensTimer);
+    if (!this.lensKey || !this.motion.isFlat) this.layoutLens(t);
+    else this.lensTimer = setTimeout(() => this.target && this.layoutLens(this.target), 120);
+  }
+
   /** One lens per drop size: the lifted size, where the lens is exactly the phone's; the rest is the transform's. */
   private layoutLens(t: Target): void {
+    clearTimeout(this.lensTimer);
     const lw = Math.round(t.width + LIFT_ACROSS);
     const lh = Math.round(t.height + LIFT_ALONG);
     this.lens.style.width = px(lw);
@@ -360,6 +370,7 @@ export class DropController {
 
   dispose(): void {
     this.disposed = true;
+    clearTimeout(this.lensTimer);
     cancelAnimationFrame(this.raf);
     cancelAnimationFrame(this.syncRaf);
     this.mo.disconnect();

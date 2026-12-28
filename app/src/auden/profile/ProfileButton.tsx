@@ -151,13 +151,13 @@ export function ProfileButton() {
     <>
       <button
         type="button"
-        className="flex w-full min-w-0 items-center gap-2 rounded-nav px-1 py-1.5 text-start type-body-reduced text-primary hover:bg-quinary aria-expanded:bg-quinary"
+        className="flex w-full min-w-0 items-center gap-2.5 rounded-[11px] px-2.5 py-1.5 text-start type-body-reduced text-primary hover:bg-quinary aria-expanded:bg-quinary"
         aria-haspopup="dialog"
         aria-expanded={anchor !== null}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
       >
         <ProfilePicture size={24} />
-        <span className="min-w-0 flex-1 truncate">{name || translateUi('profile.default_name')}</span>
+        <span className="min-w-0 flex-1 truncate transition-opacity duration-200 sm:group-data-compact/bar:opacity-0">{name || translateUi('profile.default_name')}</span>
       </button>
       {anchor && <Panel anchor={anchor} onClose={() => setAnchor(null)} />}
     </>

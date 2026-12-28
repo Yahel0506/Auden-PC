@@ -2165,5 +2165,8 @@
   "menu.previous": "Canción anterior",
   "menu.volume": "Subir o bajar el volumen",
   "menu.mute": "Silenciar",
-  "menu.done": "Listo"
+  "menu.done": "Listo",
+  "sidebar.compact": "Compactar la barra lateral",
+  "sidebar.expand": "Ampliar la barra lateral",
+  "sidebar.open_playlists": "Ver todas las playlists"
 }

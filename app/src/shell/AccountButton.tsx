@@ -9,7 +9,7 @@ import { YT_SIGN_IN_URL, useRefreshYtAuth, useSelectChannel, useSetConnected, us
 const googlePill =
   'inline-flex h-10 w-full max-w-full items-center justify-center gap-2.5 rounded-pill border border-black/10 bg-white px-4 type-[600_12px/16px] text-black shadow-[0_1px_4px_rgb(0_0_0/0.16)] transition-[filter,transform] duration-150 hover:brightness-95 active:scale-[0.98]';
 const pill =
-  'self-start rounded-pill bg-key px-3.5 py-[5px] type-[600_13px/18px] text-white hover:brightness-[1.08] disabled:opacity-60';
+  'self-start rounded-pill bg-key px-3.5 py-[5px] sm:group-data-compact/bar:hidden type-[600_13px/18px] text-white hover:brightness-[1.08] disabled:opacity-60';
 const avatar = 'inline-grid flex-none place-items-center rounded-full bg-quinary object-cover type-[600_11px/1] text-secondary';
 
 /** Four-colour Google "G" mark (matches Android sharedUi ic_google_g). */
@@ -102,14 +102,14 @@ export function AccountButton() {
     <>
       <button
         // Signed in: a 24px avatar and the name, opening the account menu.
-        className="flex w-full min-w-0 items-center gap-2 rounded-nav px-1 py-1.5 text-start type-body-reduced text-primary hover:bg-quinary aria-expanded:bg-quinary"
+        className="flex w-full min-w-0 items-center gap-2.5 rounded-[11px] px-2.5 py-1.5 text-start type-body-reduced text-primary hover:bg-quinary aria-expanded:bg-quinary"
         aria-haspopup="menu"
         aria-expanded={anchor !== null}
         onClick={(event) => setAnchor(anchor ? null : event.currentTarget)}
       >
         <Avatar src={active.avatarUrl} name={active.name} size={24} />
-        <span className="min-w-0 flex-1 truncate">{active.name}</span>
-        {multiple && <MdKeyboardArrowDown size={14} className="flex-none text-secondary" />}
+        <span className="min-w-0 flex-1 truncate transition-opacity duration-200 sm:group-data-compact/bar:opacity-0">{active.name}</span>
+        {multiple && <MdKeyboardArrowDown size={14} className="flex-none text-secondary sm:group-data-compact/bar:hidden" />}
       </button>
       {anchor && (
         <Menu anchor={anchor} placement="above-start" onClose={close} label={translateUi('ui.account')}>
