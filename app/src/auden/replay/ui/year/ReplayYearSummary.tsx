@@ -7,7 +7,7 @@ import type { Rgb } from '@/lib/meshPalette';
 /** The picture's size: a 9:16 story, drawn once on demand. */
 const PIC_W = 900;
 const PIC_H = 1600;
-const PIC_FONT = '"BitChord_SF_Pro_Display", system-ui, sans-serif';
+const PIC_FONT = '"Inter", system-ui, sans-serif';
 
 /** The rows the summary shows, and how many of each. */
 const SHOWN = 3;

@@ -127,7 +127,7 @@ export function Detail({ at, children, color }: { at: number; children: ReactNod
 }
 
 /** Figures and names: the heavy display type of the story. */
-export const DISPLAY_CLASS = 'font-[BitChord_SF_Pro_Display,var(--font-family)] font-bold tracking-[-0.02em] leading-[1.02] text-white';
+export const DISPLAY_CLASS = 'font-bold tracking-[-0.02em] leading-[1.02] text-white';
 
 /** A sentence that comes in a word at a time. */
 export function Words({ text, at, stagger = 70, className = '', color }: { text: string; at: number; stagger?: number; className?: string; color?: string }) {

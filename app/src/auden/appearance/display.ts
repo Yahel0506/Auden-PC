@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { applyFont, DEFAULT_FONT, fontId, isCustomFont, useFonts } from './fonts';
 
-/** Settings › Appearance: the typeface and how detail pages draw their cover (AppSettings.appFont, fullBleedDetailArtwork). */
-export type AppFont = 'default' | 'system';
+/** A face's id (fonts.ts). Settings › Appearance: the typeface and how detail pages draw their cover (AppSettings.appFont, fullBleedDetailArtwork). */
+export type AppFont = string;
 
 interface DisplayState {
   font: AppFont;
@@ -18,17 +19,10 @@ interface DisplayState {
   setFullBleedDetail: (on: boolean) => void;
 }
 
-/** `<html data-font>` drives `--font-family` in CSS. */
-function applyFont(font: AppFont) {
-  if (typeof document === 'undefined') return;
-  if (font === 'system') document.documentElement.dataset.font = 'system';
-  else delete document.documentElement.dataset.font;
-}
-
 export const useDisplay = create<DisplayState>()(
   persist(
     (set) => ({
-      font: 'default',
+      font: DEFAULT_FONT,
       fullBleedDetail: false,
       filterLocalMusic: false,
       separateLocalFolders: false,
@@ -46,8 +40,10 @@ export const useDisplay = create<DisplayState>()(
       partialize: (s) => ({ font: s.font, fullBleedDetail: s.fullBleedDetail, filterLocalMusic: s.filterLocalMusic, separateLocalFolders: s.separateLocalFolders }),
       merge: (stored, current) => {
         const s = (stored ?? {}) as Partial<DisplayState>;
-        const font: AppFont = s.font === 'system' ? 'system' : 'default';
+        const font = fontId(s.font);
         applyFont(font);
+        // The listener's own is written in once it has been read.
+        if (isCustomFont(font)) void useFonts.getState().load();
         return { ...current, font, fullBleedDetail: s.fullBleedDetail === true, filterLocalMusic: s.filterLocalMusic === true, separateLocalFolders: s.separateLocalFolders === true };
       },
     },

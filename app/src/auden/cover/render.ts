@@ -356,7 +356,7 @@ function clamp01(v: number): number {
 
 /** The font stacks each typeface falls back through, from the faces every system carries. */
 export const FONT_STACK: Record<CoverFont, string> = {
-  PRO: '"SF Pro Display", "Helvetica Neue", Roboto, Arial, sans-serif',
+  PRO: '"Inter", "Helvetica Neue", Roboto, Arial, sans-serif',
   SANS: 'system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
   CONDENSED: '"Roboto Condensed", "Arial Narrow", "Helvetica Neue", sans-serif',
   SERIF: 'Georgia, "Noto Serif", "Times New Roman", serif',

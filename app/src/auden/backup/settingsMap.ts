@@ -1,5 +1,6 @@
 import { ACCENTS, accentFrom, useAccent } from '@/auden/accent/accent';
 import { DEFAULT_LENGTH_SLACK_SEC, useAddons } from '@/addons/store';
+import { DEFAULT_FONT, fontId, isCustomFont } from '@/auden/appearance/fonts';
 import { useDisplay } from '@/auden/appearance/display';
 import { clampOpacity, OPACITY_DEFAULT, useGlass } from '@/auden/appearance/glass';
 import { useConnectSettings } from '@/auden/connect/store';
@@ -261,6 +262,14 @@ const SHARED: Shared<unknown>[] = [
   }),
   boolean('glass_accent_tint', false, () => useGlass.getState().accentTint, (on) => useGlass.getState().setAccentTint(on)),
   boolean('reduce_animation', false, reduceAnimation, setReduceAnimation),
+  shared<string>({
+    keys: ['app_font'],
+    // An imported face is a file on this computer: a backup does not carry it, nor does one of the phone's bring it here.
+    get: () => (isCustomFont(display().font) ? DEFAULT_FONT : display().font),
+    set: (v) => !isCustomFont(v) && display().setFont(v),
+    read: (s) => fontId(text(s, 'app_font') ?? DEFAULT_FONT),
+    write: (v) => ({ app_font: str(v) }),
+  }),
   boolean('full_bleed_detail_artwork', false, () => display().fullBleedDetail, (on) => display().setFullBleedDetail(on)),
   boolean('animated_canvas', true, () => useSpotifySettings.getState().canvas, (on) => useSpotifySettings.getState().setCanvas(on)),
   shared<{ enabled: boolean; apiUrl: string }>({
@@ -482,7 +491,6 @@ function ownSettings(): Obj {
     muted: p.muted,
     automixBars: p.automixBars,
     syncSong: p.syncSong,
-    font: display().font,
     translateLyrics: lyrics.translateLyrics,
     romanizeLyrics: lyrics.romanizeLyrics,
     artistArt: apple.artistArt,
@@ -514,7 +522,8 @@ function applyOwn(raw: unknown, file: Settings): void {
   on('muted', (muted) => player().muted !== muted && player().toggleMute());
   if (typeof raw.automixBars === 'number' && raw.automixBars >= 1 && raw.automixBars <= 64) player().setAutomixBars(Math.round(raw.automixBars));
   on('syncSong', player().setSyncSong);
-  if (raw.font === 'default' || raw.font === 'system') display().setFont(raw.font);
+  // A backup of 0.1.0, which did not write the phone's own key.
+  if (raw.font === 'system') display().setFont('system');
   on('translateLyrics', useLyricsSettings.getState().setTranslateLyrics);
   on('romanizeLyrics', useLyricsSettings.getState().setRomanizeLyrics);
   on('artistArt', useAppleSettings.getState().setArtistArt);

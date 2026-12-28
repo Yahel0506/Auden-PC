@@ -1,0 +1,100 @@
+/*
+ * The faces of Settings › Appearance › Font, the phone's own (all under the OFL: public/licenses, which ship with the app). Bundled, so they
+ * are there without a connection, and only read when something is written in them.
+ */
+@font-face {
+  font-family: 'Inter';
+  src: url('../assets/fonts/inter-regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../assets/fonts/inter-medium.woff2') format('woff2');
+  font-weight: 500;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../assets/fonts/inter-semibold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../assets/fonts/inter-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../assets/fonts/inter-extrabold.woff2') format('woff2');
+  font-weight: 800;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Google Sans';
+  src: url('../assets/fonts/google-sans.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Google Sans Flex';
+  src: url('../assets/fonts/google-sans-flex.woff2') format('woff2');
+  font-weight: 1 1000;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Outfit';
+  src: url('../assets/fonts/outfit.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('../assets/fonts/plus-jakarta-sans.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Playfair Display';
+  src: url('../assets/fonts/playfair-display.ttf') format('truetype');
+  font-weight: 400 900;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Poppins';
+  src: url('../assets/fonts/poppins-regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Poppins';
+  src: url('../assets/fonts/poppins-medium.woff2') format('woff2');
+  font-weight: 500;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Poppins';
+  src: url('../assets/fonts/poppins-semibold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Poppins';
+  src: url('../assets/fonts/poppins-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Space Mono';
+  src: url('../assets/fonts/space-mono-regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Space Mono';
+  src: url('../assets/fonts/space-mono-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: block;
+}

@@ -85,7 +85,7 @@ export function circlePath(cx: number, cy: number, r: number): Path2D {
 // ---- Type ----
 
 /** The faces the plates and stickers set their type in: Android's default sans and monospace. */
-export const UI_SANS = '"SF Pro Display", "Helvetica Neue", Roboto, Arial, sans-serif';
+export const UI_SANS = '"Inter", "Helvetica Neue", Roboto, Arial, sans-serif';
 export const UI_MONO = '"Droid Sans Mono", "SFMono-Regular", Menlo, Consolas, monospace';
 
 /** Sets the font for drawn text: [px] tall, at [weight] (1..1000), with [spacingEm] ems between letters. */

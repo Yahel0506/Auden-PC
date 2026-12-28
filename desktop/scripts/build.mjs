@@ -84,6 +84,10 @@ await build({
 });
 
 cpSync(`${root}src/tray.html`, `${root}out/tray.html`);
+// The tray's window is a page of its own: the app's typeface goes beside it.
+for (const cut of ['regular', 'medium', 'semibold']) {
+  cpSync(`${root}../app/src/assets/fonts/inter-${cut}.woff2`, `${root}out/fonts/inter-${cut}.woff2`);
+}
 
 buildNativeAudio();
 

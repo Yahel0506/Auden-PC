@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { ACCENTS, useAccent, type Accent } from '@/auden/accent/accent';
 import { PreviewTiles, backdropArt, themeArt } from '@/auden/appearance/PreviewTiles';
-import { useDisplay, type AppFont } from '@/auden/appearance/display';
+import { useDisplay } from '@/auden/appearance/display';
+import { FontSettings } from '@/auden/appearance/FontTiles';
 import { OPACITY_MAX, OPACITY_MIN, OPACITY_STEP, opacityPercent, useGlass } from '@/auden/appearance/glass';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useHomeSettings } from '@/auden/home/settings';
@@ -48,11 +49,6 @@ const MOTION_QUALITIES: { value: MotionQuality; label: string }[] = [
   { value: 'low', label: translateUi('pc.low') },
 ];
 
-const FONTS: { value: AppFont; label: string; detail: string }[] = [
-  { value: 'default', label: translateUi('set.font_default'), detail: translateUi('set.font_default_detail') },
-  { value: 'system', label: translateUi('set.font_system'), detail: translateUi('set.font_system_detail') },
-];
-
 const Dot = ({ color }: { color: string }) => <span aria-hidden="true" className="block size-3 flex-none rounded-full" style={{ backgroundColor: color }} />;
 const ACCENT_OPTIONS = (Object.keys(ACCENTS) as Accent[]).map((value) => ({ value, label: translateUi(`accent.${value}`), leading: <Dot color={ACCENTS[value]} /> }));
 
@@ -88,7 +84,7 @@ export function AppearanceRows() {
           trailing={<PreviewTiles label={translateUi('pc.theme')} value={theme} options={THEMES.map((o) => ({ ...o, art: themeArt[o.value] }))} onChange={setTheme} />}
         />
         <ChoiceRow title={translateUi('accent.title')} options={ACCENT_OPTIONS} value={accent} onChange={setAccent} />
-        <ChoiceRow title={translateUi('set.font')} options={FONTS} value={display.font} onChange={display.setFont} />
+        <SettingsRow title={translateUi('set.font')} detail={translateUi('set.font_detail')} under={<FontSettings />} />
         <SettingsRow
           title={translateUi('glass.material')}
           detail={translateUi('phone.glass_material_subtitle')}

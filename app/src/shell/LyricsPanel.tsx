@@ -5,6 +5,7 @@ import { Spinner } from '@/components/icons/MenuIcons';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { useCanvas } from '@/data/spotify/canvas';
 import { getBridge } from '@/extension/bridge';
+import { useDisplay } from '@/auden/appearance/display';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useLyricsOffset, type LyricsOffset } from '@/auden/lyrics/actions';
 import { LyricClock } from '@/lyrics/clock';
@@ -59,10 +60,11 @@ const HIDE_FOOTER = '.lyrics-footer { visibility: hidden !important; pointer-eve
 const HIDE_HEADER =
   '.lyrics-header { visibility: hidden !important; pointer-events: none !important; }';
 
-/** The phone's lyric typeface (@font-face in styles/global.css), then the app's. */
-const LYRIC_FONT = "'BitChord SF Pro Display', 'DM Sans', system-ui, sans-serif";
+/** The app's own typeface, in the words too (AppFonts.kt). */
+const lyricFace = () => getComputedStyle(document.documentElement).getPropertyValue('--font-family').trim() || 'sans-serif';
 
 let lyricFont: Promise<void> | null = null;
+let lyricFontOf = '';
 let lyricFontLoaded = false;
 let sharedLyricSheet: CSSStyleSheet | null = null;
 
@@ -86,8 +88,11 @@ function getLyricSheet(): CSSStyleSheet {
  * gives up after 1.5 s and lets the fallback show.
  */
 export function preloadLyricFont(): Promise<void> {
-  lyricFont ??= Promise.race([
-    Promise.all([document.fonts.load(`700 28px ${LYRIC_FONT}`), document.fonts.load(`400 28px ${LYRIC_FONT}`)]),
+  const face = lyricFace();
+  if (lyricFont && lyricFontOf === face) return lyricFont;
+  lyricFontOf = face;
+  lyricFont = Promise.race([
+    Promise.all([document.fonts.load(`700 28px ${face}`), document.fonts.load(`400 28px ${face}`)]),
     new Promise((resolve) => setTimeout(resolve, 1500)),
   ])
     .catch(() => undefined)
@@ -270,7 +275,7 @@ function LyricsView({
     el.autoScroll = true;
     el.noBlur = noBlur;
     el.highlightColor = isLightPanel ? '#222225' : '#ffffff';
-    el.fontFamily = LYRIC_FONT;
+    el.fontFamily = lyricFace();
     el.className = 'block min-h-0 flex-1 overflow-hidden';
     el.toggleAttribute('data-full', full);
     el.toggleAttribute('data-light', isLightPanel);
@@ -398,6 +403,11 @@ function LyricsView({
   useEffect(() => {
     if (element.current) element.current.noBlur = noBlur;
   }, [noBlur]);
+
+  const face = useDisplay((s) => s.font);
+  useEffect(() => {
+    if (element.current) element.current.fontFamily = lyricFace();
+  }, [face]);
 
   useEffect(() => {
     const el = element.current;
