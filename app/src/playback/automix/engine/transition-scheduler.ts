@@ -4,6 +4,7 @@
 import type { TrackAnalysis } from '../analysis/types';
 import type { Deck } from './deck';
 import { gridOf, phraseAtOrBefore, phraseAtOrAfter, downbeatAtOrAfter, BEATS_PER_BAR } from './grid';
+import { curveOf, gestureOf, MAX_ECHO_SEC, type MixMode } from './gestures';
 
 export interface TransitionRequest {
   from: Deck;
@@ -14,6 +15,8 @@ export interface TransitionRequest {
   bars: number;
   /** Start at the outgoing track's next downbeat instead of its natural mix-out point. */
   forceNow?: boolean;
+  /** Auden: the transition this pair was given by name (gestures.ts, resolveMix); without one, the pair decides. */
+  mode?: MixMode;
 }
 
 export interface TransitionPlan {
@@ -37,6 +40,8 @@ export interface TransitionPlan {
   style: 'blend' | 'filter' | 'crossfade' | 'loop';
   /** BitChord: why a pair wasn't beatmatched, for stats for nerds. */
   reason: string | null;
+  /** Auden: which transition it is, by the name the listener knows it by. */
+  mode: MixMode;
 }
 
 // Below this, a beat-lock is more likely confidently WRONG than right (a
@@ -83,6 +88,12 @@ export function scheduleTransition(req: TransitionRequest): TransitionPlan {
 
   const fromGrid = gridOf(fromAnalysis);
   const toGrid = gridOf(toAnalysis);
+  if (req.mode === 'CROSSFADE' && !forceNow) {
+    // Asked for by name, it waits for the end of the song.
+    const at = Math.max(0, fromAnalysis.durationSec - CROSSFADE_SEC);
+    const t = from.timeline.ctxTimeAt(at, now);
+    return scheduleFallback(req, t !== null && t > earliest ? t : earliest, 'chosen');
+  }
   const gridsUsable =
     fromGrid !== null &&
     toGrid !== null &&
@@ -96,6 +107,10 @@ export function scheduleTransition(req: TransitionRequest): TransitionPlan {
   // falling back on all of those left nearly every join a plain fade.
   if (fromGrid === null || fromAnalysis.gridConfidence < MIN_GRID_CONFIDENCE) {
     return scheduleFallback(req, earliest, 'this song has no beat grid at its end');
+  }
+  if (req.mode === 'FILTER' || req.mode === 'BASS' || req.mode === 'ECHO') {
+    const incoming = gridsUsable ? toGrid : null;
+    return scheduleFilterMix(req, earliest, fromGrid, incoming, pairStyle(fromAnalysis, toAnalysis) === 'filter' ? 'tempos apart' : 'chosen');
   }
   if (!gridsUsable) return scheduleFilterMix(req, earliest, fromGrid, null, 'next song has no beat grid');
 
@@ -180,7 +195,7 @@ export function scheduleTransition(req: TransitionRequest): TransitionPlan {
     from.setVolume(1);
   });
 
-  return { t0, durationSec, mixInTrackTime, mixOutTrackTime, rate: 1, fallback: false, style: 'blend', reason: null };
+  return { t0, durationSec, mixInTrackTime, mixOutTrackTime, rate: 1, fallback: false, style: 'blend', reason: null, mode: 'BLEND' };
 }
 
 /**
@@ -194,15 +209,28 @@ export function plannedBars(
   fromAnalysis: TrackAnalysis,
   toAnalysis: TrackAnalysis | null,
   outRate: number,
+  mode?: MixMode,
 ): number {
   const fromGrid = gridOf(fromAnalysis);
   const toGrid = toAnalysis ? gridOf(toAnalysis) : null;
+  if (mode === 'FILTER' || mode === 'BASS' || mode === 'ECHO') return Math.min(requestedBars, FILTER_MAX_BARS);
   if (!toAnalysis) return effectiveBlendBars(requestedBars, fromAnalysis.gridConfidence, 1);
   if (!fromGrid || !toGrid || toAnalysis.gridConfidence < MIN_GRID_CONFIDENCE) return Math.min(requestedBars, FILTER_MAX_BARS);
   const raw = (fromGrid.bpm * outRate) / toGrid.bpm;
   const rate = [raw, raw / 2, raw * 2].reduce((best, r) => (Math.abs(r - 1) < Math.abs(best - 1) ? r : best));
   if (!stretchAllowed(rate) || !gridSharedAfter(rate, blendRatioFor(rate))) return Math.min(requestedBars, FILTER_MAX_BARS);
   return effectiveBlendBars(requestedBars, fromAnalysis.gridConfidence, toAnalysis.gridConfidence);
+}
+
+/** Auden: how a pair mixes when nobody asks for anything: the choice scheduleTransition makes, without scheduling it. */
+export function pairStyle(fromAnalysis: TrackAnalysis, toAnalysis: TrackAnalysis, outRate = 1): 'blend' | 'filter' | 'crossfade' {
+  const fromGrid = gridOf(fromAnalysis);
+  if (!fromGrid || fromAnalysis.gridConfidence < MIN_GRID_CONFIDENCE) return 'crossfade';
+  const toGrid = gridOf(toAnalysis);
+  if (!toGrid || toAnalysis.gridConfidence < MIN_GRID_CONFIDENCE) return 'filter';
+  const raw = (fromGrid.bpm * outRate) / toGrid.bpm;
+  const rate = [raw, raw / 2, raw * 2].reduce((best, r) => (Math.abs(r - 1) < Math.abs(best - 1) ? r : best));
+  return stretchAllowed(rate) && gridSharedAfter(rate, blendRatioFor(rate)) ? 'blend' : 'filter';
 }
 
 /** How much of the tempo gap the outgoing song closes, the most it may move, and the gap a blend still calls one grid. */
@@ -295,6 +323,10 @@ function scheduleFilterMix(
   const mixInTrackTime = toGrid ? toGrid.downbeatSec : Math.min(toAnalysis.introEndSec ?? 0, 1);
   to.playAt({ ctxTime: t0, trackTime: mixInTrackTime, rate: 1 });
   from.pauseAt(t0 + durationSec + 0.05);
+  if (req.mode === 'BASS' || req.mode === 'ECHO') {
+    scheduleGesture(req.mode, from, to, t0, durationSec, bars, fromGrid.beatSec / outRate);
+    return { t0, durationSec, mixInTrackTime, mixOutTrackTime, rate: 1, fallback: false, style: 'filter', reason, mode: req.mode };
+  }
   applyEqualPowerCross(from.gain.gain, to.gain.gain, t0, durationSec);
 
   // filters: outgoing high-pass rises, incoming low-pass opens
@@ -320,7 +352,30 @@ function scheduleFilterMix(
     to.resetSweep();
     from.setVolume(1);
   });
-  return { t0, durationSec, mixInTrackTime, mixOutTrackTime, rate: 1, fallback: false, style: 'filter', reason };
+  return { t0, durationSec, mixInTrackTime, mixOutTrackTime, rate: 1, fallback: false, style: 'filter', reason, mode: 'FILTER' };
+}
+
+/** Auden: the bass swap and the echo (gestures.ts), over the same phrase a filter mix takes. */
+function scheduleGesture(kind: 'BASS' | 'ECHO', from: Deck, to: Deck, t0: number, durationSec: number, bars: number, beatSec: number): void {
+  const g = gestureOf(kind, bars);
+  const ride = (param: AudioParam, f: (p: number) => number) => {
+    param.cancelScheduledValues(t0 - 0.03);
+    param.setValueAtTime(f(0), t0 - 0.02);
+    param.setValueCurveAtTime(curveOf(f), t0, durationSec);
+  };
+  ride(from.gain.gain, g.outGain);
+  ride(to.gain.gain, g.inGain);
+  ride(from.sweep.highpass.frequency, g.outHighpass);
+  ride(from.sweep.lowpass.frequency, g.outLowpass);
+  ride(to.sweep.highpass.frequency, g.inHighpass);
+  if (g.echoAt !== null && g.echoFrom !== null) {
+    from.echoOut(Math.min(beatSec, MAX_ECHO_SEC), t0 + g.echoFrom * durationSec, t0 + g.echoAt * durationSec);
+  }
+  scheduleAfter(from.ctx, t0 + durationSec + 0.2, () => {
+    from.resetSweep();
+    to.resetSweep();
+    from.setVolume(1);
+  });
 }
 
 /** A filter at these is as good as open. */
@@ -331,11 +386,16 @@ const FILTER_HP_END_HZ = 1800;
 /** Where the incoming low-pass starts: kick and bass only, the rest arriving as it opens. */
 const FILTER_LP_START_HZ = 350;
 
+/** The plain crossfade's length. */
+export const CROSSFADE_SEC = 12;
+
 /** No usable grid: plain equal-power volume fade, no beatmatch, no EQ moves. */
 function scheduleFallback(req: TransitionRequest, earliest: number, reason: string | null = null): TransitionPlan {
   const { from, to, toAnalysis } = req;
   const ctx = from.ctx;
-  const durationSec = 12;
+  // Asked for near the end, it takes what is left of the song.
+  const left = (from.timeline.ctxTimeAt(req.fromAnalysis.durationSec, ctx.currentTime) ?? Infinity) - earliest;
+  const durationSec = req.mode === 'CROSSFADE' ? Math.min(CROSSFADE_SEC, Math.max(1, left)) : CROSSFADE_SEC;
   const t0 = earliest;
   const mixInTrackTime = toAnalysis.introEndSec ?? 0;
   to.playAt({ ctxTime: t0, trackTime: mixInTrackTime, rate: 1 });
@@ -349,11 +409,12 @@ function scheduleFallback(req: TransitionRequest, earliest: number, reason: stri
     t0,
     durationSec,
     mixInTrackTime,
-    mixOutTrackTime: from.expectedTrackTime ?? 0,
+    mixOutTrackTime: from.timeline.trackTimeAt(t0) ?? from.expectedTrackTime ?? 0,
     rate: 1,
     fallback: true,
     style: 'crossfade',
     reason,
+    mode: 'CROSSFADE',
   };
 }
 

@@ -39,6 +39,7 @@ import { djStartQueue, removeFromQueue, steerQueue, type DjEntry } from '@/auden
 import { useKaraoke } from '@/playback/karaoke/store';
 import { loudnessGain } from '@/playback/loudness';
 import { useAudioDsp, equalizerCurve } from '@/state/audioDsp';
+import { mixChoiceFor, useMixChoice } from '@/state/mixChoice';
 import { SilenceSkipper } from '@/playback/skipSilence';
 import { trackLog } from '@/playback/trackLog';
 import type { LoadedTrack, SourceMergeResult, StreamStats, TrackMeta, YouTubeEngine } from '@/playback/youtube/engine';
@@ -592,6 +593,8 @@ function ensureAutomix(): Promise<AutomixGraph | null> {
         },
         handoff: automixHandoff,
         sungSpans,
+        choice: (outgoing, incoming) => mixChoiceFor(outgoing, incoming),
+        menuOpen: () => useMixChoice.getState().viewOpen,
         hold: (on) => {
           holding = on;
           usePlayer.setState(on ? { status: 'playing', mixing: true } : { mixing: false });
@@ -1757,7 +1760,7 @@ function currentPrefetchTarget() {
   const state = usePlayer.getState();
   return pickNextPrefetchEntry({
     status: state.status,
-    automix: state.automix,
+    automix: state.automix && !nextWithoutMix(),
     inParty: inParty(),
     stopAfterTrack: Boolean(stopAfterTrack),
     fadeActive: Boolean(fade),
@@ -2032,6 +2035,29 @@ function ensureAutoplay() {
 const FADE_STEP_MS = 40;
 
 let fade: { token: number; frame: number; pending: boolean } | null = null;
+
+/**
+ * Another transition was asked for (Settings, or the Automix overview): a mix nobody hears yet is planned again with it.
+ * With none at all the next song is prefetched like without Automix, so it follows on without a gap.
+ */
+useMixChoice.subscribe((now, before) => {
+  if (now.transition === before.transition && now.pair === before.pair) return;
+  if (!graph?.dj.replan() || !usePlayer.getState().automix) return;
+  if (nextWithoutMix() && mixLoaded) {
+    mixLoaded = null;
+    if (decks) void decks[1 - active]!.engine.stop().catch(() => {});
+  }
+  syncNextPrefetch();
+});
+
+/** Whether the next song simply starts when this one ends, by the listener's choice. */
+function nextWithoutMix(): boolean {
+  const { queue, index } = usePlayer.getState();
+  const plan = planNext(true);
+  const from = queue[index]?.track.videoId;
+  const to = plan?.kind === 'index' ? plan.queue[plan.index]?.track.videoId : undefined;
+  return !!from && !!to && mixChoiceFor(from, to) === 'NONE';
+}
 
 function cancelCrossfade() {
   // AutoMix's blend or preloaded next track goes the same way as a fade: the deck in front plays on.

@@ -1,3 +1,4 @@
+import { MIX_CHOICES, useMixChoice, type MixChoice } from '@/state/mixChoice';
 import { ACCENTS, accentFrom, useAccent } from '@/auden/accent/accent';
 import { DEFAULT_LENGTH_SLACK_SEC, useAddons } from '@/addons/store';
 import { DEFAULT_FONT, fontId, isCustomFont } from '@/auden/appearance/fonts';
@@ -198,6 +199,13 @@ const SHARED: Shared<unknown>[] = [
     set: (automixPerformance) => dsp().set({ automixPerformance }),
     read: (s) => oneOf(text(s, 'automix_performance_mode'), ['BALANCED', 'EFFICIENT', 'PERFORMANCE'] as const, 'BALANCED'),
     write: (v) => ({ automix_performance_mode: str(v) }),
+  }),
+  shared<MixChoice>({
+    keys: ['automix_transition'],
+    get: () => useMixChoice.getState().transition,
+    set: (transition) => useMixChoice.getState().setTransition(transition),
+    read: (s) => oneOf(text(s, 'automix_transition'), MIX_CHOICES, 'AUTO'),
+    write: (v) => ({ automix_transition: str(v) }),
   }),
   boolean('equalizer_enabled', false, () => dsp().equalizerEnabled, (equalizerEnabled) => dsp().set({ equalizerEnabled })),
   shared({

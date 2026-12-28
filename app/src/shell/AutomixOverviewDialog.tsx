@@ -17,9 +17,12 @@ import {
   type MixTransitionView,
   type WavePalette,
 } from '@/playback/automix';
+import { mixChoiceFor, useMixChoice } from '@/state/mixChoice';
 import { getMixProgress, usePlayer } from '@/state/player';
 import { toast } from '@/state/toast';
 import { useUi } from '@/state/ui';
+import { SfChevronRight } from '@/components/icons/mobile';
+import { MixChoiceDialog, mixLabel } from './MixChoiceDialog';
 
 const DECK_AREA_HEIGHT = 288;
 const DECK_HEIGHT = 110;
@@ -382,6 +385,45 @@ function MixDecks({
   );
 }
 
+/**
+ * The transition between the two songs, by its name, as a plain line of the card. Until it begins it opens the ones to
+ * choose from for this pair, in a dialog of their own (the phone's MixModeRow, AUD-71).
+ */
+function MixModeRow({ view }: { view: MixTransitionView }) {
+  const [asking, setAsking] = useState(false);
+  const { mode, menu } = view;
+  // Begun while the list was up: there is nothing left to choose.
+  useEffect(() => {
+    if (!menu) setAsking(false);
+  }, [menu]);
+  if (!mode) return null;
+  const value = !menu ? mixLabel(mode) : menu.chosen === 'AUTO' ? translateUi('mix.auto_is', { v1: mixLabel(mode) }) : mixLabel(menu.chosen);
+  return (
+    <>
+      <button
+        type="button"
+        disabled={!menu}
+        aria-haspopup="dialog"
+        onClick={() => setAsking(true)}
+        className="flex w-full items-center px-3.5 pt-1 pb-0.5 text-[14px] leading-[20px] transition-opacity duration-150 enabled:hover:opacity-75"
+      >
+        <span className="flex-1 text-start text-white/55">{translateUi('mix.transition')}</span>
+        <span className="font-medium text-white">{value}</span>
+        {menu && <SfChevronRight size={12} aria-hidden className="ms-2 flex-none text-white/55 rtl:-scale-x-100" />}
+      </button>
+      {asking && menu && (
+        <MixChoiceDialog
+          dark
+          chosen={menu.chosen}
+          available={menu.available}
+          onChoose={(choice) => useMixChoice.getState().setPair({ outgoing: menu.outgoing, incoming: menu.incoming, choice })}
+          onClose={() => setAsking(false)}
+        />
+      )}
+    </>
+  );
+}
+
 function findNextTrack(queue: readonly { track: Track }[], index: number, repeat: 'off' | 'all' | 'one', nextKey: string | null): Track | null {
   if (nextKey) {
     const found = queue.find((e) => e.track.videoId === nextKey)?.track;
@@ -415,11 +457,19 @@ function AutomixOverviewModal() {
     return () => popModalDepth();
   }, [pushModalDepth, popModalDepth]);
 
+  useEffect(() => {
+    useMixChoice.setState({ viewOpen: true });
+    return () => useMixChoice.setState({ viewOpen: false });
+  }, []);
+  // Asked for in Settings, or here for this pair.
+  const asked = useMixChoice();
+
   useEffect(() => analyzer.subscribe(() => setAnalysisTick((n) => n + 1)), []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      // Its list of transitions, over it, goes first.
+      if (e.key !== 'Escape' || document.querySelectorAll('[data-popup-card]:not([data-automix-overview])').length > 0) return;
       e.preventDefault();
       e.stopPropagation();
       close();
@@ -442,6 +492,8 @@ function AutomixOverviewModal() {
     analyzer.request(nextTrack.videoId, { title: nextTrack.title, artist: nextTrack.artists.map((a) => a.name).join(', ') }, true);
   }, [inParty, automix, scheduledOutTrack?.videoId, nextTrack?.videoId]);
 
+  const choice = scheduledOutTrack && nextTrack ? mixChoiceFor(scheduledOutTrack.videoId, nextTrack.videoId, asked) : 'AUTO';
+
   const liveView = useMemo(() => {
     if (inParty || !automix || !scheduledOutTrack) return null;
     return buildMixTransitionView({
@@ -452,11 +504,13 @@ function AutomixOverviewModal() {
       automixState,
       automixBars,
       outDurationFallbackSec: nowPlaying?.durationSec ?? 0,
+      choice,
     });
-  }, [inParty, automix, scheduledOutTrack, nextTrack, automixState, automixBars, nowPlaying?.durationSec]);
+  }, [choice, inParty, automix, scheduledOutTrack, nextTrack, automixState, automixBars, nowPlaying?.durationSec]);
 
   useEffect(() => {
-    if (liveView?.live) setHeldBlend(liveView);
+    // Held once it has begun; planned again before that, it is let go.
+    if (liveView?.live) setHeldBlend(liveView.menu ? null : liveView);
   }, [liveView]);
 
   const view = liveView?.live ? liveView : (heldBlend ?? liveView);
@@ -602,6 +656,7 @@ function AutomixOverviewModal() {
         <DeckHeader deck={view.outgoing} />
         <MixDecks view={view} outPalette={outPalette} inPalette={inPalette} />
         <DeckHeader deck={view.incoming} />
+        <MixModeRow view={view} />
       </Modal>
   );
 }

@@ -39,6 +39,11 @@ const MAX_QUIET_NUDGE = 0.1;
 /** Seconds of error corrected per second of playback. */
 const SERVO_GAIN = 0.8;
 const SERVO_MS = 40;
+/** The echo's level and how much of each repeat comes back, and its two tone filters (the phone's). */
+const ECHO_WET = 0.5;
+const ECHO_FEEDBACK = 0.4;
+const ECHO_LOW_PASS_HZ = 3500;
+const ECHO_HIGH_PASS_HZ = 250;
 
 /**
  * One DJ deck: <audio> -> 3-band EQ -> gain (AutoMix's automation) -> fader
@@ -207,7 +212,43 @@ export class Deck {
     this.gain.gain.setValueAtTime(1, now);
     this.eq.reset();
     this.resetSweep();
+    this.dropEcho();
     this.audio.playbackRate = 1;
+  }
+
+  /**
+   * Auden: sends the beat ending at [at] (AudioContext time) into an echo that goes on repeating it every [delaySec],
+   * each time darker and thinner, past this deck's own gain (which is what takes the dry song away). The phone's
+   * TransitionFilterProcessor.echo.
+   */
+  echoOut(delaySec: number, from: number, at: number): void {
+    this.dropEcho();
+    const { ctx } = this;
+    const send = new GainNode(ctx, { gain: 0 });
+    const delay = new DelayNode(ctx, { delayTime: delaySec, maxDelayTime: Math.max(1, delaySec) });
+    const wet = new GainNode(ctx, { gain: ECHO_WET });
+    const again = new GainNode(ctx, { gain: ECHO_FEEDBACK });
+    // One pole each, as on the phone: what makes every repeat duller and keeps the low end from piling up.
+    const pole = (hz: number) => Math.exp((-2 * Math.PI * hz) / ctx.sampleRate);
+    const lp = pole(ECHO_LOW_PASS_HZ);
+    const hp = pole(ECHO_HIGH_PASS_HZ);
+    const dull = ctx.createIIRFilter([1 - lp], [1, -lp]);
+    const thin = ctx.createIIRFilter([hp, -hp], [1, -hp]);
+    this.sweep.lowpass.connect(send).connect(delay).connect(wet).connect(this.fader);
+    delay.connect(dull).connect(thin).connect(again).connect(delay);
+    send.gain.setValueAtTime(0, from);
+    send.gain.linearRampToValueAtTime(1, at);
+    send.gain.linearRampToValueAtTime(0, at + 0.005);
+    this.echo = [send, delay, wet, again, dull, thin];
+  }
+
+  private echo: AudioNode[] | null = null;
+
+  private dropEcho(): void {
+    if (!this.echo) return;
+    this.sweep.lowpass.disconnect(this.echo[0]!);
+    for (const node of this.echo) node.disconnect();
+    this.echo = null;
   }
 
   /** Opens the filter mix's filters again. */

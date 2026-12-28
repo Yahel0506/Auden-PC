@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { LinkSettings } from '@/auden/connect/link/LinkSettings';
 import { useConnectSettings } from '@/auden/connect/store';
@@ -7,11 +8,13 @@ import { desktop, useDesktopSettings, useSetDesktopSettings } from '@/desktop';
 import { useParty } from '@/party/listenTogether';
 import { AUTOMIX_BARS } from '@/playback/automix/choices';
 import { useTurnOnAutomix } from '@/shell/AutomixWarning';
+import { MixChoiceDialog, mixDetail, mixLabel } from '@/shell/MixChoiceDialog';
 import { useAudioDsp, type AutomixPerformance } from '@/state/audioDsp';
+import { useMixChoice } from '@/state/mixChoice';
 import { usePlayer } from '@/state/player';
 import { useMixerBypassed } from './BitPerfectSettings';
 import { SettingsPageFrame } from './SettingsFrame';
-import { ChoiceRow, SettingsGroup, SliderRow, Toggle } from './settingsKit';
+import { ChoiceRow, SettingsGroup, SettingsRow, SliderRow, Toggle } from './settingsKit';
 
 const PERFORMANCE = (['EFFICIENT', 'BALANCED', 'PERFORMANCE'] as const).map((value) => ({
   value,
@@ -37,6 +40,8 @@ export function PlaybackRows() {
   const preferMusicOnly = usePlayer((s) => s.preferMusicOnly);
   const { setAutoplay, setCrossfade, setAutomix, setAutomixBars, setSyncSong, setPreferMusicOnly } = usePlayer.getState();
   const automixWarning = useTurnOnAutomix();
+  const transition = useMixChoice((s) => s.transition);
+  const [choosing, setChoosing] = useState(false);
   const dsp = useAudioDsp();
   const settings = useDesktopSettings();
   const set = useSetDesktopSettings();
@@ -75,6 +80,17 @@ export function PlaybackRows() {
           onChange={(on) => (on ? automixWarning.turnOn() : setAutomix(false))}
         />
         {automix && (
+          <SettingsRow
+            title={translateUi('mix.transition')}
+            detail={mixDetail(transition)}
+            icon={<SfWaves size={22} />}
+            value={mixLabel(transition)}
+            chevron
+            disabled={held}
+            onClick={() => setChoosing(true)}
+          />
+        )}
+        {automix && (
           <ChoiceRow<AutomixPerformance>
             title={translateUi('audio.automix_performance')}
             detail={translateUi('phone.automix_performance_warning')}
@@ -95,6 +111,14 @@ export function PlaybackRows() {
         )}
       </SettingsGroup>
       {automixWarning.dialog}
+      {choosing && (
+        <MixChoiceDialog
+          chosen={transition}
+          footer={translateUi('mix.footer')}
+          onChoose={(choice) => useMixChoice.getState().setTransition(choice)}
+          onClose={() => setChoosing(false)}
+        />
+      )}
 
       <SettingsGroup header={translateUi('phone.settings_block_queue')}>
         <Toggle label={translateUi('pc.autoplay')} detail={translateUi('pc.when_the_queue_ends_keep_playing')} checked={autoplay} onChange={setAutoplay} />

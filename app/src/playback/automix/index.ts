@@ -18,11 +18,13 @@ export {
   MIX_BOX_END,
   MIX_BOX_START,
   type MixDeckView,
+  type MixMenu,
   type MixTransitionView,
   type WavePalette,
 } from './mixOverview';
 
 export { AUTOMIX_BARS } from './choices';
+export { availableMixes, resolveMix, type MixMode } from './engine/gestures';
 
 export interface AutomixGraph {
   ctx: AudioContext;
