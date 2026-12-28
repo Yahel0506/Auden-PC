@@ -3,7 +3,7 @@ import type { Track } from '@/data/music/types';
 import { deletableIds, mergeDownloads, type DeviceSong, type MergedEntry } from './downloadsMerge';
 
 const track = (videoId: string, title = videoId): Track => ({ videoId, title, artists: [{ name: 'A', id: null }], album: null, durationSec: 100, explicit: false, thumbnail: null, index: null, plays: null });
-const download = (id: string): MergedEntry => ({ videoId: id, path: `/d/${id}.m4a`, track: track(id), ext: 'm4a', sizeBytes: 10, downloadedAt: 1, lyricsExt: null, animatedArtExt: null });
+const download = (id: string): MergedEntry => ({ videoId: id, path: `/d/${id}.m4a`, track: track(id), ext: 'm4a', sizeBytes: 10, downloadedAt: 1, lyricsExt: null, animatedArtExt: null, hasCanvas: false });
 const file = (local: string, yt: string | null = null): DeviceSong => ({ videoId: yt, track: track(local), localUri: `x/${local}.flac`, sizeBytes: 5, addedAt: 2 });
 
 const downloaded = { yt1: '/d/yt1.m4a', yt2: '/d/yt2.m4a' };

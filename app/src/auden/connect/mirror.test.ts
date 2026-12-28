@@ -531,7 +531,7 @@ describe('beside the state: the clock, the source, the sections and AutoPlay', (
   it('taking the music here keeps its source, its sections and AutoPlay', async () => {
     await join();
     phoneTells({ source: { title: 'Rock', type: 'playlist' }, auto, tiers: 'ccua' });
-    handler({ type: 'takeover', state: phoneState(), play: true });
+    handler({ type: 'takeover', serverMs: NOW, state: phoneState(), play: true });
     await flush();
     const s = usePlayer.getState();
     expect(s.mirror).toBe(false);

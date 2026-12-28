@@ -306,7 +306,7 @@ describe('useDesktopPlaybackSync', () => {
     const remoteSong = { ...phoneSong, videoId: 'remoteQueueSong' };
     act(() => {
       playerModule.mirrorPlayer.show({
-        tracks: [remoteSong], index: 0, playing: false, shuffle: false, repeat: 'off', volume: 0.5,
+        tracks: [remoteSong], source: { title: '', type: 'playlist' }, tiers: null, index: 0, playing: false, shuffle: false, repeat: 'off', volume: 0.5,
       });
       playerModule.mirrorPlayer.leave();
       window.dispatchEvent(new Event('pagehide'));
@@ -331,7 +331,7 @@ describe('useDesktopPlaybackSync', () => {
 
     act(() => {
       playerModule.mirrorPlayer.show({
-        tracks: [], index: -1, playing: false, shuffle: false, repeat: 'off', volume: 0.5,
+        tracks: [], source: { title: '', type: 'playlist' }, tiers: null, index: -1, playing: false, shuffle: false, repeat: 'off', volume: 0.5,
       });
     });
     await act(async () => {
