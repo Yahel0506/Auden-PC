@@ -2183,5 +2183,9 @@
   "lyrics_share.shape_story": "Historia",
   "lyrics_share.shape_card": "Tarjeta",
   "lyrics_share.logo": "Logo",
-  "replay.empty_description": "Escucha un poco más y tu historial aparecerá en Auden Rewind."
+  "replay.empty_description": "Escucha un poco más y tu historial aparecerá en Auden Rewind.",
+  "lyrics_panel.favorite_set": "Marcar favorito",
+  "lyrics_panel.favorite_remove": "Quitar favorito",
+  "lyrics_panel.favorite": "Favorito de esta canción",
+  "lyrics_panel.choose_provider_now": "Proveedor de letras: {provider}"
 }

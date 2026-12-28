@@ -120,6 +120,16 @@ const LEGACY_LYRICS = ['LYRICS_PLUS', 'BETTER_LYRICS', 'SIMP_MUSIC', 'KUGOU', 'L
 /** The phone's own sources that this app does not have: their place in the phone's lists is kept. */
 const foreign = (list: string[]) => list.filter((name) => fromStoredProvider(name) === null);
 
+/** The phone's favourite provider of each song, as it names them. */
+const favoriteNames = (s: Settings): Record<string, string> => {
+  try {
+    const map = JSON.parse(text(s, 'lyrics_favorites') ?? '{}') as unknown;
+    return map && typeof map === 'object' ? Object.fromEntries(Object.entries(map).filter(([, name]) => typeof name === 'string')) : {};
+  } catch {
+    return {};
+  }
+};
+
 const display = () => useDisplay.getState();
 const home = () => useHomeSettings.getState();
 const dsp = () => useAudioDsp.getState();
@@ -363,6 +373,17 @@ const SHARED: Shared<unknown>[] = [
         prioritize_syllable_sync: bool(v.preferSyllables),
         lyrics_offset_ms: int(v.lyricsOffsetMs),
       };
+    },
+  }),
+  shared<Record<string, LyricsSourceId>>({
+    keys: ['lyrics_favorites'],
+    get: () => useLyricsSettings.getState().favorites,
+    set: (favorites) => useLyricsSettings.getState().hydrate({ favorites }),
+    read: (s) => Object.fromEntries(Object.entries(favoriteNames(s)).flatMap(([key, name]) => known([name]).map((id) => [key, id]))),
+    write: (v, held) => {
+      // A favourite this app has no provider for is the phone's to keep, unless the song has another by now.
+      const theirs = Object.entries(favoriteNames(held)).filter(([key, name]) => !known([name]).length && !(key in v));
+      return { lyrics_favorites: str(JSON.stringify(Object.fromEntries([...theirs, ...Object.entries(v).map(([key, id]) => [key, toStoredProvider(id)])]))) };
     },
   }),
   shared<LyricsSourceId[]>({

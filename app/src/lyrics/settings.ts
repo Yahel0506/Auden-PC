@@ -53,6 +53,9 @@ interface LyricsSettings {
   /** The translate and pronounce toggles of the lyrics panel, kept across songs and visits. */
   translateLyrics: boolean;
   romanizeLyrics: boolean;
+  /** A song's favourite provider, by the key its lyrics live under: always asked first for that song. */
+  favorites: Record<string, LyricsSourceId>;
+  setFavorite: (songKey: string, id: LyricsSourceId | null) => void;
   setTranslateLyrics: (on: boolean) => void;
   setRomanizeLyrics: (on: boolean) => void;
   setEnabled: (id: LyricsSourceId, on: boolean) => void;
@@ -60,14 +63,14 @@ interface LyricsSettings {
   setPreferSyllables: (on: boolean) => void;
   setLyricsOffsetMs: (ms: number) => void;
   setExtra: (id: LyricsSourceId, on: boolean) => void;
-  hydrate: (saved: Partial<Pick<LyricsSettings, 'order' | 'disabled' | 'preferSyllables' | 'lyricsOffsetMs' | 'translateLyrics' | 'romanizeLyrics'>>) => void;
+  hydrate: (saved: Partial<Pick<LyricsSettings, 'order' | 'disabled' | 'preferSyllables' | 'lyricsOffsetMs' | 'translateLyrics' | 'romanizeLyrics' | 'favorites'>>) => void;
   reset: () => void;
 }
 
 const KEY = 'bitchord:lyrics';
 type Saved = Pick<
   LyricsSettings,
-  'order' | 'disabled' | 'preferSyllables' | 'lyricsOffsetMs' | 'extras' | 'translateLyrics' | 'romanizeLyrics'
+  'order' | 'disabled' | 'preferSyllables' | 'lyricsOffsetMs' | 'extras' | 'translateLyrics' | 'romanizeLyrics' | 'favorites'
 >;
 const OFFERED = new Set<string>(LYRICS_SOURCES.map((s) => s.id));
 
@@ -79,6 +82,7 @@ const DEFAULTS: Saved = {
   extras: [],
   translateLyrics: false,
   romanizeLyrics: false,
+  favorites: {},
 };
 
 function sanitize(saved: Partial<Saved> & { offsetMs?: unknown }): Saved {
@@ -92,6 +96,7 @@ function sanitize(saved: Partial<Saved> & { offsetMs?: unknown }): Saved {
     extras: (saved.extras ?? DEFAULTS.extras).filter((id): id is LyricsSourceId => OFFERED.has(id)),
     translateLyrics: typeof saved.translateLyrics === 'boolean' ? saved.translateLyrics : DEFAULTS.translateLyrics,
     romanizeLyrics: typeof saved.romanizeLyrics === 'boolean' ? saved.romanizeLyrics : DEFAULTS.romanizeLyrics,
+    favorites: Object.fromEntries(Object.entries(saved.favorites ?? {}).filter(([, id]) => OFFERED.has(id))),
   };
 }
 
@@ -106,10 +111,10 @@ function load(): Saved {
 export const useLyricsSettings = create<LyricsSettings>()((set, get) => {
   const save = (change: Partial<Saved>) => {
     set(change);
-    const { order, disabled, preferSyllables, lyricsOffsetMs, extras, translateLyrics, romanizeLyrics } = get();
+    const { order, disabled, preferSyllables, lyricsOffsetMs, extras, translateLyrics, romanizeLyrics, favorites } = get();
     localStorage.setItem(
       KEY,
-      JSON.stringify({ order, disabled, preferSyllables, lyricsOffsetMs, extras, translateLyrics, romanizeLyrics }),
+      JSON.stringify({ order, disabled, preferSyllables, lyricsOffsetMs, extras, translateLyrics, romanizeLyrics, favorites }),
     );
   };
   return {
@@ -130,6 +135,10 @@ export const useLyricsSettings = create<LyricsSettings>()((set, get) => {
     },
     setTranslateLyrics: (translateLyrics) => save({ translateLyrics }),
     setRomanizeLyrics: (romanizeLyrics) => save({ romanizeLyrics }),
+    setFavorite: (songKey, id) => {
+      const { [songKey]: _, ...others } = get().favorites;
+      save({ favorites: id ? { ...others, [songKey]: id } : others });
+    },
     setExtra: (id, on) => save({ extras: on ? [...new Set([...get().extras, id])] : get().extras.filter((e) => e !== id) }),
     hydrate: (saved) => {
       const current = get();
@@ -142,6 +151,7 @@ export const useLyricsSettings = create<LyricsSettings>()((set, get) => {
           extras: current.extras,
           translateLyrics: current.translateLyrics,
           romanizeLyrics: current.romanizeLyrics,
+          favorites: current.favorites,
           ...saved,
         }),
       );

@@ -2183,5 +2183,9 @@
   "lyrics_share.shape_story": "Story",
   "lyrics_share.shape_card": "Card",
   "lyrics_share.logo": "Logo",
-  "replay.empty_description": "Listen a little more and your history will show up in Auden Rewind."
+  "replay.empty_description": "Listen a little more and your history will show up in Auden Rewind.",
+  "lyrics_panel.favorite_set": "Set as favorite",
+  "lyrics_panel.favorite_remove": "Remove favorite",
+  "lyrics_panel.favorite": "Favorite for this song",
+  "lyrics_panel.choose_provider_now": "Lyrics provider: {provider}"
 }

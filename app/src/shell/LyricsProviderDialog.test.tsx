@@ -84,16 +84,14 @@ const buttonsWith = (text: string) =>
   Array.from(document.body.querySelectorAll('button')).filter((b) => b.textContent?.includes(text));
 
 describe('LyricsProviderDialog', () => {
-  it('lists the saved variants, with the one in use marked and the others one click away', async () => {
+  it('marks the one in use, and the ones whose lyrics are kept for the song', async () => {
     await renderDialog();
-
-    const saved = document.body.textContent ?? '';
-    expect(saved).toContain('Saved lyrics');
-    // The provider in use is marked, the other saved one offers "Use for this song".
-    expect(saved).toContain('Current provider');
-    expect(buttonsWith('Use for this song')).toHaveLength(1);
-    // Saved for the song, so its provider row says so (and offers to remove it).
-    expect(buttonsWith('BetterLyrics')[0]?.textContent).toContain('Downloaded');
+    const radio = (text: string) => [...document.body.querySelectorAll('[role="radio"]')].find((r) => r.textContent?.includes(text));
+    expect(radio('LRCLIB')?.getAttribute('aria-checked')).toBe('true');
+    expect(radio('LRCLIB')?.textContent).toContain('Current provider');
+    expect(radio('BetterLyrics')?.getAttribute('aria-checked')).toBe('false');
+    expect(radio('BetterLyrics')?.textContent).toContain('Downloaded');
+    expect(document.body.querySelector('button[aria-label="Remove download: BetterLyrics"]')).not.toBeNull();
   });
 
   it('choosing a provider from the list sets it in the preference store for the song', async () => {
@@ -108,14 +106,13 @@ describe('LyricsProviderDialog', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('"Use for this song" on a saved variant makes it the song’s provider', async () => {
+  it('the star keeps the provider in use as the song\u2019s favourite, and takes it off', async () => {
     await renderDialog();
-
-    await act(async () => {
-      buttonsWith('Use for this song')[0]!.click();
-    });
-
-    expect(setActiveProvider).toHaveBeenCalledWith('key-abc', 'better-lyrics');
+    await act(async () => buttonsWith('Set as favorite')[0]!.click());
+    expect(useLyricsSettings.getState().favorites).toEqual({ 'key-abc': 'lrclib' });
+    expect(document.body.querySelector('[role="img"][aria-label]')).not.toBeNull();
+    await act(async () => buttonsWith('Remove favorite')[0]!.click());
+    expect(useLyricsSettings.getState().favorites).toEqual({});
   });
 
   it('"Reset to automatic" clears the song’s provider', async () => {

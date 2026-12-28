@@ -1,27 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
-import { MdCheck, MdClose, MdDownload, MdSearch, SfTrash } from '@/components/icons/mobile';
+import { SfDownload, SfDownloaded, SfStarFill } from '@/components/icons/mobile';
 import { Spinner } from '@/components/icons/MenuIcons';
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { audenKey } from '@/auden/db/queries';
 import { chooseProvider, deleteSavedVariant, downloadVariant, saveLyrics } from '@/auden/lyrics/actions';
 import { fromStoredProvider, storedProviderLabel, toStoredProvider } from '@/auden/lyrics/names';
 import { listVariants } from '@/auden/lyrics/store';
+import { Modal } from '@/components/Modal';
 import type { LyricsResult, LyricsTrack, SourceState } from '@/lyrics/repository';
 import { useLyricsSettings } from '@/lyrics/settings';
 import { sourceById, sourceLabel, type LyricsSourceId } from '@/lyrics/sources';
 import { useLyricsUi } from '@/lyrics/useLyrics';
-import { LyricsModal } from './LyricsModal';
-
-const section = 'mx-1 mt-4 mb-1.5 type-subhead-emphasized uppercase tracking-[0.06em] text-secondary first:mt-0';
-const group = 'overflow-hidden rounded-[14px] bg-quinary';
-const iconButton =
-  'grid size-8 flex-none place-items-center rounded-full text-secondary transition-colors duration-100 enabled:hover:bg-quaternary enabled:hover:text-primary disabled:opacity-30';
 
 /**
- * The lyrics panel's provider list, as the phone's provider sheet has it: each provider with its state
- * (the check on the one in use, and what each search found), a download or remove for keeping its lyrics
- * for this song, the song's saved variants, and "Best available" to go back to automatic.
+ * The lyrics provider chooser, as one of the app's alerts (LyricsProviderAlert.kt of the phone): each provider in a box of its own, the one
+ * in use lit, with what its search found and a way to keep its lyrics for this song without having to use them. The star is the song's
+ * favourite, always asked first for it.
  */
 export function LyricsProviderDialog({
   videoId,
@@ -35,7 +30,7 @@ export function LyricsProviderDialog({
   videoId: string;
   songKey: string | null;
   track: LyricsTrack;
-  /** The provider the song is set to (picked now or remembered); null = Best available. */
+  /** The provider the song is set to (picked now, its favourite or remembered); null = Best available. */
   chosen: LyricsSourceId | null;
   result: LyricsResult | null | undefined;
   /** Whether what is on screen is already saved for the song. */
@@ -44,7 +39,7 @@ export function LyricsProviderDialog({
 }) {
   const order = useLyricsSettings((s) => s.order);
   const disabled = useLyricsSettings((s) => s.disabled);
-  const sources = order.filter((id) => !disabled.includes(id));
+  const favorite = useLyricsSettings((s) => (songKey ? s.favorites[songKey] : undefined));
   const states = useLyricsUi((s) => s.states[videoId]) ?? {};
   const variants = useQuery({
     queryKey: audenKey('lyrics_variant', songKey),
@@ -53,8 +48,29 @@ export function LyricsProviderDialog({
   });
   const [downloading, setDownloading] = useState<LyricsSourceId | null>(null);
   const [message, setMessage] = useState('');
-  const storedNames = new Set((variants.data ?? []).map((v) => v.provider));
+  const kept = (variants.data ?? []).map((v) => v.provider);
   const labelOf = (id: LyricsSourceId) => sourceLabel(sourceById(id));
+  // The lyrics on screen say whose they are; a provider picked by hand is current while it is asked, too.
+  const current = chosen ?? (result && result.source !== 'local' ? result.source : null);
+  const sources = order.filter((id) => !disabled.includes(id) || kept.includes(toStoredProvider(id)) || id === current);
+  /** Saved from a provider this app does not ask: there to be read and removed. */
+  const unknown = kept.filter((provider) => !fromStoredProvider(provider));
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopImmediatePropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
+
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const [box, row] = [list.current, list.current?.querySelector('[aria-checked="true"]')?.parentElement];
+    if (box && row) box.scrollTop = row.offsetTop - box.offsetTop - (box.clientHeight - row.offsetHeight) / 2;
+  }, []);
 
   const pick = (id: LyricsSourceId | null) => {
     onClose();
@@ -63,8 +79,10 @@ export function LyricsProviderDialog({
 
   const download = async (id: LyricsSourceId) => {
     if (!songKey) return;
-    setDownloading(id);
     setMessage('');
+    // What is on screen is kept as it is; anyone else's is asked for.
+    if (result?.source === id && !saved) return void saveLyrics(track, result);
+    setDownloading(id);
     try {
       const ok = await downloadVariant(songKey, track, id);
       if (!ok) setMessage(translateUi('lyrics_manage.provider_does_not_have_song', { provider: labelOf(id) }));
@@ -73,166 +91,149 @@ export function LyricsProviderDialog({
     }
   };
 
-  const remove = (provider: string) => {
-    void deleteSavedVariant(videoId, provider);
+  const statusOf = (state: SourceState | undefined, isCurrent: boolean, stored: boolean) => {
+    if (isCurrent || stored) return [isCurrent && translateUi('lyrics_panel.provider_current'), stored && translateUi('lyrics_panel.provider_downloaded')].filter(Boolean).join(' · ');
+    if (state === 'found') return translateUi('lyrics_panel.provider_found');
+    if (state === 'missing') return translateUi('lyrics_panel.provider_not_found');
+    if (state === 'pending') return translateUi('lyrics_panel.provider_fetching');
+    return translateUi('lyrics_panel.provider_not_fetched');
   };
 
-  const canSave = !!result && result.source !== 'local' && !saved && !!songKey;
-
+  const isFavorite = !!current && favorite === current;
+  const title = translateUi('lyrics_panel.choose_provider');
   return (
-    <LyricsModal title={translateUi('lyrics_panel.choose_provider')} label={translateUi('lyrics_panel.choose_provider')} onClose={onClose} wide>
-      <ul className={group}>
-        <li className="flex items-center gap-3 px-3 py-2.5">
-          <button
-            type="button"
-            className="flex min-w-0 flex-1 items-center gap-3 text-left"
-            disabled={!chosen}
-            onClick={() => pick(null)}
-          >
-            <span className={`grid size-9 flex-none place-items-center rounded-full ${!chosen ? 'bg-key/20 text-key' : 'bg-quaternary text-secondary'}`}>
-              {!chosen ? <MdCheck size={18} /> : <MdSearch size={17} />}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className={`block truncate type-body-emphasized ${!chosen ? '' : 'text-secondary'}`}>{translateUi('lyrics_panel.best_available')}</span>
-              <span className="block truncate type-callout text-secondary">{translateUi('lyrics_panel.reset_to_automatic')}</span>
-            </span>
-          </button>
-        </li>
-      </ul>
+    <Modal role="dialog" aria-label={title} width={340} onClose={onClose}>
+      <header className="shrink-0 px-5 pt-5 pb-4 text-center">
+        <h2 className="type-[600_16px/20px]">{title}</h2>
+        {track.title && <p className="mt-1 truncate type-[400_13px/17px] text-secondary">{track.title}</p>}
+      </header>
 
-      <h3 className={section}>{translateUi('lyrics_panel.providers')}</h3>
-      <ul className={group}>
+      <div ref={list} className="flex max-h-[380px] min-h-0 flex-col gap-1.5 overflow-y-auto overscroll-contain px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0" role="radiogroup" aria-label={title}>
         {sources.map((id) => {
-          const state: SourceState | undefined = states[id];
-          const current = chosen === id;
-          const stored = storedNames.has(toStoredProvider(id));
-          const isDownloading = downloading === id;
-          const enabled = !current && (state !== 'missing' || stored);
-          const stateText = current && stored
-            ? `${translateUi('lyrics_panel.provider_current')} · ${translateUi('lyrics_panel.provider_downloaded')}`
-            : current
-              ? translateUi('lyrics_panel.provider_current')
-              : stored
-                ? translateUi('lyrics_panel.provider_downloaded')
-                : state === 'found'
-                  ? translateUi('lyrics_panel.provider_found')
-                  : state === 'missing'
-                    ? translateUi('lyrics_panel.provider_not_found')
-                    : state === 'pending'
-                      ? translateUi('lyrics_panel.provider_fetching')
-                      : translateUi('lyrics_panel.provider_not_fetched');
-          const icon = state === 'pending' && !current ? (
-            <Spinner size={17} />
-          ) : current || state === 'found' ? (
-            <MdCheck size={18} />
-          ) : state === 'missing' ? (
-            <MdClose size={17} />
-          ) : (
-            <MdSearch size={17} />
-          );
-          const canDownload = !!songKey && !stored && !isDownloading && state !== 'missing';
+          const state = states[id];
+          const isCurrent = current === id;
+          const stored = kept.includes(toStoredProvider(id));
           return (
-            <li key={id} className="flex items-center gap-2 px-3 py-2.5 [&+&]:border-t-[0.5px] [&+&]:border-t-divider">
-              <button
-                type="button"
-                className="flex min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-default"
-                disabled={!enabled}
-                onClick={() => pick(id)}
-              >
-                <span
-                  className={`grid size-9 flex-none place-items-center rounded-full ${current ? 'bg-key/20 text-key' : 'bg-quaternary text-secondary'}`}
-                >
-                  {icon}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className={`block truncate type-body-emphasized ${current ? '' : 'text-secondary'}`}>{labelOf(id)}</span>
-                  <span className="block truncate type-callout text-secondary">{stateText}</span>
-                </span>
-              </button>
-              {stored ? (
-                <button
-                  type="button"
-                  className={iconButton}
-                  aria-label={translateUi('lyrics_panel.remove_download')}
-                  title={translateUi('lyrics_panel.remove_download')}
-                  onClick={() => remove(toStoredProvider(id))}
-                >
-                  <SfTrash size={16} />
-                </button>
-              ) : isDownloading ? (
-                <span className="grid size-8 flex-none place-items-center">
-                  <Spinner size={16} className="text-secondary" />
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  className={iconButton}
-                  aria-label={translateUi('lyrics_panel.download_lyrics')}
-                  title={translateUi('lyrics_panel.download_lyrics')}
-                  disabled={!canDownload}
-                  onClick={() => void download(id)}
-                >
-                  <MdDownload size={16} />
-                </button>
-              )}
-            </li>
+            <ProviderRow
+              key={id}
+              label={labelOf(id)}
+              status={statusOf(state, isCurrent, stored)}
+              current={isCurrent}
+              // Saved lyrics need no lookup: they can be chosen whatever the search says.
+              available={state !== 'missing' || stored}
+              favorite={favorite === id}
+              busy={state === 'pending' && !isCurrent && downloading !== id}
+              onClick={() => (isCurrent && chosen === id ? undefined : pick(id))}
+              keep={
+                downloading === id ? 'busy' : stored ? 'kept' : songKey && state !== 'missing' ? 'offered' : null
+              }
+              onKeep={() => (stored ? void deleteSavedVariant(videoId, toStoredProvider(id)) : void download(id))}
+            />
           );
         })}
-      </ul>
-
-      {(variants.data?.length ?? 0) > 0 && (
-        <>
-          <h3 className={section}>{translateUi('lyrics_manage.saved_lyrics')}</h3>
-          <ul className={group}>
-            {variants.data!.map((variant) => {
-              const id = fromStoredProvider(variant.provider);
-              const isChosen = !!id && chosen === id;
-              const name = id ? labelOf(id) : storedProviderLabel(variant.provider);
-              return (
-                <li key={variant.provider} className="flex items-center gap-2 px-3 py-2.5 [&+&]:border-t-[0.5px] [&+&]:border-t-divider">
-                  <span className="min-w-0 flex-1 truncate type-body-emphasized">{name}</span>
-                  {isChosen ? (
-                    <span className="flex-none type-callout text-key">{translateUi('lyrics_panel.provider_current')}</span>
-                  ) : (
-                    <button
-                      type="button"
-                      className="flex-none rounded-[8px] px-2.5 py-1 type-callout-emphasized text-key transition-colors enabled:hover:bg-quaternary"
-                      disabled={!id}
-                      onClick={() => id && pick(id)}
-                    >
-                      {translateUi('lyrics_panel.use_for_this_song')}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className={iconButton}
-                    aria-label={translateUi('lyrics_panel.remove_download')}
-                    title={translateUi('lyrics_panel.remove_download')}
-                    onClick={() => remove(variant.provider)}
-                  >
-                    <SfTrash size={16} />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      )}
-
-      {message && <p className="mx-1 mt-3 type-callout text-secondary">{message}</p>}
-
-      <div className="mt-4 flex justify-end">
-        <button
-          type="button"
-          className="rounded-pill px-3 py-1.5 type-callout-emphasized text-key transition-colors enabled:hover:bg-quinary disabled:opacity-40"
-          disabled={!canSave}
-          onClick={() => {
-            if (result) void saveLyrics(track, result);
-          }}
-        >
-          {saved ? translateUi('shell_lyricspanel_saved_for_this_song') : translateUi('shell_lyricspanel_save_these_lyrics')}
-        </button>
+        {unknown.map((provider) => (
+          <ProviderRow
+            key={provider}
+            label={storedProviderLabel(provider)}
+            status={translateUi('lyrics_panel.provider_downloaded')}
+            current={false}
+            available={false}
+            favorite={false}
+            busy={false}
+            keep="kept"
+            onKeep={() => void deleteSavedVariant(videoId, provider)}
+          />
+        ))}
       </div>
-    </LyricsModal>
+
+      {message && <p className="shrink-0 px-6 pt-3 text-center type-callout text-secondary" role="status">{message}</p>}
+
+      <div className="flex shrink-0 flex-col gap-1.5 px-4 pt-3.5 pb-4">
+        <Answer
+          disabled={!songKey || !current}
+          onClick={() => songKey && current && useLyricsSettings.getState().setFavorite(songKey, isFavorite ? null : current)}
+        >
+          <SfStarFill size={17} aria-hidden className={isFavorite ? '' : 'opacity-60'} />
+          {translateUi(isFavorite ? 'lyrics_panel.favorite_remove' : 'lyrics_panel.favorite_set')}
+        </Answer>
+        {chosen && <Answer onClick={() => pick(null)}>{translateUi('lyrics_panel.reset_to_automatic')}</Answer>}
+        <Answer primary onClick={onClose}>{translateUi('ui.done')}</Answer>
+      </div>
+    </Modal>
+  );
+}
+
+function Answer({ primary, disabled, onClick, children }: { primary?: boolean; disabled?: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className={`flex h-10 w-full items-center justify-center gap-2 rounded-pill px-4 type-[500_14px/18px] transition-[filter] duration-150 enabled:hover:brightness-110 enabled:active:brightness-90 disabled:opacity-40 ${
+        primary ? 'bg-key font-semibold text-white' : 'bg-(--alert-quiet)'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function ProviderRow({ label, status, current, available, favorite, busy, keep, onClick, onKeep }: {
+  label: string;
+  status: string;
+  current: boolean;
+  available: boolean;
+  favorite: boolean;
+  busy: boolean;
+  /** Its lyrics for this song: kept, on their way, offered, or nothing to keep. */
+  keep: 'kept' | 'busy' | 'offered' | null;
+  onClick?: () => void;
+  onKeep: () => void;
+}) {
+  const keepLabel = translateUi(keep === 'kept' ? 'lyrics_panel.remove_download' : 'lyrics_panel.download_lyrics');
+  return (
+    <div
+      className={`flex min-h-[54px] items-center rounded-[18px] pe-2 transition-colors duration-(--spring-app-duration,300ms) ${
+        current ? 'bg-current/24' : available ? 'bg-current/8 has-[[role=radio]:hover]:bg-current/13' : 'bg-current/8'
+      }`}
+    >
+      <button
+        type="button"
+        role="radio"
+        aria-checked={current}
+        disabled={!available}
+        onClick={onClick}
+        // Only the words fade where there is nothing to choose: the box stays as the others are.
+        className="flex min-w-0 flex-1 items-center self-stretch py-1.5 ps-4 text-start disabled:opacity-40"
+      >
+        <span className="min-w-0 flex-1">
+          <span className={`block truncate ${current ? 'type-[600_15px/19px]' : 'type-[400_15px/19px]'}`}>{label}</span>
+          <span className="block truncate type-[400_12px/15px] opacity-65">{status}</span>
+        </span>
+      </button>
+      {busy && <Spinner size={16} className="ms-2 opacity-70" />}
+      <SfStarFill
+        size={18}
+        role="img"
+        aria-hidden={!favorite}
+        aria-label={favorite ? translateUi('lyrics_panel.favorite') : undefined}
+        className={`ms-1 flex-none transition-[scale,opacity,width] duration-300 [transition-timing-function:var(--spring-app)] ${favorite ? '' : 'w-0 scale-0 opacity-0'}`}
+      />
+      {keep === 'busy' ? (
+        <span className="grid size-9 flex-none place-items-center"><Spinner size={17} className="opacity-70" /></span>
+      ) : (
+        keep && (
+          <button
+            type="button"
+            className="grid size-9 flex-none place-items-center rounded-full transition-colors duration-100 hover:bg-current/12"
+            aria-label={`${keepLabel}: ${label}`}
+            title={keepLabel}
+            onClick={onKeep}
+          >
+            {keep === 'kept' ? <SfDownloaded size={20} aria-hidden /> : <SfDownload size={21} aria-hidden />}
+          </button>
+        )
+      )}
+    </div>
   );
 }

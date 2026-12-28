@@ -6,7 +6,7 @@ import { usePlayer } from '@/state/player';
 import { queryClient } from '@/lib/queryClient';
 import { audenKey } from '@/auden/db/queries';
 import { lyricsKeyFor } from '@/auden/lyrics/key';
-import { fromStoredProvider } from '@/auden/lyrics/names';
+import { fromStoredProvider, toStoredProvider } from '@/auden/lyrics/names';
 import { listVariants, readPref } from '@/auden/lyrics/store';
 import { variantToResult } from '@/auden/lyrics/variant';
 import { onGranted } from './http';
@@ -106,7 +106,10 @@ export function useLyrics(): LyricsState {
   // A database that cannot be read must not keep the lyrics from loading: settled means answered or failed.
   const dbSettled = keyQuery.isError || (!!songKey && (pref.isFetched || pref.isError) && (variants.isFetched || variants.isError));
 
-  const remembered = pref.data?.activeProvider ?? null;
+  const favorite = useLyricsSettings((s) => (songKey ? s.favorites[songKey] : undefined));
+  // What was picked now, else the song's favourite, else what it was last set to.
+  const wanted = picked ?? favorite;
+  const remembered = wanted ? toStoredProvider(wanted) : (pref.data?.activeProvider ?? null);
   const stored = useMemo(() => {
     const row = remembered ? variants.data?.find((v) => v.provider === remembered) : undefined;
     return row ? variantToResult(row) : null;

@@ -627,13 +627,13 @@ async function sungSpans(videoId: string) {
   const { queue } = usePlayer.getState();
   const track = queue.find((e) => e.track.videoId === videoId)?.track;
   if (!track) return null;
-  const [{ lookupLyrics }, { endMs, hasKnownEnd, isGap }, { sungSpansFromLines }] = await Promise.all([
-    import('@/lyrics/repository'),
+  const [{ lookupForSong }, { endMs, hasKnownEnd, isGap }, { sungSpansFromLines }] = await Promise.all([
+    import('@/lyrics/favorite'),
     import('@/lyrics/model'),
     import('@/playback/automix'),
   ]);
   const found = await Promise.race([
-    lookupLyrics({
+    lookupForSong({
       videoId,
       title: track.title,
       artist: artistNames(track),

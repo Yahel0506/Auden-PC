@@ -12,10 +12,15 @@ import { readPref, removeVariant, saveVariant, setActiveProvider, setSongOffset 
 
 /** The panel's lyric actions, over the saved-lyrics store. */
 
-/** The provider the song shows from now on (null = "Best available"); remembered across visits. */
+/**
+ * The provider the song shows from now on (null = "Best available"); remembered across visits, until its favourite, when it has one, is
+ * back first.
+ */
 export async function chooseProvider(videoId: string, id: LyricsSourceId | null): Promise<void> {
   useLyricsUi.getState().pick(videoId, id);
-  await setActiveProvider(await lyricsKeyFor(videoId), id);
+  const key = await lyricsKeyFor(videoId);
+  if (!id) useLyricsSettings.getState().setFavorite(key, null);
+  await setActiveProvider(key, id);
 }
 
 /**
@@ -31,8 +36,7 @@ export async function saveLyrics(track: LyricsTrack, result: LyricsResult): Prom
 
 /** Makes an already saved variant the one shown. */
 export async function selectSavedVariant(videoId: string, provider: LyricsSourceId): Promise<void> {
-  useLyricsUi.getState().pick(videoId, null);
-  await setActiveProvider(await lyricsKeyFor(videoId), provider);
+  await chooseProvider(videoId, provider);
 }
 
 export async function deleteSavedVariant(videoId: string, provider: string): Promise<void> {

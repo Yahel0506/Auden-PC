@@ -1,6 +1,7 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { getBridge } from '@/extension/bridge';
 import { enabledSources, useLyricsSettings } from '@/lyrics/settings';
+import { lookupForSong } from '@/lyrics/favorite';
 import { lookupLyrics, type LookupOptions, type LyricsResult, type LyricsTrack } from '@/lyrics/repository';
 import type { LyricsSourceId } from '@/lyrics/sources';
 import { useJobs } from '../jobs/jobs';
@@ -158,7 +159,7 @@ export function startLyricsBatch(songs: readonly BatchSong[], title: string): bo
     },
   });
   const sequence = enabledSources();
-  void runBatch(songs, { lookup: lookupLyrics, save: saveBest, sequence }, {
+  void runBatch(songs, { lookup: lookupForSong, save: saveBest, sequence }, {
     signal: abort.signal,
     onProgress: (done, total, r) =>
       useJobs.getState().update(JOB_ID, { done, total, ...(abort.signal.aborted ? {} : { detail: translateUi('lyrics_batch.found_count', { count: r.found }) }) }),

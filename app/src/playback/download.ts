@@ -8,7 +8,8 @@ import type { Track } from '@/data/music/types';
 import { desktop, type DownloadFolderStatus, type DownloadsStorage, type SetDownloadFolderResult } from '@/desktop';
 import { queryClient } from '@/lib/queryClient';
 import { writeLrc } from '@/lyrics/lrc';
-import { lookupLyrics, type LyricsResult } from '@/lyrics/repository';
+import { lookupForSong } from '@/lyrics/favorite';
+import type { LyricsResult } from '@/lyrics/repository';
 import { useLyricsUi } from '@/lyrics/useLyrics';
 import { fetchTrackAudio } from '@/playback/automix/fetchAudio';
 import { fetchManifestAudio } from '@/playback/manifestFile';
@@ -575,7 +576,7 @@ async function resolveActiveLyrics(track: Track): Promise<LyricsResult | null> {
   const artist = track.artists.map((a) => a.name).join(', ');
   const durationSec = track.durationSec || (np?.videoId === track.videoId ? np.durationSec : 0);
   return withTimeout(
-    lookupLyrics(
+    lookupForSong(
       {
         videoId: track.videoId,
         title: track.title,

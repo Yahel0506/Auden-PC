@@ -1,6 +1,6 @@
 // Registers <am-lyrics>.
 import '@uimaxbai/am-lyrics/am-lyrics.js';
-import { MdIosShare, MdKeyboardArrowDown, MdLanguage, MdTranslate, SfClock, SfSliders } from '@/components/icons/mobile';
+import { MdIosShare, MdLanguage, MdTranslate, SfClock, SfSliders, SfTransfer } from '@/components/icons/mobile';
 import { Spinner } from '@/components/icons/MenuIcons';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { useCanvas } from '@/data/spotify/canvas';
@@ -551,12 +551,15 @@ function HeaderDisc({
   label,
   on,
   busy = false,
+  popup = false,
   onClick,
   children,
 }: {
   label: string;
   on: boolean;
   busy?: boolean;
+  /** It opens a dialog, rather than being turned on. */
+  popup?: boolean;
   onClick: () => void;
   children: ReactNode;
 }) {
@@ -568,7 +571,8 @@ function HeaderDisc({
       }`}
       title={label}
       aria-label={label}
-      aria-pressed={on}
+      aria-pressed={popup ? undefined : on}
+      aria-haspopup={popup ? 'dialog' : undefined}
       onClick={onClick}
     >
       {busy ? <Spinner size={14} /> : children}
@@ -577,8 +581,7 @@ function HeaderDisc({
 }
 
 /**
- * The lyrics' header, as the phone's player has its controls: which provider these lyrics are from (opens the
- * provider list), translate and pronounce, the song's timing, karaoke, and the lyric settings. It shows on
+ * The lyrics' header, as the phone's player has its controls: the provider chooser (whose lyrics these are is in its name), translate and pronounce, the song's timing, karaoke, and the lyric settings. It shows on
  * hover, over the top of the lines in the side panel.
  */
 function LyricsHeader({
@@ -631,16 +634,10 @@ function LyricsHeader({
   };
 
   const controls = (
-    <div className={full ? 'flex items-center gap-1' : 'pointer-events-auto flex w-full items-center gap-1 [&>button:first-child]:me-auto [&>button:first-child]:-ms-2.5'}>
-      <button
-        type="button"
-        className="inline-flex h-7 items-center gap-1 rounded-pill px-2.5 type-callout-emphasized text-secondary transition-colors hover:bg-quinary hover:text-primary"
-        aria-haspopup="dialog"
-        onClick={() => setProviders(true)}
-      >
-        <span>{label}</span>
-        <MdKeyboardArrowDown size={14} />
-      </button>
+    <div className={full ? 'flex items-center gap-1' : 'pointer-events-auto flex w-full items-center justify-end gap-1'}>
+      <HeaderDisc label={translateUi('lyrics_panel.choose_provider_now', { provider: label })} popup on={providers} onClick={() => setProviders(true)}>
+        <SfTransfer size={17} />
+      </HeaderDisc>
       <HeaderDisc
         label={translateUi(translateOn ? 'lyrics_panel.show_original' : 'lyrics_panel.translate')}
         on={translateOn}
