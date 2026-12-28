@@ -49,7 +49,8 @@ vi.mock('./youtube/innertube', () => ({
   }),
 }));
 
-const { startHistoryReporting } = await import('./historyReporting');
+const { useNet } = await import('@/auden/offline/state');
+const { keptListens, startHistoryReporting } = await import('./historyReporting');
 const playbacks = () => pings.filter((u) => u.includes('/playback')).length;
 
 describe('history reporting', () => {
@@ -134,5 +135,27 @@ describe('history reporting', () => {
     player.setState({ status: 'buffering' });
     await vi.advanceTimersByTimeAsync(100);
     expect(pings.some((u) => u.includes('/watchtime') && u.includes('final=1') && u.includes('et=42'))).toBe(true);
+  });
+
+  it('keeps what is heard with no connection and tells it with the next one', async () => {
+    vi.useFakeTimers();
+    useNet.setState({ network: false });
+    stop = startHistoryReporting();
+    player.setState({ nowPlaying: { videoId: 'abcdefghijk' }, status: 'playing' });
+    audio.currentTime = 95;
+    await vi.advanceTimersByTimeAsync(5_000);
+    player.setState({ nowPlaying: { videoId: 'skippedsong' } });
+    await Promise.resolve();
+    audio.currentTime = 8;
+    await vi.advanceTimersByTimeAsync(5_000);
+    player.setState({ nowPlaying: null, status: 'idle' });
+    expect(keptListens()).toEqual([{ videoId: 'abcdefghijk', seconds: 95 }]);
+    expect(pings).toHaveLength(0);
+
+    useNet.setState({ network: true });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(playbacks()).toBe(1);
+    expect(pings.some((u) => u.includes('/watchtime') && u.includes('final=1') && u.includes('et=95'))).toBe(true);
+    expect(keptListens()).toEqual([]);
   });
 });

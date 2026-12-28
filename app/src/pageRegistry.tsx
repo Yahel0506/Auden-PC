@@ -45,6 +45,8 @@ export const pages: PageRoute[] = [
   { path: '/settings', load: () => import('@/pages/SettingsPage'), skeleton: <PlainSkeleton /> },
   { path: '/settings/backup', load: () => import('@/pages/BackupSettingsPage'), skeleton: <PlainSkeleton /> },
   { path: '/settings/account', load: () => import('@/pages/AccountSettingsPage'), skeleton: <PlainSkeleton /> },
+  { path: '/settings/youtube-music', load: () => import('@/pages/ServiceSettingsPages').then((m) => ({ default: m.YouTubeMusicSettingsPage })), skeleton: <PlainSkeleton /> },
+  { path: '/settings/spotify', load: () => import('@/pages/ServiceSettingsPages').then((m) => ({ default: m.SpotifySettingsPage })), skeleton: <PlainSkeleton /> },
   { path: '/settings/downloads', load: () => import('@/pages/DownloadsSettingsPage'), skeleton: <PlainSkeleton /> },
   { path: '/settings/audio', load: () => import('@/pages/AudioQualitySettingsPage'), skeleton: <PlainSkeleton /> },
   { path: '/settings/home', load: () => import('@/pages/HomeSettingsPage'), skeleton: <PlainSkeleton /> },

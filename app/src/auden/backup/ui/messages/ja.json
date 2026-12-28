@@ -1093,5 +1093,17 @@
   "mix.crossfade_detail": "One song fades out while the next fades in",
   "mix.none_detail": "The next song starts when this one ends",
   "mix.footer": "When two songs can't take the one you chose, Automix uses its own. You can also change just the next one from the Automix overview in the player.",
-  "ui.quality_details": "Audio quality details"
+  "ui.quality_details": "Audio quality details",
+  "acct.integrations": "Integrations",
+  "acct.connected": "接続済み",
+  "acct.connect": "接続",
+  "acct.off": "Turned off",
+  "acct.disconnect": "{v1}の接続を解除",
+  "acct.listen_as": "次のユーザーとして聴く",
+  "acct.transfer": "音楽を移行",
+  "acct.edit": "Edit profile",
+  "acct.save": "保存",
+  "ytm.listens": "Sync what you listen to",
+  "ytm.listens_detail": "The songs you play in Auden count in your YouTube Music history",
+  "ytm.footer": "It counts from when you turn it on. Local files that YouTube Music doesn't have are left out."
 }

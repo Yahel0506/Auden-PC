@@ -2222,5 +2222,17 @@
   "mix.crossfade_detail": "Una canción baja mientras la otra sube",
   "mix.none_detail": "La siguiente empieza cuando esta termina",
   "mix.footer": "Cuando a dos canciones no les queda la que elegiste, Automix usa la suya. También puedes cambiar solo la siguiente desde el resumen de Automix, en el reproductor.",
-  "ui.quality_details": "Detalles de la calidad de audio"
+  "ui.quality_details": "Detalles de la calidad de audio",
+  "acct.integrations": "Integraciones",
+  "acct.connected": "Conectado",
+  "acct.connect": "Conectar",
+  "acct.off": "Desactivado",
+  "acct.disconnect": "Desconectar {v1}",
+  "acct.listen_as": "Escuchar como",
+  "acct.transfer": "Transfiere tu música",
+  "acct.edit": "Editar perfil",
+  "acct.save": "Guardar",
+  "ytm.listens": "Sincronizar lo que escuchas",
+  "ytm.listens_detail": "Las canciones que suenan en Auden cuentan en tu historial de YouTube Music",
+  "ytm.footer": "Cuenta desde que lo actives. Los archivos locales que YouTube Music no tiene se quedan fuera."
 }

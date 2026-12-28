@@ -49,6 +49,8 @@ export const settingsUi = {
   linkRow: 'w-full cursor-pointer text-start hover:bg-(--set-hover)',
   /** A row's own action, after its status (Connect, Disconnect). */
   inlineButton: `ml-2 ${button} bg-(--segmentTrack) text-(--set-ink)`,
+  /** What a service that isn't connected offers at the end of its row. */
+  connectButton: `${button} bg-key/14 text-key`,
   inlineLink: 'text-key',
 
   input: field,

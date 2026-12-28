@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import type { DetectedExtension } from '@bitchord/shared/bridge';
 import { getBridge } from '@/extension/bridge';
 import { extensionQueryKey } from '@/extension/useExtension';
+import { remoteBlocked, useNet } from '@/auden/offline/state';
 import { ensureYtAuth } from '@/extension/useYtAuth';
 import { queryClient } from '@/lib/queryClient';
 import { getAudio, isMirrored, isRestoredPlayback, onTrackEnded, usePlayer } from '@/state/player';
@@ -146,6 +147,76 @@ async function ping(url: string): Promise<number> {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// ---- Kept until there is a connection ----
+//
+// What is heard with no connection (a download) is kept and told with the next one, as on the phone (YtMusicListens.kt).
+
+export interface KeptListen {
+  videoId: string;
+  seconds: number;
+}
+
+const KEPT_KEY = 'auden:kept-listens';
+/** The oldest go first when there are more. */
+const KEPT_MOST = 200;
+/** Less than this heard isn't worth keeping: it is a song that was skipped. */
+const KEPT_MIN_SEC = 30;
+
+export function keptListens(): KeptListen[] {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(KEPT_KEY) ?? '[]');
+    return Array.isArray(stored) ? stored.filter((k): k is KeptListen => VIDEO_ID.test(k?.videoId) && k.seconds > 0) : [];
+  } catch {
+    return [];
+  }
+}
+
+function setKept(listens: KeptListen[]): void {
+  try {
+    if (listens.length) localStorage.setItem(KEPT_KEY, JSON.stringify(listens.slice(-KEPT_MOST)));
+    else localStorage.removeItem(KEPT_KEY);
+  } catch {
+    // storage full or unavailable: this listen isn't told
+  }
+}
+
+/** The song being heard with nobody to tell. */
+let unheard: KeptListen | null = null;
+
+function keepUnheard(): void {
+  const listen = unheard;
+  unheard = null;
+  if (listen && listen.seconds >= KEPT_MIN_SEC && useHistorySettings.getState().share) {
+    setKept([...keptListens(), { videoId: listen.videoId, seconds: Math.floor(listen.seconds) }]);
+  }
+}
+
+let sendingKept = false;
+
+async function sendKept(): Promise<void> {
+  if (sendingKept || remoteBlocked() || !keptListens().length) return;
+  sendingKept = true;
+  try {
+    if (!useHistorySettings.getState().share || !extensionSupportsStats()) return;
+    // Signed out, they are nobody's now.
+    if (!(await ensureYtAuth()).signedIn) return setKept([]);
+    for (let next = keptListens()[0]; next && !remoteBlocked(); next = keptListens()[0]) {
+      const tracking = await fetchTracking(next.videoId);
+      if (tracking) {
+        const cpn = newCpn();
+        await ping(await statsUrl(tracking.playback, cpn));
+        await flush({ videoId: next.videoId, cpn, tracking, reported: 0, flushingTo: 0, atrSent: true, heard: next.seconds }, next.seconds, true);
+      }
+      setKept(keptListens().slice(1));
+      await sleep(OPEN_RETRY_MS);
+    }
+  } catch (error) {
+    trackLog.w(`history: kept listens not sent yet: ${String(error)}`);
+  } finally {
+    sendingKept = false;
+  }
+}
+
 let session: Session | null = null;
 let opening: string | null = null;
 
@@ -206,7 +277,15 @@ function close(): void {
 function sample(): void {
   const { nowPlaying, status } = usePlayer.getState();
   const videoId = nowPlaying?.videoId ?? null;
-  if (isMirrored()) return close();
+  if (isMirrored()) {
+    keepUnheard();
+    return close();
+  }
+  if (unheard && (unheard.videoId !== videoId || session?.videoId === videoId)) {
+    // Another song, or this one is told after all.
+    if (session?.videoId === unheard.videoId) unheard = null;
+    else keepUnheard();
+  }
   if (session && session.videoId !== videoId) close();
   if (!videoId) return;
   if (status === 'paused') {
@@ -224,6 +303,12 @@ function sample(): void {
     if (currentAudio?.ended || isRestoredPlayback()) return;
     if (opening === videoId || !VIDEO_ID.test(videoId)) return;
     if (!useHistorySettings.getState().share || !extensionSupportsStats()) return;
+    if (remoteBlocked()) {
+      // Not read yet as it starts: the player may still be where the last song was.
+      if (!unheard) unheard = { videoId, seconds: 0 };
+      else unheard.seconds = Math.max(unheard.seconds, readSec() ?? 0);
+      return;
+    }
     opening = videoId;
     void ensureYtAuth()
       .then((auth) => (auth.signedIn && !isMirrored() ? open(videoId) : undefined))
@@ -258,6 +343,8 @@ export function startHistoryReporting(): () => void {
     if (!state.share) {
       session = null;
       opening = null;
+      unheard = null;
+      setKept([]);
     }
   });
   // Played to the end: closed here, as the phone's track transition closes it. A repeat-one
@@ -266,8 +353,13 @@ export function startHistoryReporting(): () => void {
   const offEnded = onTrackEnded(() => {
     const sec = readSec();
     if (session && sec !== undefined) session.heard = Math.max(session.heard, sec);
+    if (unheard && sec !== undefined) unheard.seconds = Math.max(unheard.seconds, sec);
+    keepUnheard();
     close();
   });
+  // The connection is back, or it was there from the start.
+  const offNet = useNet.subscribe(() => void sendKept());
+  const firstSend = setTimeout(() => void sendKept(), 10_000);
   const timer = setInterval(sample, SAMPLE_MS);
   const onHide = () => {
     if (document.visibilityState === 'hidden' && session) void flush(session, session.heard);
@@ -275,6 +367,7 @@ export function startHistoryReporting(): () => void {
   const onUnload = () => {
     const sec = readSec();
     if (session && sec !== undefined) session.heard = Math.max(session.heard, sec);
+    keepUnheard();
     close();
   };
   document.addEventListener('visibilitychange', onHide);
@@ -283,9 +376,12 @@ export function startHistoryReporting(): () => void {
     offPlayer();
     offSettings();
     offEnded();
+    offNet();
+    clearTimeout(firstSend);
     clearInterval(timer);
     document.removeEventListener('visibilitychange', onHide);
     window.removeEventListener('beforeunload', onUnload);
+    keepUnheard();
     close();
   };
 }

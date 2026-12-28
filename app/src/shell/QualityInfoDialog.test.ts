@@ -39,13 +39,14 @@ afterEach(() => {
   useUi.setState({ qualityInfoOpen: false, audioPipelineOpen: false });
 });
 
-describe('the quality bubble', () => {
-  it('opens the song’s information, the quality it is heard in first', async () => {
+describe('the quality card', () => {
+  it('opens the quality the song is heard in, and nothing of the song', async () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     await act(async () => button('Hi-Res').click());
     await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
     expect(text()).toMatch(/^Hi-Res Lossless/);
-    for (const known of ['Unified', 'FLAC', '24-bit', '96.0 kHz', '2304 kbps', 'Stereo', 'Neon Coast', '2024', '34 K']) expect(text()).toContain(known);
+    for (const known of ['Unified', 'FLAC', '24-bit', '96.0 kHz', '2304 kbps', 'Stereo']) expect(text()).toContain(known);
+    for (const song of ['Neon Coast', '2024', '34 K']) expect(text()).not.toContain(song);
   });
 
   it('goes on to the path of the sound', async () => {

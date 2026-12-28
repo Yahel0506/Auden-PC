@@ -23,7 +23,8 @@ export function SettingsSearch({ query, children }: { query: string; children: R
   return <Search.Provider value={{ query: plain(query.trim()), all: false }}>{children}</Search.Provider>;
 }
 
-function useAnswers(...texts: (string | null | undefined)[]): boolean {
+/** Whether what is searched for is in any of [texts]: a row draws itself only then. */
+export function useAnswers(...texts: (string | null | undefined)[]): boolean {
   const { query, all } = useContext(Search);
   return !query || all || texts.some((text) => !!text && plain(text).includes(query));
 }
