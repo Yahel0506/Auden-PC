@@ -15,6 +15,7 @@ import { Artwork } from './Artwork';
 import { DescriptionText } from './DescriptionText';
 import { ExplicitBadge } from './ExplicitBadge';
 import { MotionArtwork } from './MotionArtwork';
+import { FullBleedCover } from './FullBleedCover';
 import { isQueueSourceCurrent } from './nowPlayingMatch';
 import { PlayingIndicator } from './PlayingIndicator';
 import { artistHref } from './links';
@@ -61,19 +62,7 @@ export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightAct
   const isPlaying = usePlayer((s) => isCurrent && (s.status === 'playing' || s.status === 'buffering'));
   return (
     <div className="relative">
-      {/* Settings › Appearance › Full-bleed cover: the sleeve runs off the top edge and dissolves into the page. */}
-      {fullBleed && info.thumbnail && (
-        <div
-          data-full-bleed
-          className="bleed-under-sidebar pointer-events-none absolute top-0 left-0 -z-1 h-[460px] overflow-hidden opacity-60 [mask-image:linear-gradient(to_bottom,#000_30%,transparent)]"
-          aria-hidden="true"
-        >
-          {/* A pixel out on every side: the sleeve's hairline is not part of a backdrop. */}
-          <div className="-m-px">
-            <Artwork src={info.thumbnail} displayWidth={HIGHEST_SQUARE_SIZE} radius="0" />
-          </div>
-        </div>
-      )}
+      {fullBleed && info.thumbnail && <FullBleedCover src={info.thumbnail} />}
       <div className="mx-(--body-gutter) pt-5 max-md:pt-4">
         <BackButton />
       </div>

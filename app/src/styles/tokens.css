@@ -284,7 +284,7 @@
  */
 [data-tint='dark'] {
   --systemPrimary: #ffffffeb;
-  --systemSecondary: color-mix(in srgb, #ffffff 64%, var(--page-tint));
+  --systemSecondary: color-mix(in srgb, #ffffff 72%, var(--page-tint));
   --systemTertiary: color-mix(in srgb, #ffffff 40%, var(--page-tint));
   --labelDivider: #ffffff1f;
   --tracklistHoverColor: #ffffff14;
@@ -298,7 +298,7 @@
 
 [data-tint='light'] {
   --systemPrimary: #000000e0;
-  --systemSecondary: color-mix(in srgb, #000000 60%, var(--page-tint));
+  --systemSecondary: color-mix(in srgb, #000000 68%, var(--page-tint));
   --systemTertiary: color-mix(in srgb, #000000 40%, var(--page-tint));
   --labelDivider: #0000001f;
   --tracklistHoverColor: #00000012;
@@ -308,6 +308,23 @@
   --button-pill-background-color: #000000;
   --genericJoeColor: color-mix(in srgb, #000000 8%, var(--page-tint));
   color: var(--systemPrimary);
+}
+
+/* Text over a cover that runs behind the page's head stands further from the page (INK in components/music/FullBleedCover.tsx). */
+:root:not([data-theme='dark']) #scrollable-page:not([data-tint]):has([data-full-bleed]) {
+  --systemSecondary: #000000c2;
+}
+
+:root[data-theme='dark'] #scrollable-page:not([data-tint]):has([data-full-bleed]) {
+  --systemSecondary: #ffffffd6;
+}
+
+[data-tint='light']:has([data-full-bleed]) {
+  --systemSecondary: #000000c2;
+}
+
+[data-tint='dark']:has([data-full-bleed]) {
+  --systemSecondary: #ffffffd6;
 }
 
 /*
