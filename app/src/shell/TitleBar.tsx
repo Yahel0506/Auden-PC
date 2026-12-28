@@ -256,7 +256,7 @@ function Bar({ controls }: { controls: NonNullable<NonNullable<typeof desktop>['
       <div className="flex-1" />
       {(chrome?.right ?? USUAL_BUTTONS).map((name) => windowButtons[name]())}
       {open && at && (
-        <Menu key={open} anchor={buttons.current[open]!} at={{ x: at.left, y: at.bottom + 4 }} label={t(`menu.${open}`)} panelClassName="min-w-60" onClose={() => setOpen(null)}>
+        <Menu key={open} plain anchor={buttons.current[open]!} at={{ x: at.left, y: at.bottom + 4 }} label={t(`menu.${open}`)} panelClassName="min-w-60" onClose={() => setOpen(null)}>
           {menus[open].map((item, i) =>
             item ? (
               <MenuItem key={item.id} checked={item.checked} disabled={item.disabled} trailing={item.keys} onSelect={() => { setOpen(null); item.run(); }}>{item.label}</MenuItem>

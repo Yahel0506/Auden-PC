@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, type CSSProperties, type FormEvent, type HTMLAttributes, type ReactNode, type Ref } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties, type FormEvent, type HTMLAttributes, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { createPortal } from 'react-dom';
 import { GlassRim } from '@/auden/appearance/glass/GlassRim';
-import { DIALOG_MOTION, enterPopup, leavePopup } from './popup';
+import { flexFrom } from './liquid/glassFlex';
+import { DIALOG_MOTION, leavePopup, morphIn } from './popup';
 
 /** A question and its answers. A card with more in it says how wide it is. */
 export const ALERT_WIDTH = 380;
@@ -26,13 +27,17 @@ export function Modal({ onClose, width = ALERT_WIDTH, dark, onSubmit, cardRef, c
   const scrim = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = root.current!;
-    enterPopup(el.querySelector<HTMLElement>('[data-popup-card]')!, scrim.current, DIALOG_MOTION);
+    morphIn(el.querySelector<HTMLElement>('[data-popup-card]')!, scrim.current, DIALOG_MOTION);
     return () => leavePopup(el, DIALOG_MOTION);
   }, []);
   const props = {
     ...card,
     'aria-modal': true,
     'data-popup-card': '',
+    onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      card.onPointerDown?.(event);
+      if (!('morphing' in event.currentTarget.dataset)) flexFrom(event.currentTarget, event.nativeEvent, 'menu');
+    },
     className: `glass-alert rounded-[34px] relative flex max-h-[calc(100vh-96px)] flex-col overflow-hidden outline-none ${dark ? 'glass-dark text-white' : 'text-primary'} ${className}`,
     style: { width: `min(${width}px, calc(100vw - 32px))`, ...style } as CSSProperties,
   };

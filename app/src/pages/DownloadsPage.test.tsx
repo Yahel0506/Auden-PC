@@ -269,7 +269,7 @@ describe('DownloadsPage', () => {
     expect(mockPlayTracks).toHaveBeenCalledTimes(1);
 
     // Switch to Albums and Artists tabs.
-    const tabs = Array.from(host.querySelectorAll('[role="tab"]')) as HTMLButtonElement[];
+    const tabs = Array.from(host.querySelectorAll('[role="radio"]')) as HTMLButtonElement[];
     act(() => tabs[2]!.click());
     expect(host.textContent).toContain('After Hours');
     expect(host.textContent).toContain('Hurry Up');
@@ -351,10 +351,10 @@ describe('Downloads library settings', () => {
   it('filterLocalMusic off hides the Songs / Artists / Albums selector and the grid; on brings them back', async () => {
     useDisplay.setState({ filterLocalMusic: false });
     await mount();
-    expect(host.querySelector('[role="tab"]')).toBeNull();
+    expect(host.querySelector('[role="radio"]')).toBeNull();
     expect(host.querySelector('button[aria-label="Grid view"]')).toBeNull();
     act(() => useDisplay.setState({ filterLocalMusic: true }));
-    expect(host.querySelectorAll('[role="tab"]')).toHaveLength(3);
+    expect(host.querySelectorAll('[role="radio"]')).toHaveLength(3);
     expect(host.querySelector('button[aria-label="Grid view"]')).not.toBeNull();
   });
 

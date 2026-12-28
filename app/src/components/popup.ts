@@ -1,9 +1,11 @@
 import { prefersReducedMotion } from '@/lib/reduceMotion';
+import type { Box } from './liquid/liquidMorph';
+import { isInSight, PopupMorph, type MorphSource } from './liquid/morphPopup';
 
 /*
- * How a menu or a dialog comes and goes: it settles into place on the app's own critically damped spring, from almost its
- * size, and leaves faster than it came. (The phone's grow out of the finger; under a pointer that is a long way.) The surface itself is only scaled: opacity on it would hide the
- * page from its own glass (a backdrop root), so each layer inside fades instead.
+ * How a menu or a dialog comes and goes: it is made of what opened it (liquid/morphPopup.ts), and goes back into it. A
+ * submenu, or a small card over a menu, only settles into place from almost its size. The surface itself is never faded:
+ * opacity on it would hide the page from its own glass (a backdrop root), so each layer inside fades instead.
  */
 
 export interface PopupMotionSpec {
@@ -38,6 +40,42 @@ export function springEasing(damping: number, stiffness: number): { easing: stri
 /** Not in the tests, whose page draws nothing: a closed dialog is gone at once there. */
 const canAnimate = (el: Element) => import.meta.env.MODE !== 'test' && typeof el.animate === 'function';
 
+const morphs = new WeakMap<HTMLElement, PopupMorph>();
+
+/** A menu that has just closed: a dialog its row opened in the same breath grows out of the menu itself. */
+let leaving: { card: HTMLElement; morph: PopupMorph; shape: { box: Box; radius: number }; taken: HTMLElement | null } | null = null;
+
+/** What was pressed last, and when: what a dialog that opens now is made of. */
+let pressed: { el: HTMLElement; at: number } | null = null;
+const PRESSED_FOR = 700;
+if (typeof document !== 'undefined') {
+  const note = (event: Event) => {
+    const el = (event.target as Element | null)?.closest?.<HTMLElement>('button, a[href], [role="button"], [role="switch"], [role="radio"], summary');
+    pressed = el ? { el, at: performance.now() } : null;
+  };
+  document.addEventListener('click', note, true);
+}
+
+/** Plays a menu or a dialog in, out of [source]; a dialog with none is made of whatever was just pressed. */
+export function morphIn(card: HTMLElement, scrim: HTMLElement | null, spec: PopupMotionSpec, source?: MorphSource): void {
+  if (!canAnimate(card)) return;
+  if (prefersReducedMotion()) return enterPopup(card, scrim, spec);
+  const before = morphs.get(card);
+  if (before) return before.open();
+  let from: MorphSource | null = source ?? null;
+  let back: HTMLElement | null = null;
+  if (!from && leaving) {
+    leaving.taken = card;
+    back = leaving.morph.source;
+    from = { box: leaving.shape };
+  } else if (!from && pressed && performance.now() - pressed.at < PRESSED_FOR && isInSight(pressed.el)) {
+    from = { el: pressed.el };
+  }
+  const morph = new PopupMorph(card, scrim, from, back);
+  morphs.set(card, morph);
+  morph.open();
+}
+
 /** Plays [card] in, its scrim with it. */
 export function enterPopup(card: HTMLElement, scrim: HTMLElement | null, spec: PopupMotionSpec): void {
   if (!canAnimate(card)) return;
@@ -57,7 +95,12 @@ export function enterPopup(card: HTMLElement, scrim: HTMLElement | null, spec: P
  */
 export function leavePopup(root: HTMLElement, spec: PopupMotionSpec): void {
   if (!canAnimate(root) || !root.isConnected) return;
+  const surface = root.matches('[data-popup-card]') ? root : root.querySelector<HTMLElement>('[data-popup-card]');
+  const morph = surface ? morphs.get(surface) : undefined;
+  const exit = surface && morph ? { card: surface, morph, shape: morph.outline(), taken: null as HTMLElement | null } : null;
+  if (exit) leaving = exit;
   const ghost = root.cloneNode(true) as HTMLElement;
+  ghost.querySelectorAll('.morph-stage, .flex-light').forEach((el) => el.remove());
   const from = root.querySelectorAll<HTMLElement>('*');
   ghost.querySelectorAll<HTMLElement>('*').forEach((el, i) => {
     el.removeAttribute('id');
@@ -70,11 +113,20 @@ export function leavePopup(root: HTMLElement, spec: PopupMotionSpec): void {
   ghost.classList.add('popup-ghost');
   const scrolled = [...from].map((el, i) => [i, el.scrollTop] as const).filter(([, top]) => top > 0);
   queueMicrotask(() => {
+    if (leaving === exit) leaving = null;
     // Still there: React only ran the effect again (StrictMode), nothing closed.
     if (root.isConnected) return;
+    // A dialog is made of this menu now: there is nothing of it left to leave.
+    if (exit?.taken) return exit.morph.drop();
     document.body.append(ghost);
     const all = ghost.querySelectorAll<HTMLElement>('*');
     for (const [i, top] of scrolled) all[i]!.scrollTop = top;
+    if (exit) {
+      const card = ghost.matches('[data-popup-card]') ? ghost : ghost.querySelector<HTMLElement>('[data-popup-card]')!;
+      card.style.transform = '';
+      exit.morph.close(card, ghost.querySelector<HTMLElement>('[data-popup-scrim]'), () => ghost.remove());
+      return;
+    }
     const reduced = prefersReducedMotion();
     const timing = { duration: reduced ? 100 : spec.leaveMs, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' } as const;
     const card = ghost.matches('[data-popup-card]') ? ghost : ghost.querySelector<HTMLElement>('[data-popup-card]');

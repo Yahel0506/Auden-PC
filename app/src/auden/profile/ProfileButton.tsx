@@ -1,5 +1,6 @@
 import { GlassRim } from '@/auden/appearance/glass/GlassRim';
-import { enterPopup, leavePopup, menuMotion } from '@/components/popup';
+import { flexFrom } from '@/components/liquid/glassFlex';
+import { leavePopup, menuMotion, morphIn } from '@/components/popup';
 import { SfChevronRight, SfClose, SfCloudOff, SfInfo, SfPartyPopper, SfSettings, SfShowChart, SfTransfer } from '@/components/icons/mobile';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -40,16 +41,16 @@ function Panel({ anchor, onClose }: { anchor: HTMLElement; onClose: () => void }
   const ref = useRef<HTMLDivElement>(null);
   const [at] = useState(() => {
     const rect = anchor.getBoundingClientRect();
-    return { left: Math.max(8, rect.left), bottom: window.innerHeight - rect.top + 8 };
+    return { left: Math.max(8, rect.left), bottom: Math.max(8, window.innerHeight - rect.bottom) };
   });
 
   useLayoutEffect(() => {
     const el = ref.current!;
     el.focus();
     const motion = menuMotion('bottom left');
-    enterPopup(el, null, motion);
+    morphIn(el, null, motion, { el: anchor });
     return () => leavePopup(el, motion);
-  }, []);
+  }, [anchor]);
   useEffect(() => {
     const down = (e: PointerEvent) => {
       if (!ref.current?.contains(e.target as Node) && !anchor.contains(e.target as Node)) onClose();
@@ -87,6 +88,9 @@ function Panel({ anchor, onClose }: { anchor: HTMLElement; onClose: () => void }
       aria-label={translateUi('profile.account')}
       data-popup-card=""
       className="glass-alert fixed z-(--z-contextual-menus) flex w-[320px] flex-col rounded-[34px] text-primary outline-none"
+      onPointerDown={(event) => {
+        if (!('morphing' in event.currentTarget.dataset)) flexFrom(event.currentTarget, event.nativeEvent, 'menu', 1);
+      }}
       style={{ ...at, maxHeight: `calc(100dvh - ${at.bottom}px - 12px)` }}
     >
       <GlassRim />

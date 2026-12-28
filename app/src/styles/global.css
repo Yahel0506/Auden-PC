@@ -540,6 +540,64 @@
   pointer-events: none;
 }
 
+/* A popup on its way out of its button or back into it (components/liquid/morphPopup.ts): one layer of glass cut to the drops. */
+.morph-stage {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: none;
+  border-shape: none;
+}
+.morph-shadow {
+  position: absolute;
+  z-index: -2;
+  box-shadow: var(--glass-shadow-menu, 0 10px 34px rgb(0 0 0 / 0.3));
+}
+.morph-rim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: normal;
+}
+.morph-rim > path {
+  fill: none;
+  stroke: url(#morph-rim);
+  stroke-width: 1px;
+}
+.morph-bare,
+.morph-bare::before,
+.morph-bare::after {
+  background: none!important;
+  backdrop-filter: none!important;
+  box-shadow: none!important;
+}
+[data-morphing] {
+  box-shadow: none!important;
+  overflow: visible!important;
+}
+[data-morphing] > .glass-back {
+  display: none;
+}
+/* Not a second press of the same button, landing on the first row. */
+[data-morphing] > * {
+  pointer-events: none;
+}
+/* The light under the pointer on glass that is held: it multiplies what it falls on, so dark letters stay dark. */
+:root {
+  --flex-spot: 102 102 102;
+}
+:root[data-theme='dark'],
+.glass-dark {
+  --flex-spot: 191 191 191;
+}
+.flex-light {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  mix-blend-mode: color-dodge;
+}
+
 .glass-back,
 .glass-core,
 .glass-rim-side,

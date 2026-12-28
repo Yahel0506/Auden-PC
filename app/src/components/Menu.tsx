@@ -2,7 +2,8 @@ import { SfCheck, SfChevronRight } from '@/components/icons/mobile';
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { GlassRim } from '@/auden/appearance/glass/GlassRim';
-import { enterPopup, leavePopup, menuMotion } from './popup';
+import { flexFrom } from './liquid/glassFlex';
+import { enterPopup, leavePopup, menuMotion, morphIn } from './popup';
 
 export type MenuPlacement = 'above-start' | 'above-end' | 'below-start' | 'below-end';
 
@@ -23,6 +24,8 @@ interface MenuProps {
   clearOf?: HTMLElement | null;
   /** Where a right click landed: the menu opens there, and the anchor (the row) stays in sight. */
   at?: MenuPoint | null;
+  /** One of a row of menus the pointer runs along (the menu bar): it only settles into place. */
+  plain?: boolean;
   children: ReactNode;
 }
 
@@ -61,6 +64,7 @@ export function Menu({
   panelClassName = '',
   clearOf,
   at,
+  plain,
   children,
 }: MenuProps) {
   const [point] = useState(at ?? null);
@@ -75,12 +79,15 @@ export function Menu({
   const [layer, setLayer] = useState<HTMLElement | null>(null);
   const origin = originFor(point ? 'below-start' : placement);
 
+  // The button becomes the menu, so the menu lies where the button was. A row, or a bar to stay clear of, is left in sight.
+  const [covers] = useState(() => !point && !clearOf && (matchWidth || anchor.getBoundingClientRect().width <= 280));
+
   const [position] = useState<React.CSSProperties>(() => {
     const rect = originRect();
     const pad = EDGE;
     const width = matchWidth ? { minWidth: rect.width } : {};
     // Above the cleared element (its top edge minus the gap) when given, else above the anchor itself.
-    const aboveEdge = clearOf ? clearOf.getBoundingClientRect().top - pad : rect.top - GAP;
+    const aboveEdge = clearOf ? clearOf.getBoundingClientRect().top - pad : covers ? rect.bottom : rect.top - GAP;
     if (placement === 'above-start') {
       const bottom = Math.max(pad, window.innerHeight - aboveEdge);
       return { left: Math.max(pad, rect.left), bottom, maxHeight: window.innerHeight - bottom - pad, ...width };
@@ -90,7 +97,7 @@ export function Menu({
       return { right: Math.max(pad, window.innerWidth - rect.right), bottom, maxHeight: window.innerHeight - bottom - pad, ...width };
     }
     // The layout effect below moves these up when the menu, once measured, would run past the bottom.
-    const below = { top: Math.max(pad, rect.bottom + (point ? 0 : GAP)), maxHeight: window.innerHeight - 2 * pad, ...width };
+    const below = { top: Math.max(pad, point ? rect.bottom : covers ? rect.top : rect.bottom + GAP), maxHeight: window.innerHeight - 2 * pad, ...width };
     if (point || placement === 'below-start') return { left: Math.max(pad, rect.left), ...below };
     return { right: Math.max(pad, window.innerWidth - rect.right), ...below };
   });
@@ -111,10 +118,10 @@ export function Menu({
       if (point || placement.startsWith('below')) {
         const from = originRect();
         el.style.maxHeight = `${window.innerHeight - 2 * EDGE}px`;
-        const under = from.bottom + (point ? 0 : GAP);
-        const over = from.top - GAP - el.offsetHeight;
+        const under = point ? from.bottom : covers ? from.top : from.bottom + GAP;
+        const over = (covers ? from.bottom : from.top - GAP) - el.offsetHeight;
         const fits = under + el.offsetHeight <= window.innerHeight - EDGE;
-        // No room under the button: over it, if it fits there; else slid up to the window's edge.
+        // No room down from the button: up from it, if it fits there; else slid up to the window's edge.
         const top = fits ? under : !point && over >= EDGE ? over : Math.max(EDGE, window.innerHeight - EDGE - el.offsetHeight);
         el.style.top = `${top}px`;
         el.style.maxHeight = `${window.innerHeight - top - EDGE}px`;
@@ -139,15 +146,16 @@ export function Menu({
     const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null;
     if (content.current) sizes?.observe(content.current);
     return () => sizes?.disconnect();
-  }, [originRect, placement, point, position]);
+  }, [covers, originRect, placement, point, position]);
 
   useLayoutEffect(() => {
     const layer = root.current!;
     setLayer(layer);
     const motion = menuMotion(origin);
-    enterPopup(panel.current!, scrim.current, motion);
+    if (plain) enterPopup(panel.current!, scrim.current, motion);
+    else morphIn(panel.current!, scrim.current, motion, point ? { point } : { el: anchor });
     return () => leavePopup(layer, motion);
-  }, [origin]);
+  }, [anchor, origin, plain, point]);
 
   useEffect(() => {
     // A menu with a field of its own (autoFocus) keeps it: on an item, the first space typed would choose that item.
@@ -198,6 +206,10 @@ export function Menu({
         style={position}
         role="menu"
         aria-label={label}
+        onPointerDown={(event) => {
+          const el = event.currentTarget;
+          if (!('morphing' in el.dataset)) flexFrom(el, event.nativeEvent, 'menu', originRect().top + 1 > el.getBoundingClientRect().top + el.offsetHeight / 2 ? 1 : 0);
+        }}
       >
         {/* The rim sits on the panel, which does not scroll; the items scroll inside it. */}
         <GlassRim />
