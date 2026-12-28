@@ -1,7 +1,9 @@
 # Auden Connect por vínculo: protocolo
 
-Contrato entre Auden Desktop y Auden móvil (puntos 34, 35 y 37 de la v2.5.0). Un teléfono puede tener varios equipos
-vinculados; un equipo tiene un solo teléfono. Ninguna cuenta interviene. Implementación de referencia del lado del
+Contrato entre Auden Desktop y Auden móvil (puntos 34, 35 y 37 de la v2.5.0). Desde Desktop 0.2.0 y móvil 2.5.1 los
+dispositivos forman una red de iguales: lo que cambia está en [CONNECT_NETWORK.md](CONNECT_NETWORK.md), que manda sobre
+este documento, y lo que viaja junto al estado de reproducción, en [CONNECT_NOW.md](CONNECT_NOW.md). Antes de eso, un
+teléfono podía tener varios equipos vinculados y un equipo, un solo teléfono. Ninguna cuenta interviene. Implementación de referencia del lado del
 equipo: `app/src/auden/connect/link/`. Si algo de aquí cambia, cambia en los dos.
 
 ## 1. El servidor: un mensaje nuevo, `data`
@@ -175,10 +177,11 @@ El orden es siempre el de la tabla: `list`, `detail`, `item`, `artist`, `play`.
 
 - **Onboarding**, primer paso: «Configurar desde tu teléfono». Muestra el QR y el código, recibe la copia, la restaura y
   entra directo en la app con el perfil, los ajustes y la biblioteca del teléfono.
-- **Salida de audio**: sin vínculo, «Vincular con tu teléfono»; con él, solo ese teléfono y sus otros equipos. Si no está
-  en línea, pide abrir Auden en él.
-- **Ajustes › Reproducción › Dispositivos**: teléfono vinculado y si está conectado, Vincular o Desvincular, y
-  «Sincronizar biblioteca».
+- **Salida de audio**: los dispositivos de la red que están ahí, con el nombre que les da la red, y «Administrar
+  dispositivos»; sin ninguno, «Agregar un dispositivo».
+- **Ajustes › Reproducción › Dispositivos** (y el mismo cuadro desde la salida de audio): este dispositivo primero, los
+  demás con su tipo y si están conectados. Cada fila se abre para cambiar el nombre, quitarlo o salir. «Agregar un
+  dispositivo» muestra un código y deja escribir el de otro. «Sincronizar biblioteca», como antes.
 - Vincular enciende «Reproducir en mis otros dispositivos». Apagarlo corta las dos salas, y la sincronización con ellas;
   el vínculo se conserva y, al volver, se ponen al día.
 - Ya no usa cuentas para encontrar dispositivos, ni el archivo de copia para vincular.

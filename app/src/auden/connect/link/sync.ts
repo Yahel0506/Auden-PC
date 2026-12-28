@@ -12,7 +12,7 @@ import { LIKED_PLAYLIST_ID } from '@/auden/playlists/store';
 import { isSilent, portableShare, webArt, withoutShare, withShare } from './listening';
 
 /**
- * The library, kept the same on two linked devices (docs/CONNECT_LINK.md). It is seen as records, each with a version:
+ * The library, kept the same on every linked device (docs/CONNECT_LINK.md). It is seen as records, each with a version:
  * the time it last changed and the device that changed it. The later version of a record wins on both sides. What a list
  * is made of (its name, its cover, each song) are records of their own, so changes made apart to different things all
  * stay; and a list removed on one side with something in it that side never saw is kept, whole. Nothing
@@ -63,9 +63,14 @@ interface Shadow {
   /** The record as this library shows it, hashed; null when it does not (removed, or not something it can hold). */
   l: string | null;
   gone?: true;
-  /** Was here when the devices were linked and the other has not been told: a removal it made before is not of this. */
-  fresh?: true;
-  /** Changed here, and the other device has not said it has it. */
+  /**
+   * Was here when these devices were linked and they have not been told: a removal they made before is not of this. True
+   * for every device, until it says it has it: how a first look leaves it.
+   */
+  fresh?: true | string[];
+  /** The devices that have said they have this version, or it came from. */
+  at?: string[];
+  /** How that was kept while there was only one other device: changed here, and not told. With neither, it has it. */
   untold?: true;
   /** Pinned on the other device, with no place left for it here: still told as pinned, or it would be unpinned there. */
   full?: true;
@@ -193,8 +198,11 @@ function readArtist(id: string, v: unknown): FollowedArtist | null {
 const isShare = (v: unknown): v is StoredBucket =>
   isObject(v) && typeof v.month === 'string' && [v.tracks, v.artists, v.albums, v.hours].every(Array.isArray) && isObject(v.days);
 
-/** Something of a list that would go with it unseen; the order alone is not worth a list that was removed. */
-const wouldBeLost = (s: Shadow): boolean => !!s.untold && !s.gone && !(collectionOf(s.k) === 'detail' && partOf(idOf(s.k)) === 'order');
+const hasIt = (s: Shadow, device: string): boolean => (s.at ? s.at.includes(device) : !s.untold);
+const isFreshFor = (s: Shadow, device: string): boolean => (s.fresh === true ? !s.at?.includes(device) : !!s.fresh?.includes(device));
+/** Something of a list that would go with it unseen by those who removed it; the order alone is not worth a list that was removed. */
+const wouldBeLost = (s: Shadow, by: readonly string[]): boolean =>
+  !s.gone && (by.every((d) => isFreshFor(s, d)) || !by.some((d) => hasIt(s, d))) && !(collectionOf(s.k) === 'detail' && partOf(idOf(s.k)) === 'order');
 
 const DB = 'auden-sync';
 const openShadow = (): Promise<IDBPDatabase> => openDB(DB, 1, { upgrade: (db) => void db.createObjectStore('rec', { keyPath: 'k' }) });
@@ -211,12 +219,34 @@ export class LibrarySync {
   ) {}
 
   /**
-   * Looks at the library, takes in what is newer in [incoming] and returns what had changed here since the last look.
+   * Looks at the library and returns what had changed here since the last look.
    * [plays] looks at the listening too, which changes with every song. A first look finds everything new: as old as
    * [firstAt] says, so what the phone has already wins.
    */
-  exchange(incoming: Recs = {}, { plays = !!incoming.play, firstAt = 1 }: { plays?: boolean; firstAt?: number } = {}): Promise<Recs> {
-    return this.alone(() => this.look(incoming, plays, firstAt));
+  exchange({ plays = false, firstAt = 1 }: { plays?: boolean; firstAt?: number } = {}): Promise<Recs> {
+    return this.alone(async () => (await this.look({}, '', plays, firstAt)).changed);
+  }
+
+  /**
+   * Takes in what is newer in what [from] sent. What was [taken] is for the other devices to be told; [changed] is what
+   * had changed here since the last look, and what is kept though it was removed there: for all of them.
+   */
+  take(from: string, incoming: Recs, { plays = !!incoming.play, firstAt = 1 }: { plays?: boolean; firstAt?: number } = {}): Promise<{ changed: Recs; taken: Recs }> {
+    return this.alone(() => this.look(incoming, from, plays, firstAt));
+  }
+
+  /** [devices] are new here: nothing of this library was theirs, so none of it can they have removed. */
+  joined(devices: readonly string[]): Promise<void> {
+    return this.alone(async () => {
+      const dirty = new Set<string>();
+      for (const s of this.shadow!.values()) {
+        if (s.gone || collectionOf(s.k) === 'play') continue;
+        if (s.at) s.at = s.at.filter((d) => !devices.includes(d));
+        if (s.fresh !== true) s.fresh = [...new Set([...(s.fresh ?? []), ...devices])];
+        dirty.add(s.k);
+      }
+      await this.save(dirty);
+    });
   }
 
   /** A sum of each collection: two devices with the same ones have nothing to tell each other. */
@@ -244,15 +274,17 @@ export class LibrarySync {
     });
   }
 
-  /** The other device has these versions, or with no [index] all there are here. */
-  told(c: Collection, index?: Index): Promise<void> {
+  /** [device] has these versions, or with no [index] all there are here. */
+  told(device: string, c: Collection, index?: Index): Promise<void> {
     return this.alone(async () => {
       const dirty = new Set<string>();
       for (const [id, t, d] of index ?? this.index(c)) {
         const s = this.shadow!.get(keyOf(c, id));
-        if (!s || s.t !== t || s.d !== d || !(s.untold || s.fresh)) continue;
+        if (!s || s.t !== t || s.d !== d || (hasIt(s, device) && !isFreshFor(s, device))) continue;
+        if (!hasIt(s, device) || s.fresh === true) s.at = [...(s.at ?? []), device];
         delete s.untold;
-        delete s.fresh;
+        if (Array.isArray(s.fresh)) s.fresh = s.fresh.filter((x) => x !== device);
+        if (!s.fresh || (Array.isArray(s.fresh) && !s.fresh.length)) delete s.fresh;
         dirty.add(s.k);
       }
       await this.save(dirty);
@@ -285,7 +317,7 @@ export class LibrarySync {
       for (const s of this.shadow.values()) void tx.store.put(s);
       await tx.done;
       db.close();
-      if (asOfNow) await this.look({}, true, this.now());
+      if (asOfNow) await this.look({}, '', true, this.now());
     });
   }
 
@@ -322,7 +354,7 @@ export class LibrarySync {
     return value === undefined ? [] : [[idOf(k), s.t, s.d, value]];
   }
 
-  private async look(incoming: Recs, plays: boolean, firstAt: number): Promise<Recs> {
+  private async look(incoming: Recs, from: string, plays: boolean, firstAt: number): Promise<{ changed: Recs; taken: Recs }> {
     const shadow = this.shadow!;
     const db = await openAudenDb();
     const tx = db.transaction(['track', 'playlist', 'playlist_entry', 'listening'], 'readwrite');
@@ -370,8 +402,9 @@ export class LibrarySync {
         const here = shadow.get(k);
         if (mine || !newer({ t, d }, here)) continue;
         const parts = c === 'list' && value === null && here && !here.gone ? this.partsOf(id) : [];
-        if (value === null && here && (here.fresh || (c === 'list' && [here, ...parts].some(wouldBeLost)))) {
-          shadow.set(k, { k, t: t + 1, d: this.me, l: here.l, untold: true });
+        const by = [from, d];
+        if (value === null && here && (by.every((x) => isFreshFor(here, x)) || (c === 'list' && [here, ...parts].some((s) => wouldBeLost(s, by))))) {
+          shadow.set(k, { k, t: t + 1, d: this.me, l: here.l, at: [] });
           dirty.add(k);
           changed.push(k, ...parts.map((s) => s.k));
           continue;
@@ -385,7 +418,7 @@ export class LibrarySync {
       const lists = new Set<string>();
       for (const [k, [id, t, d, value]] of taken) {
         const c = collectionOf(k);
-        const next: Shadow = { k, t, d, l: null, ...(value === null && { gone: true as const }) };
+        const next: Shadow = { k, t, d, l: null, at: [...new Set([from, d])], ...(value === null && { gone: true as const }) };
         if (c === 'list') {
           lists.add(id);
           if (value === null) {
@@ -510,7 +543,9 @@ export class LibrarySync {
       const rec = this.record(k);
       if (rec.length) (out[collectionOf(k)] ??= []).push(...rec);
     }
-    return out;
+    const passed: Recs = {};
+    for (const [k, rec] of taken) (passed[collectionOf(k)] ??= []).push(rec);
+    return { changed: out, taken: passed };
   }
 
   /** Marks in the shadow what is not as it was, as of now; returns the keys. */
@@ -521,7 +556,7 @@ export class LibrarySync {
     const changed: string[] = [];
     const mark = (k: string, l: string | null) => {
       const old = shadow.get(k);
-      shadow.set(k, { k, t: old ? Math.max(now, old.t + 1) : first ? firstAt : now, d: this.me, l, ...(l === null ? { gone: true as const } : { untold: true as const }), ...(!old && first && firstAt < now && { fresh: true as const }) });
+      shadow.set(k, { k, t: old ? Math.max(now, old.t + 1) : first ? firstAt : now, d: this.me, l, ...(l === null ? { gone: true as const } : { at: [] }), ...(!old && first && firstAt < now && { fresh: true as const }) });
       dirty.add(k);
       changed.push(k);
     };
@@ -655,4 +690,5 @@ let engine: LibrarySync | null = null;
 let offsetMs = 0;
 /** The Connect server's clock against this one's: both devices date their changes by it. */
 export const setServerOffset = (ms: number): void => void (offsetMs = ms);
-export const librarySync = (): LibrarySync => (engine ??= new LibrarySync(deviceId(), () => Date.now() + offsetMs));
+export const serverNow = (): number => Date.now() + offsetMs;
+export const librarySync = (): LibrarySync => (engine ??= new LibrarySync(deviceId(), serverNow));

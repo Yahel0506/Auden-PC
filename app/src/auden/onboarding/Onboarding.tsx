@@ -6,7 +6,7 @@ import { useNewPlaylistFlow } from '@/auden/playlists/ui/newPlaylistFlow';
 import { LiquidSwitch } from '@/components/LiquidSwitch';
 import { useTurnOnAutomix } from '@/shell/AutomixWarning';
 import { LinkCode } from '@/auden/connect/link/LinkCode';
-import { setUpFromPhone } from '@/auden/connect/link/link';
+import { setUpFrom } from '@/auden/connect/link/link';
 import { useLinkStatus } from '@/auden/connect/link/store';
 import { config } from '@/config';
 import { rename } from '@/party/listenTogether';
@@ -161,14 +161,14 @@ function Setup({ onDone }: { onDone: () => void }) {
         title: translateUi('setup.from_phone'),
         body: translateUi(!setup ? 'link.how' : failed ? 'setup.phone_failed' : busy ? 'setup.phone_restoring' : 'setup.phone_receiving'),
         content: !setup ? (
-          <LinkCode onLinked={setUpFromPhone} />
+          <LinkCode onLinked={(_name, id) => setUpFrom(id)} />
         ) : failed ? undefined : (
           <div role="progressbar" aria-label={translateUi('setup.from_phone')} aria-valuenow={setup.state === 'receiving' ? Math.round(setup.fraction * 100) : undefined} className="h-1.5 overflow-hidden rounded-pill bg-white/15">
             <div className="h-full origin-left rounded-pill bg-white transition-transform duration-300 ease-(--spring-soft)" style={{ transform: `scaleX(${setup.state === 'receiving' ? setup.fraction : busy ? 1 : 0.04})` }} />
           </div>
         ),
         footer: failed ? (
-          <button data-first type="button" className={primary} onClick={setUpFromPhone}>
+          <button data-first type="button" className={primary} onClick={() => setUpFrom()}>
             {translateUi('setup.phone_retry')}
           </button>
         ) : null,

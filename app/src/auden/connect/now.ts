@@ -3,7 +3,7 @@ import { MAX_QUEUE, MAX_TEXT } from '@bitchord/shared/auden-connect';
 import type { QueueSource, QueueSourceType, QueueTier } from '@/playback/queue/timeline';
 
 /*
- * What the playing device tells the others beside its `state` (the phone's ConnectNow.kt; AUD-46, 47 and 48): the exact
+ * What the playing device tells the others beside its `state` (docs/CONNECT_NOW.md, the phone's ConnectNow.kt; AUD-46, 47 and 48): the exact
  * clock, where the music comes from, AutoPlay, and which section each row belongs to. It travels in the room's `data`
  * frame, which the server passes on unread: a `state` can't carry it (the server rebuilds that one, and drops a position
  * close to the one it expects). A device that doesn't know these messages ignores them.

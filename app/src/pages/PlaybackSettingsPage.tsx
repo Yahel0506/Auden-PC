@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { LinkSettings } from '@/auden/connect/link/LinkSettings';
+import { NetworkSettings } from '@/auden/connect/link/DeviceNetwork';
 import { useConnectSettings } from '@/auden/connect/store';
 import { MdMultipleStop, SfTune, SfWaves } from '@/components/icons/mobile';
 import { config } from '@/config';
@@ -164,7 +164,7 @@ export function PlaybackRows() {
             onChange={setConnectEnabled}
           />
         )}
-        {config.desktop && config.connectUrl && connectEnabled && <LinkSettings />}
+        {config.desktop && config.connectUrl && connectEnabled && <NetworkSettings />}
         <Toggle label={translateUi('pc.sync_song')} detail={translateUi('pc.sync_your_song_across_desktop_and')} checked={syncSong} onChange={setSyncSong} />
       </SettingsGroup>
     </>

@@ -1,11 +1,11 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { BcAudioOutput, BcPlus } from '@/components/icons/mobile';
+import { BcAudioOutput, BcPlus, MdDevices } from '@/components/icons/mobile';
 import { useCallback, useState } from 'react';
 import type { ConnectPlatform } from '@bitchord/shared/auden-connect';
 import { config } from '@/config';
-import { LinkDialog } from '../link/LinkCode';
-import { useLink } from '../link/store';
-import { Menu, MenuHeader, MenuItem } from '@/components/Menu';
+import { NetworkDialog } from '../link/DeviceNetwork';
+import { isLinked, useLink } from '../link/store';
+import { Menu, MenuHeader, MenuItem, MenuSeparator } from '@/components/Menu';
 import { switchTo } from '../session';
 import { useConnect, useConnectSettings } from '../store';
 import { connectPlatformIcon, useRemoteDevice } from './RemoteOutput';
@@ -36,8 +36,9 @@ export function DevicePicker({
   const activeId = useConnect((s) => s.activeId);
   const myId = useConnect((s) => s.myId);
   const remote = useRemoteDevice();
-  const linked = useLink((s) => s.link !== null);
-  const [linking, setLinking] = useState(false);
+  const linked = useLink(isLinked);
+  const net = useLink((s) => s.net);
+  const [managing, setManaging] = useState(false);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const close = useCallback(() => setAnchor(null), []);
 
@@ -51,7 +52,8 @@ export function DevicePicker({
     switchTo(id);
     close();
   };
-  const row = (id: string, name: string, platform: ConnectPlatform, subtitle: string) => {
+  const row = (id: string, called: string, platform: ConnectPlatform, subtitle: string) => {
+    const name = net?.dev.find((m) => m.id === id && m.in)?.name ?? called;
     const active = activeId === id;
     return (
       <MenuItem
@@ -79,7 +81,7 @@ export function DevicePicker({
       >
         {elsewhere && remote ? connectPlatformIcon(remote.platform, 18) : <BcAudioOutput size={18} />}
       </button>
-      {linking && <LinkDialog onClose={() => setLinking(false)} />}
+      {managing && <NetworkDialog onClose={() => setManaging(false)} />}
       {anchor && (
         <Menu
           anchor={anchor}
@@ -101,16 +103,15 @@ export function DevicePicker({
               {status === 'connecting' ? translateUi('connect_ui_devicepicker_connecting') : translateUi('device_picker.not_connected_yet')}
             </div>
           )}
-          {status === 'online' && mine && row(mine.deviceId, translateUi('connect_ui_this_browser'), mine.platform, mine.name)}
+          {status === 'online' && mine && row(mine.deviceId, mine.name, mine.platform, translateUi('link.this_device'))}
           {status === 'online' && others.map((d) => row(d.deviceId, d.name, d.platform, platformSubtitle(d.platform)))}
           {linked && status === 'online' && others.length === 0 && (
-            <div className="px-3 py-1.5 text-[13px] leading-[17px] text-(--menu-secondary)">{translateUi('link.phone_away')}</div>
+            <div className="px-3 py-1.5 text-[13px] leading-[17px] text-(--menu-secondary)">{translateUi('link.away')}</div>
           )}
-          {!linked && (
-            <MenuItem icon={<BcPlus size={16} />} onSelect={() => (close(), setLinking(true))}>
-              {translateUi('link.title')}
-            </MenuItem>
-          )}
+          {linked && <MenuSeparator />}
+          <MenuItem icon={linked ? <MdDevices size={16} /> : <BcPlus size={16} />} onSelect={() => (close(), setManaging(true))}>
+            {translateUi(linked ? 'link.manage' : 'link.add')}
+          </MenuItem>
         </Menu>
       )}
     </>

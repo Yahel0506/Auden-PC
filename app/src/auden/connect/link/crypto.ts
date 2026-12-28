@@ -86,3 +86,38 @@ export class Opener {
     }
   }
 }
+
+// ---- A device's own key (docs/CONNECT_NETWORK.md) ----------------------------
+
+/** A P-256 pair, in hex: the point uncompressed (130 digits, `04` first) and the number that makes it (64). */
+export interface DeviceKeys {
+  pub: string;
+  priv: string;
+}
+
+const P256 = { name: 'ECDH', namedCurve: 'P-256' } as const;
+const unhex = (s: string): Uint8Array<ArrayBuffer> => Uint8Array.from(s.match(/../g) ?? [], (b) => parseInt(b, 16));
+const url64 = (h: string): string => base64(unhex(h)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const fromUrl64 = (s: string): string => hex(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
+
+export async function newDeviceKeys(): Promise<DeviceKeys> {
+  const pair = await crypto.subtle.generateKey(P256, true, ['deriveBits']);
+  const [pub, jwk] = await Promise.all([crypto.subtle.exportKey('raw', pair.publicKey), crypto.subtle.exportKey('jwk', pair.privateKey)]);
+  return { pub: hex(new Uint8Array(pub)), priv: fromUrl64(jwk.d!).padStart(64, '0') };
+}
+
+/** What two devices of a network work out each on its own, from its key and the other's: the secret of their link. */
+export async function sharedSecret(mine: DeviceKeys, theirs: string): Promise<string> {
+  const [priv, pub] = await Promise.all([
+    crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', d: url64(mine.priv), x: url64(mine.pub.slice(2, 66)), y: url64(mine.pub.slice(66)), ext: true }, P256, false, ['deriveBits']),
+    crypto.subtle.importKey('raw', unhex(theirs), P256, false, []),
+  ]);
+  const x = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: pub }, priv, 256));
+  return hex(await sha256(`auden-connect:net:${hex(x)}`));
+}
+
+/** A code as it was typed: spaces and dashes out, and the letters it never has as the digits they look like. Null when it isn't one. */
+export function readCode(typed: string): string | null {
+  const code = typed.toUpperCase().replace(/[\s-]+/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+  return code.length === 8 && [...code].every((c) => ALPHABET.includes(c)) ? code : null;
+}

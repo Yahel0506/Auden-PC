@@ -32,8 +32,11 @@ class Device {
   }
   private artists: ReturnType<typeof followedArtists> = [];
   pins: string[] = [];
-  look(incoming: Recs = {}, plays = true) {
-    return this.as(() => this.sync.exchange(incoming, { plays, firstAt: this.firstAt }));
+  look(incoming: Recs = {}, plays = true, from = '') {
+    return this.as(async () => (await this.sync.take(from, incoming, { plays, firstAt: this.firstAt })).changed);
+  }
+  take(from: Device, incoming: Recs) {
+    return this.as(() => this.sync.take(from.id, incoming, { plays: true, firstAt: this.firstAt }));
   }
   list(id: string, title: string, over: Partial<PlaylistRow> = {}) {
     return this.as(async () => void (await (await openAudenDb()).put('playlist', { id, title, createdAt: 1, updatedAt: 1, sourceId: null, coverUrl: null, ...over } as PlaylistRow)));
@@ -91,8 +94,8 @@ const share = (month: string, id: string, ms: number, plays: number): StoredBuck
 
 /** [from] sends [recs] and [to] says what it has of them; returns what [to] has to say back. */
 async function tell(from: Device, to: Device, recs: Recs): Promise<Recs> {
-  const back = await to.look(recs);
-  for (const c of COLLECTIONS) if (recs[c]) await from.sync.told(c, await to.as(() => to.sync.has(c, recs[c]!)));
+  const back = await to.look(recs, true, from.id);
+  for (const c of COLLECTIONS) if (recs[c]) await from.sync.told(to.id, c, await to.as(() => to.sync.has(c, recs[c]!)));
   return back;
 }
 
@@ -439,5 +442,80 @@ describe('two linked libraries', () => {
     expect(await pc.songs('p1')).toEqual([]);
     clock.now = 9e6;
     expect(await pc.look()).toEqual({});
+  });
+});
+
+describe('three devices', () => {
+  let tablet: Device;
+  beforeEach(() => {
+    tablet = new Device('tablet', clock, 2);
+  });
+  /** [from] tells [to], who tells [next] what it took, as the network does. */
+  const pass = async (from: Device, to: Device, next: Device, recs: Recs) => {
+    const { taken } = await to.take(from, recs);
+    for (const c of COLLECTIONS) if (recs[c]) await from.sync.told(to.id, c, await to.as(() => to.sync.has(c, recs[c]!)));
+    if (Object.keys(taken).length) await tell(to, next, taken);
+    return taken;
+  };
+  const all = async (list: string) => [await pc.songs(list), await phone.songs(list), await tablet.songs(list)];
+
+  it('a change goes on to the third, once, and a removal by another way takes the list from all', async () => {
+    await pc.list('p1', 'Mine');
+    await pc.add('p1', 'aaa');
+    await meet(pc, phone);
+    await meet(phone, tablet);
+    await phone.sync.joined([]);
+    await tablet.add('p1', 'bbb');
+    clock.now += 10;
+    const recs = await tablet.look();
+    await pass(tablet, phone, pc, recs);
+    expect(await all('p1')).toEqual([['aaa', 'bbb'], ['aaa', 'bbb'], ['aaa', 'bbb']]);
+    // Heard again the other way round: nothing new, nothing to pass on.
+    expect((await phone.take(pc, recs)).taken).toEqual({});
+    clock.now += 10;
+    await pc.as(async () => {
+      const db = await openAudenDb();
+      await db.delete('playlist', 'p1');
+      for (const e of await db.getAll('playlist_entry')) await db.delete('playlist_entry', e.entryId!);
+    });
+    // The tablet's own song goes too: the one who removed the list had it, though the phone brings the news.
+    await pass(pc, phone, tablet, await pc.look());
+    expect(await tablet.row('p1')).toBeUndefined();
+    expect(await phone.row('p1')).toBeUndefined();
+  });
+
+  it('a list with a song that whoever removed it never saw stays, whole', async () => {
+    await pc.list('p1', 'Mine');
+    await pc.add('p1', 'aaa');
+    await meet(pc, phone);
+    await meet(phone, tablet);
+    clock.now += 10;
+    await tablet.add('p1', 'bbb');
+    await tell(tablet, phone, await tablet.look());
+    clock.now += 10;
+    await pc.as(async () => {
+      const db = await openAudenDb();
+      await db.delete('playlist', 'p1');
+      for (const e of await db.getAll('playlist_entry')) await db.delete('playlist_entry', e.entryId!);
+    });
+    // The phone keeps it and says so to the computer.
+    await tell(phone, pc, await tell(pc, phone, await pc.look()));
+    expect((await pc.songs('p1')).sort()).toEqual(['aaa', 'bbb']);
+    expect((await phone.songs('p1')).sort()).toEqual(['aaa', 'bbb']);
+  });
+
+  it('what a device that has just come removed before is not of this library', async () => {
+    await pc.list('p1', 'Mine');
+    await meet(pc, phone);
+    await tablet.look();
+    await pc.sync.joined(['tablet']);
+    const back = await pc.take(tablet, { list: [['p1', 5e6, 'tablet', null]] });
+    expect(back.changed.list?.[0]?.slice(0, 3)).toEqual(['p1', 5e6 + 1, 'pc']);
+    // From the phone, which had it, it is removed.
+    await pc.take(phone, { list: [['p1', 6e6, 'phone', null]] });
+    expect(await pc.row('p1')).toBeTruthy();
+    await pc.sync.told('phone', 'list');
+    await pc.take(phone, { list: [['p1', 7e6, 'phone', null]] });
+    expect(await pc.row('p1')).toBeUndefined();
   });
 });

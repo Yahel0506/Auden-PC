@@ -1,11 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
-import { Dialog, DialogButton } from '@/components/Dialog';
-import { toast } from '@/state/toast';
-import { pair, type Pairing } from './link';
+import { join, pair, type Joining, type Pairing } from './link';
 import { qrCode } from './qr';
 
-/** What the QR says: the phone opens Auden on it, whatever camera reads it. */
+/** What the QR says: a phone opens Auden on it, whatever camera reads it. */
 const linkUri = (code: string): string => `auden://link/${code}`;
 
 function Qr({ text }: { text: string }) {
@@ -19,8 +17,10 @@ function Qr({ text }: { text: string }) {
   );
 }
 
-/** A code to scan or type on the phone; [onLinked] once a phone has answered it. */
-export function LinkCode({ onLinked }: { onLinked: (phone: string) => void }) {
+type OnLinked = (name: string, id: string) => void;
+
+/** A code to scan or type on another device; [onLinked] once one has answered it. */
+export function LinkCode({ onLinked }: { onLinked: OnLinked }) {
   const [pairing, setPairing] = useState<Pairing>({ state: 'connecting' });
   const linked = useRef(onLinked);
   useEffect(() => void (linked.current = onLinked));
@@ -28,14 +28,15 @@ export function LinkCode({ onLinked }: { onLinked: (phone: string) => void }) {
     () =>
       pair((state) => {
         setPairing(state);
-        if (state.state === 'linked') linked.current(state.phone);
+        if (state.state === 'linked') linked.current(state.name, state.id);
       }),
     [],
   );
   const code = pairing.state === 'waiting' ? pairing.code : null;
+  const none = pairing.state === 'unsupported' || pairing.state === 'full';
   return (
     <div className="flex flex-col items-center gap-3">
-      {pairing.state !== 'unsupported' && (
+      {!none && (
         <div className="size-48 rounded-[18px] bg-white" aria-hidden>
           {code && <Qr text={linkUri(code)} />}
         </div>
@@ -46,21 +47,67 @@ export function LinkCode({ onLinked }: { onLinked: (phone: string) => void }) {
         </p>
       )}
       <p role="status" className="text-center text-[13px] leading-[18px] text-balance opacity-65">
-        {translateUi(pairing.state === 'unsupported' ? 'link.unsupported' : code ? 'link.waiting' : 'connect_ui_devicepicker_connecting')}
+        {translateUi(pairing.state === 'unsupported' ? 'link.unsupported' : pairing.state === 'full' ? 'link.full' : code ? 'link.waiting' : 'connect_ui_devicepicker_connecting')}
       </p>
     </div>
   );
 }
 
-export function LinkDialog({ onClose }: { onClose: () => void }) {
+const WHY: Record<Extract<Joining, { state: 'failed' }>['why'], string> = {
+  code: 'link.bad_code',
+  nobody: 'link.nobody',
+  silent: 'link.silent',
+  offline: 'link.offline',
+  full: 'link.full',
+  unsupported: 'link.unsupported',
+};
+
+/** The other way round: the code that another device shows, typed here. */
+export function TypeCode({ onLinked }: { onLinked: OnLinked }) {
+  const [typed, setTyped] = useState('');
+  const [joining, setJoining] = useState<Joining | null>(null);
+  const stop = useRef<(() => void) | null>(null);
+  const field = useId();
+  useEffect(() => () => stop.current?.(), []);
+  const busy = joining?.state === 'connecting';
   return (
-    <Dialog title={translateUi('link.title')} description={translateUi('link.how')} onClose={onClose} actions={<DialogButton onClick={onClose}>{translateUi('pc.cancel')}</DialogButton>} width={380}>
-      <LinkCode
-        onLinked={(phone) => {
-          toast(translateUi('link.done', { name: phone }));
-          onClose();
-        }}
-      />
-    </Dialog>
+    <form
+      className="flex flex-col gap-1.5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (busy || !typed.trim()) return;
+        stop.current?.();
+        stop.current = join(typed, (state) => {
+          setJoining(state);
+          if (state.state === 'linked') onLinked(state.name, state.id);
+        });
+      }}
+    >
+      <label htmlFor={field} className="text-[13px] leading-[18px]">
+        {translateUi('link.add_type')}
+      </label>
+      <div className="flex gap-2">
+        <input
+          id={field}
+          value={typed}
+          maxLength={16}
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          placeholder="ABCD 2345"
+          onChange={(e) => {
+            setTyped(e.currentTarget.value.toUpperCase());
+            if (!busy) setJoining(null);
+          }}
+          className="h-8 min-w-0 flex-1 rounded-[11px] border-0 bg-(--alert-field) px-2.5 font-mono text-[14px] leading-5 tracking-[0.08em] text-primary outline-none placeholder:text-secondary"
+        />
+        <button type="submit" disabled={busy || !typed.trim()} className="h-8 flex-none rounded-pill bg-key px-4 text-[13px] font-medium text-white enabled:hover:brightness-110 enabled:active:brightness-90 disabled:opacity-40">
+          {translateUi('link.add_join')}
+        </button>
+      </div>
+      <p role="status" className={`min-h-4 text-[12px] leading-4 text-balance ${joining?.state === 'failed' ? 'text-destructive' : 'text-secondary'}`}>
+        {busy ? translateUi('link.linking') : joining?.state === 'failed' ? translateUi(WHY[joining.why]) : ''}
+      </p>
+    </form>
   );
 }

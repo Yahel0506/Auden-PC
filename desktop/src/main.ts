@@ -3,6 +3,7 @@ import { chromeUserAgent, EXTENSION_ORIGIN, extensionStorage, setTabsHost } from
 
 import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, session } from 'electron';
 import { existsSync, statSync } from 'node:fs';
+import { hostname } from 'node:os';
 import { join, normalize, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { errorResponse, isBridgeRequest, type BridgeEvent, type Capability } from '@bitchord/shared/bridge';
@@ -280,7 +281,7 @@ function createMainWindow(): void {
     icon: join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: {
       preload: join(__dirname, 'preload.cjs'),
-      additionalArguments: [`--system-chrome=${JSON.stringify(systemChrome(x11))}`],
+      additionalArguments: [`--system-chrome=${JSON.stringify(systemChrome(x11))}`, `--device-name=${encodeURIComponent(hostname())}`],
       zoomFactor: UI_ZOOM,
       sandbox: true,
       contextIsolation: true,

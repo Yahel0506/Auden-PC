@@ -22,10 +22,13 @@ import {
  * ask for the extension, and gives its Settings page the app's own settings
  * (app/src/desktop.ts).
  */
+const nameArgument = process.argv.find((a) => a.startsWith('--device-name='))?.slice('--device-name='.length);
 const chromeArgument = process.argv.find((a) => a.startsWith('--system-chrome='))?.slice('--system-chrome='.length);
 
 contextBridge.exposeInMainWorld('bitchordDesktop', {
   platform: process.platform,
+  /** What the system calls this computer: its name in Auden Connect until the listener gives it another. */
+  deviceName: nameArgument ? decodeURIComponent(nameArgument) : undefined,
   /** The desktop's menu bar and window button order (systemChrome.ts). */
   systemChrome: chromeArgument ? JSON.parse(chromeArgument) : undefined,
   settings: {

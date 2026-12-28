@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { usePins } from '@/auden/playlists/pins';
 import { createPlaylist } from '@/auden/playlists/store';
 import { linkChannel, seal } from './crypto';
-import { recordChanges, startLink } from './link';
+import { ready, recordChanges, startLinks } from './link';
 import { useLink, type PhoneLink } from './store';
 import { librarySync, type Index } from './sync';
 
@@ -28,7 +28,7 @@ const START = Date.UTC(2026, 11, 1);
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: START });
-  useLink.setState({ link, sync: true });
+  useLink.setState({ net: null, keys: null, secrets: {}, said: {}, link, sync: true });
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -56,7 +56,8 @@ it('dates a change when it is made, with the conversation stopped and syncing of
 
 it('takes no word of what the phone has from one of another version', async () => {
   const told = vi.spyOn(librarySync(), 'told');
-  const stop = startLink(link);
+  await ready();
+  const stop = startLinks();
   const { key } = await linkChannel(link.secret);
   await vi.waitFor(() => expect(wire.hear).not.toBeNull());
   const say = async (message: unknown) => {
@@ -68,7 +69,7 @@ it('takes no word of what the phone has from one of another version', async () =
   await say({ k: 'ack', c: 'item', r });
   await say({ k: 'hi', v: 2, sync: true });
   await say({ k: 'ack', c: 'artist', r });
-  await vi.waitFor(() => expect(told).toHaveBeenCalledWith('artist', r));
+  await vi.waitFor(() => expect(told).toHaveBeenCalledWith('phone', 'artist', r));
   expect(told).toHaveBeenCalledTimes(1);
   stop();
 });

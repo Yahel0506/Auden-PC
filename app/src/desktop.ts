@@ -206,6 +206,8 @@ export interface ListedDownloadFile {
 
 interface DesktopApi {
   platform: string;
+  /** What the system calls this computer: its name among the listener's devices until they give it another. */
+  deviceName?: string;
   settings: {
     get(): Promise<DesktopSettings>;
     set(change: Partial<DesktopSettings>): Promise<DesktopSettings>;

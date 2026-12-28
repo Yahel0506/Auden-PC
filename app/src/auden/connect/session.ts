@@ -8,6 +8,7 @@ import {
   type ServerMessage,
 } from '@bitchord/shared/auden-connect';
 import { config } from '@/config';
+import { desktop } from '@/desktop';
 import type { Track } from '@/data/music/types';
 import type { QueueEntry, QueueSource } from '@/playback/queue/timeline';
 import { deviceId, useParty } from '@/party/listenTogether';
@@ -64,7 +65,7 @@ export function platform(): ConnectPlatform {
 }
 
 export function deviceName(): string {
-  if (config.desktop) return 'Auden PC';
+  if (config.desktop) return desktop?.deviceName?.trim().slice(0, 80) || 'Auden PC';
   const ua = navigator.userAgent;
   const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
   const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '';
