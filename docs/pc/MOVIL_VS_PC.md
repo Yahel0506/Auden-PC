@@ -30,6 +30,25 @@
 | Carrusel de portadas y portada en reposo al pausar | Como el móvil |
 | Textos en español | Lo que quedaba en inglés está en los catálogos |
 
+## Añadido en la 0.2.0 (2026-12-28)
+
+| Función del móvil 2.5.0 y 2.5.1 | En el PC |
+|---|---|
+| Fondos del reproductor: Mesh Gradient, difuminado y continuación de la portada | Los tres, estáticos o animados. No está el reactivo al audio |
+| Interruptores, barras y selectores de cristal; menús elásticos; apertura real del reproductor | Iguales, con el ratón en lugar del dedo |
+| Letra Inter y selector de fuentes | Sin «Clásica» (SF Pro), por su licencia |
+| Rewind (antes Replay) y su pantalla sin datos | Igual |
+| Imágenes y menús para compartir | Guardar y Copiar en lugar del menú del sistema |
+| Proveedor de letras favorito por canción | Igual |
+| Caja de calidad | Solo la calidad; desde ella se llega a la ruta de audio |
+| Canvas y portadas animadas sin conexión | Se eligen por separado |
+| Transición de AutoMix elegida a mano | Igual, en la mezcla en curso y en Ajustes › Reproducción |
+| Cuenta e integraciones | Perfil que se edita en su tarjeta y una página por servicio |
+| YouTube Music: sincronizar lo que escuchas | Igual, también lo que se oyó sin conexión |
+| Connect: barra, origen y reproducción automática | [CONNECT_NOW.md](../CONNECT_NOW.md) |
+| Connect: red de dispositivos | [CONNECT_NETWORK.md](../CONNECT_NETWORK.md) |
+| Filas en Chromecast | No aplica: el PC no transmite a Chromecast |
+
 ## Revisión de la interfaz (2026-12-22, tarde)
 
 «Visto» quiere decir que la captura se abrió y se comparó; lo demás se dice.
