@@ -69,7 +69,7 @@ class YearPoster extends ReplayPoster {
     holder: string,
     covers: ReadonlyMap<string, Cover>,
   ) {
-    super(c, shareType(true), year.data.summary, holder, covers, AUDEN_REWIND);
+    super(c, shareType(true), year.data.summary, holder, covers);
   }
 
   draw(slide: YearSlide): void {
@@ -126,14 +126,14 @@ class YearPoster extends ReplayPoster {
   }
 
   private tease(title: string, detail: string): void {
-    this.header(this.product);
+    this.header(AUDEN_REWIND);
     this.say([...this.lines(title, this.type.display(124), 0), ...this.lines(detail, this.type.text(48), 104)]);
   }
 
   // ── Cards ───────────────────────────────────────────────────────────────
 
   private opener(): void {
-    this.header(this.product);
+    this.header(AUDEN_REWIND);
     this.fan(FAN_TOP);
     this.say(
       [
@@ -146,7 +146,7 @@ class YearPoster extends ReplayPoster {
   }
 
   private yearMinutes(): void {
-    this.header(this.product);
+    this.header(AUDEN_REWIND);
     this.fan(FAN_TOP);
     const { minutes, hours } = this.summary;
     const days = minutes / 1_440;
@@ -163,7 +163,7 @@ class YearPoster extends ReplayPoster {
   }
 
   private busiestDay(): void {
-    this.header(this.product);
+    this.header(AUDEN_REWIND);
     const { busiestDay, busiestDayMs } = this.summary;
     if (!busiestDay) return;
     const minutes = Math.trunc(busiestDayMs / 60_000);
@@ -179,12 +179,12 @@ class YearPoster extends ReplayPoster {
   private busiestSong(): void {
     const song = this.year.data.busiestDaySong;
     if (!song) return;
-    this.header(this.product);
+    this.header(AUDEN_REWIND);
     this.picture(song.thumbnailUrl, false, [...this.lines(song.title, this.type.display(84), 0, 2), ...this.lines(song.artist, this.type.text(46), 72, 1)], tr('busiest_song_start'));
   }
 
   private clock(): void {
-    this.header(this.product);
+    this.header(AUDEN_REWIND);
     const { peakHour } = this.summary;
     if (peakHour === null) return;
     const chart = 560;
@@ -193,7 +193,7 @@ class YearPoster extends ReplayPoster {
   }
 
   private personality(): void {
-    this.header(this.product);
+    this.header(AUDEN_REWIND);
     if (!this.year.personality) return;
     const key = PERSONALITIES[this.year.personality];
     this.say([
@@ -204,7 +204,7 @@ class YearPoster extends ReplayPoster {
   }
 
   private songTease(): void {
-    this.header(this.product);
+    this.header(AUDEN_REWIND);
     const songs = this.summary.distinctSongs;
     this.say([
       { text: tr('song_tease_start'), ink: this.type.text(48), lead: 0 },
@@ -215,7 +215,7 @@ class YearPoster extends ReplayPoster {
   }
 
   private discovery(): void {
-    this.header(this.product);
+    this.header(AUDEN_REWIND);
     const { distinctSongs, distinctArtists, distinctAlbums } = this.summary;
     this.say([
       { text: tr('discovery_start'), ink: this.type.text(48), lead: 0 },

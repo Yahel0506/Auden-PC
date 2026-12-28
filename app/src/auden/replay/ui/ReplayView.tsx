@@ -1,4 +1,4 @@
-import { BcPlay, BcShuffle, MdIosShare, MdKeyboardArrowDown, SfArrowBack, SfChevronRight } from '@/components/icons/mobile';
+import { BcPlay, BcShuffle, MdIosShare, MdKeyboardArrowDown, SfArrowBack, SfChevronRight, SfClock } from '@/components/icons/mobile';
 import { useRef, useState } from 'react';
 import { t as translateUi, locale as appLocale } from '@/auden/backup/ui/i18n';
 import { Artwork } from '@/components/music/Artwork';
@@ -10,7 +10,6 @@ import { toast } from '@/state/toast';
 import { PageHeader } from '@/components/PageHeader';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { SquareLockup } from '@/components/music/Lockups';
-import { EmptyState } from '@/components/music/States';
 import { playList, shuffleList, type ListContext } from '@/components/music/play';
 import { TrackList } from '@/components/music/TrackList';
 import { ShelfScroller, ShelfTitle } from '@/components/music/ShelfView';
@@ -443,7 +442,7 @@ export function ReplayView({ summary, loading, period, offset, back, onPeriod, o
           {menu && (
             <PeriodMenu anchor={menu} period={period} offset={offset} back={back} today={today} onOffset={onOffset} onClose={() => setMenu(null)} />
           )}
-          <div className="ms-auto flex gap-2">
+          {!showEmpty && <div className="ms-auto flex gap-2">
             <button
               type="button"
               disabled={queue.length === 0}
@@ -462,15 +461,19 @@ export function ReplayView({ summary, loading, period, offset, back, onPeriod, o
               <BcShuffle size={15} />
               {translateUi('local_playlist_page.shuffle')}
             </button>
-          </div>
+          </div>}
         </div>
 
         {loading && <PlainSkeleton />}
         {showEmpty && (
-          <EmptyState
-            title={translateUi('replay.not_enough_listening')}
-            detail={translateUi(period === ReplayPeriod.WEEK ? 'replay.not_enough_this_week' : 'replay.not_enough_this_month')}
-          />
+          <div className="grid min-h-[46vh] place-content-center justify-items-center gap-2 px-(--body-gutter) text-center" role="status">
+            <SfClock size={44} className="mb-2 text-secondary opacity-65" aria-hidden />
+            <p className="type-title-2-emphasized">{translateUi('replay.not_enough_listening')}</p>
+            {/* Only the stretch still running can be filled. */}
+            <p className="max-w-[38ch] text-balance type-body text-secondary">
+              {translateUi(offset < 0 ? 'replay.empty_description' : period === ReplayPeriod.WEEK ? 'replay.not_enough_this_week' : 'replay.not_enough_this_month')}
+            </p>
+          </div>
         )}
 
         {summary && !summary.isEmpty && (

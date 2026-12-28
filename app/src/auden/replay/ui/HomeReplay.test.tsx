@@ -57,13 +57,13 @@ describe('Home Replay entry points', () => {
     expect(link?.getAttribute('href')).toBe('/replay/year');
     expect(link?.textContent).toContain('2026');
     expect(link?.textContent).toContain('REPLAY');
-    expect(link?.getAttribute('aria-label')).toBe('Replay 2026');
+    expect(link?.getAttribute('aria-label')).toBe('Rewind 2026');
   });
 
   it('outside the season the header chip opens the Replay page', () => {
     render(<ReplayChip />);
     const link = host.querySelector('a');
     expect(link?.getAttribute('href')).toBe('/replay');
-    expect(link?.textContent).toBe('Replay');
+    expect(link?.textContent).toBe('Rewind');
   });
 });

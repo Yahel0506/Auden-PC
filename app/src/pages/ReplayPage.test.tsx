@@ -126,7 +126,7 @@ describe('ReplayPage', () => {
     // The minutes card, the top song and the top artist of the week.
     expect(text()).toContain('Minutes listened');
     expect(text()).toContain('Other Song');
-    expect(host.querySelector('h1')?.textContent).toBe('Replay');
+    expect(host.querySelector('h1')?.textContent).toBe('Rewind');
   });
 
   it('switches to the month and recomputes the period from the same listening', async () => {
@@ -151,7 +151,7 @@ describe('ReplayPage', () => {
     await flush();
 
     expect(text()).toContain('Not enough listening yet');
-    expect(text()).toContain('Play a few more songs this week to unlock your Replay.');
+    expect(text()).toContain('Play a few more songs this week to unlock your Auden Rewind.');
     expect(text()).not.toContain('Minutes listened');
   });
 });
