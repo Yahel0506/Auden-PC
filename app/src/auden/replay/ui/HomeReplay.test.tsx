@@ -56,7 +56,7 @@ describe('Home Replay entry points', () => {
     const link = host.querySelector('a');
     expect(link?.getAttribute('href')).toBe('/replay/year');
     expect(link?.textContent).toContain('2026');
-    expect(link?.textContent).toContain('REPLAY');
+    expect(link?.textContent).toContain('REWIND');
     expect(link?.getAttribute('aria-label')).toBe('Rewind 2026');
   });
 

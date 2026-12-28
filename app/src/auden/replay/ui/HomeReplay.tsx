@@ -116,7 +116,7 @@ function Rim({ moving }: { moving: boolean }) {
 
 /**
  * The year story's way in, at the top of Home while it is on offer (ReplayYearBanner.kt): the logo's drops, in the
- * phone's own looping clip, on black whatever the theme; the year in large type and REPLAY small above it. Opens the story.
+ * phone's own looping clip, on black whatever the theme; the year in large type and REWIND small above it. Opens the story.
  */
 export function ReplayYearBanner({ year }: { year: number }) {
   const title = translateUi('replay.title');
@@ -150,7 +150,7 @@ export function ReplayYearBanner({ year }: { year: number }) {
         />
         <span aria-hidden="true" className="replay-edge rounded-[26px]" />
         <div className="absolute inset-0 flex translate-y-[19px] flex-col items-center justify-center">
-          <span className="text-[15px] leading-5 font-black tracking-[2px]">REPLAY</span>
+          <span className="text-[15px] leading-5 font-black tracking-[2px]">REWIND</span>
           <span className="translate-y-[-0.13em] leading-none font-black tracking-[-3px] [font-size:min(132px,35cqw)]">{year}</span>
         </div>
         <Rim moving={moving} />

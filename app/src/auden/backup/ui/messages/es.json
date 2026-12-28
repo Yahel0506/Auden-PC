@@ -2221,5 +2221,6 @@
   "mix.echo_detail": "El último golpe se repite sobre la siguiente canción",
   "mix.crossfade_detail": "Una canción baja mientras la otra sube",
   "mix.none_detail": "La siguiente empieza cuando esta termina",
-  "mix.footer": "Cuando a dos canciones no les queda la que elegiste, Automix usa la suya. También puedes cambiar solo la siguiente desde el resumen de Automix, en el reproductor."
+  "mix.footer": "Cuando a dos canciones no les queda la que elegiste, Automix usa la suya. También puedes cambiar solo la siguiente desde el resumen de Automix, en el reproductor.",
+  "ui.quality_details": "Detalles de la calidad de audio"
 }

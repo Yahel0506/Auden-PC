@@ -2221,5 +2221,6 @@
   "mix.echo_detail": "The last beat echoes away over the next song",
   "mix.crossfade_detail": "One song fades out while the next fades in",
   "mix.none_detail": "The next song starts when this one ends",
-  "mix.footer": "When two songs can't take the one you chose, Automix uses its own. You can also change just the next one from the Automix overview in the player."
+  "mix.footer": "When two songs can't take the one you chose, Automix uses its own. You can also change just the next one from the Automix overview in the player.",
+  "ui.quality_details": "Audio quality details"
 }

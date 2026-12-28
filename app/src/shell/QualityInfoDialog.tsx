@@ -3,13 +3,11 @@ import { useUpgrades } from '@/addons/upgrade';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { DialogButton } from '@/components/Dialog';
 import { Modal } from '@/components/Modal';
-import { compactCount } from '@/data/music/songInfo';
-import type { Track } from '@/data/music/types';
 import { usePlayer, type NowPlaying } from '@/state/player';
 import { useUi } from '@/state/ui';
 import { formatSampleRate } from './audioPipeline';
 import { qualityLabel, qualityOf } from './quality';
-import { InfoRow, useSongFacts } from './SongInfoDialog';
+import { InfoRow } from './SongInfoDialog';
 
 const close = () => useUi.getState().setQualityInfoOpen(false);
 
@@ -29,18 +27,17 @@ export function streamRows(stream: NowPlaying['stream'], format: string | null):
 }
 
 /**
- * What the player's quality bubble turns into (QualityInfoAlert on the phone, AUD-51): the quality the song is heard in, as
- * measured on the stream being decoded, and under it the song's own facts. The path the sound takes is a press further.
+ * What the player's quality card turns into (QualityInfoAlert on the phone, AUD-51): the quality the song is heard in, as
+ * measured on the stream being decoded, and nothing else: plain lines on the glass, a hairline between them. The path the
+ * sound takes is a press further.
  */
-function QualityInfo({ track }: { track: Track }) {
+function QualityInfo() {
   const nowPlaying = usePlayer((s) => s.nowPlaying);
   const isBitPerfect = usePlayer((s) => !s.mixing && Boolean(s.exclusiveState?.active));
   const upgrading = useUpgrades((s) => !!nowPlaying && s.upgrading.includes(nowPlaying.videoId));
-  const { info, loading } = useSongFacts(track);
   const stream = nowPlaying?.stream ?? null;
   const quality = qualityOf(stream, upgrading);
-  const title = isBitPerfect ? 'Bit-Perfect' : quality ? qualityLabel(quality) : translateUi('ui.song_info');
-  const artists = track.artists.map((a) => a.name).join(', ');
+  const title = isBitPerfect ? 'Bit-Perfect' : quality ? qualityLabel(quality) : translateUi('settings_group.audio');
   const sound = streamRows(stream, nowPlaying?.format ?? null);
 
   useEffect(() => {
@@ -56,30 +53,12 @@ function QualityInfo({ track }: { track: Track }) {
 
   return (
     <Modal role="dialog" aria-label={title} onClose={close}>
-      <header className="shrink-0 px-6 pt-5 pb-3 text-center">
-        <h2 className="type-[600_16px/20px]">{title}</h2>
-        <p className="mt-1 line-clamp-2 type-[400_13px/17px] text-secondary">{track.title}</p>
-        {artists && <p className="truncate type-[400_13px/17px] text-secondary">{artists}</p>}
-      </header>
-      <div className="min-h-0 slim-scroll overflow-y-auto px-6 pb-1">
-        {sound.length > 0 && (
-          <dl className="border-t border-(--menu-separator)">
-            {sound.map(([label, value]) => (
-              <InfoRow key={label} label={label} value={value} />
-            ))}
-          </dl>
-        )}
-        {/* The title says it already where there is no quality to announce. */}
-        {(quality || isBitPerfect) && (
-          <h3 className="border-t border-(--menu-separator) pt-4 pb-1 type-[600_13px/18px] text-secondary">{translateUi('ui.song_info')}</h3>
-        )}
-        <dl>
-          <InfoRow label={translateUi('song_info.album')} value={info?.album ?? track.album?.name} loading={loading} />
-          <InfoRow label={translateUi('song_info.release_date')} value={info?.releaseDate ?? info?.releaseYear} loading={loading} />
-          <InfoRow label={translateUi('song_info.views')} value={info?.views ? compactCount(info.views) : null} loading={loading} />
-          <InfoRow label={translateUi('song_info.likes')} value={info?.likes} loading={loading} />
-        </dl>
-      </div>
+      <h2 className="shrink-0 px-6 pt-5 pb-3 text-center type-[600_16px/20px]">{title}</h2>
+      <dl className="min-h-0 slim-scroll overflow-y-auto px-6 pb-1">
+        {sound.map(([label, value]) => (
+          <InfoRow key={label} label={label} value={value} />
+        ))}
+      </dl>
       <div className="flex shrink-0 justify-end gap-2 px-5 pt-3 pb-5">
         <DialogButton
           onClick={() => {
@@ -97,12 +76,12 @@ function QualityInfo({ track }: { track: Track }) {
   );
 }
 
-/** Mounted once in AppShell. It follows the queue, as the bubble does. */
+/** Mounted once in AppShell. It follows the queue, as the card does. */
 export function QualityInfoDialog() {
   const open = useUi((s) => s.qualityInfoOpen);
-  const track = usePlayer((s) => s.queue[s.index]?.track ?? null);
+  const playing = usePlayer((s) => s.queue[s.index] !== undefined);
   useEffect(() => {
-    if (open && !track) close();
-  }, [open, track]);
-  return open && track ? <QualityInfo track={track} /> : null;
+    if (open && !playing) close();
+  }, [open, playing]);
+  return open && playing ? <QualityInfo /> : null;
 }

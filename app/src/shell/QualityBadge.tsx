@@ -243,7 +243,7 @@ export function BitPerfectMark({
 /** The white band crossing a confirmed badge's word (the phone's ShimmerText). */
 const shine: CSSProperties = {
   backgroundImage:
-    'linear-gradient(90deg, rgb(255 255 255 / 0.75) 0%, rgb(255 255 255 / 0.75) 40%, rgb(255 255 255) 50%, rgb(255 255 255 / 0.75) 60%, rgb(255 255 255 / 0.75) 100%)',
+    'linear-gradient(90deg, rgb(255 255 255 / 0.85) 0%, rgb(255 255 255 / 0.85) 40%, rgb(255 255 255) 50%, rgb(255 255 255 / 0.85) 60%, rgb(255 255 255 / 0.85) 100%)',
   backgroundSize: '200% 100%',
   backgroundClip: 'text',
   WebkitBackgroundClip: 'text',
@@ -251,9 +251,9 @@ const shine: CSSProperties = {
 };
 
 /**
- * The quality badge, in a small bubble of its own, flat as the player's other buttons: the full label under the
- * full-screen seek bar, or the icon alone beside the song's name in the bar (`compact`). Pressed, the bubble turns into
- * the song's information (QualityInfoDialog).
+ * The quality badge, on a small card of its own that blurs and lightens what is behind it and is not the glass: the full
+ * label under the full-screen seek bar, clear of it, or the icon alone beside the song's name in the bar (`compact`).
+ * Pressed, the card turns into the dialog of glass with the quality's figures (QualityInfoDialog).
  */
 export function QualityBadge({ className = '', compact = false }: { className?: string; compact?: boolean }) {
   const stream = usePlayer((s) => s.nowPlaying?.stream ?? null);
@@ -300,8 +300,8 @@ export function QualityBadge({ className = '', compact = false }: { className?: 
       ? 'text-primary/75'
       : 'text-secondary'
     : confirmed || upgradingWave
-      ? 'text-white/90'
-      : 'text-white/65';
+      ? 'text-white'
+      : 'text-white/85';
 
   const glyph =
     bitPerfect || upgradingToBitPerfect ? (
@@ -325,15 +325,15 @@ export function QualityBadge({ className = '', compact = false }: { className?: 
   };
 
   const infoTitle = bitPerfect
-    ? `Bit-Perfect · ${getCachedExclusiveCapabilities().backendLabel}${exclusive?.deviceName ? ` (${exclusive.deviceName})` : ''} — ${translateUi('ui.song_info')}`
-    : `${label} — ${translateUi('ui.song_info')}`;
+    ? `Bit-Perfect · ${getCachedExclusiveCapabilities().backendLabel}${exclusive?.deviceName ? ` (${exclusive.deviceName})` : ''} — ${translateUi('ui.quality_details')}`
+    : `${label} — ${translateUi('ui.quality_details')}`;
 
   if (compact) {
     return (
       <button
         type="button"
         onClick={openInfo}
-        className={`pointer-events-auto inline-flex shrink-0 h-4 animate-enter motion-reduce:animate-none cursor-pointer items-center rounded-pill bg-quinary px-[5px] transition-[background-color] hover:bg-quaternary ${className}`}
+        className={`pointer-events-auto inline-flex shrink-0 h-4 animate-enter motion-reduce:animate-none cursor-pointer items-center rounded-[5px] bg-quinary px-[5px] transition-[background-color] hover:bg-quaternary ${className}`}
         title={infoTitle}
         aria-label={infoTitle}
         aria-haspopup="dialog"
@@ -347,7 +347,7 @@ export function QualityBadge({ className = '', compact = false }: { className?: 
     <button
       type="button"
       onClick={openInfo}
-      className={`pointer-events-auto inline-flex -my-[5.5px] h-[25px] animate-enter motion-reduce:animate-none cursor-pointer items-center gap-1 rounded-pill bg-quinary px-[11px] whitespace-nowrap transition-[background-color] duration-100 ease-in hover:bg-quaternary ${className}`}
+      className={`pointer-events-auto inline-flex -mb-[9px] h-[23px] animate-enter motion-reduce:animate-none cursor-pointer items-center gap-1 rounded-[8px] bg-white/18 px-2.5 whitespace-nowrap backdrop-blur-[18px] transition-[background-color] duration-100 ease-in hover:bg-white/24 ${className}`}
       title={infoTitle}
       aria-label={infoTitle}
       aria-haspopup="dialog"
@@ -359,7 +359,7 @@ export function QualityBadge({ className = '', compact = false }: { className?: 
             {label}
           </span>
         ) : (
-          <span className={upgradingWave ? 'text-white/75 animate-badge-pulse' : 'text-white/65'}>{label}</span>
+          <span className={upgradingWave ? 'text-white/90 animate-badge-pulse' : 'text-white/85'}>{label}</span>
         )}
       </span>
     </button>
