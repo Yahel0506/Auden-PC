@@ -9,12 +9,15 @@ import {
 } from '@bitchord/shared/auden-connect';
 import { config } from '@/config';
 import type { Track } from '@/data/music/types';
+import type { QueueEntry, QueueSource } from '@/playback/queue/timeline';
 import { deviceId, useParty } from '@/party/listenTogether';
 import { isRestoredPlayback } from '@/state/player';
 import {
+  adoptAutoplay,
   adoptShuffleOrder,
   canonicalOrderOf,
   connectPlayer,
+  getAudio,
   getPlayhead,
   isMirrored,
   mirrorPlayer,
@@ -25,8 +28,10 @@ import {
   type MirrorView,
 } from '@/state/player';
 import { ConnectClient, type ConnectStatus } from './client';
+import { useMoods } from '@/auden/autoplay/moodStore';
+import { afterCommand, encodeSide, lettersOf, parseSide, saysNoMoreThan, tiersOf, toConnectSource, toQueueSource, type ConnectNow, type ConnectSource, type SideMessage } from './now';
 import { applyOptimistic } from './optimistic';
-import { remotePlayheadSec, useConnect } from './store';
+import { remoteClock, remotePlayheadSec, useConnect } from './store';
 import { isShareable as isShareableSource } from '@/playback/source';
 
 /**
@@ -97,15 +102,23 @@ const isShareable = (track: Track): boolean =>
 const BEHIND = 10;
 const AHEAD = 89;
 
-/** What this browser is playing, as the protocol states it; null when there is nothing to share. */
-export function localState(): PlaybackState | null {
+/** The rows of the player's queue that the room is told of, and the playing one among them. */
+function sharedRows(): { slice: QueueEntry[]; index: number } | null {
   const p = usePlayer.getState();
   const current = p.queue[p.index];
   if (!p.nowPlaying || !current || !isShareable(current.track)) return null;
   const from = Math.max(0, p.index - BEHIND);
   const slice = p.queue.slice(from, p.index + AHEAD + 1).filter((e) => isShareable(e.track));
   const index = slice.findIndex((e) => e.entryId === current.entryId);
-  if (index < 0) return null;
+  return index < 0 ? null : { slice, index };
+}
+
+/** What this browser is playing, as the protocol states it; null when there is nothing to share. */
+export function localState(): PlaybackState | null {
+  const p = usePlayer.getState();
+  const rows = sharedRows();
+  if (!rows) return null;
+  const { slice, index } = rows;
   published = slice.map((e) => e.entryId);
   const head = getPlayhead();
   return {
@@ -121,15 +134,123 @@ export function localState(): PlaybackState | null {
   };
 }
 
+/** Where a queue came from when the other device can't say: an older version. */
+const CONNECT_SOURCE: QueueSource = { title: 'Auden Connect', type: 'queue' };
+
 const IDLE: PlaybackState = { queue: [], index: -1, positionMs: 0, isPlaying: false, volume: 1, shuffle: false, repeat: 'off' };
 
 function send(message: ClientMessage): boolean {
   return client?.send(message) ?? false;
 }
 
+// ---- Beside the state (now.ts) --------------------------------------------------------------
+
+/** What each device last said of itself: one that isn't the active one yet says it right before its claim. */
+const nows = new Map<string, ConnectNow>();
+/** What the others were last told. */
+let told: ConnectNow | null = null;
+/** The active device that has been asked for its `now`: once each, an older version never answers. */
+let asked: string | null = null;
+/** Where the queue of a device's next `load` comes from. */
+let loading: { from: string; song: string; source: ConnectSource; at: number } | null = null;
+let tellTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** The real clock is told again when it is this far from what the others work out. */
+const DRIFT_MS = 400;
+const DRIFT_CHECK_MS = 5_000;
+const LOAD_SOURCE_MS = 10_000;
+
+const serverNow = () => Date.now() + useConnect.getState().offsetMs;
+
+/** What this browser is playing, the part a state doesn't hold. */
+function localNow(): ConnectNow | null {
+  const p = usePlayer.getState();
+  const rows = sharedRows();
+  if (!rows || !p.nowPlaying) return null;
+  const head = getPlayhead();
+  const audioSec = getAudio()?.duration;
+  const lengthSec = p.status !== 'loading' && audioSec && Number.isFinite(audioSec) ? audioSec : p.nowPlaying.durationSec;
+  const moods = useMoods.getState();
+  const source = toConnectSource(rows.slice[rows.index]!.source);
+  return {
+    song: rows.slice[rows.index]!.track.videoId,
+    positionMs: Math.max(0, Math.round((head?.sec ?? 0) * 1000)),
+    atServerMs: serverNow(),
+    moving: p.status === 'playing' && !!head && !head.paused,
+    ...(lengthSec > 0 && { lengthMs: Math.round(lengthSec * 1000) }),
+    // The name of the way it got here isn't where it comes from.
+    ...(source && source.title !== CONNECT_SOURCE.title && { source }),
+    auto: { on: p.autoplay, chips: [...moods.chips], chip: moods.selected, loading: moods.loading },
+    tiers: lettersOf(rows.slice.map((e) => e.tier)),
+  };
+}
+
+const sendSide = (to: string, message: SideMessage): boolean => send({ type: 'data', to, data: encodeSide(message) });
+
+/** Tells [to], or every other device that is on, this moment's `now`; [ifNews]: only when they couldn't work it out. */
+function tellNow(to: string | null = null, ifNews = false): void {
+  const now = localNow();
+  if (!now || (ifNews && told && saysNoMoreThan(now, told, DRIFT_MS))) return;
+  const { devices, myId } = useConnect.getState();
+  if (!to) told = now;
+  for (const id of to ? [to] : devices.filter((d) => d.online && d.deviceId !== myId).map((d) => d.deviceId)) sendSide(id, { k: 'now', now });
+}
+
+function tellSoon(): void {
+  if (tellTimer) clearTimeout(tellTimer);
+  tellTimer = setTimeout(() => iAmActive() && !applying && tellNow(null, true), 120);
+}
+
+/** The active device's `now` is the one the screen goes by; one that hasn't said any is asked for it, once. */
+function adoptNow(): void {
+  const { activeId, myId, remote, now } = useConnect.getState();
+  if (!activeId || activeId === myId) {
+    if (now) useConnect.setState({ now: null });
+    return;
+  }
+  const theirs = nows.get(activeId) ?? null;
+  // Right after a release this screen keeps what it was playing: where it comes from, until the other device says so.
+  if (theirs && theirs !== now) useConnect.setState({ now: theirs });
+  if (!theirs && remote && asked !== activeId) {
+    asked = activeId;
+    sendSide(activeId, { k: 'now?' });
+  }
+}
+
+function onSide(from: string, data: string): void {
+  const message = parseSide(data);
+  if (!message) return;
+  const active = iAmActive();
+  switch (message.k) {
+    case 'now':
+      nows.set(from, message.now);
+      adoptNow();
+      break;
+    case 'now?':
+      if (active) tellNow(from);
+      break;
+    case 'auto':
+      if (active) usePlayer.getState().setAutoplay(message.on);
+      break;
+    case 'chip': {
+      const { chips } = useMoods.getState();
+      const chip = message.chip === null ? null : chips.find((c) => c === message.chip);
+      if (active && chip !== undefined) {
+        useMoods.getState().setSelected(chip);
+        usePlayer.getState().refillAutoplayAnew();
+      }
+      break;
+    }
+    case 'load':
+      loading = { from, song: message.song, source: message.source, at: Date.now() };
+      break;
+  }
+}
+
 /** The active device says where it is. */
 function publish(): void {
   if (!iAmActive() || applying) return;
+  tellNow();
   send({ type: 'state', state: localState() ?? { ...IDLE, volume: usePlayer.getState().volume } });
 }
 
@@ -150,22 +271,32 @@ function claimIfPlaying(): void {
   const state = localState();
   // Sounding, not merely loading: the last session being put back after a reload loads without anyone asking for sound.
   if (!state?.isPlaying || (p.status !== 'playing' && p.status !== 'buffering')) return;
-  useConnect.setState({ activeId: myId, remote: null });
+  useConnect.setState({ activeId: myId, remote: null, now: null });
+  tellNow();
   send({ type: 'claim', state });
 }
 
 function takeover(state: PlaybackState | null, play: boolean): void {
-  const { myId } = useConnect.getState();
+  const { myId, activeId, now } = useConnect.getState();
+  // What the device that had the music last said of it: the state alone doesn't hold where it comes from.
+  const theirs = (activeId && activeId !== myId ? nows.get(activeId) : null) ?? now;
+  const song = state?.queue[state.index]?.videoId;
+  const kept = theirs && state && (theirs.song === song || theirs.tiers.length === state.queue.length) ? theirs : null;
   const loads = !!state && state.index >= 0 && state.queue.length > 0;
   // Leaving the mirror and loading the same session is one move: nothing in between is the user's.
   if (loads) applying = true;
   mirrorPlayer.leave();
-  useConnect.setState({ activeId: myId, remote: null });
+  useConnect.setState({ activeId: myId, remote: null, now: null });
   if (!loads || !state) return;
+  if (kept?.auto) {
+    adoptAutoplay(kept.auto.on);
+    const { chips } = useMoods.getState();
+    useMoods.getState().setSelected(chips.find((c) => c === kept.auto!.chip) ?? null);
+  }
   // Volume stays this browser's own: the state's is the device that played it.
   usePlayer.setState({ shuffle: state.shuffle, repeat: state.repeat });
   void connectPlayer
-    .load(state.queue.map(toTrack), state.index, state.positionMs / 1000, play, { title: 'Auden Connect', type: 'queue' })
+    .load(state.queue.map(toTrack), state.index, state.positionMs / 1000, play, kept?.source ? toQueueSource(kept.source) : CONNECT_SOURCE, kept ? tiersOf(kept.tiers, state.queue.length) : null)
     .finally(() => {
       applying = false;
       publish();
@@ -176,6 +307,7 @@ function takeover(state: PlaybackState | null, play: boolean): void {
 
 function release(to: string | null): void {
   const mine = localState();
+  const now = localNow();
   partyPlayer.pause();
   const { offsetMs } = useConnect.getState();
   // What this browser was playing stays on its screen, now as a mirror of the device that took over.
@@ -184,6 +316,8 @@ function release(to: string | null): void {
     useConnect.setState({
       activeId: to,
       remote: mine ? { state: mine, atServerMs: Date.now() + offsetMs } : null,
+      // Its sections and source, with no clock of its own: that is the other device's from here.
+      now: (to ? nows.get(to) : null) ?? (now && mine ? { ...now, song: '' } : null),
     });
   } finally {
     forcing = false;
@@ -192,8 +326,15 @@ function release(to: string | null): void {
 
 // ---- The mirror ---------------------------------------------------------------------------
 
-const viewOf = (state: PlaybackState): MirrorView => ({
-  tracks: state.queue.map(toTrack),
+/** The sections of the mirrored queue last known: kept while the letters for a queue that just changed are on their way. */
+const viewOf = (state: PlaybackState, now: ConnectNow | null): MirrorView => ({
+  tracks: state.queue.map((t, i) => {
+    const track = toTrack(t);
+    // Its real length, which a radio's row may not have had.
+    return i === state.index && now?.song === t.videoId && now.lengthMs ? { ...track, durationSec: now.lengthMs / 1000 } : track;
+  }),
+  source: now?.source ? toQueueSource(now.source) : CONNECT_SOURCE,
+  tiers: now ? tiersOf(now.tiers, state.queue.length) : null,
   index: state.index,
   playing: state.isPlaying,
   shuffle: state.shuffle,
@@ -209,12 +350,14 @@ function mirrorWanted(): boolean {
 
 /** The player shows what the remote is playing while another device is the active one, and goes back to itself when none is. */
 function syncMirror(): void {
-  const remote = useConnect.getState().remote;
+  const { remote, now } = useConnect.getState();
   if (remote && mirrorWanted()) {
     // Sound of its own that nobody has claimed (a local file, a party) keeps the floor; the claim follows it.
     const status = usePlayer.getState().status;
     if (!isMirrored() && !forcing && !isRestoredPlayback() && (status === 'playing' || status === 'buffering' || status === 'loading')) return;
-    mirrorPlayer.show(viewOf(remote.state));
+    mirrorPlayer.show(viewOf(remote.state, now));
+    // One switch for both: it stays as the other device has it.
+    if (now?.auto) adoptAutoplay(now.auto.on);
   } else if (isMirrored()) {
     mirrorPlayer.leave();
   }
@@ -225,10 +368,10 @@ function leaveForNewContext(): void {
   const { status, myId } = useConnect.getState();
   mirrorPlayer.leave(true);
   if (status !== 'online') {
-    useConnect.setState({ remote: null });
+    useConnect.setState({ remote: null, now: null });
     return;
   }
-  useConnect.setState({ activeId: myId, remote: null });
+  useConnect.setState({ activeId: myId, remote: null, now: null });
   // Nothing to carry yet (the new context is loading, or is a file only this browser has); its state follows.
   send({ type: 'claim', state: { ...IDLE, volume: usePlayer.getState().volume } });
 }
@@ -266,7 +409,9 @@ const mirrorHooks: MirrorHooks = {
   removeAt: (index) => void remoteCommand({ action: 'remove', value: index }),
   move: (from, to) => void remoteCommand({ action: 'move', value: from, to }),
   clearUpNext: () => void remoteCommand({ action: 'clearUpcoming' }),
-  load: (tracks, index) => {
+  setAutoplay: (on) => tellAuto({ k: 'auto', on }),
+  setMood: (chip) => tellAuto({ k: 'chip', chip }),
+  load: (tracks, index, source) => {
     // A window of a long list around the song, as a published state carries it.
     const picked = tracks[index];
     if (!picked || !isShareable(picked)) return false;
@@ -274,14 +419,31 @@ const mirrorHooks: MirrorHooks = {
     const at = list.findIndex((t) => t === picked);
     const from = Math.max(0, at - BEHIND);
     const slice = list.slice(from, at + AHEAD + 1);
-    return remoteCommand({ action: 'load', value: at - from, tracks: slice.map(toConnectTrack) });
+    const { activeId, now } = useConnect.getState();
+    const from_ = toConnectSource(source);
+    if (activeId && from_) sendSide(activeId, { k: 'load', song: picked.videoId, source: from_ });
+    const sent = remoteCommand({ action: 'load', value: at - from, tracks: slice.map(toConnectTrack) });
+    if (sent && now) useConnect.setState((s) => ({ now: s.now && { ...s.now, source: from_ } }));
+    return sent;
   },
   leave: leaveForNewContext,
   playhead: () => {
     const remote = useConnect.getState().remote;
-    return remote ? { sec: remotePlayheadSec(), paused: !remote.state.isPlaying } : null;
+    // Loading there, the clock waits though the button says it plays.
+    return remote ? { sec: remotePlayheadSec(), paused: !remote.state.isPlaying || remoteClock()?.moving === false } : null;
   },
 };
+
+/** Asks the playing device for its AutoPlay as chosen here, and shows it at once. */
+function tellAuto(message: Extract<SideMessage, { k: 'auto' | 'chip' }>): void {
+  const { activeId } = useConnect.getState();
+  if (!activeId || !sendSide(activeId, message)) return;
+  useConnect.setState((s) => {
+    const auto = s.now?.auto;
+    if (!s.now || !auto) return {};
+    return { now: { ...s.now, auto: message.k === 'auto' ? { ...auto, on: message.on } : { ...auto, chip: message.chip, loading: true } } };
+  });
+}
 
 // ---- Commands from a remote -----------------------------------------------------------------
 
@@ -291,7 +453,7 @@ function entryAt(publishedIndex: unknown): number {
   return id ? usePlayer.getState().queue.findIndex((e) => e.entryId === id) : -1;
 }
 
-function applyCommand(command: Command): void {
+function applyCommand(command: Command, from: string): void {
   const p = usePlayer.getState();
   switch (command.action) {
     case 'play':
@@ -350,7 +512,9 @@ function applyCommand(command: Command): void {
       const tracks = (command.tracks ?? []).map(toTrack);
       const at = typeof command.value === 'number' ? command.value : 0;
       // A new context, as if it had been started here: shuffle and repeat stay as they were.
-      if (tracks.length) p.playTracks(tracks, at, { title: 'Auden Connect', type: 'queue' });
+      const known = loading && loading.from === from && loading.song === tracks[at]?.videoId && Date.now() - loading.at < LOAD_SOURCE_MS ? loading.source : null;
+      loading = null;
+      if (tracks.length) p.playTracks(tracks, at, known ? toQueueSource(known) : CONNECT_SOURCE);
       break;
     }
     case 'clearUpcoming':
@@ -365,7 +529,12 @@ function applyCommand(command: Command): void {
 
 function onMessage(message: ServerMessage): void {
   switch (message.type) {
+    case 'data':
+      onSide(message.from, message.data);
+      break;
     case 'welcome': {
+      nows.clear();
+      asked = null;
       const myId = useConnect.getState().myId;
       useConnect.setState({
         devices: message.devices,
@@ -378,20 +547,24 @@ function onMessage(message: ServerMessage): void {
       else claimIfPlaying();
       break;
     }
-    case 'devices':
+    case 'devices': {
+      const wasOn = new Set(useConnect.getState().devices.filter((d) => d.online).map((d) => d.deviceId));
       useConnect.setState((s) => ({
         devices: message.devices,
         activeId: message.activeDeviceId,
         remote: message.activeDeviceId === null || message.activeDeviceId === s.myId ? null : s.remote,
       }));
+      const { myId } = useConnect.getState();
+      if (iAmActive()) for (const d of message.devices) if (d.online && d.deviceId !== myId && !wasOn.has(d.deviceId)) tellNow(d.deviceId);
       break;
+    }
     case 'state':
       if (!message.from || message.from !== useConnect.getState().myId) {
         useConnect.setState((s) => ({ remote: s.activeId === s.myId ? null : { state: message.state, atServerMs: message.serverMs } }));
       }
       break;
     case 'command':
-      if (iAmActive()) applyCommand(message.command);
+      if (iAmActive()) applyCommand(message.command, message.from);
       break;
     case 'takeover':
       takeover(message.state, message.play);
@@ -418,7 +591,10 @@ export function switchTo(targetId: string): void {
   const mine = iAmActive() ? localState() : null;
   if (iAmActive() && !mine) return;
   // The room hands over the last state it holds: make it this moment's.
-  if (mine) send({ type: 'state', state: mine });
+  if (mine) {
+    tellNow();
+    send({ type: 'state', state: mine });
+  }
   send({ type: 'transfer', to: targetId, play: mine ? mine.isPlaying : (s.remote?.state.isPlaying ?? true) });
 }
 
@@ -430,7 +606,13 @@ export function remoteCommand(command: Command): boolean {
   const s = useConnect.getState();
   if (!s.remote || s.activeId === s.myId) return false;
   const sent = send({ type: 'command', command });
-  if (sent) useConnect.setState({ remote: applyOptimistic(s.remote, command, Date.now() + s.offsetMs) });
+  if (sent) {
+    const at = Date.now() + s.offsetMs;
+    // From where the bar is, which the other device's own clock may put elsewhere than its state.
+    const held = remoteClock(s) ? { state: { ...s.remote.state, positionMs: Math.round(remotePlayheadSec(s) * 1000) }, atServerMs: at } : s.remote;
+    const remote = applyOptimistic(held, command, at);
+    useConnect.setState({ remote, now: s.now && afterCommand(s.now, command, s.remote.state, remote.state, at) });
+  }
   return sent;
 }
 
@@ -439,7 +621,7 @@ export function remoteCommand(command: Command): boolean {
 /** Joins [room], the linked phone's, until the returned function is called. */
 export function startConnect(room: string, identity: { deviceId?: string; name?: string } = {}): () => void {
   const myId = identity.deviceId ?? deviceId();
-  useConnect.setState({ myId, devices: [], activeId: null, remote: null });
+  useConnect.setState({ myId, devices: [], activeId: null, remote: null, now: null });
   const c = new ConnectClient({
     url: config.connectUrl,
     room,
@@ -452,7 +634,8 @@ export function startConnect(room: string, identity: { deviceId?: string; name?:
 
   setMirrorHooks(mirrorHooks);
   const offConnect = useConnect.subscribe((s, before) => {
-    if (s.remote !== before.remote || s.activeId !== before.activeId || s.myId !== before.myId) syncMirror();
+    if (s.remote !== before.remote || s.activeId !== before.activeId) adoptNow();
+    if (s.remote !== before.remote || s.activeId !== before.activeId || s.myId !== before.myId || s.now !== before.now) syncMirror();
   });
   const offPlayer = usePlayer.subscribe((s, before) => {
     if (iAmActive()) {
@@ -467,11 +650,19 @@ export function startConnect(room: string, identity: { deviceId?: string; name?:
         s.muted !== before.muted
       ) {
         publishSoon();
+      } else if (s.autoplay !== before.autoplay || s.nowPlaying !== before.nowPlaying) {
+        tellSoon();
       }
     } else if (s.status !== before.status || s.nowPlaying?.videoId !== before.nowPlaying?.videoId) {
       claimIfPlaying();
     }
   });
+  const offMoods = useMoods.subscribe((s, before) => {
+    if (iAmActive() && (s.chips !== before.chips || s.selected !== before.selected || s.loading !== before.loading)) tellSoon();
+  });
+  const drift = setInterval(() => {
+    if (iAmActive() && !applying) tellNow(null, true);
+  }, DRIFT_CHECK_MS);
   const onSeeked = () => publishSoon();
   document.addEventListener('seeked', onSeeked, true);
   heartbeat = setInterval(() => {
@@ -484,13 +675,20 @@ export function startConnect(room: string, identity: { deviceId?: string; name?:
     // The session shown here was another device's: with Connect gone it goes too.
     if (isMirrored()) mirrorPlayer.leave(true);
     offPlayer();
+    offMoods();
+    clearInterval(drift);
+    if (tellTimer) clearTimeout(tellTimer);
+    nows.clear();
+    told = null;
+    asked = null;
+    loading = null;
     document.removeEventListener('seeked', onSeeked, true);
     if (heartbeat) clearInterval(heartbeat);
     if (debounce) clearTimeout(debounce);
     heartbeat = null;
     c.stop();
     if (client === c) client = null;
-    useConnect.setState({ status: 'off', devices: [], activeId: null, remote: null });
+    useConnect.setState({ status: 'off', devices: [], activeId: null, remote: null, now: null });
   };
 }
 

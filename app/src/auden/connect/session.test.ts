@@ -18,7 +18,7 @@ vi.mock('./client', () => ({
     start() {}
     stop() {}
     send(m: ClientMessage) {
-      sent.push(m);
+      if (m.type !== 'data') sent.push(m);
       return true;
     }
   },
@@ -60,7 +60,9 @@ vi.mock('@/state/player', () => ({
   isMirrored: () => !!playerState.mirror,
   mirrorPlayer: { show, leave },
   setMirrorHooks: vi.fn(),
+  adoptAutoplay: vi.fn(),
   adoptShuffleOrder: vi.fn(),
+  getAudio: () => null,
   canonicalOrderOf: (entries: unknown[]) => entries,
 }));
 vi.mock('@/playback/source', () => ({ isShareable: (t: { source?: string }) => (t.source ?? 'youtube') === 'youtube' }));

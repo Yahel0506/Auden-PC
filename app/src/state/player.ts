@@ -5,6 +5,7 @@ import { extensionQueryKey } from '@/extension/useExtension';
 import { artworkAtPixels } from '@/lib/artwork';
 import { queryClient } from '@/lib/queryClient';
 import { extendStation } from '@/playback/queue/builder';
+import type { MoodId } from '@/auden/autoplay/mood';
 import { songsFor, useMoods } from '@/auden/autoplay/moodStore';
 import { remoteBlocked } from '@/auden/offline/state';
 import { removedEntries, restoredQueue, type RemovedEntry } from '@/auden/queue/restore';
@@ -24,6 +25,7 @@ import {
   userQueueInsertionIndex,
   type QueueEntry,
   type QueueSource,
+  type QueueTier,
 } from '@/playback/queue/timeline';
 import { pickNextPrefetchEntry, PREFETCH_GRACE_MS } from '@/playback/queue/prefetch';
 import { summary } from '@/addons/format';
@@ -1016,13 +1018,18 @@ export interface MirrorHooks {
   removeAt(index: number): void;
   move(from: number, to: number): void;
   clearUpNext(): void;
-  load(tracks: Track[], index: number): boolean;
+  setAutoplay(on: boolean): void;
+  setMood(id: string | null): void;
+  load(tracks: Track[], index: number, source: QueueSource | null): boolean;
   leave(): void;
   playhead(): { sec: number; paused: boolean } | null;
 }
 
 export interface MirrorView {
   tracks: Track[];
+  /** Where the queue comes from, and the section of each row when the other device says it. */
+  source: QueueSource;
+  tiers: QueueTier[] | null;
   index: number;
   playing: boolean;
   shuffle: boolean;
@@ -1038,6 +1045,19 @@ export function setRemoteHooks(hooks: RemoteHooks | null): void {
 }
 export function setMirrorHooks(hooks: MirrorHooks | null): void {
   mirrorHooks = hooks;
+}
+/** AutoPlay's switch as another device has it: kept, and nothing added to the queue or taken from it. */
+export function adoptAutoplay(autoplay: boolean): void {
+  if (usePlayer.getState().autoplay === autoplay) return;
+  usePlayer.setState({ autoplay });
+  saveSettings(usePlayer.getState());
+}
+/** Chooses a kind of songs for AutoPlay (null: the plain radio), on whichever device is playing. */
+export function chooseMood(id: MoodId | null): void {
+  const m = mirrored();
+  if (m) return m.setMood(id);
+  useMoods.getState().setSelected(id);
+  usePlayer.getState().refillAutoplayAnew();
 }
 export const isMirrored = (): boolean => usePlayer.getState().mirror;
 const mirrored = (): MirrorHooks | null => (usePlayer.getState().mirror ? mirrorHooks : null);
@@ -1079,7 +1099,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     if (!tracks.length) return;
     const m = mirrored();
     if (m) {
-      if (m.load(tracks, startIndex)) return;
+      if (m.load(tracks, startIndex, source ?? null)) return;
       m.leave();
     }
     if (remoteHooks?.playTracks(tracks, startIndex)) return;
@@ -1103,7 +1123,7 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
   playTrack(track, source) {
     const m = mirrored();
     if (m) {
-      if (m.load([track], 0)) return;
+      if (m.load([track], 0, source ?? null)) return;
       m.leave();
     }
     if (remoteHooks?.playTracks([track], 0)) return;
@@ -1452,6 +1472,11 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
   },
 
   setAutoplay(autoplay) {
+    const m = mirrored();
+    if (m) {
+      adoptAutoplay(autoplay);
+      return m.setAutoplay(autoplay);
+    }
     set({ autoplay });
     saveSettings(get());
     if (autoplay) void refillAutoplay(true);
@@ -1931,7 +1956,7 @@ function refillAutoplay(force = false, anySeed = false): Promise<void> {
   const { autoplay, repeat, queue, index } = usePlayer.getState();
   if (!autoplay || repeat !== 'off' || index < 0) return Promise.resolve();
   // A party's AutoPlay goes through the server (party/partySync.ts), never straight onto this queue.
-  if (partyHooks?.inParty() || remoteBlocked()) return Promise.resolve();
+  if (partyHooks?.inParty() || isMirrored() || remoteBlocked()) return Promise.resolve();
   const needed = MAX_QUEUED_AUTOPLAY - queue.slice(index + 1).filter((e) => e.tier === 'autoplay').length;
   if (needed <= 0) return Promise.resolve();
   // Seeded from the playing track (loadAutoplayForCurrentTrack), not the queue's tail.
@@ -3049,7 +3074,8 @@ export const mirrorPlayer = {
       volume: view.volume,
       repeat: view.repeat,
       shuffle: view.shuffle,
-      source: { title: 'Auden Connect', type: 'queue' },
+      source: view.source,
+      tiers: view.tiers,
     });
     updateMediaSession(track ? hintOf(track) : null);
     if ('mediaSession' in navigator) {
@@ -3080,10 +3106,10 @@ export const mirrorPlayer = {
 
 export const connectPlayer = {
   /** Plays [tracks] from [index] at [startSec]; starts it only when [play]. */
-  load(tracks: Track[], index: number, startSec: number, play: boolean, source: QueueSource): Promise<void> {
+  load(tracks: Track[], index: number, startSec: number, play: boolean, source: QueueSource, tiers: QueueTier[] | null = null): Promise<void> {
     leaveDj();
     canonical = null;
-    usePlayer.setState({ queue: tracks.map((t) => asEntry(t, 'context', source)) });
+    usePlayer.setState({ queue: tracks.map((t, i) => asEntry(t, tiers?.[i] ?? 'context', source)) });
     return startAt(index, { startSec, autoplay: play });
   },
   /** Replaces everything after the playing track, as the phone's queue now has it. */
@@ -3106,13 +3132,21 @@ export const connectPlayer = {
     repeat: RepeatMode;
     shuffle: boolean;
     source: QueueSource;
+    tiers: QueueTier[] | null;
   }): void {
     leaveDj();
     const before = usePlayer.getState();
     const sameQueue =
       before.queue.length === view.queue.length && before.queue.every((e, i) => e.track.videoId === view.queue[i]?.videoId);
     usePlayer.setState({
-      queue: sameQueue ? before.queue : view.queue.map((t) => asEntry(t, 'context', view.source)),
+      queue: sameQueue
+        ? before.queue.map((e, i) => {
+            const tier = view.tiers?.[i] ?? (before.mirror ? e.tier : 'context');
+            const track = view.queue[i]!.durationSec && view.queue[i]!.durationSec !== e.track.durationSec ? { ...e.track, durationSec: view.queue[i]!.durationSec } : e.track;
+            const same = e.tier === tier && track === e.track && e.source?.title === view.source.title && e.source.type === view.source.type && (e.source.id ?? null) === (view.source.id ?? null);
+            return same ? e : { ...e, tier, track, source: view.source };
+          })
+        : view.queue.map((t, i) => asEntry(t, view.tiers?.[i] ?? 'context', view.source)),
       index: view.index,
       nowPlaying: before.nowPlaying?.videoId === view.nowPlaying?.videoId && view.nowPlaying && before.nowPlaying
         ? { ...before.nowPlaying, ...view.nowPlaying }

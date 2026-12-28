@@ -77,7 +77,7 @@ vi.mock('@/extension/useExtension', () => ({ extensionQueryKey: ['extension'] })
 vi.mock('@/lib/queryClient', () => ({ queryClient: { getQueryData: () => ({ info: { capabilities: ['yt'] } }) } }));
 vi.mock('@/data/music/api', () => ({ fetchRadio: async () => ({ candidates: [], seedIsVideo: false }), audioVersionOf: async () => null }));
 
-const { usePlayer, getPlayhead, mirrorPlayer } = await import('@/state/player');
+const { chooseMood, usePlayer, getPlayhead, mirrorPlayer } = await import('@/state/player');
 const { startConnect, switchTo, remoteCommand, localState } = await import('./session');
 const { useConnect } = await import('./store');
 
@@ -369,8 +369,8 @@ describe('switching', () => {
     usePlayer.setState({ status: 'playing' });
     sent.length = 0;
     switchTo('phone');
-    expect(sent.map((m) => m.type)).toEqual(['state', 'transfer']);
-    expect(sent[1]).toEqual({ type: 'transfer', to: 'phone', play: true });
+    expect(sent.map((m) => m.type)).toEqual(['data', 'state', 'transfer']);
+    expect(sent[2]).toEqual({ type: 'transfer', to: 'phone', play: true });
   });
 
   it('released: the queue stays and this browser becomes a mirror of what it was playing, from where it was', async () => {
@@ -482,5 +482,79 @@ describe('this browser as the playing device answers the other one’s commands'
     expect(usePlayer.getState().repeat).toBe('one');
     command({ action: 'jump', value: 2 });
     expect(usePlayer.getState().index).toBe(2);
+  });
+});
+
+describe('beside the state: the clock, the source, the sections and AutoPlay', () => {
+  const sides = () => sent.filter((m): m is Extract<ClientMessage, { type: 'data' }> => m.type === 'data').map((m) => ({ to: m.to, ...(JSON.parse(m.data) as Record<string, unknown>) }) as Record<string, unknown>);
+  const phoneTells = (now: Record<string, unknown>) => handler({ type: 'data', serverMs: NOW, from: 'phone', data: JSON.stringify({ k: 'now', v: 1, song: 'b', pos: 40_000, at: NOW, moving: true, ...now }) });
+  const auto = { on: true, chips: ['upbeat', 'genre:rock'], chip: 'upbeat', loading: false };
+
+  it('asks a phone already playing once, and goes by its clock, source, sections and AutoPlay', async () => {
+    await join();
+    phoneSays(phoneState());
+    expect(sides()).toEqual([{ to: 'phone', k: 'now?' }]);
+    phoneTells({ len: 201_500, source: { title: 'Rock', type: 'playlist', id: 'PL1' }, auto, tiers: 'ccua' });
+    const s = usePlayer.getState();
+    expect(s.queue.map((e) => e.tier)).toEqual(['context', 'context', 'user', 'autoplay']);
+    expect(s.queue[1]!.source).toEqual({ title: 'Rock', type: 'playlist', id: 'PL1' });
+    expect(s.nowPlaying?.durationSec).toBe(201.5);
+    expect(s.autoplay).toBe(true);
+    vi.setSystemTime(NOW + 2_000);
+    expect(getPlayhead()).toEqual({ sec: 42, paused: false });
+    // While the next one loads there, the bar waits.
+    phoneTells({ moving: false, pos: 0 });
+    expect(getPlayhead()).toEqual({ sec: 0, paused: true });
+  });
+
+  it('the switch and a chip here are asked of the phone and shown at once; a local queue isn’t touched', async () => {
+    await join();
+    phoneTells({ auto, tiers: 'ccua' });
+    sent.length = 0;
+    usePlayer.getState().setAutoplay(false);
+    chooseMood(null);
+    expect(sides()).toEqual([{ to: 'phone', k: 'auto', on: false }, { to: 'phone', k: 'auto', chip: null }]);
+    expect(useConnect.getState().now?.auto).toMatchObject({ on: false, chip: null, loading: true });
+    expect(ids()).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('a queue sent to play on the phone says where it comes from first', async () => {
+    await join();
+    phoneTells({});
+    sent.length = 0;
+    usePlayer.getState().playTracks([track('x'), track('y')], 1, { title: 'Disco', type: 'album', id: 'AL1' });
+    expect(sent.map((m) => m.type)).toEqual(['data', 'command']);
+    expect(sides()[0]).toMatchObject({ k: 'load', song: 'y', source: { title: 'Disco', type: 'album', id: 'AL1' } });
+    expect(usePlayer.getState().queue[0]!.source?.title).toBe('Disco');
+  });
+
+  it('taking the music here keeps its source, its sections and AutoPlay', async () => {
+    await join();
+    phoneTells({ source: { title: 'Rock', type: 'playlist' }, auto, tiers: 'ccua' });
+    handler({ type: 'takeover', state: phoneState(), play: true });
+    await flush();
+    const s = usePlayer.getState();
+    expect(s.mirror).toBe(false);
+    expect(s.autoplay).toBe(true);
+    expect(s.queue.slice(0, 4).map((e) => e.tier)).toEqual(['context', 'context', 'user', 'autoplay']);
+    expect(s.queue[0]!.source?.title).toBe('Rock');
+    expect(sides().at(-1)).toMatchObject({ k: 'now', song: 'b', source: { title: 'Rock', type: 'playlist' } });
+  });
+
+  it('playing here, it tells everyone before its state, answers who asks, and repeats nothing they can work out', async () => {
+    await join({ activeDeviceId: 'web1', state: null });
+    usePlayer.getState().playTracks([track('a'), track('b')], 0, SOURCE);
+    await flush();
+    await vi.advanceTimersByTimeAsync(400);
+    const kinds = sent.map((m) => m.type);
+    expect(kinds[kinds.lastIndexOf('state') - 1]).toBe('data');
+    expect(sides().at(-1)).toMatchObject({ to: 'phone', k: 'now', song: 'a', source: { title: SOURCE.title }, tiers: 'cc' });
+    sent.length = 0;
+    handler({ type: 'data', serverMs: NOW, from: 'phone', data: '{"k":"now?"}' });
+    expect(sides()).toHaveLength(1);
+    handler({ type: 'data', serverMs: NOW, from: 'phone', data: '{"k":"auto","on":true}' });
+    expect(usePlayer.getState().autoplay).toBe(true);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(sides().at(-1)).toMatchObject({ k: 'now', auto: { on: true } });
   });
 });

@@ -3,6 +3,7 @@ import { RepeatOneIcon } from '@/components/icons/Transport';
 import { BcAutomix, BcInfinity, BcRepeat, BcShuffle, MdClose, MdDragHandle, MdGraphicEq, MdMoreHoriz, MdPlaylistPlay, SfAddToPlaylist, SfChevronRight, SfPlay, SfPlayNext, SfTrash } from '@/components/icons/mobile';
 import type { MoodId } from '@/auden/autoplay/mood';
 import { useMoods } from '@/auden/autoplay/moodStore';
+import { useConnect } from '@/auden/connect/store';
 import { newPlaylist } from '@/auden/playlists/actions';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Menu, MenuHeader, MenuItem, MenuSeparator } from '@/components/Menu';
@@ -11,7 +12,7 @@ import { Artwork } from '@/components/music/Artwork';
 import { formatDuration } from '@/components/music/links';
 import { autoplaySectionStart, upcomingUserQueueIndices, type QueueEntry } from '@/playback/queue/timeline';
 import { useTurnOnAutomix } from '@/shell/AutomixWarning';
-import { CROSSFADE_CHOICES, usePlayer } from '@/state/player';
+import { chooseMood, CROSSFADE_CHOICES, usePlayer } from '@/state/player';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { prefersReducedMotion } from '@/lib/reduceMotion';
 
@@ -217,12 +218,22 @@ function Mode({ label, on, disabled, panel, delay, onClick, children }: { label:
 
 const sectionTitle = 'mx-2.5 mt-[18px] mb-0.5 flex items-center gap-1.5 type-callout-emphasized';
 
+/** AutoPlay on the device that is playing, when it isn't this one and says it. */
+const useRemoteAuto = () => {
+  const mirror = usePlayer((s) => s.mirror);
+  const auto = useConnect((s) => s.now?.auto);
+  return mirror ? auto : undefined;
+};
+
 const chipName = (id: MoodId) => translateUi(id.startsWith('genre:') ? `moods.genre_${id.slice(6).replace(/[^a-z]+/g, '_')}` : `moods.${id}`);
 
 /** The mood and genre chips over AutoPlay's songs: one line, scrolled sideways; the chosen one again takes it off. */
 function Chips({ panel }: { panel: boolean }) {
-  const chips = useMoods((s) => s.chips);
-  const selected = useMoods((s) => s.selected);
+  const own = useMoods();
+  // Playing on another device, they are that one's (Auden Connect).
+  const theirs = useRemoteAuto();
+  const chips = (theirs?.chips ?? own.chips) as MoodId[];
+  const selected = theirs ? theirs.chip : own.selected;
   const line = useRef<HTMLDivElement>(null);
   useEffect(() => void useMoods.getState().refresh(), []);
   // A plain wheel scrolls the line too; a trackpad's sideways scroll is the browser's own.
@@ -250,10 +261,7 @@ function Chips({ panel }: { panel: boolean }) {
             className={`flex-none rounded-pill px-3.5 py-[9px] type-callout-emphasized whitespace-nowrap transition-[background-color,color] duration-150 ${
               on ? (panel ? 'bg-key text-white' : 'bg-white/88 text-black/85') : panel ? 'bg-quinary text-primary hover:bg-quaternary' : 'bg-white/12 text-white/90 hover:bg-white/20'
             }`}
-            onClick={() => {
-              useMoods.getState().setSelected(on ? null : id);
-              usePlayer.getState().refillAutoplayAnew();
-            }}
+            onClick={() => chooseMood(on ? null : id)}
           >
             {chipName(id)}
           </button>
@@ -526,7 +534,8 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
   const [showHistory, setShowHistory] = useState(false);
   const close = useCallback(() => setAnchor(null), []);
   const edge = useEdgeScroll();
-  const moodLoading = useMoods((s) => s.loading);
+  const ownLoading = useMoods((s) => s.loading);
+  const moodLoading = useRemoteAuto()?.loading ?? ownLoading;
 
   const tiers = queue.map((e) => e.tier);
   const autoplayAt = autoplaySectionStart(tiers, index);

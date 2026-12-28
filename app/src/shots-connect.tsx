@@ -58,7 +58,7 @@ function applyFixture() {
     remote: { state: remoteState, atServerMs: Date.now() },
     offsetMs: 0,
   });
-  mirrorPlayer.show({ tracks: [track], index: 0, playing: true, shuffle: false, repeat: 'off', volume: remoteState.volume });
+  mirrorPlayer.show({ tracks: [track], index: 0, playing: true, shuffle: false, repeat: 'off', volume: remoteState.volume, source: { title: 'Auden Connect', type: 'queue' }, tiers: null });
 }
 
 declare global {
