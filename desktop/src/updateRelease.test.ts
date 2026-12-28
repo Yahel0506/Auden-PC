@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LATEST_RELEASE_API, isNewer, pickAsset, readRelease } from './updateRelease';
+import { LATEST_RELEASE_API, highestRelease, isNewer, pickAsset, readRelease } from './updateRelease';
 
 const asset = (name: string, extra: Record<string, unknown> = {}) => ({
   name,
@@ -45,6 +45,31 @@ describe('updateRelease', () => {
   it('treats a beta as older than the release with the same numbers', () => {
     expect(isNewer('1.12', '1.12.0-beta1')).toBe(true);
     expect(isNewer('1.12-beta2', '1.12.0')).toBe(false);
+  });
+
+  it('tells one beta from the next', () => {
+    expect(isNewer('0.3.0-beta2', '0.3.0-beta1')).toBe(true);
+    expect(isNewer('0.3.0-beta10', '0.3.0-beta9')).toBe(true);
+    expect(isNewer('0.3.0-beta.2', '0.3.0-beta.1')).toBe(true);
+    expect(isNewer('0.3.0-beta1', '0.3.0-beta2')).toBe(false);
+    expect(isNewer('v0.3.0-beta2', '0.3.0-beta2')).toBe(false);
+    expect(isNewer('0.3.1-beta1', '0.3.0')).toBe(true);
+    expect(isNewer('0.2.9', '0.3.0-beta1')).toBe(false);
+  });
+
+  it('offers a beta to a beta only, from the highest of the list', () => {
+    const list = [
+      release({ tag_name: 'automix-engine-9' }),
+      release({ tag_name: 'v0.3.0-beta4', draft: true }),
+      release({ tag_name: 'v0.2.0' }),
+      release({ tag_name: 'v0.3.0-beta2', prerelease: true }),
+      release({ tag_name: 'v0.3.0-beta1', prerelease: true }),
+    ];
+    expect(readRelease(highestRelease(list), '0.3.0-beta1', 'nsis', 'x64')?.version).toBe('0.3.0-beta2');
+    expect(readRelease(highestRelease(list), '0.3.0-beta2', 'nsis', 'x64')).toBeNull();
+    expect(readRelease(highestRelease(list), '0.2.0', 'nsis', 'x64')).toBeNull();
+    expect(readRelease(highestRelease([release({ tag_name: 'v0.3.0' }), ...list]), '0.3.0-beta2', 'nsis', 'x64')?.version).toBe('0.3.0');
+    expect(highestRelease({ message: 'Not Found' })).toBeNull();
   });
 
   it("picks this machine's installer", () => {

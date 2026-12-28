@@ -11,6 +11,8 @@
 
 export const UPDATE_REPO = 'Yahel0506/Auden-PC';
 export const LATEST_RELEASE_API = `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`;
+/** Newest first, pre-releases included: what a beta follows, since "latest" skips them. */
+export const RELEASES_API = `https://api.github.com/repos/${UPDATE_REPO}/releases?per_page=30`;
 export const RELEASES_PAGE = `https://github.com/${UPDATE_REPO}/releases/latest`;
 const DOWNLOADS = `https://github.com/${UPDATE_REPO}/releases/download/`;
 
@@ -36,32 +38,60 @@ export interface AvailableUpdate {
   asset: UpdateAsset | null;
 }
 
-interface ParsedVersion {
-  parts: number[];
-  preRelease: boolean;
-}
+/** An app release is tagged by its version; a repository can publish other things too. */
+const VERSION_TAG = /^v?\d+(\.\d+)*(-.+)?$/i;
 
-function parseVersion(raw: string): ParsedVersion {
-  const value = raw.trim().replace(/^v/i, '');
+const plain = (tag: string) => tag.trim().replace(/^v/i, '');
+
+/** Whether this build is a beta (a `-suffix` in its version), which follows the betas after it. */
+export const followsBetas = (version: string) => version.includes('-');
+
+function parseVersion(raw: string): { parts: number[]; suffix: string } {
+  const value = plain(raw);
   const dash = value.indexOf('-');
   const base = dash >= 0 ? value.slice(0, dash) : value;
-  return { parts: base.split('.').map((part) => Number.parseInt(part, 10) || 0), preRelease: dash >= 0 };
+  return { parts: base.split('.').map((part) => Number.parseInt(part, 10) || 0), suffix: dash >= 0 ? value.slice(dash + 1) : '' };
+}
+
+/** Suffixes compared as runs of text and of digits, so that the digits count as numbers. */
+function compareSuffixes(first: string, second: string): number {
+  const runs = (suffix: string): string[] => suffix.toLowerCase().match(/\d+|[a-z]+/g) ?? [];
+  const [a, b] = [runs(first), runs(second)];
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    const [x, y] = [a[i]!, b[i]!];
+    if (x === y) continue;
+    const order = /^\d/.test(x) && /^\d/.test(y) ? Number(x) - Number(y) : x < y ? -1 : 1;
+    if (order !== 0) return order;
+  }
+  return a.length - b.length;
+}
+
+function compareVersions(first: string, second: string): number {
+  const a = parseVersion(first);
+  const b = parseVersion(second);
+  for (let i = 0; i < Math.max(a.parts.length, b.parts.length); i++) {
+    const order = (a.parts[i] ?? 0) - (b.parts[i] ?? 0);
+    if (order !== 0) return order;
+  }
+  if (!a.suffix || !b.suffix) return Number(!a.suffix) - Number(!b.suffix);
+  return compareSuffixes(a.suffix, b.suffix);
 }
 
 /**
- * Whether [latest] is newer than [current]: numeric and dot-separated, so
- * 1.10 outranks 1.9 and 1.11 equals 1.11.0, and, as on Android, a
- * `-beta` build counts as older than the release with the same numbers.
+ * Whether [latest] is newer than [current], as on Android: numeric and dot-separated, so 1.10 outranks 1.9 and 1.11 equals
+ * 1.11.0. Of the same numbers the plain release outranks every `-betaN`, and between two betas the later one wins, beta10
+ * over beta9 (AUD-67).
  */
 export function isNewer(latest: string, current: string): boolean {
-  const l = parseVersion(latest);
-  const c = parseVersion(current);
-  for (let i = 0; i < Math.max(l.parts.length, c.parts.length); i++) {
-    const a = l.parts[i] ?? 0;
-    const b = c.parts[i] ?? 0;
-    if (a !== b) return a > b;
-  }
-  return c.preRelease && !l.preRelease;
+  return compareVersions(latest, current) > 0;
+}
+
+/** Of the [releases] listed, the one with the highest app version, which may not be the one published last. */
+export function highestRelease(releases: unknown): unknown {
+  if (!Array.isArray(releases)) return null;
+  return (releases as { draft?: unknown; tag_name?: unknown }[])
+    .filter((r) => r && r.draft !== true && typeof r.tag_name === 'string' && VERSION_TAG.test(r.tag_name.trim()))
+    .reduce<{ tag_name?: unknown } | null>((best, r) => (best && compareVersions(r.tag_name as string, best.tag_name as string) <= 0 ? best : r), null);
 }
 
 /** The release asset names CI writes (electron-builder.yml's artifactName), per install kind and CPU. */
@@ -107,15 +137,15 @@ export function pickAsset(assets: unknown, kind: InstallKind, arch: string): Upd
 }
 
 /**
- * The update [release] (GitHub's `releases/latest` answer) offers this app,
+ * The update [release] (GitHub's `releases/latest` answer, or [highestRelease] of the list for a beta) offers this app,
  * or null when it isn't newer than [currentVersion] or isn't a usable release.
  */
 export function readRelease(release: unknown, currentVersion: string, kind: InstallKind, arch: string): AvailableUpdate | null {
   if (!release || typeof release !== 'object') return null;
   const r = release as Record<string, unknown>;
-  if (r.draft === true || r.prerelease === true) return null;
+  if (r.draft === true || (r.prerelease === true && !followsBetas(currentVersion))) return null;
   if (typeof r.tag_name !== 'string' || typeof r.html_url !== 'string') return null;
-  const version = r.tag_name.trim().replace(/^v/i, '');
+  const version = plain(r.tag_name);
   if (!/^\d/.test(version) || !isNewer(version, currentVersion)) return null;
   return {
     version,

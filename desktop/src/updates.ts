@@ -6,7 +6,7 @@ import { chmod, copyFile, rename, rm } from 'node:fs/promises';
 import { once } from 'node:events';
 import { join } from 'node:path';
 import { openExternally } from './windows';
-import { LATEST_RELEASE_API, RELEASES_PAGE, readRelease, type AvailableUpdate, type InstallKind } from './updateRelease';
+import { followsBetas, highestRelease, LATEST_RELEASE_API, RELEASES_API, RELEASES_PAGE, readRelease, type AvailableUpdate, type InstallKind } from './updateRelease';
 
 /**
  * Software updates, as the Android app does them (AppUpdateChecker): the
@@ -65,17 +65,19 @@ function setDownload(next: UpdateDownload): void {
   push(snapshot());
 }
 
-/** Asks GitHub for the latest release; a failed check changes nothing and the next one tries again. */
+/** Asks GitHub for the latest release, or for the newest of them all from a beta; a failed check changes nothing and the next one tries again. */
 export function checkForUpdate(): Promise<void> {
   checking ??= (async () => {
     try {
-      const response = await net.fetch(LATEST_RELEASE_API, {
+      const betas = followsBetas(app.getVersion());
+      const response = await net.fetch(betas ? RELEASES_API : LATEST_RELEASE_API, {
         headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
         cache: 'no-store',
       });
       // 404: the repository has no release yet.
       if (!response.ok) return;
-      const next = readRelease(await response.json(), app.getVersion(), installKind, process.arch);
+      const answer: unknown = await response.json();
+      const next = readRelease(betas ? highestRelease(answer) : answer, app.getVersion(), installKind, process.arch);
       if (next?.version === available?.version && next?.asset?.url === available?.asset?.url) return;
       // A newer release than the one being downloaded, or none at all any more.
       if (download.state !== 'idle') cancelDownload();
