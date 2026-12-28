@@ -46,7 +46,10 @@
   --animate-cover-out: cover-out 0.5s var(--spring-soft) both;
   --animate-profile-in: profile-in 0.45s var(--spring-soft) both;
   --animate-mode-in: mode-in 0.5s var(--spring-soft) backwards;
-  --animate-column-in: column-in 0.56s var(--spring-soft) 0.06s backwards;
+  /* Up from under the cover, a moment before it is in its place; in place of the other panel, from that one's side and at once. */
+  --animate-column-in: column-in 0.53s var(--spring-app) 0.18s backwards, column-fade 0.2s cubic-bezier(0.4, 0, 0.2, 1) 0.18s backwards;
+  --animate-column-land: column-in 0.53s var(--spring-app) backwards, column-fade 0.2s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+  --animate-column-swap: column-swap 0.53s var(--spring-app) backwards, column-fade 0.2s cubic-bezier(0.4, 0, 0.2, 1) backwards;
   --animate-enter: enter 0.3s var(--ease-out-panel);
   --animate-morph: morph 0.32s var(--ease-out-panel);
   --animate-spin: spin 1s linear infinite;
@@ -130,8 +133,17 @@
 
   @keyframes column-in {
     from {
+      translate: 0 40px;
+    }
+  }
+  @keyframes column-swap {
+    from {
+      translate: var(--column-from, 36px) 0;
+    }
+  }
+  @keyframes column-fade {
+    from {
       opacity: 0;
-      transform: translate3d(28px, 0, 0) scale(0.98);
     }
   }
   @keyframes enter {

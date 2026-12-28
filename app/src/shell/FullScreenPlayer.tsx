@@ -438,6 +438,12 @@ export function FullScreenPlayer() {
   }, [modalOpen, fullScreenPhase]);
   const showLyrics = panel === 'lyrics';
   const showQueue = panel === 'queue';
+  // How a panel comes in: up as the player opens onto it, up from under the cover, or across from the other panel's place.
+  const lastPanel = useRef<{ panel: typeof panel; enter: string }>({ panel, enter: 'animate-column-land' });
+  if (lastPanel.current.panel !== panel) {
+    lastPanel.current = { panel, enter: lastPanel.current.panel && panel ? 'animate-column-swap' : 'animate-column-in' };
+  }
+  const columnEnter = settled ? ` ${lastPanel.current.enter} motion-reduce:animate-none` : ' invisible';
   const togglePanel = (p: 'lyrics' | 'queue') => {
     prevPlayerLeftRef.current = !video ? (playerColRef.current?.getBoundingClientRect().left ?? null) : null;
     setPanel(panel === p ? null : p);
@@ -949,7 +955,8 @@ export function FullScreenPlayer() {
         {!video && showLyrics && (
           <section
             data-fs-column
-            className={`flex min-h-0 self-stretch [contain:layout_style] md:pl-6${fullScreenPhase === 'open' ? ' animate-column-in motion-reduce:animate-none' : ''}`}
+            className={`flex min-h-0 self-stretch [contain:layout_style] md:pl-6${columnEnter}`}
+            style={{ '--column-from': '-36px' } as React.CSSProperties}
             aria-label={translateUi('ui.lyrics')}
           >
             {/* Mount unblurred lyrics right after the expand finishes, then enable line blur. */}
@@ -960,7 +967,7 @@ export function FullScreenPlayer() {
           // Up Next in the right-hand column: the side panel's list, laid out as a column.
           <section
             data-fs-column
-            className={`flex min-h-0 flex-col self-stretch [contain:layout_style] [mask-image:linear-gradient(180deg,#000_calc(100%-80px),transparent)]${fullScreenPhase === 'open' ? ' animate-column-in' : ''}`}
+            className={`flex min-h-0 flex-col self-stretch [contain:layout_style] [mask-image:linear-gradient(180deg,#000_calc(100%-80px),transparent)]${columnEnter}`}
             aria-label={translateUi('ui.up_next')}
           >
             <UpNext />

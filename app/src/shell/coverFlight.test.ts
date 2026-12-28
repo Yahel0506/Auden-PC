@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest';
 import { bow, coverBy } from './coverFlight';
 import { Entrance, entranceFrames } from './pageEntrance';
