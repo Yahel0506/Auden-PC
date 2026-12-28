@@ -3,7 +3,12 @@ import { create } from 'zustand';
 import { prefersReducedMotion } from '@/lib/reduceMotion';
 export type SidePanel = 'up-next' | 'lyrics' | null;
 export type FullScreenPanel = 'lyrics' | 'queue' | null;
-export type FullScreenTheme = 'simple' | 'glassy';
+/** What the full-screen player stands on, the phone's three (PlayerTheme: DEFAULT, LEGACY, SIMPLE). */
+export const PLAYER_THEMES = ['continuation', 'colors', 'blur'] as const;
+export type PlayerTheme = (typeof PLAYER_THEMES)[number];
+/** Whether Continuation's colours drift while the music plays. */
+export const BACKDROP_MOTIONS = ['static', 'animated'] as const;
+export type BackdropMotion = (typeof BACKDROP_MOTIONS)[number];
 export type ThemePreference = 'system' | 'light' | 'dark';
 export type FullScreenPhase = 'closed' | 'opening' | 'open' | 'closing';
 
@@ -15,9 +20,10 @@ interface UiState {
   /** The full-screen player: artwork, controls and lyrics over the artwork's mesh (report §7). */
   fullScreen: boolean;
   fullScreenPhase: FullScreenPhase;
-  /** Full-screen backdrop style: 'simple' (colored mesh) or 'glassy' (frosted refractive glass). */
-  fullScreenTheme: FullScreenTheme;
-  setFullScreenTheme: (theme: FullScreenTheme) => void;
+  playerTheme: PlayerTheme;
+  setPlayerTheme: (theme: PlayerTheme) => void;
+  backdropMotion: BackdropMotion;
+  setBackdropMotion: (motion: BackdropMotion) => void;
   /** Remembered right-hand column in the full-screen player; closed by default. */
   fullScreenPanel: FullScreenPanel;
   setFullScreenPanel: (panel: FullScreenPanel) => void;
@@ -54,7 +60,8 @@ interface UiState {
 const BANNER_KEY = 'bitchord:install-banner-dismissed';
 const THEME_KEY = 'bitchord:theme';
 const FS_PANEL_KEY = 'bitchord:fs-panel';
-const FS_THEME_KEY = 'bitchord:fs-theme';
+const PLAYER_THEME_KEY = 'bitchord:fs-theme';
+const BACKDROP_MOTION_KEY = 'auden:backdrop-motion';
 const SIDEBAR_COMPACT_KEY = 'auden:sidebar-compact';
 
 function readInitialFsPanel(): FullScreenPanel {
@@ -62,10 +69,13 @@ function readInitialFsPanel(): FullScreenPanel {
   return saved === 'lyrics' || saved === 'queue' ? saved : null;
 }
 
-function readInitialFsTheme(): FullScreenTheme {
-  const saved = localStorage.getItem(FS_THEME_KEY);
-  return saved === 'glassy' ? 'glassy' : 'simple';
+/** 0.1.0 had two of its own: Glass was the blurred cover, and Simple, its default, becomes the phone's. */
+function readInitialPlayerTheme(): PlayerTheme {
+  const saved = localStorage.getItem(PLAYER_THEME_KEY);
+  if (saved === 'glassy') return 'blur';
+  return PLAYER_THEMES.find((theme) => theme === saved) ?? 'continuation';
 }
+
 const darkMedia = window.matchMedia('(prefers-color-scheme: dark)');
 
 function resolveTheme(pref: ThemePreference): 'light' | 'dark' {
@@ -110,10 +120,15 @@ export const useUi = create<UiState>()((set) => ({
   closeSidePanel: () => set({ sidePanel: null }),
   fullScreen: false,
   fullScreenPhase: 'closed',
-  fullScreenTheme: readInitialFsTheme(),
-  setFullScreenTheme: (fullScreenTheme) => {
-    localStorage.setItem(FS_THEME_KEY, fullScreenTheme);
-    set({ fullScreenTheme });
+  playerTheme: readInitialPlayerTheme(),
+  setPlayerTheme: (playerTheme) => {
+    localStorage.setItem(PLAYER_THEME_KEY, playerTheme);
+    set({ playerTheme });
+  },
+  backdropMotion: localStorage.getItem(BACKDROP_MOTION_KEY) === 'static' ? 'static' : 'animated',
+  setBackdropMotion: (backdropMotion) => {
+    localStorage.setItem(BACKDROP_MOTION_KEY, backdropMotion);
+    set({ backdropMotion });
   },
   fullScreenPanel: readInitialFsPanel(),
   setFullScreenPanel: (fullScreenPanel) => {

@@ -39,7 +39,7 @@ import { DJ_MESH_PACE, MESH_CYCLE_MS } from '@/auden/dj/ui/djScreenState';
 import { useDjMeshColors, useDjOn, useDjScreen } from '@/auden/dj/ui/useDjScreen';
 import { useCoverSlide } from './coverSlide';
 import { useCoverSwipe } from './coverSwipe';
-import { MeshBackdrop } from './MeshBackdrop';
+import { PlayerBackdrop } from './backdrop/PlayerBackdrop';
 import { albumPageFor } from './nowPlayingLinks';
 import { UpNext } from './UpNext';
 import { MixWindowHighlight, NerdStats } from './NerdStats';
@@ -383,7 +383,8 @@ export function FullScreenPlayer() {
   const openedAt = useRef(pathname);
   const playing = usePlayer((s) => s.status === 'playing' || s.status === 'buffering');
   const fullScreenPhase = useUi((s) => s.fullScreenPhase);
-  const fullScreenTheme = useUi((s) => s.fullScreenTheme);
+  const playerTheme = useUi((s) => s.playerTheme);
+  const backdropMotion = useUi((s) => s.backdropMotion);
   const modalOpen = useUi((s) => s.modalDepth > 0);
   const panel = useUi((s) => s.fullScreenPanel);
   const setPanel = useUi((s) => s.setFullScreenPanel);
@@ -848,8 +849,7 @@ export function FullScreenPlayer() {
   const theater = video && !showQueue;
   // ...and hides the controls and the pointer while it plays undisturbed.
   const hidden = theater && playing && idle ? ' pointer-events-none opacity-0' : '';
-  const glassy = fullScreenTheme === 'glassy' && !theater;
-  const chromeStyle = glassy ? circledChromeButton : chromeButton;
+  const chromeStyle = theater ? chromeButton : circledChromeButton;
   const corner = `absolute z-3 ${chromeStyle} transition-[background-color,color,opacity,right] duration-300 ease-panel${hidden}`;
   const showWindowFullScreen =
     !(windowMaximized && !windowFullScreen) && (Boolean(desktop?.window) || document.fullscreenEnabled);
@@ -886,12 +886,15 @@ export function FullScreenPlayer() {
           <div className="pointer-events-none absolute inset-0 -z-1" style={{ background: DJ_SCRIM }} aria-hidden="true" />
         </>
       ) : (
-        <MeshBackdrop
+        <PlayerBackdrop
+          theme={playerTheme}
+          motion={backdropMotion}
           artworkUrl={nowPlaying.artworkUrl}
-          playing={playing && !theater}
-          active={settled && !theater}
-          paused={isClosing}
-          variant={fullScreenTheme}
+          trackKey={videoId}
+          playing={playing}
+          active={settled && !theater && !isClosing}
+          panels={column}
+          artwork={artSlotRef}
         />
       )}
       {dj && <DjScreen />}

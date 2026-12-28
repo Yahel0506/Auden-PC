@@ -16,7 +16,7 @@ import {
 import { useExtension } from '@/extension/useExtension';
 import { queryClient } from '@/lib/queryClient';
 import { useLyricsSettings } from '@/lyrics/settings';
-import { useUi, type FullScreenTheme, type ThemePreference } from '@/state/ui';
+import { useUi, type BackdropMotion, type PlayerTheme, type ThemePreference } from '@/state/ui';
 import { LyricSourcesAccess } from './IntegrationSettings';
 import { SettingsPageFrame } from './SettingsFrame';
 import { ChoiceRow, RowPills, SettingsGroup, SettingsRow, SliderRow, Toggle } from './settingsKit';
@@ -31,9 +31,15 @@ const THEMES: { value: ThemePreference; label: string }[] = [
   { value: 'dark', label: translateUi('pc.dark') },
 ];
 
-const PLAYER_THEMES: { value: FullScreenTheme; label: string }[] = [
-  { value: 'simple', label: translateUi('pc.simple') },
-  { value: 'glassy', label: translateUi('pc.glassy') },
+const PLAYER_THEMES: { value: PlayerTheme; label: string; detail: string }[] = [
+  { value: 'continuation', label: translateUi('set.player_theme_continuation'), detail: translateUi('set.player_theme_continuation_detail') },
+  { value: 'colors', label: translateUi('set.player_theme_colors'), detail: translateUi('set.player_theme_colors_detail') },
+  { value: 'blur', label: translateUi('set.player_theme_blur'), detail: translateUi('set.player_theme_blur_detail') },
+];
+
+const BACKDROP_MOTIONS: { value: BackdropMotion; label: string; detail: string }[] = [
+  { value: 'static', label: translateUi('set.backdrop_motion_static'), detail: translateUi('set.backdrop_motion_static_detail') },
+  { value: 'animated', label: translateUi('set.backdrop_motion_animated'), detail: translateUi('set.backdrop_motion_animated_detail') },
 ];
 
 const MOTION_QUALITIES: { value: MotionQuality; label: string }[] = [
@@ -69,8 +75,7 @@ export function AppearanceRows() {
   const setSquareVideos = useHomeSettings((s) => s.setSquareVideoThumbnails);
   const theme = useUi((s) => s.theme);
   const setTheme = useUi((s) => s.setTheme);
-  const playerTheme = useUi((s) => s.fullScreenTheme);
-  const setPlayerTheme = useUi((s) => s.setFullScreenTheme);
+  const { playerTheme, setPlayerTheme, backdropMotion, setBackdropMotion } = useUi();
   const { motion, motionQuality, artistArt, setMotion, setMotionQuality, setArtistArt } = useAppleSettings();
   const { preferSyllables, setPreferSyllables } = useLyricsSettings();
   const [lyrics, setLyrics] = useState(false);
@@ -115,9 +120,17 @@ export function AppearanceRows() {
 
       <SettingsGroup header={translateUi('phone.edit_player')}>
         <SettingsRow
-          title={translateUi('pc.full_screen_theme')}
-          trailing={<PreviewTiles label={translateUi('pc.full_screen_theme')} value={playerTheme} options={PLAYER_THEMES.map((o) => ({ ...o, art: backdropArt[o.value] }))} onChange={setPlayerTheme} />}
+          title={translateUi('set.player_theme')}
+          detail={PLAYER_THEMES.find((o) => o.value === playerTheme)?.detail}
+          trailing={<PreviewTiles label={translateUi('set.player_theme')} value={playerTheme} options={PLAYER_THEMES.map((o) => ({ ...o, art: backdropArt[o.value] }))} onChange={setPlayerTheme} />}
         />
+        {playerTheme === 'continuation' && (
+          <SettingsRow
+            title={translateUi('set.backdrop_motion')}
+            detail={BACKDROP_MOTIONS.find((o) => o.value === backdropMotion)?.detail}
+            trailing={<RowPills label={translateUi('set.backdrop_motion')} value={backdropMotion} options={BACKDROP_MOTIONS} onChange={setBackdropMotion} />}
+          />
+        )}
         <Toggle label={translateUi('pc.animated_artwork')} detail={translateUi('pc.apple_music_s_moving_covers_in')} checked={motion} onChange={setMotion} />
         {motion && (
           <SettingsRow

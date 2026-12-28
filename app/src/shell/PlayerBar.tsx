@@ -19,13 +19,12 @@ import { FavoriteButton } from '@/components/music/FavoriteButton';
 import { PillLoader } from '@/components/PillLoader';
 import { TrackMenu } from '@/components/music/TrackMenu';
 import { highestArtwork } from '@/lib/artwork';
-import { meshPalette } from '@/lib/meshPalette';
 import { usePlayer } from '@/state/player';
 import { DevicePicker } from '@/auden/connect/ui/DevicePicker';
 import { useUi } from '@/state/ui';
 import { preloadFullScreenPlayer } from './fullScreenLoader';
 import { Lcd } from './Lcd';
-import { warmMeshBackdrop } from './MeshBackdrop';
+import { warmPlayerBackdrop } from './backdrop/PlayerBackdrop';
 import { VOLUME_LEAVE_GRACE_MS, VolumeControl } from './VolumeControl';
 import { useVersionSwitching } from './VersionSheen';
 
@@ -95,11 +94,8 @@ export function PlayerBar() {
   const warmFullScreenAssets = () => {
     if (!hasTrack) return;
     void preloadFullScreenPlayer();
-    warmMeshBackdrop(artworkUrl);
+    warmPlayerBackdrop(useUi.getState().playerTheme, artworkUrl);
     if (!artworkUrl) return;
-    void meshPalette(artworkUrl)
-      .then(() => warmMeshBackdrop(artworkUrl))
-      .catch(() => undefined);
     const img = new Image();
     img.referrerPolicy = 'no-referrer';
     img.decoding = 'async';

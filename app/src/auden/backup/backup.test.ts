@@ -194,7 +194,9 @@ describe('phone to computer to phone', () => {
     lyrics_sources: p('string', 'LRCLIB,SIMP_MUSIC'),
     lyrics_sources_seen: p('string', 'LYRICS_PLUS,BETTER_LYRICS,SIMP_MUSIC,KUGOU,LRCLIB,GENIUS'),
     pinned_playlists: p('string', 'local:playlist:sp_local_mix,local:offline:p1'),
-    player_theme: p('string', 'SOMETHING_ONLY_THE_PHONE_HAS'),
+    player_theme: p('string', 'LEGACY'),
+    backdrop_motion: p('string', 'REACTIVE'),
+    phone_only: p('string', 'SOMETHING_ONLY_THE_PHONE_HAS'),
     auden_profile: p('string', JSON.stringify({ id: 'x', name: 'Ana', nameIsDefault: false, photo: '/data/user/0/me.jpg', partyUserId: 'u', connectRoom: 'ab'.repeat(16), createdAt: 1, migratedFrom: 'google' })),
   };
   const backup = () => parseBackup(JSON.stringify({ app: 'auden', version: 2, versionName: '2.4.2', exportedAt: '2026-12-01T00:00:00Z', settings: phone, listening: [], library: { tracks: [], playlists: [], entries: [], lyricsVariants: [], lyricsPrefs: [], spotifyMatches: [] } }));
@@ -205,6 +207,7 @@ describe('phone to computer to phone', () => {
     expect(usePlayer.getState().repeat).toBe('all');
     expect(useProfile.getState().name).toBe('Ana');
     expect(usePins.getState().pinned).toEqual(['local:playlist:mix']);
+    expect(useUi.getState()).toMatchObject({ playerTheme: 'colors', backdropMotion: 'animated' });
     const out = JSON.parse((await exportBackup()).text).settings;
     for (const [key, value] of Object.entries(phone)) expect([key, out[key]]).toEqual([key, value]);
   });
@@ -212,12 +215,15 @@ describe('phone to computer to phone', () => {
   it('takes the changes made here, and only those', async () => {
     await restoreBackup(backup());
     useUi.getState().setTheme('light');
+    useUi.getState().setPlayerTheme('blur');
     useProfile.getState().setName('Eva');
     const out = JSON.parse((await exportBackup()).text).settings;
     expect(out.theme_mode).toEqual(p('string', 'LIGHT'));
     expect(JSON.parse(out.auden_profile.value)).toMatchObject({ name: 'Eva', photo: '/data/user/0/me.jpg', partyUserId: 'u', connectRoom: 'ab'.repeat(16) });
     expect(out.accent_color).toEqual(phone.accent_color);
-    expect(out.player_theme).toEqual(phone.player_theme);
+    expect(out.phone_only).toEqual(phone.phone_only);
+    expect(out.player_theme).toEqual(p('string', 'SIMPLE'));
+    expect(out.backdrop_motion).toEqual(phone.backdrop_motion);
   });
 
   it('writes every setting it shares in the type the phone reads, and no secret', () => {

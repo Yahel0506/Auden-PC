@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { PlayerTheme } from '@/state/ui';
 
 /*
  * The small drawings of the phone's Settings (SettingsIllustrations.kt), with this app's own window in place of a phone:
@@ -62,8 +63,11 @@ export const themeArt = {
   ),
 };
 
-/** The full-screen player: soft shapes behind it (Colors), or one even tone; the cover, its controls and the lyrics. */
-function Backdrop({ shapes }: { shapes: boolean }) {
+/**
+ * The full-screen player on each thing it can stand on (playerThemePreview): the cover's colours carried down from its
+ * edge, soft shapes, or one even tone; over it the cover, its controls and the lyrics.
+ */
+function Backdrop({ theme }: { theme: PlayerTheme }) {
   return (
     <svg {...TILE}>
       <defs>
@@ -71,9 +75,15 @@ function Backdrop({ shapes }: { shapes: boolean }) {
           <stop offset="0" stopColor="#b9b9c2" stopOpacity="0.75" />
           <stop offset="1" stopColor="#b9b9c2" stopOpacity="0" />
         </radialGradient>
+        <linearGradient id="tile-carried" x2="0" y2="1">
+          <stop offset="0" stopColor="#8e8e98" />
+          <stop offset="0.6" stopColor="#8e8e98" stopOpacity="0.85" />
+          <stop offset="1" stopColor="#8e8e98" stopOpacity="0.2" />
+        </linearGradient>
       </defs>
-      <rect width="88" height="56" fill={shapes ? '#3a3a40' : '#5c5c62'} />
-      {shapes && [[14, 12, 30], [76, 22, 28], [38, 58, 30]].map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} fill="url(#tile-blob)" />)}
+      <rect width="88" height="56" fill={theme === 'blur' ? '#5c5c62' : '#3a3a40'} />
+      {theme === 'continuation' && <rect width="88" height="56" fill="url(#tile-carried)" />}
+      {theme === 'colors' && [[14, 12, 30], [76, 22, 28], [38, 58, 30]].map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} fill="url(#tile-blob)" />)}
       <rect x="12" y="10" width="24" height="24" rx="3" fill="#fff" opacity="0.92" />
       <rect x="12" y="38" width="24" height="2" rx="1" fill="#fff" opacity="0.5" />
       <rect x="19" y="43" width="10" height="3" rx="1.5" fill="#fff" opacity="0.92" />
@@ -84,4 +94,4 @@ function Backdrop({ shapes }: { shapes: boolean }) {
   );
 }
 
-export const backdropArt = { simple: <Backdrop shapes={false} />, glassy: <Backdrop shapes /> };
+export const backdropArt = { continuation: <Backdrop theme="continuation" />, colors: <Backdrop theme="colors" />, blur: <Backdrop theme="blur" /> };

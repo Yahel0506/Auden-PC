@@ -31,7 +31,7 @@ import { MANUAL_RANGE_DB, PRESETS, TONE_STEPS } from '@/playback/equalizer/curve
 import { useYoutubePremium } from '@/playback/youtube/premium';
 import { useAudioDsp } from '@/state/audioDsp';
 import { usePlayer, type RepeatMode } from '@/state/player';
-import { useUi } from '@/state/ui';
+import { useUi, type BackdropMotion, type PlayerTheme } from '@/state/ui';
 import { PC_DJ_SETS_KEY, type PrefValue } from './format';
 import { homePageId, phonePageId } from './ids';
 import { PROFILE_KEY } from './passthrough';
@@ -106,6 +106,8 @@ const sort = (key: string, store: typeof useLocalSort) =>
     read: (s) => (Object.entries(SORTS).find(([, name]) => name === text(s, key))?.[0] as LocalSort | undefined) ?? 'title-asc',
     write: (v) => ({ [key]: str(SORTS[v]) }),
   });
+
+const PLAYER_THEME: Record<PlayerTheme, string> = { continuation: 'DEFAULT', colors: 'LEGACY', blur: 'SIMPLE' };
 
 /** Media3's repeat modes. */
 const REPEAT: RepeatMode[] = ['off', 'one', 'all'];
@@ -219,6 +221,21 @@ const SHARED: Shared<unknown>[] = [
   boolean('youtube_premium_audio', false, () => useYoutubePremium.getState().enabled, (on) => useYoutubePremium.getState().setEnabled(on)),
 
   // Appearance.
+  shared<PlayerTheme>({
+    keys: ['player_theme'],
+    get: () => useUi.getState().playerTheme,
+    set: (v) => useUi.getState().setPlayerTheme(v),
+    read: (s) => (Object.entries(PLAYER_THEME).find(([, name]) => name === text(s, 'player_theme'))?.[0] as PlayerTheme | undefined) ?? 'continuation',
+    write: (v) => ({ player_theme: str(PLAYER_THEME[v]) }),
+  }),
+  shared<BackdropMotion>({
+    keys: ['backdrop_motion'],
+    get: () => useUi.getState().backdropMotion,
+    set: (v) => useUi.getState().setBackdropMotion(v),
+    // The phone also has Reactive, which here is Animated.
+    read: (s) => (text(s, 'backdrop_motion') === 'STATIC' ? 'static' : 'animated'),
+    write: (v) => ({ backdrop_motion: str(v === 'static' ? 'STATIC' : 'ANIMATED') }),
+  }),
   shared({
     keys: ['theme_mode'],
     get: () => useUi.getState().theme,
@@ -465,7 +482,6 @@ function ownSettings(): Obj {
     automixBars: p.automixBars,
     syncSong: p.syncSong,
     font: display().font,
-    fullScreenTheme: useUi.getState().fullScreenTheme,
     translateLyrics: lyrics.translateLyrics,
     romanizeLyrics: lyrics.romanizeLyrics,
     artistArt: apple.artistArt,
@@ -498,7 +514,6 @@ function applyOwn(raw: unknown, file: Settings): void {
   if (typeof raw.automixBars === 'number' && raw.automixBars >= 1 && raw.automixBars <= 64) player().setAutomixBars(Math.round(raw.automixBars));
   on('syncSong', player().setSyncSong);
   if (raw.font === 'default' || raw.font === 'system') display().setFont(raw.font);
-  if (raw.fullScreenTheme === 'simple' || raw.fullScreenTheme === 'glassy') useUi.getState().setFullScreenTheme(raw.fullScreenTheme);
   on('translateLyrics', useLyricsSettings.getState().setTranslateLyrics);
   on('romanizeLyrics', useLyricsSettings.getState().setRomanizeLyrics);
   on('artistArt', useAppleSettings.getState().setArtistArt);
