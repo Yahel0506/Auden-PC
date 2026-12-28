@@ -1,3 +1,4 @@
+import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { isDolbyAtmos, isLossless } from '@/addons/format';
 import type { StreamStats } from '@/playback/youtube/engine';
 
@@ -21,3 +22,13 @@ export function qualityOf(stream: Pick<StreamStats, 'codec' | 'bitDepth' | 'samp
   return null;
 }
 
+
+const LABELS = {
+  upgrading: 'quality.upgrading',
+  dolby: null,
+  'hi-res': 'quality.hi_res',
+  lossless: 'quality.lossless',
+  high: 'quality.high',
+} as const;
+
+export const qualityLabel = (quality: keyof typeof LABELS) => (LABELS[quality] ? translateUi(LABELS[quality]) : 'Dolby Atmos');

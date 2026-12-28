@@ -4,7 +4,7 @@ import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { MdContentCopy } from '@/components/icons/mobile';
 import { Spinner } from '@/components/icons/MenuIcons';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { formatDuration } from '@/components/music/links';
 import { compactCount, fetchSongInfo, type SongInfoData } from '@/data/music/songInfo';
@@ -28,8 +28,19 @@ const close = () => useSongInfo.setState({ track: null });
 
 const YT_VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 
-function SongInfoCard({ track }: { track: Track }) {
-  const nowPlaying = usePlayer((s) => s.nowPlaying);
+const nothingKnown = (track: Track, failed: boolean): SongInfoData => ({
+  album: track.album?.name ?? null,
+  releaseYear: null,
+  releaseDate: null,
+  views: null,
+  likes: null,
+  comments: null,
+  credits: [],
+  failed,
+});
+
+/** What is known of [track] itself; [info] is null while it is being asked for. */
+export function useSongFacts(track: Track) {
   const canFetchRemote = YT_VIDEO_ID.test(track.videoId);
 
   const query = useQuery<SongInfoData>({
@@ -40,30 +51,31 @@ function SongInfoCard({ track }: { track: Track }) {
     retry: false,
   });
 
-  const info: SongInfoData | null = canFetchRemote
-    ? (query.data ??
-        (query.isError
-          ? {
-              album: track.album?.name ?? null,
-              releaseYear: null,
-              releaseDate: null,
-              views: null,
-              likes: null,
-              comments: null,
-              credits: [],
-              failed: true,
-            }
-          : null))
-    : {
-        album: track.album?.name ?? null,
-        releaseYear: null,
-        releaseDate: null,
-        views: null,
-        likes: null,
-        comments: null,
-        credits: [],
-        failed: false,
-      };
+  const info = canFetchRemote ? (query.data ?? (query.isError ? nothingKnown(track, true) : null)) : nothingKnown(track, false);
+  return { info, loading: canFetchRemote && query.isPending, refetch: query.refetch };
+}
+
+/** A label and its value: a spinner while it is on its way, "Unavailable" where nobody has it. */
+export function InfoRow({ label, value, loading = false }: { label: string; value: ReactNode; loading?: boolean }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 border-t border-(--menu-separator) py-1.5 first:border-t-0">
+      <dt className="w-[140px] shrink-0 text-[13px] leading-[18px] text-secondary">{label}</dt>
+      <dd className="min-w-0 flex-1 text-[13px] leading-[18px] break-words select-text">
+        {value ? (
+          <span className="text-primary">{value}</span>
+        ) : loading ? (
+          <Spinner size={14} className="inline-block align-[-2px] text-secondary" aria-label={`${translateUi('ui.loading')} ${label}`} />
+        ) : (
+          <span className="text-tertiary">{translateUi('ui.unavailable')}</span>
+        )}
+      </dd>
+    </div>
+  );
+}
+
+function SongInfoCard({ track }: { track: Track }) {
+  const nowPlaying = usePlayer((s) => s.nowPlaying);
+  const { info, loading, refetch } = useSongFacts(track);
 
   const playing =
     nowPlaying && (nowPlaying.videoId === track.videoId || nowPlaying.aliasVideoIds?.includes(track.videoId))
@@ -71,7 +83,6 @@ function SongInfoCard({ track }: { track: Track }) {
       : null;
   const isAddonSource = track.videoId.startsWith('src:');
   const artists = track.artists.map((a) => a.name).join(', ');
-  const loading = canFetchRemote && query.isPending;
 
   const standardRows: [string, string | null][] = [
     [translateUi('song_info.album'), info?.album ?? track.album?.name ?? null],
@@ -107,18 +118,7 @@ function SongInfoCard({ track }: { track: Track }) {
 
       <dl className="min-h-0 max-h-[460px] slim-scroll overflow-y-auto border-t border-(--menu-separator) px-6 pb-2">
         {standardRows.map(([label, value]) => (
-          <div key={label} className="flex items-baseline justify-between gap-4 border-t border-(--menu-separator) py-1.5 first:border-t-0">
-            <dt className="w-[140px] shrink-0 text-[13px] leading-[18px] text-secondary">{label}</dt>
-            <dd className="min-w-0 flex-1 text-[13px] leading-[18px] break-words select-text">
-              {value ? (
-                <span className="text-primary">{value}</span>
-              ) : loading ? (
-                <Spinner size={14} className="inline-block align-[-2px] text-secondary" aria-label={`${translateUi('ui.loading')} ${label}`} />
-              ) : (
-                <span className="text-tertiary">{translateUi('ui.unavailable')}</span>
-              )}
-            </dd>
-          </div>
+          <InfoRow key={label} label={label} value={value} loading={loading} />
         ))}
 
         {extraRows
@@ -146,12 +146,7 @@ function SongInfoCard({ track }: { track: Track }) {
           ))}
 
         {info?.credits.map((credit) => (
-          <div key={`${credit.role}-${credit.text}`} className="flex items-baseline justify-between gap-4 border-t border-(--menu-separator) py-1.5">
-            <dt className="w-[140px] shrink-0 text-[13px] leading-[18px] text-secondary">{credit.role}</dt>
-            <dd className="min-w-0 flex-1 text-[13px] leading-[18px] break-words text-primary select-text">
-              {credit.text}
-            </dd>
-          </div>
+          <InfoRow key={`${credit.role}-${credit.text}`} label={credit.role} value={credit.text} />
         ))}
 
         {info?.failed && (
@@ -160,7 +155,7 @@ function SongInfoCard({ track }: { track: Track }) {
       </dl>
 
       <div className="flex shrink-0 justify-end gap-2 px-5 pt-3 pb-5">
-        {info?.failed && <DialogButton onClick={() => void query.refetch()}>{translateUi('ui.retry')}</DialogButton>}
+        {info?.failed && <DialogButton onClick={() => void refetch()}>{translateUi('ui.retry')}</DialogButton>}
         <DialogButton tone="primary" onClick={close}>
           {translateUi('ui.done')}
         </DialogButton>

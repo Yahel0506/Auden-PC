@@ -47,6 +47,9 @@ interface UiState {
   pushModalDepth: () => void;
   popModalDepth: () => void;
   /** Audio Pipeline telemetry sheet opened from QualityBadge (miniplayer or full-screen). */
+  /** The song's information, opened by the player's quality bubble. */
+  qualityInfoOpen: boolean;
+  setQualityInfoOpen: (open: boolean) => void;
   audioPipelineOpen: boolean;
   setAudioPipelineOpen: (open: boolean) => void;
   /** Android-parity Automix overview popup opened from player menu or Mixing label. */
@@ -170,6 +173,8 @@ export const useUi = create<UiState>()((set) => ({
   modalDepth: 0,
   pushModalDepth: () => set((s) => ({ modalDepth: s.modalDepth + 1 })),
   popModalDepth: () => set((s) => ({ modalDepth: Math.max(0, s.modalDepth - 1) })),
+  qualityInfoOpen: false,
+  setQualityInfoOpen: (qualityInfoOpen) => set({ qualityInfoOpen }),
   audioPipelineOpen: false,
   setAudioPipelineOpen: (audioPipelineOpen) => set({ audioPipelineOpen }),
   automixOverviewOpen: false,

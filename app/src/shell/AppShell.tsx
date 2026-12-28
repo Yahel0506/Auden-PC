@@ -32,6 +32,7 @@ import { MobileTopBar } from './MobileTopBar';
 import { PlayerBar } from './PlayerBar';
 import { SelectionBar } from './SelectionBar';
 import { SidePanel } from './SidePanel';
+import { QualityInfoDialog } from './QualityInfoDialog';
 import { ScrollEdge } from './ScrollEdge';
 import { Sidebar } from './Sidebar';
 import { TitleBar } from './TitleBar';
@@ -255,6 +256,7 @@ export function AppShell() {
         <JobBanner />
       </div>
 <FullScreenHost />
+      <QualityInfoDialog />
       <AudioPipelineDialog />
       <AutomixOverviewDialog />
       <SongInfoDialog />

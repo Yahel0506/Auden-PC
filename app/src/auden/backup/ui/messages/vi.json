@@ -1061,5 +1061,7 @@
   "lyrics_share.kind_image": "Hình ảnh",
   "lyrics_share.kind_video": "Video",
   "replay.stories_share": "Chia sẻ Auden Rewind của tôi",
-  "replay.empty_description": "Hãy nghe thêm một chút và lịch sử nghe của bạn sẽ xuất hiện trong Auden Rewind."
+  "replay.empty_description": "Hãy nghe thêm một chút và lịch sử nghe của bạn sẽ xuất hiện trong Auden Rewind.",
+  "ui.mono": "Đơn âm",
+  "ui.stereo": "Âm thanh nổi"
 }

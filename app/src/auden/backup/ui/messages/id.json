@@ -1061,5 +1061,7 @@
   "lyrics_share.kind_image": "Gambar",
   "lyrics_share.kind_video": "Video",
   "replay.stories_share": "Bagikan Auden Rewind saya",
-  "replay.empty_description": "Dengarkan sedikit lebih banyak dan riwayat Anda akan muncul di Auden Rewind."
+  "replay.empty_description": "Dengarkan sedikit lebih banyak dan riwayat Anda akan muncul di Auden Rewind.",
+  "ui.mono": "Mono",
+  "ui.stereo": "Stereo"
 }

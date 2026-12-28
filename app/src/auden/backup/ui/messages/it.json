@@ -1061,5 +1061,7 @@
   "lyrics_share.kind_image": "Immagine",
   "lyrics_share.kind_video": "Video",
   "replay.stories_share": "Condividi il mio Auden Rewind",
-  "replay.empty_description": "Ascolta ancora un po' e la tua cronologia comparirà in Auden Rewind."
+  "replay.empty_description": "Ascolta ancora un po' e la tua cronologia comparirà in Auden Rewind.",
+  "ui.mono": "Mono",
+  "ui.stereo": "Stereo"
 }

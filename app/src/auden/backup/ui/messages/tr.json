@@ -1061,5 +1061,7 @@
   "lyrics_share.kind_image": "Görsel",
   "lyrics_share.kind_video": "Video",
   "replay.stories_share": "Auden Rewind'imi paylaş",
-  "replay.empty_description": "Biraz daha dinle, geçmişin Auden Rewind'ta görünsün."
+  "replay.empty_description": "Biraz daha dinle, geçmişin Auden Rewind'ta görünsün.",
+  "ui.mono": "Mono",
+  "ui.stereo": "Stereo"
 }

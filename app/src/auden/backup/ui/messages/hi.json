@@ -1061,5 +1061,7 @@
   "lyrics_share.kind_image": "इमेज",
   "lyrics_share.kind_video": "वीडियो",
   "replay.stories_share": "मेरा Auden Rewind शेयर करें",
-  "replay.empty_description": "थोड़ा और सुनें और आपका इतिहास Auden Rewind में दिखने लगेगा।"
+  "replay.empty_description": "थोड़ा और सुनें और आपका इतिहास Auden Rewind में दिखने लगेगा।",
+  "ui.mono": "मोनो",
+  "ui.stereo": "स्टीरियो"
 }

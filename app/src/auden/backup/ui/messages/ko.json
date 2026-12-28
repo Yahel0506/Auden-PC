@@ -1061,5 +1061,7 @@
   "lyrics_share.kind_image": "이미지",
   "lyrics_share.kind_video": "동영상",
   "replay.stories_share": "내 Auden Rewind 공유",
-  "replay.empty_description": "조금 더 감상하시면 기록이 Auden Rewind에 표시됩니다."
+  "replay.empty_description": "조금 더 감상하시면 기록이 Auden Rewind에 표시됩니다.",
+  "ui.mono": "모노",
+  "ui.stereo": "스테레오"
 }

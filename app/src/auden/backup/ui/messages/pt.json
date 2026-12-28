@@ -1061,5 +1061,7 @@
   "lyrics_share.kind_image": "Imagem",
   "lyrics_share.kind_video": "Vídeo",
   "replay.stories_share": "Compartilhar meu Auden Rewind",
-  "replay.empty_description": "Ouça um pouco mais e seu histórico aparecerá nas Auden Rewind."
+  "replay.empty_description": "Ouça um pouco mais e seu histórico aparecerá nas Auden Rewind.",
+  "ui.mono": "Mono",
+  "ui.stereo": "Estéreo"
 }

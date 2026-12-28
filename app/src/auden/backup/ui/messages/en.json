@@ -2187,5 +2187,8 @@
   "lyrics_panel.favorite_set": "Set as favorite",
   "lyrics_panel.favorite_remove": "Remove favorite",
   "lyrics_panel.favorite": "Favorite for this song",
-  "lyrics_panel.choose_provider_now": "Lyrics provider: {provider}"
+  "lyrics_panel.choose_provider_now": "Lyrics provider: {provider}",
+  "ui.mono": "Mono",
+  "ui.stereo": "Stereo",
+  "ui.local_file": "Local file"
 }

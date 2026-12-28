@@ -5,7 +5,7 @@ import { useUpgrades } from '@/addons/upgrade';
 import { getCachedExclusiveCapabilities, useDesktopSettings, useExclusiveCapabilities } from '@/desktop';
 import { usePlayer } from '@/state/player';
 import { useUi } from '@/state/ui';
-import { qualityOf } from './quality';
+import { qualityLabel, qualityOf } from './quality';
 
 /** The phone's lossless wave (ic_lossless.xml, traced from Apple Music's glyph), at its own 15×8 size. */
 const WAVE =
@@ -243,25 +243,17 @@ export function BitPerfectMark({
 /** The white band crossing a confirmed badge's word (the phone's ShimmerText). */
 const shine: CSSProperties = {
   backgroundImage:
-    'linear-gradient(90deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0.55) 40%, rgb(255 255 255) 50%, rgb(255 255 255 / 0.55) 60%, rgb(255 255 255 / 0.55) 100%)',
+    'linear-gradient(90deg, rgb(255 255 255 / 0.75) 0%, rgb(255 255 255 / 0.75) 40%, rgb(255 255 255) 50%, rgb(255 255 255 / 0.75) 60%, rgb(255 255 255 / 0.75) 100%)',
   backgroundSize: '200% 100%',
   backgroundClip: 'text',
   WebkitBackgroundClip: 'text',
   color: 'transparent',
 };
 
-const LABELS = {
-  upgrading: 'quality.upgrading',
-  dolby: null,
-  'hi-res': 'quality.hi_res',
-  lossless: 'quality.lossless',
-  high: 'quality.high',
-} as const;
-const labelOf = (quality: keyof typeof LABELS) => (LABELS[quality] ? translateUi(LABELS[quality]) : 'Dolby Atmos');
-
 /**
- * The quality badge: full label under the full-screen seek bar, or a compact
- * icon indicator inside the miniplayer (`compact`).
+ * The quality badge, in a small bubble of its own, flat as the player's other buttons: the full label under the
+ * full-screen seek bar, or the icon alone beside the song's name in the bar (`compact`). Pressed, the bubble turns into
+ * the song's information (QualityInfoDialog).
  */
 export function QualityBadge({ className = '', compact = false }: { className?: string; compact?: boolean }) {
   const stream = usePlayer((s) => s.nowPlaying?.stream ?? null);
@@ -301,15 +293,15 @@ export function QualityBadge({ className = '', compact = false }: { className?: 
   if (!quality && !bitPerfect) return null;
   const confirmed = bitPerfect || quality === 'dolby' || quality === 'hi-res' || quality === 'lossless';
   const upgradingWave = !bitPerfect && quality === 'upgrading';
-  const label = bitPerfect ? 'Bit-Perfect' : upgradingToBitPerfect ? 'Upgrading To Bit-Perfect' : labelOf(quality!);
+  const label = bitPerfect ? 'Bit-Perfect' : upgradingToBitPerfect ? 'Upgrading To Bit-Perfect' : qualityLabel(quality!);
 
   const iconClass = compact
     ? confirmed || upgradingWave
       ? 'text-primary/75'
       : 'text-secondary'
     : confirmed || upgradingWave
-      ? 'text-white/75'
-      : 'text-white/45';
+      ? 'text-white/90'
+      : 'text-white/65';
 
   const glyph =
     bitPerfect || upgradingToBitPerfect ? (
@@ -327,23 +319,23 @@ export function QualityBadge({ className = '', compact = false }: { className?: 
       <LosslessWave className={iconClass} animated={upgradingWave} trackKey={videoId} />
     );
 
-  const openPipeline = (e: React.MouseEvent<HTMLButtonElement>) => {
+  const openInfo = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
-    useUi.getState().setAudioPipelineOpen(true);
+    useUi.getState().setQualityInfoOpen(true);
   };
 
-  const pipelineTitle = bitPerfect
-    ? `Bit-Perfect · ${getCachedExclusiveCapabilities().backendLabel}${exclusive?.deviceName ? ` (${exclusive.deviceName})` : ''} — ${translateUi('ui.audio_pipeline')}`
-    : `${label} — ${translateUi('ui.audio_pipeline')}`;
+  const infoTitle = bitPerfect
+    ? `Bit-Perfect · ${getCachedExclusiveCapabilities().backendLabel}${exclusive?.deviceName ? ` (${exclusive.deviceName})` : ''} — ${translateUi('ui.song_info')}`
+    : `${label} — ${translateUi('ui.song_info')}`;
 
   if (compact) {
     return (
       <button
         type="button"
-        onClick={openPipeline}
-        className={`pointer-events-auto inline-flex shrink-0 animate-enter motion-reduce:animate-none cursor-pointer items-center rounded-[2px] transition-opacity hover:opacity-80 active:scale-95 ${className}`}
-        title={pipelineTitle}
-        aria-label={pipelineTitle}
+        onClick={openInfo}
+        className={`pointer-events-auto inline-flex shrink-0 h-4 animate-enter motion-reduce:animate-none cursor-pointer items-center rounded-pill bg-quinary px-[5px] transition-[background-color] hover:bg-quaternary ${className}`}
+        title={infoTitle}
+        aria-label={infoTitle}
         aria-haspopup="dialog"
       >
         {glyph}
@@ -354,10 +346,10 @@ export function QualityBadge({ className = '', compact = false }: { className?: 
   return (
     <button
       type="button"
-      onClick={openPipeline}
-      className={`pointer-events-auto inline-flex animate-enter motion-reduce:animate-none cursor-pointer items-center gap-1 rounded-[2px] whitespace-nowrap transition-opacity hover:opacity-80 active:scale-[0.98] ${className}`}
-      title={pipelineTitle}
-      aria-label={pipelineTitle}
+      onClick={openInfo}
+      className={`pointer-events-auto inline-flex -my-[5.5px] h-[25px] animate-enter motion-reduce:animate-none cursor-pointer items-center gap-1 rounded-pill bg-quinary px-[11px] whitespace-nowrap transition-[background-color] duration-100 ease-in hover:bg-quaternary ${className}`}
+      title={infoTitle}
+      aria-label={infoTitle}
       aria-haspopup="dialog"
     >
       {glyph}
@@ -367,7 +359,7 @@ export function QualityBadge({ className = '', compact = false }: { className?: 
             {label}
           </span>
         ) : (
-          <span className={upgradingWave ? 'text-white/55 animate-badge-pulse' : 'text-white/45'}>{label}</span>
+          <span className={upgradingWave ? 'text-white/75 animate-badge-pulse' : 'text-white/65'}>{label}</span>
         )}
       </span>
     </button>

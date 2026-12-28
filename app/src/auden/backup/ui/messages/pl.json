@@ -1061,5 +1061,7 @@
   "lyrics_share.kind_image": "Obraz",
   "lyrics_share.kind_video": "Wideo",
   "replay.stories_share": "Udostępnij mój Auden Rewind",
-  "replay.empty_description": "Posłuchaj trochę więcej, a twoja historia pojawi się w Auden Rewind."
+  "replay.empty_description": "Posłuchaj trochę więcej, a twoja historia pojawi się w Auden Rewind.",
+  "ui.mono": "Mono",
+  "ui.stereo": "Stereo"
 }

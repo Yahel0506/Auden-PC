@@ -1061,5 +1061,7 @@
   "lyrics_share.kind_image": "圖片",
   "lyrics_share.kind_video": "影片",
   "replay.stories_share": "分享我的 Auden Rewind",
-  "replay.empty_description": "再多聽一會兒，你的收聽記錄就會出現在 Auden Rewind 中。"
+  "replay.empty_description": "再多聽一會兒，你的收聽記錄就會出現在 Auden Rewind 中。",
+  "ui.mono": "單聲道",
+  "ui.stereo": "立體聲"
 }

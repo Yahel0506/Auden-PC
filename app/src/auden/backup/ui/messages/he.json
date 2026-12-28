@@ -1061,5 +1061,7 @@
   "lyrics_share.kind_image": "תמונה",
   "lyrics_share.kind_video": "וידאו",
   "replay.stories_share": "שתף את ה-Auden Rewind שלי",
-  "replay.empty_description": "האזינו קצת יותר וההיסטוריה שלכם תופיע ב-Auden Rewind."
+  "replay.empty_description": "האזינו קצת יותר וההיסטוריה שלכם תופיע ב-Auden Rewind.",
+  "ui.mono": "מונו",
+  "ui.stereo": "סטריאו"
 }
