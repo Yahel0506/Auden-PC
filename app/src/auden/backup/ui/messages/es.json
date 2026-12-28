@@ -2177,5 +2177,6 @@
   "set.backdrop_motion_static": "Estático",
   "set.backdrop_motion_animated": "Animado",
   "set.backdrop_motion_static_detail": "Los colores se quedan quietos",
-  "set.backdrop_motion_animated_detail": "Los colores se desplazan despacio mientras suena la música"
+  "set.backdrop_motion_animated_detail": "Los colores se desplazan despacio mientras suena la música",
+  "glass.accent_tint": "Teñir del color de acento"
 }

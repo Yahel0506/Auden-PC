@@ -1,6 +1,7 @@
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { setOffset, setPerSong, useLyricsOffset } from '@/auden/lyrics/actions';
 import { formatOffset } from '@/auden/lyrics/offset';
+import { SegmentedPills } from '@/components/SegmentedPills';
 import { MAX_LYRICS_OFFSET_MS, MIN_LYRICS_OFFSET_MS } from '@/lyrics/settings';
 import { LyricsModal } from './LyricsModal';
 
@@ -21,10 +22,6 @@ export function LyricsOffsetDialog({ songKey, onClose }: { songKey: string | nul
   const offset = useLyricsOffset(songKey);
   // The value this sheet edits: the song's own while "This song" is on, else the global one.
   const value = offset.perSong ? (offset.own ?? 0) : offset.global;
-  const scopeButton = (active: boolean) =>
-    `flex-1 rounded-[8px] py-1.5 type-callout-emphasized transition-colors ${
-      active ? 'bg-page text-primary shadow-glass' : 'text-secondary hover:text-primary'
-    } disabled:opacity-40`;
 
   return (
     <LyricsModal
@@ -33,26 +30,17 @@ export function LyricsOffsetDialog({ songKey, onClose }: { songKey: string | nul
       label={translateUi('lyrics_panel.offset')}
       onClose={onClose}
     >
-      <div role="tablist" className="mb-4 flex gap-1 rounded-[10px] bg-quinary p-1">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={offset.perSong}
-          disabled={!songKey}
-          className={scopeButton(offset.perSong)}
-          onClick={() => songKey && void setPerSong(songKey, true, offset.effective)}
-        >
-          {translateUi('lyrics_panel.this_song')}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={!offset.perSong}
-          className={scopeButton(!offset.perSong)}
-          onClick={() => songKey && void setPerSong(songKey, false, 0)}
-        >
-          {translateUi('lyrics_panel.all_songs')}
-        </button>
+      <div className="mb-4">
+        <SegmentedPills
+          wide
+          label={translateUi('lyrics_panel.offset')}
+          value={offset.perSong ? 'song' : 'all'}
+          options={[
+            { value: 'song', label: translateUi('lyrics_panel.this_song'), disabled: !songKey },
+            { value: 'all', label: translateUi('lyrics_panel.all_songs') },
+          ]}
+          onChange={(scope) => songKey && void setPerSong(songKey, scope === 'song', scope === 'song' ? offset.effective : 0)}
+        />
       </div>
 
       <div className="flex flex-col items-center gap-4 py-2">

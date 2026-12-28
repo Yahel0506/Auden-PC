@@ -465,11 +465,12 @@
 }
 
 /*
- * Glass (auden/appearance/glass/material.ts, after the Android app's navGlass). Three surfaces, one material:
- *  - glass-bar: the player bar's. Film thicker at the top and bottom, rim, edge tint, shadow, and the lens when a
- *    component sets --glass-refraction (useGlassRefraction). glass-layer is the same without the shadow, for a
- *    layer placed under other content; glass-rim is just the rim, for anything that wears it (opacity: --rim-alpha).
- *  - glass-menu, glass-alert: menus and dialogs. A flat film, the same rim, blurred, never bent.
+ * Glass: the Android app's GlassMaterial, as filters (auden/appearance/glass/regular.ts, regularFilter.ts). The films and
+ * blurs written here are the older drawing of it (material.ts), for a browser that cannot put a filter behind an element.
+ *  - glass-bar: the player bar's, with its lens when a component sets --glass-refraction (useGlassRefraction).
+ *    glass-layer is the same without the shadow, for a layer placed under other content; glass-rim is just the rim, for
+ *    anything that wears it (opacity: --rim-alpha).
+ *  - glass-menu, glass-alert: menus and dialogs. The same rim, blurred, never bent.
  *  - glass-material / glass-pill: panels (sidebar, side panel), flat film.
  * Nested backdrop-filter: an element with one is a backdrop root, its children see only what is inside it. Put glass on
  * an element whose children have none (or on a sibling layer under them).
@@ -495,8 +496,7 @@
   --glass-r: 28px;
   isolation: isolate;
   border-shape: var(--sq, none);
-  /* The default Shadow: 24 dp radius, 4 dp down, black 10 %. */
-  box-shadow: 0 4px 28px rgb(0 0 0 / 0.1);
+  box-shadow: var(--glass-shadow-bar, 0 4px 28px rgb(0 0 0 / 0.1));
 }
 
 /* iosMenuShadow (24 dp, black 30 %): menus and alerts. */
@@ -504,14 +504,14 @@
   --glass-r: 33px;
   isolation: isolate;
   border-shape: var(--sq, none);
-  box-shadow: 0 10px 34px rgb(0 0 0 / 0.3);
+  box-shadow: var(--glass-shadow-menu, 0 10px 34px rgb(0 0 0 / 0.3));
 }
 
 @utility glass-alert {
   --glass-r: 34px;
   isolation: isolate;
   border-shape: var(--sq, none);
-  box-shadow: 0 4px 28px rgb(0 0 0 / 0.1);
+  box-shadow: var(--glass-shadow-menu, 0 4px 28px rgb(0 0 0 / 0.1));
 }
 
 /* IosMenuColors and the alerts' fills. The phone adds the labels onto a dark panel (Plus); here they are as light as that comes out. */
@@ -557,7 +557,10 @@
 .glass-back {
   clip-path: var(--glass-clip, none);
   background: linear-gradient(180deg, var(--glass-ring-edge) 0, var(--glass-ring-mid) 36%, var(--glass-ring-mid) 64%, var(--glass-ring-edge) 100%);
-  backdrop-filter: saturate(var(--glass-saturate)) blur(var(--glass-blur-bar)) var(--glass-refraction,);
+  backdrop-filter: var(--glass-refraction, var(--mat-bar, saturate(var(--glass-saturate)) blur(var(--glass-blur-bar))));
+}
+.glass-layer > .glass-back {
+  backdrop-filter: var(--glass-refraction, var(--mat-panel, saturate(var(--glass-saturate)) blur(var(--glass-blur-bar))));
 }
 .glass-core {
   clip-path: var(--glass-core, inset(1.2px round max(calc(var(--glass-r) - 1.2px), 0px)));
@@ -574,11 +577,11 @@
 /* Menus and alerts: a flat film, blurred and never bent, with no tint along the edge. */
 .glass-menu > .glass-back {
   background: var(--glass-film-menu);
-  backdrop-filter: saturate(2.3) blur(18px);
+  backdrop-filter: var(--mat-menu, saturate(2.3) blur(18px));
 }
 .glass-alert > .glass-back {
   background: var(--glass-film-alert);
-  backdrop-filter: saturate(var(--glass-saturate)) blur(var(--glass-blur-alert));
+  backdrop-filter: var(--mat-alert, saturate(var(--glass-saturate)) blur(var(--glass-blur-alert)));
 }
 :is(.glass-menu, .glass-alert) > .glass-back > :is(.glass-core, .glass-rim-tint) {
   display: none;
@@ -638,7 +641,7 @@
  * glass-round: the small round buttons (back, close, share, a shelf's arrows, a card's play), the bar's own glass drawn
  * by the button's two pseudo-elements. A backdrop-filter follows border-radius and ignores border-shape, so these are
  * plain circles and pills: with border-shape alone the blur showed as a square behind the button.
- *  - lens-32: the bend for its size (glass/roundLenses.ts). Over a picture it also wears glass-dark.
+ *  - lens-32: the glass for its size (glass/sharedGlass.ts). Over a picture it also wears glass-dark.
  *  - glass-hidden / glass-shown: out of sight and back (a card's buttons). Not opacity: under 1 it hides the page from
  *    the glass. glass-fade makes the way between them a fade.
  */
@@ -691,8 +694,8 @@
     background:
       linear-gradient(var(--glass-wash, transparent) 0 0),
       linear-gradient(180deg, var(--glass-film-edge) 0, var(--glass-film-mid) 36%, var(--glass-film-mid) 64%, var(--glass-film-edge) 100%);
-    backdrop-filter: var(--glass-filter, saturate(var(--glass-saturate)) blur(var(--glass-blur-bar)) var(--glass-lens,));
-    box-shadow: 0 4px 28px rgb(0 0 0 / 0.1);
+    backdrop-filter: var(--glass-filter, var(--glass-mat, saturate(var(--glass-saturate)) blur(var(--glass-blur-bar))));
+    box-shadow: var(--glass-shadow-round, 0 4px 28px rgb(0 0 0 / 0.1));
   }
   .glass-round::after {
     padding: 0.67px;
@@ -709,22 +712,22 @@
   }
 }
 @utility lens-28 {
-  --glass-lens: var(--round-lens-28,);
+  --glass-mat: var(--mat-28);
 }
 @utility lens-30 {
-  --glass-lens: var(--round-lens-30,);
+  --glass-mat: var(--mat-30);
 }
 @utility lens-32 {
-  --glass-lens: var(--round-lens-32,);
+  --glass-mat: var(--mat-32);
 }
 @utility lens-36 {
-  --glass-lens: var(--round-lens-36,);
+  --glass-mat: var(--mat-36);
 }
 @utility lens-40 {
-  --glass-lens: var(--round-lens-40,);
+  --glass-mat: var(--mat-40);
 }
 @utility lens-arrow {
-  --glass-lens: var(--round-lens-arrow,);
+  --glass-mat: var(--mat-arrow);
 }
 /* The colour a round button takes under the pointer in place of the plain wash: play, remove. */
 @utility wash-key {
@@ -1194,4 +1197,50 @@ select,
     linear-gradient(var(--lit) 0 0) 50% 100% / calc(100% - 52px) 1px no-repeat,
     linear-gradient(var(--lit) 0 0) 0 50% / 1px calc(100% - 52px) no-repeat,
     linear-gradient(var(--lit) 0 0) 100% 50% / 1px calc(100% - 52px) no-repeat;
+}
+
+/*
+ * The drop a switch, a slider or a segmented choice lifts (components/liquid): the bend is a filter put on it, and here
+ * are its lights (LENS_SHADER). The ring is a blurred line 8px down, cut by the drop; the light is along its top and foot.
+ */
+.lens-drop {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: 1000px;
+  pointer-events: none;
+  will-change: transform, opacity;
+  background: rgb(255 255 255 / 0.1);
+  --ring: 0.15;
+  --round: 0.14;
+  box-shadow: 0 1.5px 9px rgb(0 0 0 / var(--round));
+}
+.lens-drop[data-lens='control'] {
+  background: none;
+  --ring: 0.1;
+}
+.lens-drop::before,
+.lens-drop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.lens-drop::before {
+  translate: 0 5px;
+  border: 3px solid rgb(0 0 0 / var(--ring));
+  filter: blur(2px);
+}
+.lens-drop::after {
+  box-shadow:
+    inset 0 0.75px 0.25px rgb(255 255 255 / 0.45),
+    inset 0 -0.75px 0.25px rgb(255 255 255 / 0.45);
+}
+:is(:root[data-theme='dark'], .glass-dark) .lens-drop {
+  --round: 0;
+}
+:is(:root[data-theme='dark'], .glass-dark) .lens-drop[data-lens='thumb'] {
+  --ring: 0.4;
 }

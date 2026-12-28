@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLensMaps, decode, DISPERSION_TAPS, lensPoint, neutralBias, type LensSpec } from './lens';
+import { buildLensMaps, decode, DISPERSION_TAPS, dropPoint, lensPoint, neutralBias, type LensSpec } from './lens';
 
 const bar: LensSpec = { width: 300, height: 56, radius: 28, refractionHeight: 9.6, refractionAmount: 38.4, chromaticStrength: 1 };
 
@@ -43,5 +43,22 @@ describe('lens', () => {
   });
   it('builds seven maps with dispersion', () => {
     expect(buildLensMaps({ ...bar, width: 80 })).toHaveLength(7);
+  });
+});
+
+describe('a lifted control’s drop', () => {
+  it('reads towards its middle at the rim and leaves the middle all but alone', () => {
+    for (const kind of ['thumb', 'control'] as const) {
+      const [, rim] = dropPoint(kind, 40, 26, 0, -12.8);
+      expect(rim).toBeGreaterThan(2);
+      const [x, y] = dropPoint(kind, 40, 26, 0, 0.01);
+      expect(Math.hypot(x, y)).toBeLessThan(1.5);
+    }
+  });
+
+  it('parts the colours only of a segmented choice', () => {
+    const spec = { width: 40, height: 26, radius: 13, refractionHeight: 0, refractionAmount: 0 };
+    expect(buildLensMaps({ ...spec, drop: 'thumb' })).toHaveLength(1);
+    expect(buildLensMaps({ ...spec, drop: 'control' }).map((m) => m.weights.slice(0, 3))).toEqual([[1, 0, 0], [0, 1, 0], [0, 0, 1]]);
   });
 });

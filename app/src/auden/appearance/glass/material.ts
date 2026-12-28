@@ -7,6 +7,8 @@
  * 1 dp = 1 CSS px. The slider (AppSettings.glassOpacity) is 0..1.5, default 0.9, shown as a percentage of 1.5.
  */
 
+import { sharedGlassVars } from './sharedGlass';
+
 export type GlassTheme = 'light' | 'dark';
 
 export const OPACITY_MIN = 0;
@@ -204,10 +206,18 @@ export function legacyKeepAdd(o: number): { keep: number; add: number } {
  * The black line is `glass-rim-side`; the white one, `glass-rim-plus`, is Plus-blended (Highlight.Default's blend mode).
  * Both are layers of GlassRim.tsx; `glass-rim` alone wears the two lines SrcOver.
  */
-export function rimRule(solid: boolean): string {
+export function rimRule(solid: boolean, drawn = false): string {
   if (solid) {
     // GLASS_EDGE: the hairline of what is not glass.
     return '.glass-rim-side,.glass-rim::after,.glass-round::after{background:rgb(255 255 255 / 0.055);}.glass-rim-plus,.glass-rim-tint{display:none;}';
+  }
+  if (drawn) {
+    // MATERIAL_BODY's two edge lights: a line a pixel deep along the top and the foot, gone 80 degrees round; they
+    // brighten what they fall on by about a seventh. The dark line is outside the edge, in the shadow (regular.ts).
+    const lobe = (k: number) => Math.max(0, (Math.sqrt(Math.max(0, 1 - (1 - k) ** 2)) - 0.1736) / 0.8264);
+    const stops = Array.from({ length: 13 }, (_, i) => [i / 12, `rgb(255 255 255 / ${(0.24 * lobe(i / 12)).toFixed(4)})`] as const);
+    const light = `linear-gradient(90deg,${[...stops.map(([u, c]) => `${c} calc(var(--glass-r) * ${u.toFixed(4)})`), ...stops.reverse().map(([u, c]) => `${c} calc(100% - var(--glass-r) * ${u.toFixed(4)})`)].join(',')})`;
+    return `.glass-rim-side,.glass-rim-tint{display:none;}.glass-rim::after,.glass-round::after,.glass-rim-plus{background:${light};}`;
   }
   const { white, black } = rimStops();
   return `.glass-rim-side{background:${black};}.glass-rim::after,.glass-round::after{background:${white},${black};}.glass-rim-plus{background:${white};}`;
@@ -220,8 +230,14 @@ const SOLID = {
   film: 'color-mix(in srgb,var(--systemPrimary) 6%,var(--pageBG))',
 };
 
-/** The stylesheet applyGlass() installs. Solid: fully opaque, no filter anywhere (so no lens either). */
-export function glassCss(solid: boolean, opacity: number): string {
+/** The filters of regularFilter.ts carry the film with them: the layers' own is for where they cannot be drawn. */
+const NO_FILM =
+  '@media not ((prefers-contrast: more) or (prefers-reduced-transparency: reduce)){' +
+  '.glass-back:not(.glass-panel>*){background:none!important;}.glass-back:not(.glass-panel>*)>.glass-core{display:none;}' +
+  '.glass-round::before{background:linear-gradient(var(--glass-wash,transparent) 0 0)!important;}}';
+
+/** The stylesheet applyGlass() installs. Solid: fully opaque, no filter anywhere (so no lens either). [drawn]: the material's filters are there. */
+export function glassCss(solid: boolean, opacity: number, drawn = false): string {
   const o = clampOpacity(opacity);
   if (solid) {
     const film = Object.fromEntries(
@@ -236,9 +252,11 @@ export function glassCss(solid: boolean, opacity: number): string {
     );
   }
   const { keep, add } = legacyKeepAdd(o);
+  const vars = (theme: GlassTheme) => ({ ...glassVars(theme, o), ...(drawn ? sharedGlassVars(theme === 'dark') : {}) });
   return (
-    block(':root', { ...glassVars('light', o), '--glass-keep': `${keep}%`, '--glass-add': `${add}%` }) +
-    block(":root[data-theme='dark'],.glass-dark", glassVars('dark', o)) +
-    rimRule(false)
+    block(':root', { ...vars('light'), '--glass-keep': `${keep}%`, '--glass-add': `${add}%` }) +
+    block(":root[data-theme='dark'],.glass-dark", vars('dark')) +
+    rimRule(false, drawn) +
+    (drawn ? NO_FILM : '')
   );
 }

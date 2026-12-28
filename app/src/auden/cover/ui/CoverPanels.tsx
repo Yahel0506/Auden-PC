@@ -1,3 +1,4 @@
+import { Slider } from '@/components/Slider';
 import { useEffect, useRef, useState, type Dispatch, type ReactNode } from 'react';
 import { MdAddCircleOutline, MdRemoveCircleOutline, MdShuffle } from '@/components/icons/mobile';
 import { t } from '@/auden/backup/ui/i18n';
@@ -153,23 +154,15 @@ function IconButton({ label, onClick, children, tone = 'text-secondary' }: { lab
   );
 }
 
-function Slider({ label, value, min, max, step, display, onChange }: {
+function SliderLine({ label, value, min, max, step, display, onChange }: {
   label: string; value: number; min: number; max: number; step: number; display: string; onChange: (v: number) => void;
 }) {
   return (
-    <label className="grid grid-cols-[6.5rem_minmax(0,1fr)_3rem] items-center gap-3 type-callout text-primary">
+    <div className="grid grid-cols-[6.5rem_minmax(0,1fr)_3rem] items-center gap-3 type-callout text-primary">
       <span className="truncate text-secondary">{label}</span>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full accent-key"
-      />
+      <Slider min={min} max={max} step={step} value={value} onChange={onChange} label={label} valueText={display} />
       <span className="text-right tabular-nums text-tertiary">{display}</span>
-    </label>
+    </div>
   );
 }
 
@@ -256,7 +249,7 @@ function BackgroundPanel({ bg, onChange }: { bg: CoverBackground; onChange: (bg:
         <>
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
-              <Slider
+              <SliderLine
                 label={t('cover_creator.grain')}
                 value={bg.grain}
                 min={0}
@@ -401,13 +394,13 @@ function TextPanel({ layer, dispatch, textFocus, onAddText }: PanelProps & { lay
 
       {page === 'style' && (
         <div className="flex flex-col gap-2.5">
-          <Slider label={t('cover_creator.size')} value={layer.size} min={30} max={220} step={1} display={String(Math.round(layer.size))} onChange={(size) => set({ size })} />
-          <Slider label={t('cover_creator.width')} value={layer.stretch} min={0.5} max={3} step={0.01} display={percent(layer.stretch)} onChange={(stretch) => set({ stretch })} />
-          <Slider label={t('cover_creator.weight')} value={layer.weight} min={100} max={900} step={100} display={String(layer.weight)} onChange={(weight) => set({ weight })} />
-          <Slider label={t('cover_creator.slant')} value={layer.slant} min={0} max={1} step={0.01} display={percent(layer.slant)} onChange={(slant) => set({ slant })} />
-          <Slider label={t('cover_creator.letter_spacing')} value={layer.spacing} min={-0.1} max={0.6} step={0.01} display={percent(layer.spacing)} onChange={(spacing) => set({ spacing })} />
-          <Slider label={t('cover_creator.line_height')} value={layer.leading} min={0.6} max={1.6} step={0.01} display={percent(layer.leading)} onChange={(leading) => set({ leading })} />
-          <Slider label={t('cover_creator.opacity')} value={layer.opacity} min={0.1} max={1} step={0.01} display={percent(layer.opacity)} onChange={(opacity) => set({ opacity })} />
+          <SliderLine label={t('cover_creator.size')} value={layer.size} min={30} max={220} step={1} display={String(Math.round(layer.size))} onChange={(size) => set({ size })} />
+          <SliderLine label={t('cover_creator.width')} value={layer.stretch} min={0.5} max={3} step={0.01} display={percent(layer.stretch)} onChange={(stretch) => set({ stretch })} />
+          <SliderLine label={t('cover_creator.weight')} value={layer.weight} min={100} max={900} step={100} display={String(layer.weight)} onChange={(weight) => set({ weight })} />
+          <SliderLine label={t('cover_creator.slant')} value={layer.slant} min={0} max={1} step={0.01} display={percent(layer.slant)} onChange={(slant) => set({ slant })} />
+          <SliderLine label={t('cover_creator.letter_spacing')} value={layer.spacing} min={-0.1} max={0.6} step={0.01} display={percent(layer.spacing)} onChange={(spacing) => set({ spacing })} />
+          <SliderLine label={t('cover_creator.line_height')} value={layer.leading} min={0.6} max={1.6} step={0.01} display={percent(layer.leading)} onChange={(leading) => set({ leading })} />
+          <SliderLine label={t('cover_creator.opacity')} value={layer.opacity} min={0.1} max={1} step={0.01} display={percent(layer.opacity)} onChange={(opacity) => set({ opacity })} />
           <div className="flex items-center gap-3 pt-1">
             <Chip on={layer.caps} onClick={() => set({ caps: !layer.caps })}>{t('cover_creator.caps')}</Chip>
             <Pill onClick={() => set(randomizeText(layer, Math.random))} icon={<MdShuffle size={16} />}>{t('cover_creator.randomize')}</Pill>
@@ -468,9 +461,9 @@ function TextPanel({ layer, dispatch, textFocus, onAddText }: PanelProps & { lay
           </div>
           {params && (
             <>
-              <Slider label={t(params[0])} value={layer.effectA} min={params[1]} max={params[2]} step={0.5} display={String(Math.round(layer.effectA))} onChange={(effectA) => set({ effectA })} />
+              <SliderLine label={t(params[0])} value={layer.effectA} min={params[1]} max={params[2]} step={0.5} display={String(Math.round(layer.effectA))} onChange={(effectA) => set({ effectA })} />
               {params[3] && (
-                <Slider label={t(params[3])} value={layer.effectB} min={params[4]} max={params[5]} step={0.5} display={String(Math.round(layer.effectB))} onChange={(effectB) => set({ effectB })} />
+                <SliderLine label={t(params[3])} value={layer.effectB} min={params[4]} max={params[5]} step={0.5} display={String(Math.round(layer.effectB))} onChange={(effectB) => set({ effectB })} />
               )}
             </>
           )}
@@ -554,7 +547,7 @@ function ImagePanel({ layer, dispatch, onPickImage }: PanelProps & { layer: Imag
           ))}
         </div>
         {active && (
-          <Slider
+          <SliderLine
             label={t(IMAGE_EFFECT_KEY[active[0]])}
             value={active[1]}
             min={0}

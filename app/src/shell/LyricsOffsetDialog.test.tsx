@@ -114,7 +114,7 @@ describe('LyricsOffsetDialog', () => {
     await renderDialog('key-abc');
 
     await press(
-      Array.from(document.body.querySelectorAll('[role="tab"]')).find((b) => b.textContent === 'All songs') as HTMLButtonElement,
+      Array.from(document.body.querySelectorAll('[role="radio"]')).find((b) => b.textContent === 'All songs') as HTMLButtonElement,
     );
     expect(setSongOffset).toHaveBeenCalledWith('key-abc', null);
   });

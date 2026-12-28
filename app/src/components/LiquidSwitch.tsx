@@ -1,9 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { FlexSpring, rubber } from './liquid/flexSpring';
+import { LensDrop, type LensDropHandle } from './liquid/LensDrop';
+import { LiquidLens } from './liquid/liquidLens';
+import { prefersReducedMotion } from '@/lib/reduceMotion';
 
-// The phone's own measures (IosSwitch), and its proportions at a size for a pointer.
-const LARGE = { TRACK_W: 64, TRACK_H: 28, REST_W: 40, REST_H: 24, GLASS_W: 50, GLASS_H: 34 };
-const COMPACT = { TRACK_W: 44, TRACK_H: 20, REST_W: 27, REST_H: 16, GLASS_W: 34, GLASS_H: 23 };
-const REST_PAD = 2;
+/** The phone's own measures (IosSwitch), and the share of them a pointer needs. */
+const TRACK = { width: 63, height: 28 };
+const THUMB = { width: 37, height: 24 };
+const FIRST = 20.5;
+const LAST = 42.5;
+const PACE = 0.3;
+/** How far along a held pointer goes to turn it without letting go. */
+const TURNS_AT = 25;
+const COMPACT = 0.7;
 
 interface LiquidSwitchProps {
   checked: boolean;
@@ -15,110 +24,119 @@ interface LiquidSwitchProps {
   large?: boolean;
 }
 
-/** Pill toggle switch that expands into a clear glass lens while pressed or dragged. */
+/** A switch whose thumb lifts into a drop of glass while it is pressed or dragged, and for a moment after a click. */
 export function LiquidSwitch({ checked, onChange, disabled = false, label, large = false }: LiquidSwitchProps) {
-  const { TRACK_W, TRACK_H, REST_W, REST_H, GLASS_W, GLASS_H } = large ? LARGE : COMPACT;
-  const REST_TRAVEL = TRACK_W - REST_W - REST_PAD * 2;
-  const [holding, setHolding] = useState(false);
-  const [pulsing, setPulsing] = useState(false);
-  const [dragRatio, setDragRatio] = useState<number | null>(null);
-  const dragRef = useRef<{ startX: number; startRatio: number; moved: boolean } | null>(null);
-  const suppressClickRef = useRef(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const pulseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const k = large ? 1 : COMPACT;
+  const input = useRef<HTMLInputElement>(null);
+  const wash = useRef<HTMLSpanElement>(null);
+  const thumb = useRef<HTMLSpanElement>(null);
+  const drop = useRef<LensDropHandle>(null);
+  const press = useRef<{ x: number; zero: number; from: number; on: boolean; dragging: boolean } | null>(null);
+  const eatClick = useRef(false);
+  const lens = useRef<LiquidLens | null>(null);
+  const now = useRef(checked);
+  now.current = checked;
 
+  useLayoutEffect(() => {
+    lens.current = new LiquidLens(true, k, (pose, resting) => {
+      const el = thumb.current;
+      if (el) {
+        el.style.width = `${pose.width.toFixed(2)}px`;
+        el.style.height = `${pose.height.toFixed(2)}px`;
+        el.style.transform = `translate3d(${(pose.x - pose.width / 2).toFixed(2)}px, -50%, 0)`;
+        el.style.opacity = (1 - pose.lift).toFixed(3);
+      }
+      drop.current?.show(pose, resting);
+    });
+    return () => lens.current?.stop();
+  }, [k]);
+
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    const go = lens.current!;
+    if (!first.current && !press.current) {
+      go.lift();
+      go.drop();
+    }
+    if (!press.current?.dragging) go.moveTo((checked ? LAST : FIRST) * k, { width: THUMB.width * k, height: THUMB.height * k }, PACE, 1, !first.current);
+  }, [checked, k]);
+
+  // The colour comes in from the side the thumb leaves, with a soft front.
+  const spring = useRef(new FlexSpring(Number(checked)));
   useEffect(() => {
-    return () => {
-      if (pulseTimer.current) clearTimeout(pulseTimer.current);
+    const el = wash.current;
+    if (!el) return;
+    const to = Number(checked);
+    const paint = (on: number) => {
+      const front = on * 160;
+      el.style.background = on >= 0.999 ? 'var(--keyColor)' : on <= 0.001 ? 'none' : `linear-gradient(90deg, var(--keyColor) ${front - 60}%, transparent ${front}%)`;
     };
-  }, []);
+    if (first.current || prefersReducedMotion()) {
+      first.current = false;
+      spring.current.snap(to);
+      paint(to);
+      return;
+    }
+    let last = performance.now();
+    let frame = requestAnimationFrame(function step(time) {
+      spring.current.advance((time - last) / 1000, to, checked ? 0.68 : 0.4, 1);
+      last = time;
+      if (spring.current.restsAt(to, 0.002)) spring.current.snap(to);
+      else frame = requestAnimationFrame(step);
+      paint(spring.current.value);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [checked]);
 
-  const triggerPulse = () => {
-    if (pulseTimer.current) clearTimeout(pulseTimer.current);
-    setPulsing(true);
-    pulseTimer.current = setTimeout(() => setPulsing(false), 300);
+  const release = () => {
+    const held = press.current;
+    press.current = null;
+    if (!held) return;
+    lens.current!.drop();
+    if (held.dragging) lens.current!.moveTo((now.current ? LAST : FIRST) * k, { width: THUMB.width * k, height: THUMB.height * k }, PACE, 1);
   };
-
-  const ratio = dragRatio !== null ? dragRatio : checked ? 1 : 0;
-  const visualOn = dragRatio !== null ? dragRatio >= 0.5 : checked;
-  const glassActive = holding || pulsing;
-
-  // Keep the glass lens centered over the resting pill's position while overhanging the track cleanly.
-  const restLeft = REST_PAD + ratio * REST_TRAVEL;
-  const thumbW = glassActive ? GLASS_W : REST_W;
-  const thumbH = glassActive ? GLASS_H : REST_H;
-  const thumbLeft = restLeft - (thumbW - REST_W) / 2;
-  const thumbTop = (TRACK_H - thumbH) / 2;
-
-  const glassShadow = visualOn
-    ? [
-        '0 4px 14px rgba(0, 0, 0, 0.22)',
-        '0 0 0 0.75px rgba(255, 255, 255, 0.2)',
-        'inset 0 1px 1px rgba(255, 255, 255, 0.28)',
-        'inset 0 2px 3px color-mix(in srgb, var(--keyColor) 50%, transparent)',
-        'inset 0 -2px 3px color-mix(in srgb, var(--keyColor) 55%, transparent)',
-        'inset -2px 0 3px color-mix(in srgb, var(--keyColor) 45%, transparent)',
-      ].join(', ')
-    : [
-        '0 4px 14px rgba(0, 0, 0, 0.26)',
-        '0 0 0 0.75px rgba(255, 255, 255, 0.16)',
-        'inset 0 1px 1px rgba(255, 255, 255, 0.22)',
-        'inset 0 -1px 2px rgba(0, 0, 0, 0.22)',
-      ].join(', ');
 
   return (
     <span
-      className="relative inline-flex flex-none touch-none select-none items-center [contain:layout_style]"
-      style={{ width: TRACK_W, height: TRACK_H }}
+      className="relative inline-flex flex-none touch-none select-none items-center"
+      style={{ width: TRACK.width * k, height: TRACK.height * k }}
       onPointerDown={(e) => {
         if (disabled || e.button !== 0) return;
         e.currentTarget.setPointerCapture(e.pointerId);
-        suppressClickRef.current = false;
-        setHolding(true);
-        dragRef.current = { startX: e.clientX, startRatio: checked ? 1 : 0, moved: false };
+        eatClick.current = false;
+        press.current = { x: e.clientX, zero: e.clientX, from: checked ? LAST : FIRST, on: checked, dragging: false };
+        lens.current!.lift();
       }}
       onPointerMove={(e) => {
-        const drag = dragRef.current;
-        if (!drag) return;
-        const dx = e.clientX - drag.startX;
-        if (!drag.moved && Math.abs(dx) < 3) return;
-        drag.moved = true;
-        const next = Math.max(0, Math.min(1, drag.startRatio + dx / REST_TRAVEL));
-        setDragRatio(next);
-      }}
-      onPointerUp={(e) => {
-        const drag = dragRef.current;
-        dragRef.current = null;
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-          e.currentTarget.releasePointerCapture(e.pointerId);
-        }
-        setHolding(false);
-        if (drag?.moved) {
-          suppressClickRef.current = true;
-          const next = (dragRatio ?? (checked ? 1 : 0)) >= 0.5;
-          setDragRatio(null);
-          if (next !== checked) onChange(next);
-          triggerPulse();
-        } else {
-          setDragRatio(null);
+        const held = press.current;
+        if (!held) return;
+        const along = e.clientX - held.x;
+        if (!held.dragging && Math.abs(along) < 3) return;
+        held.dragging = true;
+        eatClick.current = true;
+        const x = held.from + along / k;
+        const within = Math.min(LAST, Math.max(FIRST, x));
+        lens.current!.moveTo((within + rubber(x - within)) * k, { width: THUMB.width * k, height: THUMB.height * k }, PACE, 1);
+        // Turned as it goes, without waiting for the pointer to let go.
+        if (((e.clientX - held.zero) / k) * (held.on ? -1 : 1) > TURNS_AT) {
+          held.on = !held.on;
+          held.zero = e.clientX;
+          onChange(held.on);
         }
       }}
-      onPointerCancel={() => {
-        dragRef.current = null;
-        setHolding(false);
-        setDragRatio(null);
-      }}
+      onPointerUp={release}
+      onPointerCancel={release}
       onClick={(e) => {
         // The keyboard and a <label>'s own text click the input itself: that is the change, and it goes on.
-        if (e.target === inputRef.current) return;
+        if (e.target === input.current) return;
         // A press on the drawing. The pointer is captured here, so nothing else turns it into a change.
         e.preventDefault();
-        if (suppressClickRef.current) suppressClickRef.current = false;
-        else inputRef.current?.click();
+        if (eatClick.current) eatClick.current = false;
+        else input.current?.click();
       }}
     >
       <input
-        ref={inputRef}
+        ref={input}
         type="checkbox"
         role="switch"
         aria-label={label}
@@ -126,39 +144,14 @@ export function LiquidSwitch({ checked, onChange, disabled = false, label, large
         checked={checked}
         disabled={disabled}
         onChange={(e) => {
-          if (disabled) return;
-          triggerPulse();
-          onChange(e.currentTarget.checked);
+          if (!disabled) onChange(e.currentTarget.checked);
         }}
       />
-      <span
-        aria-hidden="true"
-        className="absolute inset-0 rounded-pill transition-[background-color] duration-250 ease-out"
-        style={{
-          backgroundColor: visualOn ? 'var(--keyColor)' : 'var(--switchOff)',
-        }}
-      />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute blur-pill"
-        style={{
-          width: thumbW,
-          height: thumbH,
-          top: thumbTop,
-          left: 0,
-          transform: `translate3d(${thumbLeft.toFixed(2)}px, 0, 0)`,
-          backgroundColor: glassActive ? 'transparent' : '#ffffff',
-          backdropFilter: glassActive ? 'blur(0.6px) saturate(1.35) contrast(1.06)' : 'none',
-          WebkitBackdropFilter: glassActive ? 'blur(0.6px) saturate(1.35) contrast(1.06)' : 'none',
-          boxShadow: glassActive
-            ? glassShadow
-            : '0 2px 6px rgba(0, 0, 0, 0.22), 0 0 1px rgba(0, 0, 0, 0.12)',
-          transition:
-            dragRatio !== null
-              ? 'width 0.22s var(--spring-hero), height 0.22s var(--spring-hero), top 0.22s var(--spring-hero), background-color 0.18s ease-out, box-shadow 0.2s ease-out'
-              : 'transform 0.42s var(--spring-hero), width 0.34s var(--spring-hero), height 0.34s var(--spring-hero), top 0.34s var(--spring-hero), background-color 0.22s ease-out, box-shadow 0.22s ease-out',
-        }}
-      />
+      <span aria-hidden="true" className="absolute inset-0 overflow-hidden rounded-pill bg-(--switchOff) peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-(--keyColor)">
+        <span ref={wash} className="absolute inset-0" />
+      </span>
+      <span ref={thumb} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-0 rounded-pill bg-white" />
+      <LensDrop ref={drop} kind="thumb" />
     </span>
   );
 }

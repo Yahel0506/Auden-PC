@@ -259,6 +259,7 @@ const SHARED: Shared<unknown>[] = [
     read: (s) => Number(clampOpacity(num(s, 'glass_opacity', OPACITY_DEFAULT)).toFixed(4)),
     write: (v) => ({ glass_opacity: pref('float', String(v)) }),
   }),
+  boolean('glass_accent_tint', false, () => useGlass.getState().accentTint, (on) => useGlass.getState().setAccentTint(on)),
   boolean('reduce_animation', false, reduceAnimation, setReduceAnimation),
   boolean('full_bleed_detail_artwork', false, () => display().fullBleedDetail, (on) => display().setFullBleedDetail(on)),
   boolean('animated_canvas', true, () => useSpotifySettings.getState().canvas, (on) => useSpotifySettings.getState().setCanvas(on)),

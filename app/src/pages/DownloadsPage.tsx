@@ -1,3 +1,4 @@
+import { SegmentedPills } from '@/components/SegmentedPills';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { BcGridView, BcListView, BcShuffle, MdCheck, MdChecklist, MdClose, MdDownload, MdErrorOutline, MdHeadphones, MdMoreHoriz, MdSearch, MdSync, SfFolder, SfSettings, SfTrash, SfDownloadFill } from '@/components/icons/mobile';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -689,38 +690,16 @@ export default function DownloadsPage() {
       <div className="mx-(--body-gutter) mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
         {filterLocal && (
-        <div
-          role="tablist"
-          aria-label={translateUi('ui.downloads_views')}
-          className="inline-flex items-center gap-0.5 rounded-pill bg-quinary p-[3px] shadow-[inset_0_0_0_0.75px_var(--systemQuaternary)]"
-        >
-          {(
-            [
-              { id: 'songs', label: translateUi('ui.songs'), count: filteredEntries.length },
-              { id: 'artists', label: translateUi('ui.artists'), count: artistGroups.length },
-              { id: 'albums', label: translateUi('ui.albums'), count: albumGroups.length },
-            ] as const
-          ).map((item) => {
-            const active = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setTab(item.id)}
-                className={`rounded-pill px-4 py-1.5 type-callout-emphasized transition-[background-color,color,box-shadow] duration-150 ${
-                  active
-                    ? 'bg-page text-primary shadow-[0_1px_4px_rgb(0_0_0/0.25)]'
-                    : 'text-secondary hover:text-primary'
-                }`}
-              >
-                {item.label}
-                <span className="ml-1.5 type-caption-1 text-secondary tabular-nums">{item.count}</span>
-              </button>
-            );
-          })}
-        </div>
+          <SegmentedPills
+            label={translateUi('ui.downloads_views')}
+            value={tab}
+            options={[
+              { value: 'songs', label: translateUi('ui.songs'), count: filteredEntries.length },
+              { value: 'artists', label: translateUi('ui.artists'), count: artistGroups.length },
+              { value: 'albums', label: translateUi('ui.albums'), count: albumGroups.length },
+            ]}
+            onChange={setTab}
+          />
         )}
           {device.length > 0 && !separateLocal && (
             <div role="group" aria-label={translateUi('downloads.filter_label')} className="inline-flex items-center gap-0.5 rounded-pill bg-quinary p-[3px] shadow-[inset_0_0_0_0.75px_var(--systemQuaternary)]">

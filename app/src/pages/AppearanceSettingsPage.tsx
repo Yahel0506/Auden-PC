@@ -116,6 +116,7 @@ export function AppearanceRows() {
             onChange={glass.setOpacity}
           />
         )}
+        {!glass.solid && <Toggle sub label={translateUi('glass.accent_tint')} checked={glass.accentTint} onChange={glass.setAccentTint} />}
       </SettingsGroup>
 
       <SettingsGroup header={translateUi('phone.edit_player')}>

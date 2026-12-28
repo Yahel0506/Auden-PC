@@ -2177,5 +2177,6 @@
   "set.backdrop_motion_static": "Static",
   "set.backdrop_motion_animated": "Animated",
   "set.backdrop_motion_static_detail": "The colours hold still",
-  "set.backdrop_motion_animated_detail": "The colours drift slowly while the music plays"
+  "set.backdrop_motion_animated_detail": "The colours drift slowly while the music plays",
+  "glass.accent_tint": "Tint with accent color"
 }

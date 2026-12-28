@@ -3,7 +3,7 @@ import { MdMic } from '@/components/icons/mobile';
 import { Spinner } from '@/components/icons/MenuIcons';
 import { setKaraokeLevel, setKaraokeOn, useKaraoke } from '@/playback/karaoke/store';
 import { usePlayer } from '@/state/player';
-import { rangeLook } from './VolumeControl';
+import { Slider } from '@/components/Slider';
 
 /**
  * Karaoke in the lyrics panel, after Apple Music's Sing (SPEC.md): a microphone that turns
@@ -18,18 +18,9 @@ export function KaraokeControl({ singable }: { singable: boolean }) {
   return (
     <div className="flex items-center gap-1.5">
       {on && (
-        <input
-          className={`block h-4 w-20 cursor-pointer appearance-none bg-transparent ${rangeLook}`}
-          type="range"
-          min={0}
-          max={1}
-          step={0.01}
-          value={level}
-          aria-label={translateUi('ui.vocal_level')}
-          aria-valuetext={`${Math.round(level * 100)}%`}
-          style={{ '--fill': `${level * 100}%` } as React.CSSProperties}
-          onChange={(e) => setKaraokeLevel(Number(e.currentTarget.value))}
-        />
+        <span className="w-24">
+          <Slider min={0} max={1} step={0.01} value={level} onChange={setKaraokeLevel} label={translateUi('ui.vocal_level')} valueText={`${Math.round(level * 100)}%`} />
+        </span>
       )}
       <button
         className="grid size-7 place-items-center rounded-[8px] text-secondary hover:bg-quinary aria-pressed:text-key"

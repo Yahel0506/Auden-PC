@@ -1,11 +1,14 @@
 import { useEffect, type RefObject } from 'react';
+import { useUi } from '@/state/ui';
 import { useGlass } from '../glass';
-import { barLens } from './material';
-import { acquireLensFilter, supportsLensFilter, type LensFilterHandle } from './lensFilter';
+import { ACCENTS, useAccent } from '@/auden/accent/accent';
+import { supportsLensFilter, type LensFilterHandle } from './lensFilter';
+import { tintOf, washOf } from './regular';
+import { acquireRegularFilter } from './regularFilter';
 
 /**
- * Gives an element the glass's lens: the displacement filter for its size and the slider's refraction, set as
- * `--glass-refraction` (which glass-bar / glass-layer put last in their backdrop-filter, after saturate and blur).
+ * Gives an element the glass of its own size, with its lens: one filter, set as `--glass-refraction`, which glass-bar
+ * and glass-layer wear in place of the one shared by every size.
  * Maps are made once per size (and per slider step), cached, and nothing runs per frame. Without Chromium's
  * `backdrop-filter: url()`, in solid mode, or if the filter cannot be made, the variable is unset: the glass is
  * the same without the bending.
@@ -13,6 +16,9 @@ import { acquireLensFilter, supportsLensFilter, type LensFilterHandle } from './
 export function useGlassRefraction(ref: RefObject<HTMLElement | null>, enabled = true): void {
   const solid = useGlass((s) => s.solid);
   const opacity = useGlass((s) => s.opacity);
+  const tinted = useGlass((s) => s.accentTint);
+  const accent = useAccent((s) => s.accent);
+  const theme = useUi((s) => s.theme);
   useEffect(() => {
     const el = ref.current;
     if (!el || !enabled || solid || !supportsLensFilter()) return;
@@ -26,7 +32,9 @@ export function useGlassRefraction(ref: RefObject<HTMLElement | null>, enabled =
       const height = el.offsetHeight;
       if (!width || !height) return;
       const radius = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, height / 2, width / 2);
-      const next = acquireLensFilter({ width, height, radius, ...barLens(opacity) });
+      const dark = getComputedStyle(el).getPropertyValue('--glass-theme').trim() === 'dark';
+      const tint = tintOf(opacity);
+      const next = acquireRegularFilter({ m: Math.min(width, height), dark, tint, wash: tinted ? washOf(ACCENTS[accent], dark, tint) : null, size: { width, height, radius } });
       if (!next) {
         el.style.removeProperty('--glass-refraction');
         return;
@@ -55,5 +63,5 @@ export function useGlassRefraction(ref: RefObject<HTMLElement | null>, enabled =
       handle?.release();
       el.style.removeProperty('--glass-refraction');
     };
-  }, [ref, enabled, solid, opacity]);
+  }, [ref, enabled, solid, opacity, tinted, accent, theme]);
 }

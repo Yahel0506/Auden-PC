@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
+import { Slider } from '@/components/Slider';
 import { Dialog, DialogButton } from '@/components/Dialog';
 import { toast } from '@/state/toast';
 
@@ -193,17 +194,9 @@ export function CoverCropDialog({ file, onDone, onCancel }: CoverCropDialogProps
           onWheel={onWheel}
           onKeyDown={onKeyDown}
         />
-        <input
-          type="range"
-          min={1}
-          max={MAX_ZOOM}
-          step={0.01}
-          value={frame.zoom}
-          aria-label={translateUi('cover_crop.zoom')}
-          disabled={!picture}
-          onChange={(e) => zoomTo(Number(e.currentTarget.value))}
-          className="w-full accent-key"
-        />
+        <div className={`w-full ${picture ? '' : 'pointer-events-none opacity-45'}`}>
+          <Slider min={1} max={MAX_ZOOM} step={0.01} value={frame.zoom} onChange={zoomTo} label={translateUi('cover_crop.zoom')} />
+        </div>
       </div>
     </Dialog>
   );

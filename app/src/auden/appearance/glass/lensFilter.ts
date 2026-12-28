@@ -32,9 +32,9 @@ function mapToUrl(map: LensMap, w: number, h: number): string {
 }
 
 const keyOf = (s: LensSpec) =>
-  [Math.round(s.width), Math.round(s.height), s.radius, s.refractionHeight, s.refractionAmount, s.depthEffect ?? true, s.chromaticStrength ?? 0, s.inward ?? false].join('|');
+  [Math.round(s.width), Math.round(s.height), s.radius, s.refractionHeight, s.refractionAmount, s.depthEffect ?? true, s.chromaticStrength ?? 0, s.inward ?? false, s.drop ?? '', s.oval ?? 0].join('|');
 
-function el<K extends string>(name: K, attrs: Record<string, string | number>): SVGElement {
+export function el(name: string, attrs: Record<string, string | number>): SVGElement {
   const node = document.createElementNS(NS, name);
   for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
   return node;
@@ -42,6 +42,16 @@ function el<K extends string>(name: K, attrs: Record<string, string | number>): 
 
 /** The <filter> of a lens. `compensate` cancels the half-step 128 is off from the exact neutral (0.5). */
 export function buildLensFilter(id: string, spec: LensSpec, compensate = true): SVGFilterElement {
+  const filter = el('filter', {
+    id, x: 0, y: 0, width: Math.max(1, Math.round(spec.width)), height: Math.max(1, Math.round(spec.height)),
+    filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB',
+  }) as SVGFilterElement;
+  appendLens(filter, spec, compensate);
+  return filter;
+}
+
+/** What draws the lens, put at the end of [filter]. Answers the name of its result. */
+export function appendLens(filter: SVGFilterElement, spec: LensSpec, compensate = true): string {
   const w = Math.max(1, Math.round(spec.width));
   const h = Math.max(1, Math.round(spec.height));
   const key = keyOf(spec);
@@ -54,10 +64,6 @@ export function buildLensFilter(id: string, spec: LensSpec, compensate = true): 
     if (urls.size > CACHE_LIMIT) urls.delete(urls.keys().next().value as string);
   }
   maps ??= buildLensMaps(spec); // scales are cheap to recompute next to a canvas; only the PNGs are cached
-  const filter = el('filter', {
-    id, x: 0, y: 0, width: w, height: h,
-    filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB',
-  }) as SVGFilterElement;
   const taps: string[] = [];
   maps.forEach((m, i) => {
     let source = 'SourceGraphic';
@@ -84,7 +90,12 @@ export function buildLensFilter(id: string, spec: LensSpec, compensate = true): 
     filter.append(el('feComposite', { in: sum, in2: taps[i]!, operator: 'arithmetic', k1: 0, k2: 1, k3: 1, k4: 0, result: out }));
     sum = out;
   }
-  return filter;
+  // A small drop bends so sharply at its rim that the picture breaks into steps there: the least blur joins them.
+  if (spec.drop) {
+    filter.append(el('feGaussianBlur', { in: sum, stdDeviation: 0.4, result: 'lens' }));
+    return 'lens';
+  }
+  return sum;
 }
 
 interface Entry { id: string; filter: SVGFilterElement; refs: number }
@@ -113,14 +124,16 @@ export interface LensFilterHandle {
 }
 
 /** The filter of [spec], made once and shared. Null where it cannot be drawn: the caller falls back to no lens. */
-export function acquireLensFilter(spec: LensSpec): LensFilterHandle | null {
+export const acquireLensFilter = (spec: LensSpec): LensFilterHandle | null => acquireFilter(keyOf(spec), (id) => buildLensFilter(id, spec));
+
+/** The filter [build] makes, made once for [key] and shared. */
+export function acquireFilter(key: string, build: (id: string) => SVGFilterElement): LensFilterHandle | null {
   if (failed || !supportsLensFilter()) return null;
-  const key = keyOf(spec);
   let entry = entries.get(key);
   try {
     if (!entry) {
       const id = `auden-lens-${++counter}`;
-      const filter = buildLensFilter(id, spec);
+      const filter = build(id);
       hostSvg().querySelector('defs')!.append(filter);
       entry = { id, filter, refs: 0 };
       entries.set(key, entry);
