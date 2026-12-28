@@ -11,7 +11,9 @@ export function DetailSkeleton({ rows = 12, rowArtwork = false }: { rows?: numbe
         className="mx-(--body-gutter) mb-10 grid grid-cols-[auto_1fr] items-end gap-x-[34px] pt-[52px] max-sm:grid-cols-[1fr] max-sm:justify-items-center max-sm:gap-y-4 max-sm:pt-4"
         aria-hidden="true"
       >
-        <SkeletonBlock className="w-[270px] max-lg:w-[220px] max-sm:w-[min(270px,70vw)]" aspectRatio="1" radius="var(--radius-artwork-large)" />
+        <div data-page-cover="" className="w-[270px] max-lg:w-[220px] max-sm:w-[min(270px,70vw)]">
+          <SkeletonBlock aspectRatio="1" radius="var(--radius-artwork-large)" />
+        </div>
         <div className="flex flex-col pb-1 max-sm:items-center">
           <SkeletonLine lineHeight={32} fontSize={26} width={260} />
           <SkeletonLine lineHeight={32} fontSize={26} width={180} />

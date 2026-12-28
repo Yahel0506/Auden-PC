@@ -79,7 +79,7 @@ export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightAct
       </div>
       {/* Artwork beside the headings, description and actions; stacked and centred below 768px. */}
       <div className="mx-(--body-gutter) mb-10 grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_1fr_auto] gap-x-[34px] pt-5 [grid-template-areas:'artwork_headings'_'artwork_description'_'artwork_actions'] max-md:grid-cols-[1fr] max-md:grid-rows-[auto] max-md:justify-items-center max-md:pt-3 max-md:text-center max-md:[grid-template-areas:'artwork'_'headings'_'actions'_'description']">
-        <div className="relative w-[270px] self-start rounded-artwork-lg shadow-[0_10px_20px_0_var(--radiosityShadowColor)] [grid-area:artwork] max-lg:w-[220px] max-md:w-[min(270px,70vw)]">
+        <div data-page-cover="" className="relative w-[270px] self-start rounded-artwork-lg shadow-[0_10px_20px_0_var(--radiosityShadowColor)] [grid-area:artwork] max-lg:w-[220px] max-md:w-[min(270px,70vw)]">
           {info.thumbnail && (
             // A blurred copy behind the artwork: Apple's radiosity glow.
             <div className="absolute inset-0 -z-1 scale-88 opacity-30 blur-[20px] saturate-200" aria-hidden="true">
@@ -87,9 +87,9 @@ export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightAct
             </div>
           )}
           {cover ? (
-            <div className="relative isolate aspect-square overflow-hidden rounded-artwork-lg bg-black artwork-stroke">{cover}</div>
+            <div data-sleeve="" className="relative isolate aspect-square overflow-hidden rounded-artwork-lg bg-black artwork-stroke">{cover}</div>
           ) : (
-            <Artwork src={info.thumbnail} displayWidth={HIGHEST_SQUARE_SIZE} radius="var(--radius-artwork-large)" eager />
+            <Artwork src={info.thumbnail} displayWidth={HIGHEST_SQUARE_SIZE} radius="var(--radius-artwork-large)" eager page />
           )}
           {/* Apple's motion artwork, over the cover once it's playing. */}
           {motion && (
@@ -105,12 +105,12 @@ export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightAct
           )}
         </div>
         <div className="flex flex-col pt-[37px] [grid-area:headings] max-md:items-center max-md:pt-5">
-          <h1 className="flex items-center type-large-title-emphasized leading-[30px] max-md:justify-center" title={info.title}>
+          <h1 data-enter="head" className="flex items-center type-large-title-emphasized leading-[30px] max-md:justify-center" title={info.title}>
             <span className="min-w-0 line-clamp-2 break-words">{info.title}</span>
             {info.explicit && <ExplicitBadge size={16} />}
           </h1>
           {info.artists.length > 0 && (
-            <div className="type-large-title leading-[30px] text-primary">
+            <div data-enter="head" className="type-large-title leading-[30px] text-primary">
               {info.artists.map((artist, i) => {
                 const href = artistHref(artist.id);
                 return (
@@ -128,10 +128,10 @@ export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightAct
               })}
             </div>
           )}
-          <div className="mt-1 type-callout-emphasized text-secondary">{[info.subtitle, info.meta].filter(Boolean).map(localizeDetailMeta).join(' · ')}</div>
+          <div data-enter="head" className="mt-1 type-callout-emphasized text-secondary">{[info.subtitle, info.meta].filter(Boolean).map(localizeDetailMeta).join(' · ')}</div>
         </div>
         {info.description && (
-          <div className="mt-[38px] flex max-w-[440px] items-end type-body-tall text-secondary [grid-area:description] max-md:mt-5">
+          <div data-enter="text" className="mt-[38px] flex max-w-[440px] items-end type-body-tall text-secondary [grid-area:description] max-md:mt-5">
             <p className={expanded ? 'min-w-0 whitespace-pre-line' : 'min-w-0 line-clamp-3'}>
               <DescriptionText text={info.description} />
             </p>
@@ -142,7 +142,7 @@ export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightAct
             )}
           </div>
         )}
-        <div className="mt-3.5 flex flex-wrap items-center gap-3.5 self-end [grid-area:actions] max-md:mt-5 max-md:justify-center">
+        <div data-enter="actions" className="mt-3.5 flex flex-wrap items-center gap-3.5 self-end [grid-area:actions] max-md:mt-5 max-md:justify-center">
           <button className={detailButton.circle} aria-label={translateUi('ui.shuffle')} onClick={onShuffle} disabled={!canPlay}>
             <BcShuffle size={18} />
           </button>

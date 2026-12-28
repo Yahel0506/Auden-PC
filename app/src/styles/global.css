@@ -550,6 +550,18 @@
   object-fit: cover;
 }
 
+/* A list's cover between its card and its page (shell/coverFlight.ts): over the page, under the sidebar and the player. */
+.cover-flight {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+.cover-flight > div {
+  position: absolute;
+  overflow: hidden;
+}
+
 /* A popup on its way out of its button or back into it (components/liquid/morphPopup.ts): one layer of glass cut to the drops. */
 .morph-stage {
   position: fixed;

@@ -177,6 +177,7 @@ function Row({ track, variant, position, fallbackArtwork, fallbackArtists, sourc
 
   return (
     <div
+      data-enter="tracks"
       className={`${row} ${rowVariant[variant]} ${rowPicked}${selecting ? ' select-none [&_a]:pointer-events-none' : ''}`}
       data-variant={variant}
       data-current={current || undefined}
@@ -313,7 +314,7 @@ function Row({ track, variant, position, fallbackArtwork, fallbackArtists, sourc
 
 function Header({ reorder, selecting, allPicked, onToggleAll, showTime }: { reorder: boolean; selecting: boolean; allPicked: boolean; onToggleAll: () => void; showTime: boolean }) {
   return (
-    <div className={`grid h-8 items-center ${playlistColumns} type-callout-emphasized text-secondary max-md:hidden`} aria-hidden={selecting ? undefined : true}>
+    <div data-enter="tracks" className={`grid h-8 items-center ${playlistColumns} type-callout-emphasized text-secondary max-md:hidden`} aria-hidden={selecting ? undefined : true}>
       <div className={`${cell} gap-3 ${reorder ? 'ps-[24px]' : 'ps-[7px]'}`}>
         {selecting && (
           // The select-all checkbox sits where the rows' checkboxes do.

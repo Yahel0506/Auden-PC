@@ -95,7 +95,12 @@ export class PlayerMorph {
       this.openRadius = parseFloat(now.borderTopLeftRadius) || 0;
       const { innerWidth: w, innerHeight: h } = window;
       const s = this.openScale;
-      if (!this.set({ x: ((1 - s) * w) / 2 + matrix.e, y: ((1 - s) * h) / 2 + matrix.f, width: w * s, height: h * s })) return this.land(0);
+      const stands = { x: ((1 - s) * w) / 2 + matrix.e, y: ((1 - s) * h) / 2 + matrix.f, width: w * s, height: h * s };
+      if (!this.set(stands)) {
+        // No bar to go into: it is only gone, a frame on.
+        requestAnimationFrame(() => this.done === done && this.land(0));
+        return;
+      }
     }
     this.start(0);
   }

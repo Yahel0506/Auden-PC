@@ -197,7 +197,7 @@ export function TrackShelf({
   source: QueueSource;
 }) {
   return (
-    <section className={shelfSection} aria-label={title}>
+    <section data-enter="shelf" className={shelfSection} aria-label={title}>
       <ShelfTitle title={title} to={to} />
       <ShelfScroller key={tracks.length} kind="tracks">
         {tracks.map((track, i) => (
@@ -213,7 +213,7 @@ export function TrackShelf({
 /** A titled horizontal shelf (report §2): grid columns per breakpoint, scroll-snap, hover arrows. */
 export function ShelfView({ shelf }: { shelf: Shelf }) {
   return (
-    <section className={shelfSection} aria-label={shelf.title}>
+    <section data-enter="shelf" className={shelfSection} aria-label={shelf.title}>
       <ShelfTitle title={shelf.title} to={shelf.seeAll ? browseHref(shelf.seeAll) : null} />
       <ShelfScroller key={shelf.items.length} kind={shelf.layout}>
         {shelf.items.map((item, i) => (

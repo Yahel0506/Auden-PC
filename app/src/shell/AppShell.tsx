@@ -43,6 +43,8 @@ import { MatchReviewHost } from '@/auden/playlists/ui/MatchReviewDialog';
 import { SoftwareUpdateHost } from './UpdateDialog';
 import { Toaster } from '@/components/Toaster';
 import { FullScreenPlayer } from './fullScreenLoader';
+import { installCoverFlight } from './coverFlight';
+import { usePageEntrance } from './pageEntrance';
 import { isGroupedPath, useRouteMemoryAndScroll } from './navigationMemory';
 
 const mobile = isMobileBrowser();
@@ -106,6 +108,8 @@ export function AppShell() {
   const scrollRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   useRouteMemoryAndScroll(scrollRef, contentRef);
+  usePageEntrance(contentRef);
+  useEffect(() => installCoverFlight(), []);
 
   // Scale and dim the underlying page imperatively while the full-screen player or a modal is open.
   const canvasRef = useRef<HTMLDivElement>(null);

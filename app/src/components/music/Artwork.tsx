@@ -13,6 +13,8 @@ interface ArtworkProps {
   imgClassName?: string;
   /** Eager for above-the-fold heroes; lazy everywhere else. */
   eager?: boolean;
+  /** A list's page's own sleeve: the picture the card's cover flies to (shell/coverFlight.ts). */
+  page?: boolean;
 }
 
 const frame = 'relative isolate w-full overflow-hidden bg-joe artwork-stroke [contain:layout_style_paint]';
@@ -33,7 +35,7 @@ function markArtworkLoaded(url: string) {
  * short fade (prompt §3). The 0.5px inner stroke is Apple's "has-borders"
  * treatment (report §1).
  */
-export function Artwork({ src, displayWidth, aspect = 1, radius, className, imgClassName, eager }: ArtworkProps) {
+export function Artwork({ src, displayWidth, aspect = 1, radius, className, imgClassName, eager, page }: ArtworkProps) {
   // googleusercontent answers bursts with 429 (lib/artwork.ts). A failed load
   // is retried once after a pause, then falls back to YouTube's own URL.
   const [attempt, setAttempt] = useState(0);
@@ -42,6 +44,8 @@ export function Artwork({ src, displayWidth, aspect = 1, radius, className, imgC
   const alreadyLoaded = Boolean(url && loadedArtworkUrls.has(url));
   return (
     <div
+      data-cover={page ? undefined : ''}
+      data-sleeve={page ? '' : undefined}
       className={className ? `${frame} ${className}` : frame}
       style={{ ...(aspect !== undefined ? { aspectRatio: String(aspect) } : {}), borderRadius: radius }}
     >

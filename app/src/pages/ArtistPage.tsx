@@ -232,7 +232,7 @@ function LatestReleaseCard({ item }: { item: MusicItem }) {
   );
 
   return (
-    <section className="min-w-0 w-fit max-w-full" aria-label={translateUi('ui.latest_release')}>
+    <section data-enter="latest" className="min-w-0 w-fit max-w-full" aria-label={translateUi('ui.latest_release')}>
       <div className="mb-3.5 flex min-h-[22px] items-center">
         <h2 className="type-title-2-emphasized">{translateUi('ui.latest_release')}</h2>
       </div>
@@ -316,7 +316,7 @@ function LatestAndTopSongs({
           />
           <ul className="grid grid-flow-col grid-rows-[repeat(4,max-content)] auto-cols-[270px] gap-x-2.5 gap-y-0 *:min-w-0 *:snap-start max-md:-my-[15px] max-md:px-(--body-gutter) max-md:py-[15px] max-md:scroll-px-(--body-gutter) max-md:overflow-x-auto max-md:overflow-y-hidden max-md:overscroll-x-none max-md:snap-x max-md:snap-mandatory max-md:scroll-smooth max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden md:auto-cols-[295px] lg:auto-cols-[310px] lg:gap-x-5 xl:auto-cols-[330px]">
             {tracks.map((track, i) => (
-              <li key={track.videoId}>
+              <li key={track.videoId} data-enter="songs">
                 <TrackLockup item={trackItem(track)} onPlay={() => playList(tracks, i, { source })} />
               </li>
             ))}
@@ -371,10 +371,11 @@ function ArtistName({
         className="type-header-emphasized text-[clamp(34px,5vw,64px)] leading-[1.05] text-primary [[data-tint=dark]_&]:[text-shadow:0_2px_20px_#00000059] [[data-theme=dark]_&]:[text-shadow:0_2px_20px_#00000059] [[data-tint=light]_&]:[text-shadow:none] data-logo:w-full data-logo:[text-shadow:none]"
         data-logo={imageShown || undefined}
       >
-        {!imageShown && name}
+        {!imageShown && <span data-enter="name">{name}</span>}
         {imageSrc && (
           <img
             key={imageSrc}
+            data-enter={imageShown ? 'logo' : undefined}
             className={
               isSignature
                 ? prepared.isSvg
@@ -422,6 +423,7 @@ function AboutSignature({
     <div className="flex flex-col items-start gap-2 md:flex-1 md:items-center md:justify-center md:pl-6">
       <img
         key={prepared.src}
+        data-enter={isLoaded ? 'signature' : undefined}
         src={prepared.src}
         alt={isLoaded ? name : ''}
         hidden={!isLoaded}
@@ -577,6 +579,7 @@ export default function ArtistPage() {
           {ytHeroSrc && (
             <img
               key={ytHeroSrc}
+              data-enter="photo"
               ref={(img) => {
                 if (img && img.complete && img.naturalWidth > 0) {
                   img.setAttribute('data-loaded', '');
@@ -612,6 +615,7 @@ export default function ArtistPage() {
           {apple && (useAppleVisual || !ytMatch) && (
             <img
               key={apple.heroUrl}
+              data-enter="photo-apple"
               ref={(img) => {
                 if (img && img.complete && img.naturalWidth > 0) {
                   img.setAttribute('data-loaded', '');
@@ -653,8 +657,9 @@ export default function ArtistPage() {
         />
         <div className="absolute inset-x-0 bottom-6 z-2 flex flex-col items-center gap-1.5 px-(--body-gutter) text-center">
           <ArtistName name={data.name} apple={apple} signature={signature} darkSurface={darkSurface} />
-          {data.audience && <p className="type-callout-emphasized text-secondary">{data.audience}</p>}
+          {data.audience && <p data-enter="name" className="type-callout-emphasized text-secondary">{data.audience}</p>}
           <button
+            data-enter="name"
             // The 56px key-colour play button.
             className="mt-2.5 grid size-14 place-items-center rounded-full bg-(--play-fill,var(--keyColorBG)) text-(--play-glyph,#fff) shadow-[0_2px_6px_-4px_#0006,inset_0_0_2px_#ffffff1a] disabled:opacity-40 enabled:hover:scale-[1.04]"
             // Apple's fill for the Play circle, with the triangle in the page's colour,
