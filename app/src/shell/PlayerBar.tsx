@@ -66,13 +66,8 @@ export function PlayerBar() {
   const [volumeOpen, setVolumeOpen] = useState(false);
   const [shufflePulse, setShufflePulse] = useState(0);
   const [repeatPulse, setRepeatPulse] = useState(0);
-  const [catching, setCatching] = useState(false);
-  const [hidden, setHidden] = useState(false);
-  const [contentHidden, setContentHidden] = useState(false);
   const [pressed, setPressed] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const volumeHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const revealRafRef = useRef<number>(0);
   const glassRef = useRef<HTMLDivElement>(null);
   // The bar's glass bends the page at its edge, as the phone's navGlass does.
   useGlassRefraction(glassRef);
@@ -109,39 +104,8 @@ export function PlayerBar() {
     warmFullScreenAssets();
   }, [hasTrack, artworkUrl, fullScreenPhase]);
 
-  // Hide the pill while the full-screen overlay covers it, then reveal it as the close morph lands.
-  useEffect(() => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-    cancelAnimationFrame(revealRafRef.current);
-
-    if (fullScreenPhase === 'opening') {
-      setCatching(false);
-      setContentHidden(true);
-    } else if (fullScreenPhase === 'open') {
-      setCatching(false);
-      setContentHidden(true);
-      setHidden(true);
-    } else if (fullScreenPhase === 'closing') {
-      setContentHidden(true);
-      timerRef.current = setTimeout(() => {
-        setHidden(false);
-        setCatching(true);
-        revealRafRef.current = requestAnimationFrame(() => {
-          setContentHidden(false);
-        });
-      }, 280);
-    } else if (fullScreenPhase === 'closed') {
-      setHidden(false);
-      setContentHidden(false);
-    }
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-      cancelAnimationFrame(revealRafRef.current);
-    };
-  }, [fullScreenPhase]);
+  // The player covers it; on the way there and back the bar's own surface is the player's (playerMorph.ts).
+  const hidden = fullScreenPhase === 'open';
 
   return (
     // The side panel overlays the page; shift the pill left via transform on wide screens. Under 1060px
@@ -154,13 +118,11 @@ export function PlayerBar() {
       <div data-player-pill className="@container relative h-(--player-pill-height) w-[min(668px,100%)] rounded-pill">
         <div
           ref={glassRef}
-          data-pill-catching={catching || undefined}
-          onAnimationEnd={() => setCatching(false)}
           className={`glass-bar group/pill relative size-full rounded-pill px-4 ${
             hidden ? 'pointer-events-none invisible' : 'pointer-events-auto visible'
           } ${hasTrack ? 'cursor-pointer' : ''}`}
           style={{
-            transform: pressed && !hidden && !catching ? 'scale(0.986)' : undefined,
+            transform: pressed && !hidden ? 'scale(0.986)' : undefined,
             transition: 'transform 0.24s var(--spring-soft)',
           }}
           role="region"
@@ -183,13 +145,7 @@ export function PlayerBar() {
           }}
         >
           <GlassRim />
-          <div
-            className="grid size-full grid-cols-[auto_minmax(0,427px)_auto] items-center"
-            style={{
-              opacity: contentHidden ? 0 : 1,
-              transition: contentHidden ? 'opacity 0.08s ease-out' : 'opacity 0.2s ease-out',
-            }}
-          >
+          <div data-pill-content className="grid size-full grid-cols-[auto_minmax(0,427px)_auto] items-center">
         <div data-pill-transport className="mr-2 flex w-[176px] items-center justify-between @max-[540px]:w-auto @max-[540px]:[&>button]:hidden">
           <button
             className={toggle}

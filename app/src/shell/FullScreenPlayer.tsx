@@ -3,6 +3,7 @@ import { prefersReducedMotion } from '@/lib/reduceMotion';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { MdFullscreen, MdFullscreenExit, MdKeyboardArrowDown } from '@/components/icons/mobile';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { PlayerMorph } from './playerMorph';
 import { useLocation } from 'react-router';
 import {
   BackwardIcon,
@@ -256,75 +257,6 @@ const artworkLayer = 'absolute inset-0 size-full rounded-inherit object-cover op
 /** How long the pointer can rest before a playing music video hides its controls. */
 const IDLE_MS = 3000;
 
-/** Measures the floating player pill so the lightweight backdrop bubble matches its exact stadium-pill corners. */
-function getPillClipPath(): string {
-  const pill = document.querySelector<HTMLElement>('[data-player-pill]');
-  if (!pill) return 'inset(calc(100% - 76px) 20px 20px 20px round 28px)';
-  const r = pill.getBoundingClientRect();
-  if (r.width === 0 || r.height === 0) return 'inset(calc(100% - 76px) 20px 20px 20px round 28px)';
-  const top = Math.max(0, r.top);
-  const right = Math.max(0, window.innerWidth - r.right);
-  const bottom = Math.max(0, window.innerHeight - r.bottom);
-  const left = Math.max(0, r.left);
-  return `inset(${top}px ${right}px ${bottom}px ${left}px round ${Math.round(r.height / 2)}px)`;
-}
-
-const OPEN_CLIP = 'inset(0px 0px 0px 0px round 0px)';
-
-/** Computes the FLIP transform placing the cover directly over the pill thumbnail. */
-function artFlipTransform(slot: HTMLElement | null, isPlaying: boolean): string | null {
-  if (!slot) return null;
-  const pillArt = document.querySelector<HTMLElement>('[data-pill-artwork]');
-  if (!pillArt) return null;
-  const from = pillArt.getBoundingClientRect();
-  const to = slot.getBoundingClientRect();
-  if (from.width === 0 || from.height === 0 || to.width === 0 || to.height === 0) return null;
-  const scale = isPlaying ? 1 : 0.92;
-  const dx = from.left + from.width / 2 - (to.left + to.width / 2);
-  const dy = from.top + from.height / 2 - (to.top + to.height / 2);
-  const sx = from.width / (to.width * scale);
-  const sy = from.height / (to.height * scale);
-  return `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
-}
-
-const IDENTITY_TRANSFORM = 'translate3d(0px, 0px, 0px) scale(1, 1)';
-
-const cachedEasings = new Map<string, string>();
-function readEasing(varName: string, fallback: string): string {
-  let value = cachedEasings.get(varName);
-  if (value !== undefined) return value;
-  value = getComputedStyle(document.documentElement).getPropertyValue(varName).trim() || fallback;
-  cachedEasings.set(varName, value);
-  return value;
-}
-
-function runAnim(
-  el: HTMLElement,
-  keyframes: Keyframe[],
-  options: KeyframeAnimationOptions,
-  fallbackEasing = 'cubic-bezier(0.22, 1, 0.36, 1)',
-): Animation | null {
-  if (typeof el.animate !== 'function') return null;
-  try {
-    return el.animate(keyframes, options);
-  } catch {
-    return el.animate(keyframes, { ...options, easing: fallbackEasing });
-  }
-}
-
-function readMorphState(root: HTMLElement, artFly: HTMLElement | null, fallbackClip: string) {
-  const csRoot = getComputedStyle(root);
-  const clip =
-    csRoot.clipPath && csRoot.clipPath !== 'none' && csRoot.clipPath !== 'inset(0px)' ? csRoot.clipPath : fallbackClip;
-  const parsedOpacity = Number.parseFloat(csRoot.opacity);
-  const opacity = Number.isFinite(parsedOpacity) ? parsedOpacity : 1;
-  const transform = csRoot.transform && csRoot.transform !== 'none' ? csRoot.transform : IDENTITY_TRANSFORM;
-  const borderRadius = csRoot.borderRadius && csRoot.borderRadius !== '0px' ? csRoot.borderRadius : '0px';
-  const csArt = artFly ? getComputedStyle(artFly).transform : null;
-  const art = csArt && csArt !== 'none' ? csArt : IDENTITY_TRANSFORM;
-  return { clip, opacity, transform, borderRadius, art };
-}
-
 function LyricsPrewarmer() {
   useLyrics();
   useEffect(() => {
@@ -434,151 +366,57 @@ export function FullScreenPlayer() {
   const settledPlayerLeftRef = useRef<number | null>(null);
   const artSlotRef = useRef<HTMLDivElement>(null);
   const artFlyRef = useRef<HTMLDivElement>(null);
-  const animsRef = useRef<Animation[]>([]);
   const hasOpenedRef = useRef(false);
-  const playingRef = useRef(playing);
-  playingRef.current = playing;
 
+  const morphRef = useRef<PlayerMorph | null>(null);
   useLayoutEffect(() => {
     const root = rootRef.current;
-    const artFly = artFlyRef.current;
     if (!root) return;
-
-    const cancelAnims = () => {
-      for (const a of animsRef.current) a.cancel();
-      animsRef.current = [];
-    };
-
-    const reducedMotion = prefersReducedMotion();
-
-    const launchOpen = (fromClip: string, fromArt: string | null, fromOpacity = 1) => {
-      hasOpenedRef.current = true;
-      cancelAnims();
-      root.style.clipPath = '';
-      root.style.opacity = '';
-      root.style.transform = '';
-      root.style.borderRadius = '';
-      root.style.transition = '';
-      if (artFly) artFly.style.transform = '';
-      if (!reducedMotion) {
-        root.style.willChange = 'clip-path, opacity';
-        const nextAnims: Animation[] = [];
-        const clipAnim = runAnim(root, [{ clipPath: fromClip }, { clipPath: OPEN_CLIP }], {
-          duration: 420,
-          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-        });
-        if (clipAnim) nextAnims.push(clipAnim);
-        if (fromOpacity < 0.99) {
-          const opacityAnim = runAnim(root, [{ opacity: fromOpacity }, { opacity: 1 }], {
-            duration: 120,
-            easing: 'ease-out',
-          });
-          if (opacityAnim) nextAnims.push(opacityAnim);
-        }
-        if (artFly && fromArt && fromArt !== IDENTITY_TRANSFORM) {
-          artFly.style.willChange = 'transform';
-          const artAnim = runAnim(artFly, [{ transform: fromArt }, { transform: IDENTITY_TRANSFORM }], {
-            duration: 520,
-            easing: readEasing('--spring-hero', 'cubic-bezier(0.22, 1, 0.36, 1)'),
-          });
-          if (artAnim) nextAnims.push(artAnim);
-        }
-        animsRef.current = nextAnims;
-      }
-      root.dataset.fsPhase = 'open';
-      setFullScreenPhase('open');
-    };
+    const morph = (morphRef.current ??= new PlayerMorph(root, () => artFlyRef.current?.querySelector<HTMLElement>('[data-fs-cover]') ?? null));
 
     if (fullScreenPhase === 'opening') {
+      const begin = () => {
+        morph.toOpen(() => {
+          setSettled(true);
+          setBlurReady(true);
+        });
+        root.dataset.fsPhase = 'open';
+        setFullScreenPhase('open');
+      };
       if (hasOpenedRef.current) {
-        const cur = readMorphState(root, artFly, getPillClipPath());
-        launchOpen(cur.clip, cur.art, cur.opacity);
+        begin();
         return;
       }
-
-      const pillClip = getPillClipPath();
-      const artFlip = reducedMotion ? null : artFlipTransform(artSlotRef.current, playingRef.current);
-
       root.dataset.fsPhase = 'entering';
-      root.style.willChange = 'clip-path, opacity';
-      root.style.clipPath = reducedMotion ? '' : pillClip;
-      if (artFly && artFlip) {
-        artFly.style.willChange = 'transform';
-        artFly.style.transform = artFlip;
-      }
-
-      const raf = requestAnimationFrame(() => launchOpen(pillClip, artFlip));
+      // Laid out, and drawn as the bar, before it sets off.
+      root.style.opacity = '0';
+      const raf = requestAnimationFrame(() => {
+        hasOpenedRef.current = true;
+        begin();
+      });
       return () => cancelAnimationFrame(raf);
     }
-
     if (fullScreenPhase === 'open') {
       root.dataset.fsPhase = 'open';
-      const settleTimer = setTimeout(() => {
-        root.style.willChange = 'auto';
-        if (artFly) artFly.style.willChange = 'auto';
+      // Already there (a reload): nothing to come from.
+      if (!morph.moving) {
         setSettled(true);
-      }, reducedMotion ? 16 : 430);
-      const blurTimer = setTimeout(() => {
         setBlurReady(true);
-      }, reducedMotion ? 16 : 630);
-      return () => {
-        clearTimeout(settleTimer);
-        clearTimeout(blurTimer);
-      };
-    }
-
-    if (fullScreenPhase === 'closing') {
-      const cur = readMorphState(root, artFly, OPEN_CLIP);
-      cancelAnims();
-      root.style.clipPath = '';
-      root.style.transform = '';
-      root.style.borderRadius = '';
-      root.style.transition = '';
-      if (artFly) artFly.style.transform = '';
-
-      const pillClip = getPillClipPath();
-      const artFlip = reducedMotion ? null : artFlipTransform(artSlotRef.current, playingRef.current);
-
-      root.dataset.fsPhase = 'closing';
-      if (!reducedMotion) {
-        root.style.willChange = 'clip-path, transform, border-radius, opacity';
-        const nextAnims: Animation[] = [];
-        const clipAnim = runAnim(
-          root,
-          [
-            { clipPath: cur.clip, transform: cur.transform, borderRadius: cur.borderRadius },
-            { clipPath: pillClip, transform: IDENTITY_TRANSFORM, borderRadius: '0px' },
-          ],
-          {
-            duration: 360,
-            easing: 'cubic-bezier(0.32, 0.72, 0, 1)',
-            fill: 'forwards',
-          },
-        );
-        const opacityAnim = runAnim(root, [{ opacity: cur.opacity }, { opacity: 0 }], {
-          duration: 140,
-          delay: 280,
-          easing: 'ease-out',
-          fill: 'forwards',
-        });
-        if (clipAnim) nextAnims.push(clipAnim);
-        if (opacityAnim) nextAnims.push(opacityAnim);
-        if (artFly && artFlip) {
-          artFly.style.willChange = 'transform';
-          const artAnim = runAnim(artFly, [{ transform: cur.art }, { transform: artFlip }], {
-            duration: 360,
-            easing: readEasing('--spring-close', 'cubic-bezier(0.32, 0.72, 0, 1)'),
-            fill: 'forwards',
-          });
-          if (artAnim) nextAnims.push(artAnim);
-        }
-        animsRef.current = nextAnims;
       }
-
-      const timer = setTimeout(() => finishCloseFullScreen(), reducedMotion ? 16 : 430);
-      return () => clearTimeout(timer);
+      return;
+    }
+    if (fullScreenPhase === 'closing') {
+      root.dataset.fsPhase = 'closing';
+      morph.toBar(finishCloseFullScreen);
     }
   }, [fullScreenPhase, setFullScreenPhase, finishCloseFullScreen]);
+  useLayoutEffect(
+    () => () => {
+      morphRef.current?.dispose();
+      morphRef.current = null;
+    },
+    [],
+  );
 
   // Scale the player back when a modal opens above it.
   const wasModalOpenRef = useRef(false);
@@ -980,6 +818,7 @@ export function FullScreenPlayer() {
               <div className="touch-pan-y overscroll-x-none select-none [&_img]:pointer-events-none" {...(theater || video ? {} : coverSwipe)}>
               {/* Shrinks a touch while paused, as Apple's does. Beside a column, a music video plays here at 16:9. */}
               <div
+                data-fs-cover
                 className={`relative w-(--art) rounded-[10px] shadow-[0_8px_32px_#00000040] transition-[scale,filter] duration-450 ease-(--spring-soft) motion-reduce:transition-none${
                   video ? ' aspect-video overflow-hidden bg-black' : ' aspect-square'
                 }${playing ? '' : ' scale-94 saturate-80'}`}

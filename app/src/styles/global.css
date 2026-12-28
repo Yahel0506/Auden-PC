@@ -174,20 +174,6 @@
       transform: scaleY(1);
     }
   }
-  @keyframes pill-catch {
-    0% {
-      transform: translate3d(0, 2.5px, 0) scale(0.982);
-    }
-    40% {
-      transform: translate3d(0, -0.8px, 0) scale(1.007);
-    }
-    74% {
-      transform: translate3d(0, 0.2px, 0) scale(0.999);
-    }
-    100% {
-      transform: translate3d(0, 0, 0) scale(1);
-    }
-  }
   /* The phone's skip (PlayerSkipMotion): its pose every 30 ms of the 600. */
   @keyframes skip-in {
     0% { opacity: 0.0000; transform: scale(0.0000); }
@@ -538,6 +524,30 @@
 .popup-ghost * {
   animation: none;
   pointer-events: none;
+}
+
+/* The bar on its way to being the player (shell/playerMorph.ts). */
+.player-morph {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-contextual-menus) - 2);
+  pointer-events: none;
+}
+.player-morph-glass {
+  position: absolute!important;
+}
+.player-morph-cover {
+  position: fixed;
+  z-index: calc(var(--z-contextual-menus) - 2);
+  overflow: hidden;
+  pointer-events: none;
+}
+.player-morph-cover > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 /* A popup on its way out of its button or back into it (components/liquid/morphPopup.ts): one layer of glass cut to the drops. */
@@ -1099,10 +1109,6 @@
     transition:
       transform 0.18s ease-in,
       opacity 0.14s ease-in;
-  }
-
-  [data-pill-catching] {
-    animation: pill-catch 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   @media (prefers-reduced-motion: reduce) {
