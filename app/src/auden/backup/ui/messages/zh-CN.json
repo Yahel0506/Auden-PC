@@ -735,7 +735,6 @@
   "replay_year.songs_word": "{count, plural, other {首歌曲}}",
   "replay_year.artists_word": "{count, plural, other {位艺人}}",
   "replay_year.albums_word": "{count, plural, other {张专辑}}",
-  "replay_year.save": "保存",
   "replay_year.close": "关闭",
   "replay_year.top_albums": "热门专辑",
   "replay_year.top_genre": "热门流派",
@@ -1052,5 +1051,13 @@
   "pc.songs_you_play_next": "Songs you play next appear here.",
   "pc.radio_note": "Similar music, from YouTube Music’s radio.",
   "pc.remove_title": "Remove {title}",
-  "pc.more_options_for": "More options for {title}"
+  "pc.more_options_for": "More options for {title}",
+  "replay.share_button": "分享我的 Auden Stats",
+  "replay_year.share": "分享我的 Auden Rewind",
+  "replay.share_top_songs": "热门歌曲",
+  "replay.share_top_artists": "热门艺人",
+  "replay.share_top_albums": "热门专辑",
+  "share_alert.saving": "正在保存…",
+  "lyrics_share.kind_image": "图片",
+  "lyrics_share.kind_video": "视频"
 }

@@ -37,7 +37,7 @@ function Big({ at, size, children, color, dur, scale, y = 22 }: {
 /** The fully-formed card for [slide], from the phone's layouts. */
 export function YearCardBody({ slide }: { slide: YearSlide }) {
   const ctx = useCard();
-  const { year, accent, glows } = ctx;
+  const { year, accent, onShare } = ctx;
   const reveal = revealAtMs(slide);
   switch (slide) {
     case 'OPENER':
@@ -85,7 +85,7 @@ export function YearCardBody({ slide }: { slide: YearSlide }) {
     case 'DISCOVERY':
       return <Discovery ctx={ctx} reveal={reveal} />;
     case 'SUMMARY':
-      return <SummaryCard year={year} glows={glows} accent={accent} />;
+      return <SummaryCard year={year} accent={accent} onShare={onShare} />;
     default:
       return null;
   }

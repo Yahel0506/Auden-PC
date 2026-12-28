@@ -23,6 +23,8 @@ export interface CardCtx {
   glows: readonly [Rgb, Rgb];
   /** The card's highlight colour, from its picture too. */
   accent: string;
+  /** Opens this card as a picture to send. */
+  onShare: () => void;
 }
 
 export const CardContext = createContext<CardCtx | null>(null);

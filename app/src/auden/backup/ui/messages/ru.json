@@ -735,7 +735,6 @@
   "replay_year.songs_word": "{count, plural, one {песню} few {песни} many {песен} other {песни}}",
   "replay_year.artists_word": "{count, plural, one {исполнителя} few {исполнителей} many {исполнителей} other {исполнителя}}",
   "replay_year.albums_word": "{count, plural, one {альбом} few {альбома} many {альбомов} other {альбома}}",
-  "replay_year.save": "Сохранить",
   "replay_year.close": "Закрыть",
   "replay_year.top_albums": "Топ альбомов",
   "replay_year.top_genre": "Топ-жанр",
@@ -1052,5 +1051,13 @@
   "pc.songs_you_play_next": "Songs you play next appear here.",
   "pc.radio_note": "Similar music, from YouTube Music’s radio.",
   "pc.remove_title": "Remove {title}",
-  "pc.more_options_for": "More options for {title}"
+  "pc.more_options_for": "More options for {title}",
+  "replay.share_button": "Поделиться моими Auden Stats",
+  "replay_year.share": "Поделиться моим Auden Rewind",
+  "replay.share_top_songs": "Топ песен",
+  "replay.share_top_artists": "Топ исполнителей",
+  "replay.share_top_albums": "Топ альбомов",
+  "share_alert.saving": "Сохранение…",
+  "lyrics_share.kind_image": "Изображение",
+  "lyrics_share.kind_video": "Видео"
 }

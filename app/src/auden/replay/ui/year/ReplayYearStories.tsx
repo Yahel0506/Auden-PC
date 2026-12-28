@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { revealAtMs, type ReplayYear, type YearSlide } from '../../year';
-import { LiquidBackdrop } from './LiquidBackdrop';
+import { useProfile } from '@/auden/profile/store';
+import { loadCovers } from '@/auden/share/art';
+import { PosterAlert } from '@/auden/share/PosterAlert';
+import { MdIosShare } from '@/components/icons/mobile';
+import { AUDEN_REWIND } from '../../poster';
+import { drawYearPoster, yearPosterCovers } from '../../yearPoster';
+import { LiquidBackdrop, liquidStill } from './LiquidBackdrop';
 import { YearCardBody } from './ReplayYearCards';
 import { CardContext, tr, type CardCtx } from './ReplayYearParts';
 import { useDocumentVisible, useLiveStory, useReducedMotion } from './storyHooks';
@@ -31,9 +37,11 @@ export function ReplayYearStories({ year, onClose }: Props) {
   const count = slides.length;
   const [active, setActive] = useState(0);
   const [hint, setHint] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const share = useCallback(() => setSharing(true), []);
   const reduce = useReducedMotion();
   const visible = useDocumentVisible();
-  const live = useLiveStory();
+  const live = useLiveStory() && !sharing;
   const rootRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef(active);
@@ -50,6 +58,8 @@ export function ReplayYearStories({ year, onClose }: Props) {
 
   // Keys: Esc closes; the arrows, PageUp/PageDown, Space and Home/End move one card at a time.
   useEffect(() => {
+    // The picture's alert is over the story, and has the keys while it is up.
+    if (sharing) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       // The app's own shortcuts (volume on the up/down arrows, play on Space) listen on the window first and claim these
@@ -90,7 +100,7 @@ export function ReplayYearStories({ year, onClose }: Props) {
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [count, go, onClose, step]);
+  }, [count, go, onClose, sharing, step]);
 
   // The wheel: one card per gesture, the page itself never scrolls. Needs a non-passive listener to cancel the scroll.
   useEffect(() => {
@@ -180,7 +190,7 @@ export function ReplayYearStories({ year, onClose }: Props) {
 
       <div ref={scrollerRef} className="absolute inset-0 snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {slides.map((s, index) => (
-          <Card key={`${index}-${s}`} index={index} count={count} active={index === active} live={live && index === active} reduce={reduce} year={year} slide={s} colours={coloursOf(s) ?? PLAIN} />
+          <Card key={`${index}-${s}`} index={index} count={count} active={index === active} live={live && index === active} reduce={reduce} year={year} slide={s} colours={coloursOf(s) ?? PLAIN} onShare={share} />
         ))}
       </div>
 
@@ -192,6 +202,10 @@ export function ReplayYearStories({ year, onClose }: Props) {
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>
+      </IconButton>
+
+      <IconButton label={tr('share')} onClick={share} className="absolute top-5 right-17 z-20">
+        <MdIosShare size={19} />
       </IconButton>
 
       <IconButton label={tr('previous')} disabled={active === 0} onClick={() => step(-1)} className="absolute top-1/2 left-4 z-20 -translate-y-1/2 max-[700px]:left-2">
@@ -212,13 +226,26 @@ export function ReplayYearStories({ year, onClose }: Props) {
           <Chevron direction="down" />
         </button>
       )}
+
+      {sharing && (
+        <PosterAlert
+          title={tr('share')}
+          name={`${AUDEN_REWIND} ${year.year} ${active + 1}`}
+          dark
+          draw={async (canvas) => {
+            const covers = await loadCovers(yearPosterCovers(year, slide), 800);
+            drawYearPoster(canvas, year, slide, useProfile.getState().name.trim(), liquidStill(colours.glows, active), covers);
+          }}
+          onClose={() => setSharing(false)}
+        />
+      )}
     </div>,
     document.body,
   );
 }
 
 /** One card: the slide's body in the story column, with its context. */
-function Card({ index, count, active, live, reduce, year, slide, colours }: {
+function Card({ index, count, active, live, reduce, year, slide, colours, onShare }: {
   index: number;
   count: number;
   active: boolean;
@@ -227,8 +254,9 @@ function Card({ index, count, active, live, reduce, year, slide, colours }: {
   year: ReplayYear;
   slide: YearSlide;
   colours: CardColours;
+  onShare: () => void;
 }) {
-  const ctx: CardCtx = useMemo(() => ({ year, active, live, reduce, accent: colours.accent, glows: colours.glows }), [year, active, live, reduce, colours]);
+  const ctx: CardCtx = useMemo(() => ({ year, active, live, reduce, accent: colours.accent, glows: colours.glows, onShare }), [year, active, live, reduce, colours, onShare]);
   return (
     <section
       role="group"

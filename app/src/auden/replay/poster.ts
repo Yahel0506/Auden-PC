@@ -1,495 +1,290 @@
-// The Replay as one picture (ReplayPoster.kt of the phone): minutes, five songs and artists, three albums and the genres,
-// over the lead cover's colours, 1080x1920. The plan (every word already in the listener's language) is separate from the drawing.
+// The Auden Stats as pictures to send (ReplayPoster.kt of the phone, number for number): all of it, or one story card, 1080x1920.
 import { t as translateUi, locale as appLocale } from '@/auden/backup/ui/i18n';
+import {
+  INK, INK_FAINT, INK_SOFT, SHARE_BOTTOM, SHARE_CENTER, SHARE_CONTENT_W, SHARE_H, SHARE_MARGIN, SHARE_RIGHT, SHARE_TOP, SHARE_W, balanced, drawLiquidBackdrop, fitted, glass,
+  line, measure, rounded, shareType, signature, sleeve, wrapped, type Cover, type ShareType,
+} from '@/auden/share/art';
 import { albumRows, artistRows, formatDay, formatHour, formatListening, formatMinutes, genreRows, grouped, songRows, storyArtwork, storyHeadline, type ReplayRow, type ReplayStoryPage } from './rows';
 import type { ReplaySummary } from './summary';
-import { headlineRuns, type StoryRun } from './ui/stories/storyText';
+import { headlineRuns } from './ui/stories/storyText';
 import { labelText, listeningText, playsText } from './ui/text';
 
-export const POSTER_W = 1080;
-export const POSTER_H = 1920;
-const MARGIN = 72;
-const COLUMN_GAP = 36;
-const ROW_HEIGHT = 116;
-const ART = 84;
-const ACCENT = '#FA2D48';
-const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+/** What the listening figures and the yearly story are called, in every language. */
+export const AUDEN_STATS = 'Auden Stats';
+export const AUDEN_REWIND = 'Auden Rewind';
+
 export const POSTER_ROWS = 5;
-export const POSTER_ALBUMS = 3;
-export const POSTER_GENRES = 4;
+const GAP = 40;
+const HALF_W = (SHARE_CONTENT_W - GAP) / 2;
+const ROW = 128;
+const GENRE_ROW = 176;
+const HEADER = 180;
 
-export interface PosterRow {
-  rank: number;
-  title: string;
-  /** The line under the title (an artist), cut first when the room is short; the minutes after it never are. */
-  sub: string | null;
-  /** The listening time, always shown whole. */
-  stat: string;
-  artworkUrl: string | null;
+/** Every cover the poster draws, once. */
+export function posterCovers(summary: ReplaySummary, page?: ReplayStoryPage): string[] {
+  const rows = [...songRows(summary, POSTER_ROWS), ...artistRows(summary, POSTER_ROWS), ...albumRows(summary, POSTER_ROWS)].map((r) => r.artworkUrl);
+  return [...new Set([...rows, page ? storyArtwork(summary, page) : null].filter((u): u is string => !!u))];
 }
 
-export interface PosterPlan {
-  /** The story card this poster is of; absent for the summary. */
-  page?: ReplayStoryPage;
-  headline: StoryRun[];
-  /** The card's own content (a chart, or label/value pairs), for a card poster. */
-  chart: PosterRow[];
-  facts: [string, string][];
-  collage: { squares: string[]; faces: string[] };
-  title: string;
-  minutes: string;
-  minutesLabel: string;
-  counts: string;
-  songs: PosterRow[];
-  artists: PosterRow[];
-  albums: PosterRow[];
-  genres: string[];
-  headings: { songs: string; artists: string; albums: string };
-  footer: string;
-  /** The cover whose colours light the poster. */
-  lead: string | null;
-}
+const time = (ms: number) => listeningText(formatListening(ms));
 
-const rowOf = (row: ReplayRow, withSubtitle: boolean): PosterRow => ({
-  rank: row.rank,
-  title: row.title,
-  sub: withSubtitle ? row.subtitle : null,
-  stat: listeningText(formatListening(row.ms)),
-  artworkUrl: row.artworkUrl,
-});
+/** The cards' pieces, and the cards themselves; the year's are built from the same ones. */
+export class ReplayPoster {
+  constructor(
+    protected readonly c: CanvasRenderingContext2D,
+    readonly type: ShareType,
+    protected readonly summary: ReplaySummary,
+    /** Whose it is, in the header's corner. */
+    protected readonly holder: string,
+    protected readonly covers: ReadonlyMap<string, Cover>,
+    /** What these pictures belong to; the year's are drawn by the same hand under another name. */
+    protected readonly product: string = AUDEN_STATS,
+  ) {}
 
-/** A card's content, as the phone's drawCard: a chart, or label/value pairs, or the collage of covers. */
-function cardOf(summary: ReplaySummary, page: ReplayStoryPage, l: string): Pick<PosterPlan, 'chart' | 'facts' | 'collage'> {
-  const none = { chart: [], facts: [], collage: { squares: [], faces: [] } } satisfies Pick<PosterPlan, 'chart' | 'facts' | 'collage'>;
-  switch (page) {
-    case 'INTRO':
-    case 'MINUTES': {
-      const squares = [...new Set(summary.songs.map((s) => s.song.thumbnailUrl).filter((u): u is string => !!u))].slice(0, 3);
-      const faces = [...new Set(summary.artists.map((a) => a.artworkUrl).filter((u): u is string => !!u))].filter((u) => !squares.includes(u)).slice(0, 3);
-      return { ...none, collage: { squares, faces } };
-    }
-    case 'SONGS': return { ...none, chart: songRows(summary, 5).map((r) => rowOf(r, true)) };
-    case 'ARTISTS': return { ...none, chart: artistRows(summary, 5).map((r) => rowOf(r, false)) };
-    case 'ALBUMS': return { ...none, chart: albumRows(summary, 5).map((r) => rowOf(r, true)) };
-    case 'GENRES': return { ...none, chart: genreRows(summary, 5).map((r) => rowOf(r, false)) };
-    case 'HABITS': {
-      const facts: [string, string][] = [];
-      if (summary.distinctAlbums > 0) facts.push([grouped(summary.distinctAlbums, l), translateUi('replay.share_different_albums')]);
-      if (summary.busiestDay) facts.push([formatDay(summary.busiestDay, l), translateUi('replay.your_biggest_day', { value: listeningText(formatListening(summary.busiestDayMs)) })]);
-      if (summary.peakHour !== null) facts.push([formatHour(summary.peakHour, l), translateUi('replay.when_you_listen_the_most')]);
-      return { ...none, facts };
-    }
-    case 'SUMMARY': {
-      const facts: [string, string][] = [[translateUi('replay.share_minutes'), formatMinutes(summary.totalMs, l)]];
-      if (summary.songs[0]) facts.push([translateUi('replay.top_song'), summary.songs[0].song.title]);
-      if (summary.artists[0]) facts.push([translateUi('replay.top_artist'), summary.artists[0].title]);
-      if (summary.albums[0]) facts.push([translateUi('replay.top_album'), summary.albums[0].title]);
-      if (summary.genres[0]) facts.push([translateUi('replay.share_top_genre'), summary.genres[0].title]);
-      return { ...none, facts };
-    }
+  protected art(url: string | null): Cover {
+    return url ? this.covers.get(url) : null;
   }
-}
 
-/** What the poster says, from a summary. Pure: no canvas, so it can be tested. */
-export function posterPlan(summary: ReplaySummary, l = appLocale, page?: ReplayStoryPage): PosterPlan {
-  const label = labelText(summary, l);
-  const songs = songRows(summary, POSTER_ROWS);
-  return {
-    page,
-    headline: page ? headlineRuns(summary, storyHeadline(summary, page, l)) : [],
-    ...(page ? cardOf(summary, page, l) : { chart: [], facts: [], collage: { squares: [], faces: [] } }),
-    title: /^\d{4}$/.test(label) ? `Replay ${label.slice(2)}` : `Replay · ${label}`,
-    minutes: formatMinutes(summary.totalMs, l),
-    minutesLabel: translateUi('replay.minutes_listened'),
-    counts: [
-      playsText(summary.totalPlays),
-      translateUi('replay.share_song_count', { count: summary.distinctSongs }),
-      translateUi('replay.share_artist_count', { count: summary.distinctArtists }),
-    ].join(' · '),
-    songs: songs.map((r) => rowOf(r, true)),
-    artists: artistRows(summary, POSTER_ROWS).map((r) => rowOf(r, false)),
-    albums: albumRows(summary, POSTER_ALBUMS).map((r) => rowOf(r, true)),
-    genres: genreRows(summary, POSTER_GENRES).map((r) => r.title),
-    headings: {
-      songs: translateUi('replay.share_top_songs'),
-      artists: translateUi('replay.share_top_artists'),
-      albums: translateUi('replay.share_top_albums'),
-    },
-    footer: translateUi('replay.share_footer'),
-    lead: (page ? storyArtwork(summary, page) : null) ?? songs[0]?.artworkUrl ?? null,
-  };
-}
-
-/** Every cover the plan draws, once. */
-export const posterCovers = (plan: PosterPlan): string[] => [
-  ...new Set(
-    [...(plan.page ? plan.chart : [...plan.songs, ...plan.artists, ...plan.albums]).map((r) => r.artworkUrl), ...plan.collage.squares, ...plan.collage.faces, plan.lead].filter(
-      (u): u is string => !!u,
-    ),
-  ),
-];
-
-type Cover = ImageBitmap | null | undefined;
-const FALLBACK = ['#3A1C71', '#D76D77', '#2B5876', '#FFAF7B'];
-
-function hsl(hex: string): [number, number, number] {
-  const n = parseInt(hex.slice(1), 16);
-  const r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
-  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, lum = (max + min) / 2;
-  const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * lum - 1));
-  const h = d === 0 ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return [h * 60, sat, lum];
-}
-
-/** The four colours of a cover, most common first, as the phone's Palette: saturated up, lightness held mid. */
-export function paletteOf(pixels: Uint8ClampedArray | null): string[] {
-  if (!pixels) return FALLBACK;
-  const buckets = new Map<number, number>();
-  for (let i = 0; i < pixels.length; i += 4) {
-    if (pixels[i + 3]! < 128) continue;
-    const key = ((pixels[i]! >> 5) << 6) | ((pixels[i + 1]! >> 5) << 3) | (pixels[i + 2]! >> 5);
-    buckets.set(key, (buckets.get(key) ?? 0) + 1);
+  /** What the picture is of, and of when; whose it is, on the other side. */
+  protected header(title: string): void {
+    const { c, type, product, holder } = this;
+    const period = labelText(this.summary);
+    // Under the name of the thing itself only the period; under any other title, which thing it belongs to.
+    const under = title === product ? period : `${product} · ${period}`;
+    const name = type.text(38, INK_SOFT);
+    const nameW = holder.trim() ? Math.min(measure(c, holder, name), SHARE_CONTENT_W * 0.36) : 0;
+    if (nameW) line(c, holder, name, SHARE_RIGHT, HEADER, nameW + 1, 'right');
+    const room = SHARE_CONTENT_W - (nameW ? nameW + 40 : 0);
+    line(c, title, fitted(c, title, type.display(64), room, 46), SHARE_MARGIN, HEADER, room);
+    line(c, under, type.text(38, INK_SOFT), SHARE_MARGIN, HEADER + 58, SHARE_CONTENT_W);
   }
-  const swatches = [...buckets.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => `rgb(${((k >> 6) << 5) + 16}, ${(((k >> 3) & 7) << 5) + 16}, ${((k & 7) << 5) + 16})`);
-  const out: [number, number, number][] = [];
-  for (const s of swatches) {
-    const [r, g, b] = s.match(/\d+/g)!.map(Number) as [number, number, number];
-    const [h, sat, lum] = hsl(`#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`);
-    if (out.every(([oh]) => Math.min(Math.abs(oh - h), 360 - Math.abs(oh - h)) > 24)) out.push([h, Math.min(sat * 1.35, 1), Math.min(Math.max(lum, 0.28), 0.58)]);
-    if (out.length === 4) break;
-  }
-  const filled = out.map(([h, s, l]) => `hsl(${h} ${s * 100}% ${l * 100}%)`);
-  return [...filled, ...FALLBACK].slice(0, 4);
-}
 
-/** A cover's pixels at 32x32, or null when none or the host will not let them be read. */
-export function coverPixels(cover: Cover): Uint8ClampedArray | null {
-  if (!cover) return null;
-  const c = document.createElement('canvas');
-  c.width = c.height = 32;
-  const x = c.getContext('2d', { willReadFrequently: true });
-  if (!x) return null;
-  x.drawImage(cover, 0, 0, 32, 32);
-  try {
-    return x.getImageData(0, 0, 32, 32).data;
-  } catch {
-    return null;
-  }
-}
+  // ── The whole of it ─────────────────────────────────────────────────────
 
-function backdrop(c: CanvasRenderingContext2D, cover: Cover) {
-  const colors = paletteOf(coverPixels(cover));
-  c.fillStyle = 'hsl(0 0% 6%)';
-  c.fillRect(0, 0, POSTER_W, POSTER_H);
-  const anchors: [number, number][] = [[0.2, 0.16], [0.84, 0.22], [0.76, 0.66], [0.18, 0.78]];
-  colors.forEach((color, i) => {
-    const [fx, fy] = anchors[i]!;
-    const cx = POSTER_W * fx, cy = POSTER_H * fy, r = POSTER_W * 0.95;
-    const g = c.createRadialGradient(cx, cy, 0, cx, cy, r);
-    g.addColorStop(0, color);
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    c.globalAlpha = 0.82;
-    c.fillStyle = g;
-    c.fillRect(0, 0, POSTER_W, POSTER_H);
-  });
-  c.globalAlpha = 1;
-  const v = c.createLinearGradient(0, 0, 0, POSTER_H);
-  v.addColorStop(0, 'rgba(0,0,0,0.55)');
-  v.addColorStop(0.42, 'rgba(0,0,0,0.35)');
-  v.addColorStop(1, 'rgba(0,0,0,0.8)');
-  c.fillStyle = v;
-  c.fillRect(0, 0, POSTER_W, POSTER_H);
-}
+  everything(): void {
+    const { c, type, summary } = this;
+    this.header(this.product);
+    const minutes = formatMinutes(summary.totalMs);
+    line(c, minutes, fitted(c, minutes, type.display(212), SHARE_CONTENT_W), SHARE_MARGIN - 8, 480, SHARE_CONTENT_W + 16);
+    line(c, translateUi('replay.minutes_listened'), type.title(46), SHARE_MARGIN, 570, SHARE_CONTENT_W);
 
-function ellipsised(c: CanvasRenderingContext2D, text: string, width: number): string {
-  if (c.measureText(text).width <= width) return text;
-  let end = text.length;
-  while (end > 1 && c.measureText(`${text.slice(0, end)}…`).width > width) end--;
-  return `${text.slice(0, end).trimEnd()}…`;
-}
+    const charts = [
+      { label: translateUi('replay.share_top_songs'), rows: songRows(summary, POSTER_ROWS), circular: false },
+      { label: translateUi('replay.share_top_artists'), rows: artistRows(summary, POSTER_ROWS), circular: true },
+    ].filter((chart) => chart.rows.length > 0);
+    const top = 650;
+    charts.forEach((chart, i) => this.chart(chart.label, chart.rows, SHARE_MARGIN + i * (HALF_W + GAP), top, chart.circular));
 
-/** A cover cropped square into a rounded (or round) frame; with none, the waveform placeholder, never a letter. */
-export function drawArtwork(c: CanvasRenderingContext2D, cover: Cover, x: number, y: number, size: number, circular: boolean) {
-  const radius = circular ? size / 2 : size * 0.1;
-  c.save();
-  c.beginPath();
-  c.roundRect(x, y, size, size, radius);
-  c.clip();
-  if (cover) {
-    const s = Math.min(cover.width, cover.height);
-    c.drawImage(cover, (cover.width - s) / 2, (cover.height - s) / 2, s, s, x, y, size, size);
-  } else {
-    const g = c.createLinearGradient(x, y, x + size, y + size);
-    g.addColorStop(0, 'rgba(255,255,255,0.22)');
-    g.addColorStop(1, 'rgba(255,255,255,0.08)');
-    c.fillStyle = 'hsl(0 0% 14%)';
-    c.fillRect(x, y, size, size);
-    c.fillStyle = g;
-    c.fillRect(x, y, size, size);
-    // The AudioLines glyph: six bars of different heights, centred.
-    const heights = [0.26, 0.5, 0.78, 0.5, 0.34, 0.14];
-    const glyph = size * 0.36, bar = glyph / 11;
-    c.fillStyle = 'rgba(255,255,255,0.5)';
-    heights.forEach((h, i) => {
-      const bh = glyph * h;
-      c.beginPath();
-      c.roundRect(x + size / 2 - glyph / 2 + i * bar * 2, y + size / 2 - bh / 2, bar, bh, bar / 2);
-      c.fill();
+    const y = top + HALF_W + 84 + Math.max(0, ...charts.map((chart) => chart.rows.length)) * 60 + 92;
+    const [album, genre] = [albumRows(summary, 1)[0], genreRows(summary, 1)[0]];
+    [
+      ...(album ? [[translateUi('replay.top_album'), album.title] as const] : []),
+      ...(genre ? [[translateUi('replay.share_top_genre'), genre.title] as const] : []),
+    ].forEach(([label, title], i) => {
+      const x = SHARE_MARGIN + i * (HALF_W + GAP);
+      line(c, label, type.text(30, INK_SOFT), x, y, HALF_W);
+      line(c, title, type.title(42), x, y + 54, HALF_W);
     });
   }
-  c.restore();
-}
 
-function label(c: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, color: string, tracking: number) {
-  c.font = `600 ${size}px ${FONT}`;
-  c.fillStyle = color;
-  c.letterSpacing = `${size * tracking}px`;
-  c.fillText(text.toLocaleUpperCase(appLocale), x, y);
-  c.letterSpacing = '0px';
-}
-
-function row(c: CanvasRenderingContext2D, r: PosterRow, covers: Map<string, Cover>, x: number, y: number, width: number, circular: boolean) {
-  c.font = `800 34px ${FONT}`;
-  c.fillStyle = r.rank === 1 ? ACCENT : 'rgba(255,255,255,0.45)';
-  c.fillText(String(r.rank), x, y + ART * 0.68);
-  const artX = x + 44;
-  drawArtwork(c, r.artworkUrl ? covers.get(r.artworkUrl) : null, artX, y, ART, circular);
-  const textX = artX + ART + 20;
-  const room = width - (textX - x);
-  c.font = `600 30px ${FONT}`;
-  c.fillStyle = '#fff';
-  c.fillText(ellipsised(c, r.title, room), textX, y + 36);
-  detail(c, r, textX, y + 72, room, 25);
-}
-
-/** "Artist · 27 min": the artist gives way to the room, the minutes are always whole. */
-function detail(c: CanvasRenderingContext2D, r: PosterRow, x: number, y: number, room: number, size: number) {
-  c.font = `400 ${size}px ${FONT}`;
-  c.fillStyle = 'rgba(255,255,255,0.6)';
-  const tail = r.sub ? ` · ${r.stat}` : r.stat;
-  const left = Math.max(room - c.measureText(tail).width, 0);
-  c.fillText(r.sub ? `${ellipsised(c, r.sub, left)}${tail}` : tail, x, y);
-}
-
-/** The headline's runs wrapped word by word: the emphasised ones white and heavy, the rest dimmer. Returns the bottom. */
-export function headline(c: CanvasRenderingContext2D, runs: StoryRun[], top: number): number {
-  const size = 88, leading = 108, max = POSTER_W - MARGIN * 2;
-  let x = MARGIN, y = top + size, space = 0;
-  for (const run of runs) {
-    c.font = `${run.bold ? 800 : 600} ${size}px ${FONT}`;
-    c.fillStyle = run.bold ? '#fff' : 'rgba(255,255,255,0.62)';
-    for (const word of run.text.split(/\s+/).filter(Boolean)) {
-      const w = c.measureText(`${word} `).width;
-      // A full stop or comma that opens a run belongs to the word before it.
-      if (/^[.,;:!?…]+$/.test(word)) x -= space;
-      else if (x + w - MARGIN > max && x > MARGIN) {
-        x = MARGIN;
-        y += leading;
-      }
-      c.fillText(word, x, y);
-      x += w;
-      space = w - c.measureText(word).width;
+  /** A chart as a column: the winner's picture, and the five names under it. */
+  private chart(label: string, rows: ReplayRow[], x: number, top: number, circular: boolean): void {
+    const { c, type } = this;
+    sleeve(c, this.art(rows[0]!.artworkUrl), x, top, HALF_W, circular ? HALF_W / 2 : 40, true);
+    let y = top + HALF_W + 72;
+    line(c, label, type.text(30, INK_SOFT), x, y, HALF_W);
+    for (const row of rows) {
+      y += 60;
+      line(c, String(row.rank), type.title(36, INK_FAINT), x, y, 40);
+      line(c, row.title, type.title(36), x + 42, y, HALF_W - 42);
     }
   }
-  return y + 24;
-}
 
-/** A story card's body, under its sentence: the phone's drawCard. */
-function card(c: CanvasRenderingContext2D, plan: PosterPlan, covers: Map<string, Cover>) {
-  const top = headline(c, plan.headline, 300) + 56;
-  const art = (u: string | null) => (u ? covers.get(u) : null);
-  switch (plan.page) {
-    case 'INTRO':
-    case 'MINUTES': {
-      const squareAt = [[0.22, 0.3, 500], [0.02, 0.06, 260], [0.66, 0, 215]] as const;
-      const faceAt = [[0, 0.62, 185], [0.72, 0.32, 225], [0.46, 0.76, 200]] as const;
-      const w = POSTER_W - MARGIN * 2;
-      plan.collage.squares.forEach((u, i) => drawArtwork(c, art(u), MARGIN + w * squareAt[i]![0], top + 900 * squareAt[i]![1], squareAt[i]![2], false));
-      plan.collage.faces.forEach((u, i) => drawArtwork(c, art(u), MARGIN + w * faceAt[i]![0], top + 900 * faceAt[i]![1], faceAt[i]![2], true));
-      return;
+  // ── One card of it ──────────────────────────────────────────────────────
+
+  /** The first of a chart, given the picture; the rest under it. */
+  ranking(title: string, rows: ReplayRow[], circular: boolean): void {
+    const { c, type } = this;
+    this.header(title);
+    const [lead, ...rest] = rows;
+    if (!lead) return;
+    const hero = rest.length > 2 ? 560 : 720;
+    const used = hero + (lead.subtitle ? 232 : 172) + (rest.length ? 56 + rest.length * ROW : 0);
+    let y = SHARE_TOP + (SHARE_BOTTOM - SHARE_TOP - used) / 2;
+
+    sleeve(c, this.art(lead.artworkUrl), (SHARE_W - hero) / 2, y, hero, circular ? hero / 2 : 44, true);
+    y += hero + 106;
+    line(c, lead.title, fitted(c, lead.title, type.display(76), SHARE_CONTENT_W, 56), SHARE_CENTER, y, SHARE_CONTENT_W, 'center');
+    if (lead.subtitle) {
+      y += 60;
+      line(c, lead.subtitle, type.text(44), SHARE_CENTER, y, SHARE_CONTENT_W, 'center');
     }
-    case 'SONGS':
-    case 'ARTISTS':
-    case 'ALBUMS': {
-      const lead = plan.chart[0];
-      if (!lead) return;
-      const circular = plan.page === 'ARTISTS';
-      const hero = 348;
-      drawArtwork(c, art(lead.artworkUrl), MARGIN, top, hero, circular);
-      const textX = MARGIN + hero + 48, room = POSTER_W - MARGIN - textX;
-      c.font = `800 78px ${FONT}`;
-      c.fillStyle = '#fff';
-      c.fillText(ellipsised(c, lead.title, room), textX, top + 86);
-      c.font = `400 50px ${FONT}`;
-      c.fillStyle = 'rgba(255,255,255,0.7)';
-      let y = top + 86;
-      if (lead.sub) {
-        y += 62;
-        c.fillText(ellipsised(c, lead.sub, room), textX, y);
-      }
-      c.font = `400 44px ${FONT}`;
-      c.fillStyle = 'rgba(255,255,255,0.55)';
-      c.fillText(lead.stat, textX, y + 62);
-      let rowY = top + hero + 90;
-      for (const r of plan.chart.slice(1)) {
-        c.font = `800 44px ${FONT}`;
-        c.fillStyle = 'rgba(255,255,255,0.45)';
-        c.fillText(String(r.rank), MARGIN, rowY + 72);
-        const artX = MARGIN + 62;
-        drawArtwork(c, art(r.artworkUrl), artX, rowY, 108, circular);
-        c.font = `600 38px ${FONT}`;
-        const statW = c.measureText(r.stat).width;
-        c.font = `600 48px ${FONT}`;
-        c.fillStyle = '#fff';
-        const nameX = artX + 108 + 28;
-        c.fillText(ellipsised(c, r.title, POSTER_W - MARGIN - nameX - statW - 32), nameX, rowY + 72);
-        c.font = `400 38px ${FONT}`;
-        c.fillStyle = 'rgba(255,255,255,0.5)';
-        c.textAlign = 'right';
-        c.fillText(r.stat, POSTER_W - MARGIN, rowY + 72);
-        c.textAlign = 'left';
-        rowY += 148;
-      }
-      return;
+    y += 60;
+    line(c, `${time(lead.ms)} · ${playsText(lead.plays)}`, type.text(36, INK_FAINT), SHARE_CENTER, y, SHARE_CONTENT_W, 'center');
+    y += 56;
+    for (const row of rest) {
+      this.row(row, y, circular);
+      y += ROW;
     }
-    case 'GENRES': {
-      const lead = plan.chart[0];
-      if (!lead) return;
-      c.font = `800 150px ${FONT}`;
-      c.fillStyle = '#fff';
-      c.fillText(ellipsised(c, lead.title, POSTER_W - MARGIN * 2), MARGIN, top + 120);
-      c.font = `400 46px ${FONT}`;
-      c.fillStyle = 'rgba(255,255,255,0.6)';
-      c.fillText(lead.stat, MARGIN, top + 186);
-      let y = top + 300;
-      for (const r of plan.chart.slice(1)) {
-        c.font = `800 48px ${FONT}`;
-        c.fillStyle = 'rgba(255,255,255,0.45)';
-        c.fillText(String(r.rank), MARGIN, y);
-        c.font = `600 52px ${FONT}`;
-        c.fillStyle = '#fff';
-        c.fillText(r.title, MARGIN + 80, y);
-        c.font = `400 38px ${FONT}`;
-        c.fillStyle = 'rgba(255,255,255,0.5)';
-        c.textAlign = 'right';
-        c.fillText(r.stat, POSTER_W - MARGIN, y);
-        c.textAlign = 'left';
-        y += 106;
-      }
-      return;
+  }
+
+  private row(row: ReplayRow, top: number, circular: boolean): void {
+    const { c, type } = this;
+    const middle = top + ROW / 2;
+    line(c, String(row.rank), type.title(38, INK_FAINT), SHARE_MARGIN, middle + 13, 40);
+    const size = 88;
+    const artX = SHARE_MARGIN + 52;
+    sleeve(c, this.art(row.artworkUrl), artX, middle - size / 2, size, circular ? size / 2 : 16);
+    const heard = time(row.ms);
+    const stat = type.text(32, INK_SOFT);
+    const x = artX + size + 26;
+    const room = SHARE_RIGHT - measure(c, heard, stat) - 28 - x;
+    line(c, heard, stat, SHARE_RIGHT, middle + 12, SHARE_CONTENT_W, 'right');
+    if (row.subtitle) {
+      line(c, row.title, type.title(38), x, middle - 6, room);
+      line(c, row.subtitle, type.text(31, INK_SOFT), x, middle + 36, room);
+    } else line(c, row.title, type.title(40), x, middle + 14, room);
+  }
+
+  intro(): void {
+    const { c, type, summary } = this;
+    this.header(this.product);
+    this.fan(380);
+    const said = headlineRuns(summary, storyHeadline(summary, 'INTRO', appLocale)).map((run) => run.text).join('').replace(/\s+/g, ' ').trim();
+    const ink = type.display(108);
+    let y = 1240;
+    for (const row of balanced(c, said, ink, SHARE_CONTENT_W).slice(0, 3)) {
+      line(c, row, ink, SHARE_CENTER, y, SHARE_CONTENT_W, 'center');
+      y += 122;
     }
-    case 'HABITS': {
-      let y = top + 40;
-      for (const [value, text] of plan.facts) {
-        c.font = `800 84px ${FONT}`;
-        c.fillStyle = '#fff';
-        c.fillText(ellipsised(c, value, POSTER_W - MARGIN * 2), MARGIN, y);
-        c.font = `400 42px ${FONT}`;
-        c.fillStyle = 'rgba(255,255,255,0.6)';
-        c.fillText(ellipsised(c, text, POSTER_W - MARGIN * 2), MARGIN, y + 56);
-        y += 176;
-      }
-      return;
+    this.counts(y - 20);
+  }
+
+  minutes(): void {
+    const { c, type, summary } = this;
+    this.header(this.product);
+    this.fan(380);
+    const minutes = formatMinutes(summary.totalMs);
+    line(c, minutes, fitted(c, minutes, type.display(272), SHARE_CONTENT_W), SHARE_CENTER, 1300, SHARE_CONTENT_W + 20, 'center');
+    line(c, translateUi('replay.minutes_listened'), type.title(52), SHARE_CENTER, 1412, SHARE_CONTENT_W, 'center');
+    this.counts(1496);
+  }
+
+  /** How much of what, on the one piece of glass these cards have. */
+  private counts(top: number): void {
+    const { c, type, summary } = this;
+    const said = `${translateUi('replay.share_song_count', { count: summary.distinctSongs })} · ${translateUi('replay.share_artist_count', { count: summary.distinctArtists })}`;
+    const ink = type.title(38);
+    const width = Math.min(measure(c, said, ink) + 88, SHARE_CONTENT_W);
+    glass(c, SHARE_CENTER - width / 2, top, width, 96, 48);
+    line(c, said, ink, SHARE_CENTER, top + 61, width - 60, 'center');
+  }
+
+  /** Three sleeves held like cards. */
+  protected fan(top: number): void {
+    const { c, summary } = this;
+    const urls = [...summary.songs.map((s) => s.song.thumbnailUrl), ...summary.albums.map((a) => a.artworkUrl)].filter((u): u is string => !!u);
+    const held = [...new Set(urls)].map((url) => this.covers.get(url)).filter((cover) => !!cover).slice(0, 3);
+    const size = 540;
+    const card = (cover: Cover, scale: number, dx: number, turn: number) => {
+      const s = size * scale;
+      c.save();
+      c.translate(SHARE_CENTER + dx, top + 40 + size / 2 + Math.abs(dx) * 0.1);
+      c.rotate((turn * Math.PI) / 180);
+      sleeve(c, cover, -s / 2, -s / 2, s, 40, true);
+      c.restore();
+    };
+    if (held[1]) card(held[1], 0.8, -236, -9);
+    if (held[2]) card(held[2], 0.8, 236, 9);
+    card(held[0], 1, 0, 0);
+  }
+
+  genres(title = translateUi('replay.top_genres')): void {
+    const { c, type, summary } = this;
+    this.header(title);
+    const [lead, ...rows] = genreRows(summary, POSTER_ROWS);
+    if (!lead) return;
+    const used = 400 + rows.length * GENRE_ROW;
+    let y = SHARE_TOP + (SHARE_BOTTOM - SHARE_TOP - used) / 2 + 210;
+    line(c, lead.title, fitted(c, lead.title, type.display(190), SHARE_CONTENT_W, 84), SHARE_MARGIN - 4, y, SHARE_CONTENT_W + 8);
+    y += 104;
+    line(c, `${time(lead.ms)} · ${playsText(lead.plays)}`, type.text(44), SHARE_MARGIN, y, SHARE_CONTENT_W);
+    y += 88;
+    for (const row of rows) {
+      const heard = time(row.ms);
+      const stat = type.text(36);
+      line(c, heard, stat, SHARE_RIGHT, y + 48, SHARE_CONTENT_W, 'right');
+      line(c, row.title, type.title(48), SHARE_MARGIN, y + 48, SHARE_CONTENT_W - measure(c, heard, stat) - 32);
+      // Against the first genre, which is the whole width.
+      rounded(c, SHARE_MARGIN, y + 78, SHARE_CONTENT_W, 12, 6);
+      c.fillStyle = 'rgba(255,255,255,0.18)';
+      c.fill();
+      rounded(c, SHARE_MARGIN, y + 78, Math.max((SHARE_CONTENT_W * row.ms) / Math.max(lead.ms, 1), 12), 12, 6);
+      c.fillStyle = INK;
+      c.fill();
+      y += GENRE_ROW;
     }
-    case 'SUMMARY': {
-      let y = top + 40;
-      for (const [name, value] of plan.facts) {
-        c.font = `400 42px ${FONT}`;
-        c.fillStyle = 'rgba(255,255,255,0.5)';
-        c.fillText(ellipsised(c, name, 300), MARGIN, y);
-        c.font = `600 52px ${FONT}`;
-        c.fillStyle = '#fff';
-        c.fillText(ellipsised(c, value, POSTER_W - MARGIN * 2 - 320), MARGIN + 320, y);
-        y += 96;
-      }
-      return;
+  }
+
+  habits(): void {
+    const { c, type, summary } = this;
+    this.header(translateUi('replay.when_you_listen_the_most'));
+    let y = 550;
+    if (summary.peakHour !== null) {
+      const said = formatHour(summary.peakHour, appLocale);
+      line(c, said, fitted(c, said, type.display(190), SHARE_CONTENT_W, 84), SHARE_MARGIN - 4, y, SHARE_CONTENT_W + 8);
     }
-    default:
+    y += 80;
+    this.day(y, 640);
+    y += 640 + 150;
+    const facts: [string, string][] = [];
+    if (summary.busiestDay) facts.push([formatDay(summary.busiestDay, appLocale), translateUi('replay.your_biggest_day', { value: time(summary.busiestDayMs) })]);
+    if (summary.distinctAlbums > 0) facts.push([grouped(summary.distinctAlbums, appLocale), translateUi('replay.share_different_albums')]);
+    facts.forEach(([value, label], i) => {
+      const left = SHARE_MARGIN + i * (HALF_W + GAP);
+      line(c, value, fitted(c, value, type.display(72), HALF_W, 40), left, y, HALF_W);
+      const ink = type.text(36);
+      wrapped(c, label, ink, HALF_W - 30).slice(0, 3).forEach((said, row) => line(c, said, ink, left, y + 60 + row * 46, HALF_W));
+    });
+  }
+
+  /** The day in twenty-four bars, the busiest hour lit. */
+  protected day(top: number, height: number): void {
+    const { c, type, summary } = this;
+    const hours = summary.hourOfDay;
+    if (!hours.length) return;
+    const most = Math.max(...hours, 1);
+    const bottom = top + height;
+    const floor = bottom - 56;
+    const step = SHARE_CONTENT_W / hours.length;
+    hours.forEach((ms, hour) => {
+      const tall = Math.max(((floor - top) * ms) / most, step * 0.6);
+      rounded(c, SHARE_MARGIN + hour * step + step * 0.2, floor - tall, step * 0.6, tall, step * 0.3);
+      c.fillStyle = hour === summary.peakHour ? INK : 'rgba(255,255,255,0.341)';
+      c.fill();
+    });
+    for (const hour of [0, 6, 12, 18]) line(c, String(hour), type.text(30, INK_SOFT), SHARE_MARGIN + (hour + 0.5) * step, bottom, 80, 'center');
   }
 }
 
-/** Draws the poster at 1080x1920. [covers] maps a cover's URL to its decoded image (absent or null: the placeholder). */
-export function drawPoster(canvas: HTMLCanvasElement, plan: PosterPlan, covers: Map<string, Cover>): void {
-  canvas.width = POSTER_W;
-  canvas.height = POSTER_H;
+/** Draws the poster: the whole summary, or the one story card [page]. [covers] maps a cover's URL to its decoded image. */
+export function drawPoster(canvas: HTMLCanvasElement, summary: ReplaySummary, holder: string, covers: ReadonlyMap<string, Cover>, page?: ReplayStoryPage): void {
+  canvas.width = SHARE_W;
+  canvas.height = SHARE_H;
   const c = canvas.getContext('2d');
   if (!c) return;
-  c.textBaseline = 'alphabetic';
-  backdrop(c, plan.lead ? covers.get(plan.lead) : null);
-
-  // Header: the title left, the brand right.
-  c.font = `800 46px ${FONT}`;
-  c.fillStyle = '#fff';
-  c.fillText(plan.title, MARGIN, 132);
-  c.textAlign = 'right';
-  c.fillStyle = 'rgba(255,255,255,0.9)';
-  c.fillText('Auden', POSTER_W - MARGIN, 132);
-  c.textAlign = 'left';
-
-  if (plan.page) {
-    card(c, plan, covers);
-    label(c, plan.footer, MARGIN, POSTER_H - 64, 24, 'rgba(255,255,255,0.45)', 0.08);
-    return;
+  const own = page ? storyArtwork(summary, page) : null;
+  drawLiquidBackdrop(c, (own && covers.get(own)) || summary.songs.map((s) => s.song.thumbnailUrl && covers.get(s.song.thumbnailUrl)).find((cover) => !!cover) || null);
+  const poster = new ReplayPoster(c, shareType(), summary, holder, covers);
+  switch (page) {
+    case 'INTRO': poster.intro(); break;
+    case 'MINUTES': poster.minutes(); break;
+    case 'SONGS': poster.ranking(translateUi('replay.share_top_songs'), songRows(summary, POSTER_ROWS), false); break;
+    case 'ARTISTS': poster.ranking(translateUi('replay.share_top_artists'), artistRows(summary, POSTER_ROWS), true); break;
+    case 'ALBUMS': poster.ranking(translateUi('replay.share_top_albums'), albumRows(summary, POSTER_ROWS), false); break;
+    case 'GENRES': poster.genres(); break;
+    case 'HABITS': poster.habits(); break;
+    default: poster.everything();
   }
-
-  // Totals.
-  let y = 300;
-  c.font = `800 148px ${FONT}`;
-  c.fillStyle = '#fff';
-  c.fillText(plan.minutes, MARGIN, y + 120);
-  label(c, plan.minutesLabel, MARGIN, y + 176, 30, 'rgba(255,255,255,0.7)', 0.14);
-  c.font = `400 30px ${FONT}`;
-  c.fillStyle = 'rgba(255,255,255,0.6)';
-  c.fillText(ellipsised(c, plan.counts, POSTER_W - MARGIN * 2), MARGIN, y + 232);
-  y += 320;
-
-  // Songs and artists, side by side.
-  const colW = (POSTER_W - MARGIN * 2 - COLUMN_GAP) / 2;
-  const right = MARGIN + colW + COLUMN_GAP;
-  label(c, plan.headings.songs, MARGIN, y, 28, 'rgba(255,255,255,0.7)', 0.16);
-  label(c, plan.headings.artists, right, y, 28, 'rgba(255,255,255,0.7)', 0.16);
-  y += 54;
-  const rows = Math.max(plan.songs.length, plan.artists.length);
-  for (let i = 0; i < rows; i++) {
-    if (plan.songs[i]) row(c, plan.songs[i]!, covers, MARGIN, y, colW, false);
-    if (plan.artists[i]) row(c, plan.artists[i]!, covers, right, y, colW, true);
-    y += ROW_HEIGHT;
-  }
-  y += 40;
-
-  // Albums.
-  if (plan.albums.length) {
-    label(c, plan.headings.albums, MARGIN, y, 28, 'rgba(255,255,255,0.7)', 0.16);
-    const size = 200;
-    const gap = (POSTER_W - MARGIN * 2 - size * POSTER_ALBUMS) / (POSTER_ALBUMS - 1);
-    const top = y + 40;
-    plan.albums.forEach((a, i) => {
-      const x = MARGIN + i * (size + gap);
-      drawArtwork(c, a.artworkUrl ? covers.get(a.artworkUrl) : null, x, top, size, false);
-      c.font = `600 25px ${FONT}`;
-      c.fillStyle = '#fff';
-      c.fillText(ellipsised(c, a.title, size), x, top + size + 38);
-      detail(c, a, x, top + size + 70, size, 22);
-    });
-    y = top + size + 130;
-  }
-
-  // Genres as chips, while they fit.
-  if (plan.genres.length) {
-    c.font = `600 32px ${FONT}`;
-    let x = MARGIN;
-    for (const g of plan.genres) {
-      const w = c.measureText(g).width + 44;
-      if (x + w > POSTER_W - MARGIN) break;
-      c.fillStyle = 'rgba(255,255,255,0.15)';
-      c.beginPath();
-      c.roundRect(x, y + 44, w, 62, 31);
-      c.fill();
-      c.fillStyle = '#fff';
-      c.fillText(g, x + 22, y + 44 + 42);
-      x += w + 14;
-    }
-  }
-
-  label(c, plan.footer, MARGIN, POSTER_H - 64, 24, 'rgba(255,255,255,0.45)', 0.08);
+  signature(c, poster.type);
 }

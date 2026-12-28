@@ -1,10 +1,8 @@
-// The lyrics card as a video for a story (LyricsShareVideo.kt of the phone): the card over the blurred sleeve, each line lit
-// as it is sung, over the song's own stretches; silent, as the phone's is, when the audio cannot be had. Recorded as it plays.
+// The lyrics card as a video (LyricsShareVideo.kt of the phone): the words moving as they are sung, over the song's own stretches; silent, as
+// the phone's is, when the audio cannot be had. Recorded as it plays.
 
-import { drawCard, drawVeil, type ShareCard } from './share';
+import type { LyricsCard } from './share';
 
-export const STORY_W = 1080;
-export const STORY_H = 1920;
 const MIN_LENGTH_MS = 10_000;
 const MAX_MS = 180_000;
 const MIN_LINE_MS = 300;
@@ -66,33 +64,18 @@ async function soundtrack(bytes: ArrayBuffer, windows: Window[]) {
   }
 }
 
-export function drawFrame(frame: CanvasRenderingContext2D, card: HTMLCanvasElement, art: CanvasImageSource | null, drift: number): void {
-  frame.fillStyle = '#17171a';
-  frame.fillRect(0, 0, STORY_W, STORY_H);
-  if (art) {
-    // The sleeve, far past recognition and slowly drifting, as the player's backdrop.
-    const side = STORY_H * (1.3 + 0.12 * drift);
-    frame.filter = 'blur(90px) saturate(1.6)';
-    frame.drawImage(art, (STORY_W - side) / 2, (STORY_H - side) / 2, side, side);
-    frame.filter = 'none';
-    drawVeil(frame, STORY_W, STORY_H);
-  }
-  const scale = Math.min((STORY_W - 80) / card.width, (STORY_H - 160) / card.height);
-  const w = card.width * scale;
-  const h = card.height * scale;
-  frame.save();
-  frame.beginPath();
-  frame.roundRect((STORY_W - w) / 2, (STORY_H - h) / 2, w, h, 40);
-  frame.clip();
-  frame.drawImage(card, (STORY_W - w) / 2, (STORY_H - h) / 2, w, h);
-  frame.restore();
+/** Where the song is, [at] into the video. */
+export function songMsAt(timeline: NonNullable<ReturnType<typeof shareTimeline>>, at: number, offsetMs = 0): number {
+  const window = timeline.windows.find((w) => at < w.toMs) ?? timeline.windows.at(-1)!;
+  // The lyrics' own clock, which the words are timed by: the audio's, less the listener's correction.
+  return window.atMs - offsetMs + Math.min(at, window.toMs) - window.fromMs;
 }
 
-/** Records the story; [lineAt] maps a song line to its place in the card's passage. */
+/** Records the card, its words on the song's clock. */
 export async function recordStory(
-  card: ShareCard,
+  card: LyricsCard,
   timeline: ReturnType<typeof shareTimeline>,
-  lineAt: (line: number) => number,
+  offsetMs: number,
   onProgress: (fraction: number) => void,
   signal: AbortSignal,
   audio: ArrayBuffer | null = null,
@@ -100,25 +83,16 @@ export async function recordStory(
   const sound = audio && timeline ? await soundtrack(audio, timeline.windows) : null;
   const type = typeof MediaRecorder === 'undefined' ? null : videoType((t) => MediaRecorder.isTypeSupported(t), !!sound);
   const stage = document.createElement('canvas');
-  stage.width = STORY_W;
-  stage.height = STORY_H;
+  stage.width = card.width;
+  // The encoders take even sizes only.
+  stage.height = card.height - (card.height % 2);
   const frame = stage.getContext('2d');
   if (!type || !frame) {
     sound?.close();
     return null;
   }
-  const inner = document.createElement('canvas');
   const length = timeline?.durationMs ?? MIN_LENGTH_MS;
-  let lit: number | undefined;
-  const paint = (at: number) => {
-    const sung = timeline?.windows.find((w) => at >= w.fromMs && at < w.toMs);
-    const next = sung ? lineAt(sung.line) : lit;
-    if (next !== lit || !inner.width) {
-      lit = next;
-      drawCard(inner, { ...card, lit });
-    }
-    drawFrame(frame, inner, card.art, at / length);
-  };
+  const paint = (at: number) => card.draw(frame, timeline ? songMsAt(timeline, at, offsetMs) : null);
   paint(0);
   const chunks: Blob[] = [];
   const stream = stage.captureStream(30);

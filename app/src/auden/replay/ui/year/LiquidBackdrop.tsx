@@ -89,6 +89,38 @@ export function createLiquidGl(canvas: HTMLCanvasElement): Gl | null {
   };
 }
 
+/** One frame of the liquid over the whole of its canvas: the shader's uniforms, then one triangle. */
+function paintLiquid({ gl, program, uniforms }: Gl, v: readonly number[], sway: number, forward: boolean, age: number, strength: number): void {
+  const { width, height } = gl.canvas;
+  gl.viewport(0, 0, width, height);
+  gl.useProgram(program);
+  gl.uniform2f(uniforms.res, width, height);
+  gl.uniform1f(uniforms.sw, sway);
+  gl.uniform1f(uniforms.ph, v[0]!);
+  gl.uniform1f(uniforms.lvl, v[1]!);
+  gl.uniform3f(uniforms.ca, v[2]!, v[3]!, v[4]!);
+  gl.uniform3f(uniforms.cb, v[5]!, v[6]!, v[7]!);
+  gl.uniform4f(uniforms.rip, (width / height) * 0.5, forward ? 1.05 : 0.3, age, strength);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+/** A card's liquid at rest, in a 9:16 picture's shape; null without WebGL. */
+export function liquidStill(glows: Props['glows'], index: number): HTMLCanvasElement | null {
+  const canvas = document.createElement('canvas');
+  canvas.width = 540;
+  canvas.height = 960;
+  const g = createLiquidGl(canvas);
+  if (!g) return null;
+  paintLiquid(g, lookValues(lookOf(glows, index)), 0, index % 2 === 0, 0, 0);
+  // Kept as a plain picture: the drawing buffer is gone once this task is over.
+  const still = document.createElement('canvas');
+  still.width = canvas.width;
+  still.height = canvas.height;
+  still.getContext('2d')?.drawImage(canvas, 0, 0);
+  disposeLiquidGl(g);
+  return still;
+}
+
 export function disposeLiquidGl(g: Gl): void {
   g.gl.deleteProgram(g.program);
   g.gl.deleteBuffer(g.buffer);
@@ -204,29 +236,16 @@ export function LiquidBackdrop({ glows, index, live, reduceMotion, className }: 
     return () => cancelAnimationFrame(frame);
   }, [live, reduceMotion]);
 
-  // Draws [sim] at [now]: the shader's uniforms, then one triangle.
+  // Draws [sim] at [now].
   function draw(now: number, still: boolean): void {
     const g = glRef.current;
     const sim = simRef.current;
     if (!g) return;
-    const { gl, uniforms } = g;
     const canvas = canvasRef.current;
     if (!canvas) return;
     if (canvas.width === 0 || canvas.height === 0) return;
-    const v = sim.values;
     const age = (now - sim.ripple) / 1000;
-    const strength = age >= 0 && age < 1.6 ? 0.55 * (1 - age / 1.6) : 0;
-    const aspect = canvas.width / canvas.height;
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.useProgram(g.program);
-    gl.uniform2f(uniforms.res, canvas.width, canvas.height);
-    gl.uniform1f(uniforms.sw, still || reduceRef.current ? 0 : swayAngle(now));
-    gl.uniform1f(uniforms.ph, v[0]!);
-    gl.uniform1f(uniforms.lvl, v[1]!);
-    gl.uniform3f(uniforms.ca, v[2]!, v[3]!, v[4]!);
-    gl.uniform3f(uniforms.cb, v[5]!, v[6]!, v[7]!);
-    gl.uniform4f(uniforms.rip, aspect * 0.5, sim.forward ? 1.05 : 0.3, Math.max(age, 0), strength);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    paintLiquid(g, sim.values, still || reduceRef.current ? 0 : swayAngle(now), sim.forward, Math.max(age, 0), age >= 0 && age < 1.6 ? 0.55 * (1 - age / 1.6) : 0);
     sim.last = now;
   }
 

@@ -735,7 +735,6 @@
   "replay_year.songs_word": "{count, plural, one {titre} many {titres} other {titres}}",
   "replay_year.artists_word": "{count, plural, one {artiste} many {artistes} other {artistes}}",
   "replay_year.albums_word": "{count, plural, one {album} many {albums} other {albums}}",
-  "replay_year.save": "Enregistrer",
   "replay_year.close": "Fermer",
   "replay_year.top_albums": "Meilleurs albums",
   "replay_year.top_genre": "Meilleur genre",
@@ -1052,5 +1051,13 @@
   "pc.songs_you_play_next": "Songs you play next appear here.",
   "pc.radio_note": "Similar music, from YouTube Music’s radio.",
   "pc.remove_title": "Remove {title}",
-  "pc.more_options_for": "More options for {title}"
+  "pc.more_options_for": "More options for {title}",
+  "replay.share_button": "Partager mes Auden Stats",
+  "replay_year.share": "Partager mon Auden Rewind",
+  "replay.share_top_songs": "Meilleures chansons",
+  "replay.share_top_artists": "Meilleurs artistes",
+  "replay.share_top_albums": "Meilleurs albums",
+  "share_alert.saving": "Enregistrement…",
+  "lyrics_share.kind_image": "Image",
+  "lyrics_share.kind_video": "Vidéo"
 }

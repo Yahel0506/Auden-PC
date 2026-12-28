@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { headline, paletteOf, posterCovers, posterPlan, POSTER_ROWS } from './poster';
+import { paletteOf } from './palette';
+import { posterCovers } from './poster';
 import { ReplayPeriod, type ReplaySummary } from './summary';
 
 const song = (n: number, art: string | null) => ({
@@ -34,35 +35,16 @@ const summary = {
   isEmpty: false,
 } as unknown as ReplaySummary;
 
-describe('posterPlan', () => {
-  it('holds the minutes, five songs and the lead cover', () => {
-    const plan = posterPlan(summary, 'en');
-    expect(plan.title).toContain('Replay');
-    expect(plan.minutes).toBe('120');
-    expect(plan.songs).toHaveLength(POSTER_ROWS);
-    expect(plan.songs[0]!.sub).toBe('Artist 0');
-    expect(plan.songs[0]!.stat).toMatch(/\d/);
-    expect(plan.lead).toBe('https://img/0.jpg');
-    expect(plan.genres).toEqual(['Pop', 'Rock']);
+describe('the poster', () => {
+  it('asks for each cover it draws once, and for none where there is none', () => {
+    const urls = posterCovers(summary);
+    expect(urls.filter((u) => u === 'https://img/0.jpg')).toHaveLength(1);
+    expect(urls).toContain('https://img/a.jpg');
+    expect(urls).not.toContain(null);
+    expect(urls).not.toContain('https://img/7.jpg');
   });
-
-  it('lists each cover once and keeps rows with no cover (they get the placeholder)', () => {
-    const plan = posterPlan(summary, 'en');
-    expect(posterCovers(plan).filter((u) => u === 'https://img/0.jpg')).toHaveLength(1);
-    expect(plan.songs[1]!.artworkUrl).toBeNull();
-    expect(plan.artists[1]!.artworkUrl).toBeNull();
-  });
-});
-
-describe('a story card poster', () => {
-  it('is that card: its sentence and its own chart, lit by its own cover', () => {
-    const plan = posterPlan(summary, 'en', 'SONGS');
-    expect(plan.page).toBe('SONGS');
-    expect(plan.headline.length).toBeGreaterThan(0);
-    expect(plan.chart).toHaveLength(5);
-    expect(plan.chart[0]!.title).toBe('Song 0');
-    expect(posterPlan(summary, 'en', 'GENRES').chart.map((r) => r.title)).toEqual(['Pop', 'Rock']);
-    expect(posterPlan(summary, 'en').headline).toEqual([]);
+  it('adds the cover its story card is washed in', () => {
+    expect(posterCovers(summary, 'ALBUMS')).toContain('https://img/0.jpg');
   });
 });
 
@@ -74,16 +56,5 @@ describe('paletteOf', () => {
     const px = new Uint8ClampedArray(64).fill(0);
     for (let i = 0; i < 64; i += 4) px.set([30, 90, 220, 255], i);
     expect(paletteOf(px)[0]).toMatch(/^hsl\(2\d\d/);
-  });
-});
-
-describe('the headline on the poster', () => {
-  it('sets a closing full stop right after its word, with no space', () => {
-    const drawn: [string, number][] = [];
-    const c = { font: '', fillStyle: '', measureText: (s: string) => ({ width: s.length * 10 }), fillText: (s: string, x: number) => drawn.push([s, x]) };
-    headline(c as unknown as CanvasRenderingContext2D, [{ text: '132 artists', bold: true }, { text: '.', bold: false }], 0);
-    const [word, stop] = drawn.slice(-2);
-    expect(stop![0]).toBe('.');
-    expect(stop![1]).toBe(word![1] + 'artists'.length * 10);
   });
 });

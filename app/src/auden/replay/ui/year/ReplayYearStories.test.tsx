@@ -168,42 +168,19 @@ describe('ReplayYearStories', () => {
     expect(card?.textContent).toContain(grouped(year.data.summary.minutes));
   });
 
-  it('the summary card saves a PNG from a canvas: a click draws it and hands it to a download', async () => {
+  it('any card can be sent as a picture, and the story keeps its place under the alert', () => {
     const year = yearFixture();
-    mount(year);
-    expect(year.slides.at(-1)).toBe(YearSlide.SUMMARY);
+    const onClose = vi.fn();
+    mount(year, onClose);
     press('End');
-    const save = [...document.querySelectorAll<HTMLButtonElement>('.ry-card[data-active="true"] button')].find((b) => b.textContent === t('replay_year.save'));
-    expect(save).toBeDefined();
-
-    const fakeContext = new Proxy({} as Record<string, unknown>, {
-      get: (target, key) => {
-        if (key in target) return target[key as string];
-        if (key === 'createLinearGradient') return () => ({ addColorStop: () => {} });
-        if (key === 'measureText') return () => ({ width: 0 });
-        return () => {};
-      },
-      set: (target, key, value) => {
-        target[key as string] = value;
-        return true;
-      },
-    });
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(fakeContext as unknown as CanvasRenderingContext2D);
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function toBlob(callback: BlobCallback) {
-      callback(new Blob(['png'], { type: 'image/png' }));
-    });
-    const createObjectURL = vi.fn(() => 'blob:replay');
-    const revokeObjectURL = vi.fn();
-    URL.createObjectURL = createObjectURL;
-    URL.revokeObjectURL = revokeObjectURL;
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-
-    await act(async () => {
-      save!.click();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-    expect(createObjectURL).toHaveBeenCalledTimes(1);
-    expect(click).toHaveBeenCalledTimes(1);
+    const share = [...document.querySelectorAll<HTMLButtonElement>('.ry-card[data-active="true"] button')].find((b) => b.textContent === t('replay_year.share'));
+    act(() => share!.click());
+    expect(document.querySelector(`[role="dialog"][aria-label="${t('replay_year.share')}"]`)).not.toBeNull();
+    // Escape closes the alert, not the story.
+    press('Escape');
+    expect(document.querySelector(`[role="dialog"][aria-label="${t('replay_year.share')}"]`)).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(activeIndex()).toBe(year.slides.length - 1);
   });
 
   it('falls back to a CSS gradient without WebGL', () => {

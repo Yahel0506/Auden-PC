@@ -735,7 +735,6 @@
   "replay_year.songs_word": "{count, plural, other {곡}}",
   "replay_year.artists_word": "{count, plural, other {아티스트}}",
   "replay_year.albums_word": "{count, plural, other {앨범}}",
-  "replay_year.save": "저장",
   "replay_year.close": "닫기",
   "replay_year.top_albums": "상위 앨범",
   "replay_year.top_genre": "상위 장르",
@@ -1052,5 +1051,13 @@
   "pc.songs_you_play_next": "Songs you play next appear here.",
   "pc.radio_note": "Similar music, from YouTube Music’s radio.",
   "pc.remove_title": "Remove {title}",
-  "pc.more_options_for": "More options for {title}"
+  "pc.more_options_for": "More options for {title}",
+  "replay.share_button": "내 Auden Stats 공유",
+  "replay_year.share": "내 Auden Rewind 공유",
+  "replay.share_top_songs": "인기 음악",
+  "replay.share_top_artists": "상위 아티스트",
+  "replay.share_top_albums": "상위 앨범",
+  "share_alert.saving": "저장 중…",
+  "lyrics_share.kind_image": "이미지",
+  "lyrics_share.kind_video": "동영상"
 }

@@ -735,7 +735,6 @@
   "replay_year.songs_word": "{count, plural, other {lagu}}",
   "replay_year.artists_word": "{count, plural, other {artis}}",
   "replay_year.albums_word": "{count, plural, other {album}}",
-  "replay_year.save": "Simpan",
   "replay_year.close": "Tutup",
   "replay_year.top_albums": "Album teratas",
   "replay_year.top_genre": "Genre teratas",
@@ -1052,5 +1051,13 @@
   "pc.songs_you_play_next": "Songs you play next appear here.",
   "pc.radio_note": "Similar music, from YouTube Music’s radio.",
   "pc.remove_title": "Remove {title}",
-  "pc.more_options_for": "More options for {title}"
+  "pc.more_options_for": "More options for {title}",
+  "replay.share_button": "Bagikan Auden Stats saya",
+  "replay_year.share": "Bagikan Auden Rewind saya",
+  "replay.share_top_songs": "Lagu teratas",
+  "replay.share_top_artists": "Artis teratas",
+  "replay.share_top_albums": "Album teratas",
+  "share_alert.saving": "Menyimpan…",
+  "lyrics_share.kind_image": "Gambar",
+  "lyrics_share.kind_video": "Video"
 }

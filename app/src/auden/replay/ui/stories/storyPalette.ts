@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { loadArt } from '@/auden/lyrics/share';
+import { loadArt } from '@/auden/share/art';
 import { artworkAtPixels } from '@/lib/artwork';
-import { coverPixels, paletteOf } from '../../poster';
+import { coverPixels, paletteOf } from '../../palette';
 import { storyArtwork, type ReplayStoryPage } from '../../rows';
 import type { ReplaySummary } from '../../summary';
 
