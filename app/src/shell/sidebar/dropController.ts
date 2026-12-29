@@ -6,7 +6,8 @@
  * the lens but the page itself):
  *   fill   (under the rows)  the selection's dark well: the row's rounded rectangle at rest, fading as the material comes on;
  *   rows                      the real list;
- *   group  (over the rows)    ghost: a copy of the list, every glyph in the accent, clipped to the drop's shape; boost:
+ *   group  (over the rows)    ghost: a copy of the list, every glyph in the accent and every cover in its own colours,
+ *                             clipped to the drop's shape; boost:
  *                             the bar's film laid once more; lens: backdrop-filter with the drop's own lens; shadow, rim.
  * Every layer is drawn at the drop's live size and cut to one outline, which goes from the row's rounded rectangle (at
  * rest) to the lifted pill and back, so what lands is exactly the selection that stays. Only the lens is scaled: its map
@@ -67,6 +68,8 @@ export class DropController {
   private ghostWrap = document.createElement('div');
   private boost = document.createElement('div');
   private ghost = document.createElement('div');
+  private glyphs = document.createElement('div');
+  private pictures = document.createElement('div');
   private lens = document.createElement('div');
   private shadow = document.createElement('div');
   private rim = document.createElement('div');
@@ -141,7 +144,8 @@ export class DropController {
     this.group.append(this.shadow, this.ghostWrap, this.lens, this.rim);
     lensRegion.append(this.group);
 
-    // Every glyph of the ghost takes the accent: the phone tints the row's layer with SrcIn.
+    // Every glyph of the ghost takes the accent: the phone tints the row's layer with SrcIn. The covers are pictures, not
+    // glyphs: they are in a copy of their own over the tinted one, which leaves their places empty (global.css).
     this.tint = document.createElementNS(NS, 'svg') as SVGSVGElement;
     this.tint.setAttribute('width', '0');
     this.tint.setAttribute('height', '0');
@@ -152,7 +156,10 @@ export class DropController {
     // The selected row's glyph colour: the accent token, which is the artist's colour on artist pages.
     this.flood.style.setProperty('flood-color', 'var(--artist-icon, var(--keyColor))');
     lensRegion.append(this.tint);
-    this.ghost.style.filter = 'url(#sidebar-accent-tint)';
+    this.glyphs.style.filter = 'url(#sidebar-accent-tint)';
+    this.glyphs.dataset.ghost = 'glyphs';
+    this.pictures.dataset.ghost = 'covers';
+    this.ghost.append(this.glyphs, this.pictures);
 
     this.reduce = prefersReducedMotion();
     this.motion.reduceMotion = this.reduce;
@@ -239,19 +246,23 @@ export class DropController {
 
   private prepareGhost(): void {
     if (this.target) this.layoutLens(this.target);
-    if (!this.ghostDirty && this.ghost.firstChild) return;
+    if (!this.ghostDirty && this.glyphs.firstChild) return;
     this.ghostDirty = false;
     const { scroll } = this.els;
-    this.ghost.replaceChildren();
-    for (const child of Array.from(scroll.children)) {
-      const copy = child.cloneNode(true) as HTMLElement;
-      copy.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
-      copy.removeAttribute('id');
-      copy.querySelectorAll('a,button').forEach((n) => n.setAttribute('tabindex', '-1'));
-      this.ghost.append(copy);
+    for (const layer of [this.glyphs, this.pictures]) {
+      layer.replaceChildren();
+      for (const child of Array.from(scroll.children)) {
+        const copy = child.cloneNode(true) as HTMLElement;
+        copy.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+        copy.removeAttribute('id');
+        copy.querySelectorAll('a,button').forEach((n) => n.setAttribute('tabindex', '-1'));
+        // Already loaded in the list: a copy that waited to be near the window would come in late, or not at all.
+        copy.querySelectorAll('img').forEach((n) => { n.loading = 'eager'; n.decoding = 'sync'; });
+        layer.append(copy);
+      }
+      layer.className = 'px-3 py-1';
+      layer.style.width = px(scroll.clientWidth);
     }
-    this.ghost.className = 'sidebar-drop-ghost px-3 py-1';
-    this.ghost.style.width = px(scroll.clientWidth);
   }
 
   /** The lens is not seen at rest: while the bar is narrowing or widening it waits for the width it ends at, unless the drop has to lift now. */

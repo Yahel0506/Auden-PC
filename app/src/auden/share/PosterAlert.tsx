@@ -71,7 +71,7 @@ export function PosterAlert({ title, name, draw, dark, onClose }: {
       }
     >
       <SharePreview ratio={SHARE_W / SHARE_H} state={state} failed={translateUi('replay.share_failed')}>
-        <canvas ref={canvas} aria-label={translateUi('replay.share_preview')} className={`size-full transition-opacity duration-300 ${ready ? '' : 'opacity-0'}`} />
+        <canvas ref={canvas} aria-label={title} className={`size-full transition-opacity duration-300 ${ready ? '' : 'opacity-0'}`} />
       </SharePreview>
     </ShareAlert>
   );
