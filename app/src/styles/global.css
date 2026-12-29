@@ -464,8 +464,9 @@
 }
 
 /*
- * Glass: the Android app's GlassMaterial, as filters (auden/appearance/glass/regular.ts, regularFilter.ts). The films and
- * blurs written here are the older drawing of it (material.ts), for a browser that cannot put a filter behind an element.
+ * Glass: the Android app's two. Liquid is GlassMaterial as filters (auden/appearance/glass/regular.ts, regularFilter.ts),
+ * in the --mat-… variables. The films and blurs written here are Prism (material.ts), which is also what is seen where a
+ * filter cannot be put behind an element.
  *  - glass-bar: the player bar's, with its lens when a component sets --glass-refraction (useGlassRefraction).
  *    glass-layer is the same without the shadow, for a layer placed under other content; glass-rim is just the rim, for
  *    anything that wears it (opacity: --rim-alpha).
@@ -670,11 +671,16 @@
 /* Menus and alerts: a flat film, blurred and never bent, with no tint along the edge. */
 .glass-menu > .glass-back {
   background: var(--glass-film-menu);
-  backdrop-filter: var(--mat-menu, saturate(2.3) blur(18px));
+  backdrop-filter: var(--mat-menu, saturate(2.3) blur(var(--glass-blur-menu)));
 }
 .glass-alert > .glass-back {
   background: var(--glass-film-alert);
   backdrop-filter: var(--mat-alert, saturate(var(--glass-saturate)) blur(var(--glass-blur-alert)));
+}
+/* Over the player, whose covers move under it: as deep as a menu. */
+.glass-alert.over-player > .glass-back {
+  background: var(--glass-film-alert-deep);
+  backdrop-filter: var(--mat-alert, saturate(2.3) blur(var(--glass-blur-menu)));
 }
 :is(.glass-menu, .glass-alert) > .glass-back > :is(.glass-core, .glass-rim-tint) {
   display: none;
@@ -1180,7 +1186,7 @@
   visibility: hidden;
 }
 .sidebar-drop-ghost > [data-ghost='covers'] [data-cover] {
-  visibility: visible;
+  visibility: var(--drop-seen, hidden);
 }
 .sidebar-drop-ghost > [data-ghost='glyphs'] [data-cover] {
   visibility: hidden;

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type CSSProperties, type FormEvent, type HTMLAttributes, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { createPortal } from 'react-dom';
+import { useUi } from '@/state/ui';
 import { GlassRim } from '@/auden/appearance/glass/GlassRim';
 import { flexFrom } from './liquid/glassFlex';
 import { DIALOG_MOTION, leavePopup, morphIn } from './popup';
@@ -23,6 +24,7 @@ interface ModalProps extends Omit<HTMLAttributes<HTMLElement>, 'onSubmit'> {
  * The scrim is beside the card, not around it, so the card's glass sees the page. Escape is the caller's.
  */
 export function Modal({ onClose, width = ALERT_WIDTH, dark, onSubmit, cardRef, className = '', style, children, ...card }: ModalProps) {
+  const overPlayer = useUi((s) => s.fullScreen);
   const root = useRef<HTMLDivElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -38,7 +40,7 @@ export function Modal({ onClose, width = ALERT_WIDTH, dark, onSubmit, cardRef, c
       card.onPointerDown?.(event);
       if (!('morphing' in event.currentTarget.dataset)) flexFrom(event.currentTarget, event.nativeEvent, 'menu');
     },
-    className: `glass-alert rounded-[34px] relative flex max-h-[calc(100vh-96px)] flex-col overflow-hidden outline-none ${dark ? 'glass-dark text-white' : 'text-primary'} ${className}`,
+    className: `glass-alert ${overPlayer ? 'over-player' : ''} rounded-[34px] relative flex max-h-[calc(100vh-96px)] flex-col overflow-hidden outline-none ${dark ? 'glass-dark text-white' : 'text-primary'} ${className}`,
     style: { width: `min(${width}px, calc(100vw - 32px))`, ...style } as CSSProperties,
   };
   const inside = (

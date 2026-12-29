@@ -2,7 +2,9 @@ import { useEffect, type RefObject } from 'react';
 import { useUi } from '@/state/ui';
 import { useGlass } from '../glass';
 import { ACCENTS, useAccent } from '@/auden/accent/accent';
-import { supportsLensFilter, type LensFilterHandle } from './lensFilter';
+import { acquireLensFilter, supportsLensFilter, type LensFilterHandle } from './lensFilter';
+import { barLens } from './material';
+import { prismFilter } from './sharedGlass';
 import { tintOf, washOf } from './regular';
 import { acquireRegularFilter } from './regularFilter';
 
@@ -17,6 +19,7 @@ export function useGlassRefraction(ref: RefObject<HTMLElement | null>, enabled =
   const solid = useGlass((s) => s.solid);
   const opacity = useGlass((s) => s.opacity);
   const tinted = useGlass((s) => s.accentTint);
+  const prism = useGlass((s) => s.style === 'PRISM');
   const accent = useAccent((s) => s.accent);
   const theme = useUi((s) => s.theme);
   useEffect(() => {
@@ -34,13 +37,13 @@ export function useGlassRefraction(ref: RefObject<HTMLElement | null>, enabled =
       const radius = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, height / 2, width / 2);
       const dark = getComputedStyle(el).getPropertyValue('--glass-theme').trim() === 'dark';
       const tint = tintOf(opacity);
-      const next = acquireRegularFilter({ m: Math.min(width, height), dark, tint, wash: tinted ? washOf(ACCENTS[accent], dark, tint) : null, size: { width, height, radius } });
+      const next = prism ? acquireLensFilter({ width, height, radius, ...barLens(opacity) }) : acquireRegularFilter({ m: Math.min(width, height), dark, tint, wash: tinted ? washOf(ACCENTS[accent], dark, tint) : null, size: { width, height, radius } });
       if (!next) {
         el.style.removeProperty('--glass-refraction');
         return;
       }
       el.style.setProperty('--glass-r', `${radius}px`);
-      el.style.setProperty('--glass-refraction', next.ref);
+      el.style.setProperty('--glass-refraction', prism ? prismFilter(next.ref) : next.ref);
       handle?.release();
       handle = next;
     };
@@ -63,5 +66,5 @@ export function useGlassRefraction(ref: RefObject<HTMLElement | null>, enabled =
       handle?.release();
       el.style.removeProperty('--glass-refraction');
     };
-  }, [ref, enabled, solid, opacity, tinted, accent, theme]);
+  }, [ref, enabled, solid, opacity, tinted, prism, accent, theme]);
 }

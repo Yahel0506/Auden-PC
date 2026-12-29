@@ -3,7 +3,7 @@ import { ACCENTS, accentFrom, useAccent } from '@/auden/accent/accent';
 import { DEFAULT_LENGTH_SLACK_SEC, useAddons } from '@/addons/store';
 import { DEFAULT_FONT, fontId, isCustomFont } from '@/auden/appearance/fonts';
 import { useDisplay } from '@/auden/appearance/display';
-import { clampOpacity, OPACITY_DEFAULT, useGlass } from '@/auden/appearance/glass';
+import { clampOpacity, GLASS_STYLES, OPACITY_DEFAULT, useGlass, type GlassStyle } from '@/auden/appearance/glass';
 import { useConnectSettings } from '@/auden/connect/store';
 import { useDjSets, type SessionEntry } from '@/auden/dj/savedSets';
 import { BLOCK_SIZE, clampBlockSize, defaultLanguage, useDjSettings } from '@/auden/dj/settings';
@@ -279,6 +279,13 @@ const SHARED: Shared<unknown>[] = [
     write: (v) => ({ glass_opacity: pref('float', String(v)) }),
   }),
   boolean('glass_accent_tint', false, () => useGlass.getState().accentTint, (on) => useGlass.getState().setAccentTint(on)),
+  shared<GlassStyle>({
+    keys: ['glass_style'],
+    get: () => useGlass.getState().style,
+    set: (v) => useGlass.getState().setStyle(v),
+    read: (s) => oneOf(text(s, 'glass_style'), GLASS_STYLES, 'LIQUID'),
+    write: (v) => ({ glass_style: str(v) }),
+  }),
   boolean('reduce_animation', false, reduceAnimation, setReduceAnimation),
   shared<string>({
     keys: ['app_font'],

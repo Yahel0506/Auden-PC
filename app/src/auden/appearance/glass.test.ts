@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { clampOpacity, glassCss, glassRefractionScale, OPACITY_DEFAULT } from './glass';
-import { rimRule, barBlur, barLens, coreAlpha, glassBlurScale, glassSaturate, glassSaturationScale, glassVars, navFilm, navGlassTint, opacityPercent, ringAlpha, rimStops, alertBlur, MENU_FILM_SHARE } from './glass/material';
+import { rimRule, barBlur, barLens, coreAlpha, glassBlurScale, glassSaturate, glassSaturationScale, glassVars, navFilm, navGlassTint, opacityPercent, ringAlpha, rimStops, alertBlur, MENU_BLUR, MENU_FILM_SHARE } from './glass/material';
 
 describe('glass or solid', () => {
   it('clamps to the phone range 0..1.5 with default 0.9, shown as a percentage of 1.5', () => {
@@ -51,13 +51,15 @@ describe('the material as LiquidGlass.kt', () => {
     for (const a of [0.2, 0.7, 0.97]) expect(coreAlpha(a) + (1 - coreAlpha(a)) * ringAlpha(a)).toBeCloseTo(a, 10);
   });
   it('blurs the bar 1 dp at the design point and bends it 38.4 dp over 9.6 dp', () => {
-    expect(barBlur(0.9)).toBeCloseTo(1, 6);
-    expect(barBlur(0)).toBeCloseTo(2.6, 6);
+    // Its radii as the sigmas the phone draws (3 px per dp): 1 dp for the bar, 3.5 for an alert, 18 for a menu.
+    expect(barBlur(0.9)).toBeCloseTo(1.082, 3);
+    expect(barBlur(0)).toBeCloseTo(2.006, 3);
+    expect(MENU_BLUR).toBeCloseTo(11.059, 3);
     expect(glassSaturate(0.9)).toBeCloseTo(1 + 0.5 * 1.95, 6);
     expect(barLens(0.9)).toMatchObject({ chromaticStrength: 1 });
     expect(barLens(0.9).refractionHeight).toBeCloseTo(9.6, 6);
     expect(barLens(0.9).refractionAmount).toBeCloseTo(38.4, 6);
-    expect(alertBlur(0.9)).toBeCloseTo(3.5);
+    expect(alertBlur(0.9)).toBeCloseTo(2.526, 3);
     expect(MENU_FILM_SHARE).toBe(0.86);
   });
   it('draws the rim lit top and bottom, dark at the ends', () => {
@@ -75,7 +77,24 @@ describe('the material as LiquidGlass.kt', () => {
   it('is the same in the variables as in the functions', () => {
     const v = glassVars('light', 0.9);
     expect(v['--glass-saturate']).toBe(glassSaturate(0.9).toFixed(4));
-    expect(v['--glass-blur-bar']).toBe('1.000px');
+    expect(v['--glass-blur-bar']).toBe('1.082px');
+  });
+});
+
+describe('Prism', () => {
+  it('has the film the phone’s 2.4 had at the slider’s default, and the accent’s in its place where the glass wears it', () => {
+    const film = navFilm('dark', 0.9);
+    expect(film.edge).toBeCloseTo(0.717, 3);
+    expect(film.middle).toBeCloseTo(0.621, 3);
+    expect(navFilm('dark', 0.9, '#0088ff')).toMatchObject({ color: { r: 0, g: 54, b: 102 }, edge: film.edge });
+    expect(navFilm('light', 0.9, '#0088ff').color).toMatchObject({ r: 166, g: 213, b: 255 });
+  });
+  it('is the stylesheet with no filter of the other glass in it', () => {
+    const css = glassCss(false, 0.9);
+    expect(css).not.toContain('--mat-');
+    expect(css).toContain('--glass-blur-menu:11.059px');
+    expect(css).toContain('--glass-film-alert-deep');
+    expect(glassCss(false, 0.9, true)).toContain('--mat-menu');
   });
 });
 

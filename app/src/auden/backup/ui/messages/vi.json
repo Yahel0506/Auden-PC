@@ -1104,5 +1104,10 @@
   "acct.save": "Lưu",
   "ytm.listens": "Sync what you listen to",
   "ytm.listens_detail": "The songs you play in Auden count in your YouTube Music history",
-  "ytm.footer": "It counts from when you turn it on. Local files that YouTube Music doesn't have are left out."
+  "ytm.footer": "It counts from when you turn it on. Local files that YouTube Music doesn't have are left out.",
+  "glass.type": "Loại kính",
+  "glass.liquid": "Lỏng",
+  "glass.prism": "Lăng kính",
+  "glass.liquid_detail": "Thay đổi theo kích thước: trong ở các thanh, sâu ở các bảng, có ánh sáng dọc viền.",
+  "glass.prism_detail": "Một lớp màu sữa tách ánh sáng thành màu ở viền."
 }

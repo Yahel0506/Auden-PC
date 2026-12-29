@@ -1104,5 +1104,10 @@
   "acct.save": "Salvar",
   "ytm.listens": "Sync what you listen to",
   "ytm.listens_detail": "The songs you play in Auden count in your YouTube Music history",
-  "ytm.footer": "It counts from when you turn it on. Local files that YouTube Music doesn't have are left out."
+  "ytm.footer": "It counts from when you turn it on. Local files that YouTube Music doesn't have are left out.",
+  "glass.type": "Tipo de vidro",
+  "glass.liquid": "Líquido",
+  "glass.prism": "Prisma",
+  "glass.liquid_detail": "Muda com o tamanho: transparente nas barras e profundo nos painéis, com luzes nas bordas.",
+  "glass.prism_detail": "Uma camada leitosa que separa a luz em cores nas bordas."
 }
