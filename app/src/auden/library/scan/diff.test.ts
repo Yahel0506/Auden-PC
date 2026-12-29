@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { artKeyFromUrl, artKeyOf, artUrlOf, isAudioName, needsParse, planGone, plausiblySameFolder, relPathOf } from './diff';
+import { artKeyFromUrl, artUrlOf, folderCovers, isAudioName, needsParse, planGone, plausiblySameFolder, relPathOf } from './diff';
 
 describe('needsParse', () => {
   it('parses new files and files whose size or mtime moved, and skips unchanged ones', () => {
@@ -35,14 +35,24 @@ describe('names and paths', () => {
     expect(relPathOf('Music/Rock/a.mp3')).toEqual({ root: 'Music', relPath: 'Rock/a.mp3' });
     expect(relPathOf('a.mp3')).toBeNull();
   });
-  it('keys covers by album, else by folder, and round-trips the row url', () => {
-    expect(artKeyOf({ album: 'OK Computer', albumArtist: 'Radiohead', artist: 'Radiohead' }, 'a/b.mp3')).toBe(
-      artKeyOf({ album: 'ok computer', albumArtist: null, artist: 'RADIOHEAD' }, 'z/q.mp3'),
-    );
-    expect(artKeyOf(null, 'a/b/c.mp3')).toBe('folder:a/b');
-    const key = artKeyOf({ album: 'X & Y', albumArtist: null, artist: 'C' }, 'p.mp3');
+  it('round-trips a cover’s url', () => {
+    const key = 'cover:r/A & B/¿Qué?/cover.jpg@5';
     expect(artKeyFromUrl(artUrlOf(key))).toBe(key);
     expect(artKeyFromUrl('https://x/y.jpg')).toBeNull();
+  });
+});
+
+describe('folderCovers', () => {
+  const s = (relPath: string, album: string | null, ownArt: string | null = null) => ({ relPath, album, ownArt });
+  const keys = (list: ReturnType<typeof folderCovers>) => list.map((c) => c.artKey);
+  it('gives a record’s folder the picture beside its songs, whatever they carry', () => {
+    expect(keys(folderCovers([s('1', 'Dynamo', 'picture:a'), s('2', 'Dynamo (Remastered)'), s('3', null)], 'cover:x'))).toEqual(['cover:x', 'cover:x', 'cover:x']);
+  });
+  it('does not take the picture of a folder of many records for theirs', () => {
+    expect(keys(folderCovers([s('1', 'A', 'picture:a'), s('2', 'B', 'picture:b'), s('3', 'C')], 'cover:x'))).toEqual(['picture:a', 'picture:b', 'cover:x']);
+  });
+  it('never lends a picture to a song of another album, nor to one with no album', () => {
+    expect(keys(folderCovers([s('1', 'A', 'picture:a'), s('2', 'A'), s('3', 'B'), s('4', null, 'picture:c'), s('5', null)], null))).toEqual(['picture:a', 'picture:a', null, 'picture:c', null]);
   });
 });
 

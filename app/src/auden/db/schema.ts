@@ -51,6 +51,8 @@ export interface TrackRow {
    * metadata matcher never relate the file to one of them again. Not indexed, so it needs no schema bump.
    */
   rejectedVideoIds?: string[];
+  /** Web only. The file with this song's words beside it, by its path in the same folder of music. Not indexed. */
+  lyricsPath?: string;
   /**
    * Web only. A song's file as the PHONE knows it (`content://` uri, absolute path, folder, size, mtime),
    * carried here by a backup restore so it can be written back unchanged when the web exports again.
@@ -206,9 +208,11 @@ export interface LibraryRootRow {
   handle?: FileSystemDirectoryHandle;
   addedAt: number;
   scannedAt: number | null;
+  /** How much of its files was read at the last whole scan (scan/diff.ts, SCAN_VERSION); absent before that was kept. */
+  scanVersion?: number;
 }
 
-/** A small cover (<= 256 px) shared by the tracks of an album or folder. Bytes, not a Blob: they clone everywhere. */
+/** A small cover (<= 480 px) shared by the tracks of an album or folder. Bytes, not a Blob: they clone everywhere. */
 export interface LocalArtRow {
   key: string;
   bytes: ArrayBuffer;

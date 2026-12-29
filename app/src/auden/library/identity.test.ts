@@ -63,10 +63,13 @@ describe('sameSong', () => {
     expect(sameSong(song({ title: '!!!' }), song({ title: '!!!' }))).toBe(false);
   });
 
-  it('requires non-empty artists that are equal or contain one another', () => {
+  it('requires a credit in common, a whole name and not a part of one', () => {
     expect(sameSong(song({ artist: 'Artist' }), song({ artist: 'artist' }))).toBe(true);
     expect(sameSong(song({ artist: 'Artist' }), song({ artist: 'Artist feat. Guest' }))).toBe(true);
-    expect(sameSong(song({ artist: 'Artist Guest' }), song({ artist: 'Artist' }))).toBe(true);
+    expect(sameSong(song({ artist: 'Ed' }), song({ artist: 'Ed Sheeran' }))).toBe(false);
+    expect(sameSong(song({ artist: 'The Weeknd' }), song({ artist: 'Weeknd' }))).toBe(true);
+    expect(sameSong(song({ artist: 'Guest', albumArtist: 'Artist' }), song({ artist: 'Artist' }))).toBe(true);
+    expect(sameSong(song({ artist: 'Various Artists' }), song({ artist: 'Various Artists' }))).toBe(false);
     expect(sameSong(song({ artist: 'Artist' }), song({ artist: 'Someone Else' }))).toBe(false);
     expect(sameSong(song({ artist: '' }), song({ artist: '' }))).toBe(false);
     expect(sameSong(song({ artist: 'Artist' }), song({ artist: '  ' }))).toBe(false);
@@ -80,5 +83,48 @@ describe('sameSong', () => {
   it('ignores durations when either is unknown', () => {
     expect(sameSong(song({ durationSec: 200 }), song({ durationSec: null }))).toBe(true);
     expect(sameSong(song({ durationSec: null }), song({ durationSec: 999 }))).toBe(true);
+  });
+
+  it('takes one song by the names that files, Spotify and YouTube give it', () => {
+    for (const [a, b] of [
+      ['Persiana Americana (Remasterizado 2007)', 'Persiana Americana - Remasterizado 2007'],
+      ['Come Together (Remastered 2009)', 'Come Together'],
+      ['Come Together - 2019 Mix', 'Come Together (2019 Mix)'],
+      ['Tu Cárcel (En Vivo)', 'Tu Carcel - Live'],
+      ['Under Pressure (con David Bowie)', 'Under Pressure (feat. David Bowie) - Remastered 2011'],
+      ['River feat. Ed Sheeran', 'River'],
+      ['Another Brick in the Wall (Pt. 2)', 'Another Brick in the Wall, Part II'],
+      ['Rock & Roll', 'Rock and Roll'],
+      ['Song - Single Version', 'Song'],
+      ['(Intro)', 'Intro'],
+    ] as const) expect(sameSong(song({ title: a }), song({ title: b })), `${a} / ${b}`).toBe(true);
+  });
+
+  it('keeps apart the takes, the remixes and the parts, however the lengths fall', () => {
+    for (const [a, b] of [
+      ['Song', 'Song (Live)'],
+      ['Song', 'Song - En Vivo'],
+      ['Song', 'Song - Acústica'],
+      ['Song (Remix)', 'Song'],
+      ['Song - Pop Mix', 'Song'],
+      ['Song (Demo)', 'Song'],
+      ["Love Story (Taylor's Version)", 'Love Story'],
+      ['Song (Pt. 1)', 'Song (Pt. 2)'],
+      ['Love - Hate', 'Love'],
+      ['Song - Part 2', 'Song'],
+    ] as const) expect(sameSong(song({ title: a, durationSec: 200 }), song({ title: b, durationSec: 200 })), `${a} / ${b}`).toBe(false);
+  });
+
+  it('hears a concert in the name of the record', () => {
+    const studio = song({ album: 'Dynamo' });
+    const live = song({ album: 'MTV Unplugged' });
+    expect(sameSong(song({ title: 'Song (Live)', album: 'MTV Unplugged' }), live)).toBe(true);
+    // With no lengths to go by.
+    expect(sameSong(studio, live)).toBe(false);
+  });
+
+  it('gives a song more room on the same album', () => {
+    expect(sameSong(song({ album: 'Clancy', durationSec: 200 }), song({ album: 'Clancy (Deluxe Edition)', durationSec: 208 }))).toBe(true);
+    expect(sameSong(song({ album: 'Clancy', durationSec: 200 }), song({ album: 'Other', durationSec: 208 }))).toBe(false);
   });
 });

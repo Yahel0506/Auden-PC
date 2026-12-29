@@ -47,10 +47,15 @@ describe('applyBatch', () => {
     await Promise.all([applyBatch('r', [entry('a.mp3')], []), applyBatch('r', [entry('a.mp3')], [])]);
     expect((await tracks.all()).length).toBe(1);
   });
+  it('changes the picture of a song that is otherwise as it was', async () => {
+    await applyBatch('r', [entry('a.mp3')], []);
+    await applyBatch('r', [], [], [{ relPath: 'a.mp3', artKey: 'cover:r/cover.jpg@2' }]);
+    expect((await knownFiles('r'))[0]).toMatchObject({ modifiedAt: 1, artKey: 'cover:r/cover.jpg@2' });
+  });
   it('lists known files of one root only', async () => {
     await applyBatch('r', [entry('a.mp3')], []);
     await applyBatch('rr', [entry('z.mp3')], []);
-    expect(await knownFiles('r')).toEqual([['a.mp3', 100, 1]]);
+    expect(await knownFiles('r')).toEqual([{ relPath: 'a.mp3', size: 100, modifiedAt: 1, album: null, artKey: null }]);
   });
 });
 

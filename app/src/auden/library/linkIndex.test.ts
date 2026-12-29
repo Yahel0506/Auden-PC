@@ -7,7 +7,7 @@ import { setLocalResolver, getLinkProbe, resolveMedium } from '@/playback/source
 import { newTrack } from '../db/dao';
 import { localUriOf } from '../db/libraryDao';
 import { closeAudenDb } from '../db/schema';
-import { hasLink, isOnDevice, linksOf, rebuildLinkIndex } from './linkIndex';
+import { fileOfSong, hasLink, isOnDevice, linksOf, rebuildLinkIndex } from './linkIndex';
 import { resolveFile, installLocalLibrary } from './localResolver';
 import { sessionFiles, useRoots } from './roots';
 
@@ -30,13 +30,26 @@ describe('link index', () => {
   it('links by YouTube id and by title/artist/duration, not by a different song', () => {
     rebuildLinkIndex([
       row(1, { title: 'Song', artist: 'Artist', videoId: 'idAAAAAAAAA' }),
-      row(2, { title: 'Other (Live)', artist: 'Artist', durationMs: 201_000 }),
+      row(2, { title: 'Other - Remastered 2009', artist: 'Artist', durationMs: 201_000 }),
       row(3, { title: 'Song', artist: 'Someone Else', durationMs: 200_000 }),
     ]);
     expect(linksOf(yt('idAAAAAAAAA', 'Different title')).map((l) => l.rowId)).toEqual([1]);
     expect(linksOf(yt('zzzzzzzzzzz', 'Other', 'Artist', 200)).map((l) => l.rowId)).toEqual([2]);
     expect(linksOf(yt('zzzzzzzzzzy', 'Song', 'Nobody', 200))).toEqual([]);
     expect(isOnDevice(yt('zzzzzzzzzzz', 'Other', 'Artist', 200))).toBe(true);
+  });
+  it('puts the surest file first, and does not take a search for its word', () => {
+    rebuildLinkIndex([
+      row(1, { title: 'Song', artist: 'Artist', album: 'Greatest Hits', durationMs: 202_000 }),
+      row(2, { title: 'Song', artist: 'Artist', album: 'First', durationMs: 201_000 }),
+      row(3, { title: 'Song (Live)', artist: 'Artist', durationMs: 200_000, videoId: 'idAAAAAAAAA', identSource: 'SEARCH' }),
+    ]);
+    expect(linksOf({ ...yt('idAAAAAAAAA'), album: { name: 'First', id: null } }).map((l) => l.rowId)).toEqual([2, 1]);
+  });
+  it('finds the file of a song that has no YouTube id', () => {
+    rebuildLinkIndex([row(1, { title: 'Song', artist: 'Artist', durationMs: 202_000 })]);
+    expect(fileOfSong(newTrack({ id: 9, title: 'song', artist: 'Artist', durationText: '3:22' }))?.rowId).toBe(1);
+    expect(fileOfSong(newTrack({ id: 9, title: 'song', artist: 'Nobody' }))).toBeNull();
   });
   it('finds a local track by its row id', () => {
     rebuildLinkIndex([row(5, { title: 'L', artist: 'A' })]);

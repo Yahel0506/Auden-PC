@@ -204,10 +204,11 @@ export interface ListedDownloadFile {
   coverUrl?: string | null;
 }
 
-/** A folder of music as the app reads it: every song in it, and the picture of each album's folder. */
+/** A folder of music as the app reads it: every song in it, and the picture and the words that are beside them, by folder. */
 export interface ListedMusic {
   files: { relPath: string; size: number; modifiedAt: number }[];
-  covers: Record<string, string>;
+  covers: Record<string, { relPath: string; modifiedAt: number }>;
+  lyrics: Record<string, string[]>;
   errors: string[];
 }
 

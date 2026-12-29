@@ -2,7 +2,9 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { MusicFolders } from './musicFolders';
+import { type ListedMusic, MusicFolders } from './musicFolders';
+
+const coversOf = (listed: ListedMusic) => Object.fromEntries(Object.entries(listed.covers).map(([folder, cover]) => [folder, cover.relPath]));
 
 let top: string;
 let folders: MusicFolders;
@@ -33,8 +35,31 @@ describe('a folder of music on this computer', () => {
     expect(await folders.add(join(top, 'Música'), 'm')).toEqual({ id: 'm', name: 'Música' });
     const listed = (await folders.list('m'))!;
     expect(listed.files.map((f) => f.relPath).sort()).toEqual(['Enlazado/b.mp3', 'Mägo de Oz/Gaia/01.FLAC', 'R.E.M./Out of Time?/01.flac', 'Solo/Disco/a.opus']);
-    expect(listed.covers).toEqual({ 'R.E.M./Out of Time?': 'R.E.M./Out of Time?/cover.jpg', 'Solo/Disco': 'Solo/Disco/foto.png' });
+    expect(coversOf(listed)).toEqual({ 'R.E.M./Out of Time?': 'R.E.M./Out of Time?/cover.jpg', 'Solo/Disco': 'Solo/Disco/foto.png' });
     expect(listed.errors).toEqual([]);
+  });
+
+  it('finds the picture of each record, on its discs too, and the words beside the songs', async () => {
+    put('M/.5: The Gray Chapter/...And Justice.flac');
+    put('M/A/Álbum/01 - Uno.flac');
+    put('M/A/Álbum/01 - Uno.lrc');
+    put('M/A/Álbum/Letras/02 - Dos.ttml');
+    put('M/A/Álbum/back cover.jpg');
+    put('M/A/Álbum/album.jpg');
+    put('M/A/Álbum/CD 2/01.flac');
+    put('M/A/Álbum/Extras/01.flac');
+    put('M/B/Folder Name/1.flac');
+    put('M/B/Folder Name/Folder name.png');
+    put('M/B/Folder Name/other.png');
+    put('M/C/D/1.flac');
+    put('M/C/D/one.png');
+    put('M/C/D/two.png');
+    await folders.add(join(top, 'M'), 'm');
+    const listed = (await folders.list('m'))!;
+    expect(listed.files.map((f) => f.relPath)).toContain('.5: The Gray Chapter/...And Justice.flac');
+    expect(coversOf(listed)).toEqual({ 'A/Álbum': 'A/Álbum/album.jpg', 'A/Álbum/CD 2': 'A/Álbum/album.jpg', 'B/Folder Name': 'B/Folder Name/Folder name.png' });
+    expect(listed.lyrics).toEqual({ 'A/Álbum': ['A/Álbum/01 - Uno.lrc', 'A/Álbum/Letras/02 - Dos.ttml'] });
+    expect(await folders.fileAt('m/A/Álbum/01 - Uno.lrc')).toMatchObject({ mime: 'text/plain' });
   });
 
   it('is remembered, and is not taken twice', async () => {
@@ -50,10 +75,10 @@ describe('a folder of music on this computer', () => {
 
   it('gives only its songs and pictures', async () => {
     put('Música/Artista/b c?.mp3', 'song');
-    put('Música/secreto.txt');
+    put('Música/secreto.pdf');
     put('fuera.mp3');
     await folders.add(join(top, 'Música'), 'm');
     expect(await folders.fileAt('m/Artista/b c?.mp3')).toMatchObject({ mime: 'audio/mpeg', sizeBytes: 4 });
-    for (const bad of ['m/secreto.txt', 'm/../fuera.mp3', 'x/Artista/b c?.mp3', 'm', 'm/', 'm/Artista']) expect(await folders.fileAt(bad)).toBeNull();
+    for (const bad of ['m/secreto.pdf', 'm/../fuera.mp3', 'x/Artista/b c?.mp3', 'm', 'm/', 'm/Artista']) expect(await folders.fileAt(bad)).toBeNull();
   });
 });

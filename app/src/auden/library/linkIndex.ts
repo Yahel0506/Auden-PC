@@ -3,13 +3,13 @@ import type { Track } from '@/data/music/types';
 import { localRowIdOf, sourceOf } from '@/playback/source';
 import { parseLocalUri } from '../db/libraryDao';
 import type { TrackRow } from '../db/schema';
-import { type IdentitySong, normalizeKey, parseDurationText, sameSong } from './identity';
+import { contradicts, type IdentitySong, likeness, parseDurationText, titleKey } from './identity';
 import { isUsable } from './roots';
 
 /**
  * Which indexed files go with which songs, in memory. `hasLink` runs on the hot path of every YouTube play
  * once the library is installed, so it answers from maps: a negative is two lookups and a cache hit.
- * Links are by YouTube id (identification wrote it on the row) and by metadata (Android's SongIdentity).
+ * Links are by YouTube id (identification wrote it on the row) and by metadata (identity.ts).
  */
 
 export interface LinkEntry {
@@ -30,6 +30,8 @@ const songOfRow = (row: TrackRow): IdentitySong => ({
   localUri: row.localUri,
   title: row.title,
   artist: row.artist,
+  albumArtist: row.albumArtist,
+  album: row.album,
   durationSec: row.durationMs ? row.durationMs / 1000 : parseDurationText(row.durationText),
 });
 
@@ -37,6 +39,7 @@ const songOfTrack = (track: Track): IdentitySong => ({
   videoId: track.videoId,
   title: track.title,
   artist: track.artists.map((a) => a.name).join(', '),
+  album: track.album?.name,
   durationSec: track.durationSec,
 });
 
@@ -61,7 +64,7 @@ export function rebuildLinkIndex(rows: readonly TrackRow[]): void {
     const entry: LinkEntry = { rowId: row.id, rootId: parsed.rootId, relPath: parsed.relPath, row, song: songOfRow(row) };
     rowMap.set(row.id, entry);
     if (row.videoId) push(idMap, row.videoId, entry);
-    const key = normalizeKey(row.title);
+    const key = titleKey(row.title);
     if (key) push(titleMap, key, entry);
   }
   byRowId = rowMap;
@@ -83,6 +86,29 @@ export function entryByRowId(id: number): LinkEntry | undefined {
   return byRowId.get(id);
 }
 
+/** The files that are [song], the surest first: the player takes the first it can read. */
+function alike(song: IdentitySong, videoId: string | null): LinkEntry[] {
+  const found = new Map<number, { entry: LinkEntry; sure: number }>();
+  for (const entry of (videoId && byVideoId.get(videoId)) || []) {
+    if (vetoed(entry, videoId!) || (entry.row.identSource === 'SEARCH' && contradicts(song, entry.song))) continue;
+    found.set(entry.rowId, { entry, sure: 1000 + (likeness(song, entry.song) ?? 0) });
+  }
+  for (const entry of byTitle.get(titleKey(song.title)) ?? []) {
+    if (found.has(entry.rowId) || (videoId && vetoed(entry, videoId))) continue;
+    const sure = likeness(song, entry.song);
+    if (sure !== null) found.set(entry.rowId, { entry, sure });
+  }
+  return [...found.values()].sort((a, b) => b.sure - a.sure).map((f) => f.entry);
+}
+
+/**
+ * The file here that is a song of the library with no YouTube id: one that was only a file on the phone, or that came
+ * from a list of another service and was not found. Null when there is none.
+ */
+export function fileOfSong(row: TrackRow): LinkEntry | null {
+  return alike(songOfRow(row), null)[0] ?? null;
+}
+
 /** Every file that goes with [track], readable or not. */
 export function linksOf(track: Track): LinkEntry[] {
   if (sourceOf(track) === 'local') {
@@ -93,16 +119,7 @@ export function linksOf(track: Track): LinkEntry[] {
   if (sourceOf(track) !== 'youtube') return [];
   const hit = cache.get(track.videoId);
   if (hit) return hit;
-  const found = new Map<number, LinkEntry>();
-  for (const entry of byVideoId.get(track.videoId) ?? []) if (!vetoed(entry, track.videoId)) found.set(entry.rowId, entry);
-  const bucket = byTitle.get(normalizeKey(track.title));
-  if (bucket) {
-    const song = songOfTrack(track);
-    for (const entry of bucket) {
-      if (!found.has(entry.rowId) && !vetoed(entry, track.videoId) && sameSong(song, entry.song)) found.set(entry.rowId, entry);
-    }
-  }
-  const list = [...found.values()];
+  const list = alike(songOfTrack(track), track.videoId);
   cache.set(track.videoId, list);
   return list;
 }

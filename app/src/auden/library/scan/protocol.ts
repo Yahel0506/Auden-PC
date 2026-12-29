@@ -22,6 +22,11 @@ export interface ScanEntry {
   artKey: string | null;
 }
 
+export interface SongCover {
+  relPath: string;
+  artKey: string | null;
+}
+
 export interface ScanArt {
   key: string;
   bytes: ArrayBuffer;
@@ -36,20 +41,38 @@ export type ScanSource =
    */
   | { kind: 'files'; files: Array<{ relPath: string; file: File }> }
   /** The desktop app: already listed, and read from these addresses. [covers]: the picture beside the songs of a folder. */
-  | { kind: 'urls'; files: Array<{ relPath: string; url: string; size: number; modifiedAt: number }>; covers: Record<string, string>; errors: string[] };
+  | { kind: 'urls'; files: Array<{ relPath: string; url: string; size: number; modifiedAt: number }>; covers: Record<string, FolderCover>; errors: string[] };
+
+/** The picture beside the songs of a folder. [key]: what it is kept under, another when the picture changes. */
+export interface FolderCover {
+  url: string;
+  key: string;
+}
+
+/** What the index already holds of a file. */
+export interface KnownSong {
+  relPath: string;
+  size: number;
+  modifiedAt: number;
+  album: string | null;
+  artKey: string | null;
+}
 
 export interface ScanRequest {
   type: 'scan';
   scanId: number;
   source: ScanSource;
-  /** What the index already holds for this root: [relPath, size, modifiedAt]. Unchanged files are not parsed again. */
-  known: Array<[string, number, number]>;
+  /** What the index already holds for this root. Unchanged files are not parsed again. */
+  known: KnownSong[];
+  /** Read every file again: the index was made by an app that read less of them ([SCAN_VERSION]). */
+  reread: boolean;
 }
 
 export type ScanMessage =
   /** [found] audio files so far; [total] is null until the whole folder is listed, then [seen] of them were looked at. */
   | { type: 'progress'; scanId: number; found: number; total: number | null; seen: number; parsed: number }
-  | { type: 'batch'; scanId: number; entries: ScanEntry[]; art: ScanArt[] }
+  /** [covers]: songs that are as they were but for their picture. */
+  | { type: 'batch'; scanId: number; entries: ScanEntry[]; art: ScanArt[]; covers: SongCover[] }
   | {
       type: 'done';
       scanId: number;

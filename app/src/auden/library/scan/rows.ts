@@ -2,10 +2,11 @@ import { newTrack } from '../../db/dao';
 import { localUriOf } from '../../db/libraryDao';
 import { TrackOrigin, type TrackRow } from '../../db/schema';
 import { extractYoutubeId } from '../youtubeIdInName';
+import { titleIdentity } from '../identity';
 import { artUrlOf, folderOf } from './diff';
 import type { ScanEntry } from './protocol';
 
-export { artKeyOf, folderOf } from './diff';
+export { folderOf } from './diff';
 
 export const UNKNOWN_ARTIST = 'Unknown Artist';
 
@@ -17,6 +18,30 @@ export function titleFromFileName(relPath: string): string {
   return base.trim() || name;
 }
 
+/** One record on several discs: the folder says which, not what the record is. */
+const DISC_FOLDER = /^(cd|dis[ck]|disco|vol(ume|umen)?|lado|side)[\s._-]*[\da-z]{1,3}$/i;
+/** "01 - ", "1. ", "1-03 ", "07 ": a place in the record. Not "7 rings" nor "99 Luftballons", which have nothing after the number. */
+const TRACK_NUMBER = /^(?:\d{1,2}[-.]\d{2}\s*[-._)]*\s+|(?:\d{1,2}[-.])?\d{1,3}\s*[-._)]+\s*|0\d\s+)(?=\S)/;
+
+/**
+ * What a file with no tags is by where it is: "Artist/Album/01 - Title.flac", or "Artist - Title.flac" anywhere. Null
+ * where the path does not say.
+ */
+export function fromPath(relPath: string): { title: string; artist: string | null; album: string | null } {
+  const folders = relPath.split('/').slice(0, -1);
+  while (folders.length && DISC_FOLDER.test(folders.at(-1)!)) folders.pop();
+  const [artistFolder, album] = folders.length >= 2 ? folders.slice(-2) : [null, null];
+  const name = titleFromFileName(relPath);
+  const bare = name.replace(TRACK_NUMBER, '');
+  const dash = /^(.+?)\s+[-–—]\s+(.+)$/.exec(bare);
+  // "Song - En vivo" has a dash too: before it is an artist only when what follows is a name of its own.
+  if (dash && (artistFolder ? sameName(dash[1]!, artistFolder) : titleIdentity(bare).key !== titleIdentity(dash[1]!).key)) {
+    return { title: dash[2]!, artist: artistFolder ?? dash[1]!, album: album ?? null };
+  }
+  return { title: bare, artist: artistFolder ?? null, album: album ?? null };
+}
+const sameName = (a: string, b: string): boolean => titleIdentity(a).key === titleIdentity(b).key;
+
 /**
  * The row for a scanned file. A changed file keeps what the index learned about it (id, when it was added,
  * its YouTube id and identification) so `auden:local:<id>` stays stable and a re-index never forgets a match.
@@ -25,12 +50,13 @@ export function rowFromEntry(rootId: string, entry: ScanEntry, existing?: TrackR
   const tags = entry.tags;
   const localUri = localUriOf(rootId, entry.relPath);
   const durationMs = tags?.durationSec ? Math.round(tags.durationSec * 1000) : null;
+  const path = fromPath(entry.relPath);
   const fresh = newTrack({
-    title: tags?.title?.trim() || titleFromFileName(entry.relPath),
-    artist: tags?.artist?.trim() || UNKNOWN_ARTIST,
+    title: tags?.title?.trim() || path.title,
+    artist: tags?.artist?.trim() || tags?.albumArtist?.trim() || path.artist || UNKNOWN_ARTIST,
     localUri,
     path: entry.relPath,
-    album: tags?.album?.trim() || null,
+    album: tags?.album?.trim() || path.album,
     albumArtist: tags?.albumArtist?.trim() || null,
     genre: tags?.genre?.trim() || null,
     year: tags?.year && tags.year > 0 ? tags.year : null,
@@ -49,6 +75,9 @@ export function rowFromEntry(rootId: string, entry: ScanEntry, existing?: TrackR
     ...fresh,
     id: existing.id,
     addedAt: existing.addedAt,
+    // A song that is on YouTube Music too keeps the cover it has there, as on the phone.
+    ...(existing.videoId && existing.thumbnailUrl?.startsWith('http') && { thumbnailUrl: existing.thumbnailUrl }),
+    ...(existing.androidFile && { androidFile: existing.androidFile }),
     videoId: existing.videoId,
     spotifyId: existing.spotifyId,
     isrc: existing.isrc,

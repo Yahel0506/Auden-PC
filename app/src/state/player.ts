@@ -894,7 +894,8 @@ function convertMusicOnly(at: number): Promise<void> {
     return Promise.resolve();
   }
   const entry = usePlayer.getState().queue[at];
-  if (!entry) return Promise.resolve();
+  // The listener's own file plays whichever cut the list has: another one could leave it without its file.
+  if (!entry || playsFromFile(entry.track)) return Promise.resolve();
   if (musicOnlyAnswered.has(entry.track.videoId)) {
     console.warn('[music-only] already answered', entry.track.videoId);
     return Promise.resolve();
@@ -1618,7 +1619,7 @@ async function startAt(
   cancelCrossfade();
   const token = ++loadToken;
 
-  if (!extensionReady() && !isDeviceFile(entry.track.videoId) && !hasLocalDownload(entry.track.videoId)) {
+  if (!extensionReady() && !isDeviceFile(entry.track.videoId) && !hasLocalDownload(entry.track.videoId) && !playsFromFile(entry.track)) {
     usePlayer.setState({
       index: at,
       nowPlaying: { ...hintOf(entry.track), title: entry.track.title || 'Can’t play this here yet' },
@@ -1797,7 +1798,7 @@ function currentPrefetchTarget() {
 function scheduleNextPrefetch() {
   clearPrefetchTimer();
   const target = currentPrefetchTarget();
-  if (!target || !decks || (!extensionReady() && !isDeviceFile(target.entry.track.videoId) && !hasLocalDownload(target.entry.track.videoId))) return;
+  if (!target || !decks || (!extensionReady() && !isDeviceFile(target.entry.track.videoId) && !hasLocalDownload(target.entry.track.videoId) && !playsFromFile(target.entry.track))) return;
   if (nextPrefetch?.videoId === target.entry.track.videoId) return;
   nextPrefetchTimer = window.setTimeout(() => {
     nextPrefetchTimer = null;
@@ -1807,7 +1808,7 @@ function scheduleNextPrefetch() {
 
 async function runNextPrefetch(): Promise<void> {
   let target = currentPrefetchTarget();
-  if (!target || !decks || (!extensionReady() && !isDeviceFile(target.entry.track.videoId) && !hasLocalDownload(target.entry.track.videoId))) return;
+  if (!target || !decks || (!extensionReady() && !isDeviceFile(target.entry.track.videoId) && !hasLocalDownload(target.entry.track.videoId) && !playsFromFile(target.entry.track))) return;
   if (
     musicOnlyActive() &&
     !musicOnlyAnswered.has(target.entry.track.videoId) &&
@@ -1816,7 +1817,7 @@ async function runNextPrefetch(): Promise<void> {
   ) {
     await convertMusicOnly(target.index);
     target = currentPrefetchTarget();
-    if (!target || !decks || (!extensionReady() && !isDeviceFile(target.entry.track.videoId) && !hasLocalDownload(target.entry.track.videoId))) return;
+    if (!target || !decks || (!extensionReady() && !isDeviceFile(target.entry.track.videoId) && !hasLocalDownload(target.entry.track.videoId) && !playsFromFile(target.entry.track))) return;
   }
   const { entry } = target;
   const videoId = entry.track.videoId;

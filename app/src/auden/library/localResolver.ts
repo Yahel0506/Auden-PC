@@ -5,7 +5,7 @@ import { subscribeToStores } from '../db/notify';
 import { setLocalResolver } from '@/playback/source';
 import { clearLinkCache, hasLink, linksOf, rebuildLinkIndex, type LinkEntry } from './linkIndex';
 import { isUsable, musicUrl, onRootsChanged, refreshRoots, sessionFiles, restoreAccess, useRoots } from './roots';
-import { scanRoot } from './scan/indexer';
+import { isOutdated, scanRoot } from './scan/indexer';
 
 /** The file behind one index entry. Query-only: there is no gesture here, so a root that needs a tap is "not there". */
 async function fileOf(entry: LinkEntry): Promise<File | null> {
@@ -86,9 +86,10 @@ export function installLocalLibrary(): () => void {
     .then(refreshRoots)
     .then(rebuild)
     .then(() => {
-      // An import the last session did not finish goes on where it was: what it had read is already saved.
+      // An import the last session did not finish goes on where it was: what it had read is already saved. One made
+      // by an app that read less of the files is made again.
       const { roots, access } = useRoots.getState();
-      for (const root of roots) if (!root.scannedAt && access[root.id] === 'granted') void scanRoot(root.id);
+      for (const root of roots) if ((!root.scannedAt || isOutdated(root)) && access[root.id] === 'granted') void scanRoot(root.id);
     });
   setLocalResolver(resolveFile, hasLink);
   const offStores = subscribeToStores((stores) => {

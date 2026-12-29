@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newTrack } from '../../db/dao';
 import type { ScanEntry } from './protocol';
-import { formatDuration, idFromEntry, rowFromEntry, titleFromFileName } from './rows';
+import { formatDuration, fromPath, idFromEntry, rowFromEntry, titleFromFileName } from './rows';
 
 const entry = (over: Partial<ScanEntry> = {}): ScanEntry => ({
   relPath: 'Rock/Hits/01 Song.mp3',
@@ -28,11 +28,20 @@ describe('rowFromEntry', () => {
       videoId: null,
     });
   });
-  it('falls back to the file name and Unknown Artist when tags are unreadable', () => {
+  it('goes by where the file is when its tags say nothing', () => {
     const row = rowFromEntry('r1', entry({ tags: null, relPath: 'x/Artist - Title [dQw4w9WgXcQ].m4a' }));
-    expect(row.title).toBe('Artist - Title');
-    expect(row.artist).toBe('Unknown Artist');
+    expect(row).toMatchObject({ title: 'Title', artist: 'Artist', album: null });
     expect(idFromEntry(entry({ relPath: 'x/Artist - Title [dQw4w9WgXcQ].m4a' }))).toBe('dQw4w9WgXcQ');
+    expect(rowFromEntry('r1', entry({ tags: null, relPath: 'x/Title.m4a' }))).toMatchObject({ title: 'Title', artist: 'Unknown Artist' });
+    expect(fromPath('Música/Zoé/Reptilectric/CD 1/03 - Nada.flac')).toEqual({ title: 'Nada', artist: 'Zoé', album: 'Reptilectric' });
+    expect(fromPath('Zoé/Reptilectric/1-03 Zoé - Nada.flac')).toEqual({ title: 'Nada', artist: 'Zoé', album: 'Reptilectric' });
+    expect(fromPath('Zoé/Unplugged/Luna - En Vivo.flac').title).toBe('Luna - En Vivo');
+    expect(fromPath('Ariana/Thank U/7 rings.flac').title).toBe('7 rings');
+    expect(fromPath('Pumpkins/Mellon/1979.flac').title).toBe('1979');
+  });
+  it('keeps the cover a song has on YouTube Music', () => {
+    const existing = newTrack({ id: 7, title: 'Old', artist: 'Old', videoId: 'dQw4w9WgXcQ', thumbnailUrl: 'https://x/y.jpg' });
+    expect(rowFromEntry('r1', entry(), existing).thumbnailUrl).toBe('https://x/y.jpg');
   });
   it('keeps the id, when it was added, the YouTube id and the identification of a changed file', () => {
     const existing = newTrack({

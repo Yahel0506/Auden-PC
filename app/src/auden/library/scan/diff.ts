@@ -1,5 +1,5 @@
-import { splitArtists } from '../artistSplit';
 import { normalizeKey } from '../identity';
+import type { SongCover } from './protocol';
 
 /** The incremental part of indexing, free of I/O so it can be tested: what to parse, and what is gone. */
 
@@ -47,12 +47,34 @@ export function folderOf(relPath: string): string {
   return slash < 0 ? '' : relPath.slice(0, slash);
 }
 
-/** The cover shared by an album (or, with no album tag, by a folder). Same key in the Worker and on the main thread. */
-export function artKeyOf(tags: { album: string | null; albumArtist: string | null; artist: string | null } | null, relPath: string): string {
-  if (tags?.album) return `album:${normalizeKey(tags.albumArtist || splitArtists(tags.artist || '')[0] || '')}|${normalizeKey(tags.album)}`;
-  return `folder:${folderOf(relPath)}`;
+/** How much of a file this app reads. Raised when it reads more, so what was indexed before is read again, once. */
+export const SCAN_VERSION = 2;
+
+/** What the picture beside the songs of a folder is kept under; another when the picture is changed. */
+export const folderArtKey = (rootId: string, picture: { relPath: string; modifiedAt: number }): string => `cover:${rootId}/${picture.relPath}@${picture.modifiedAt}`;
+
+/** A song of a folder: the album its tags say, and the picture inside it, if any. */
+export interface FolderSong {
+  relPath: string;
+  album: string | null;
+  ownArt: string | null;
 }
 
+/**
+ * The picture each song of one folder shows. A folder that is a record shows the picture beside its songs, whatever they
+ * carry inside; one that mixes records says nothing of any of them, so each song keeps its own and only those with none
+ * take the folder's. A song with no picture at all takes the one of another song of its album there.
+ *
+ * It was kept by album and artist before: "Weezer (Blue Album)" and "Weezer (Green Album)", a deluxe edition, or every
+ * song with no album tag of a folder, then all showed whichever picture was read last.
+ */
+export function folderCovers(songs: readonly FolderSong[], beside: string | null): SongCover[] {
+  const albums = new Set(songs.map((s) => normalizeKey(s.album ?? '')).filter(Boolean));
+  if (beside && albums.size <= 1) return songs.map((s) => ({ relPath: s.relPath, artKey: beside }));
+  const ofAlbum = new Map<string, string>();
+  for (const s of songs) if (s.album && s.ownArt && !ofAlbum.has(s.album)) ofAlbum.set(s.album, s.ownArt);
+  return songs.map((s) => ({ relPath: s.relPath, artKey: s.ownArt ?? (s.album ? ofAlbum.get(s.album) : undefined) ?? beside }));
+}
 
 /** Rows keep a cover as `auden-art://<key>` (Android keeps a URL there); the UI turns it into a blob: URL (library/art.ts). */
 export const ART_SCHEME = 'auden-art://';

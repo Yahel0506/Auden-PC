@@ -21,6 +21,7 @@ import {
 import { isAlbumList } from '../library/listKind';
 import { splitArtists } from '../library/artistSplit';
 import { parseDurationText, sameSong, type IdentitySong } from '../library/identity';
+import { fileOfSong, linksOf, useLinkVersion } from '../library/linkIndex';
 import { artKeyFromUrl, artUrlOf } from '../library/scan/diff';
 import { trackOfRow, useLocalArt } from '../library/ui/data';
 import { isPhoneArt, streamThumb } from '../stats/phoneArt';
@@ -842,27 +843,45 @@ export async function entriesOf(playlistId: string): Promise<Array<{ entry: Play
 /**
  * A row as the player's Track. A row with a YouTube id is a YouTube song (a linked file still plays from disk when
  * it can, and it stays shareable in a party); a file with no YouTube id is a local track, exactly as the library
- * shows it (trackOfRow). A row with neither cannot play: null.
+ * shows it (trackOfRow). A row with neither is a song the phone has as a file, or one a list of another service came
+ * with: it plays the listener's own file of it, if there is one here. Null when nothing can play it.
  */
 export function trackFromRow(row: TrackRow, art: ReadonlyMap<string, string>): Track | null {
   if (row.id == null) return null;
   if (row.videoId && !isSyntheticId(row.videoId)) {
-    const key = artKeyFromUrl(row.thumbnailUrl);
     const names = splitArtists(row.artist);
-    return {
+    const track: Track = {
       videoId: row.videoId,
       title: row.title,
       artists: (names.length ? names : [row.artist]).filter(Boolean).map((name, i) => ({ name, id: i === 0 ? row.artistId : null })),
       album: row.album ? { name: row.album, id: row.albumId } : null,
       durationSec: row.durationMs ? row.durationMs / 1000 : parseDurationText(row.durationText),
       explicit: false,
-      thumbnail: key ? (art.get(key) ?? null) : isPhoneArt(row.thumbnailUrl) ? streamThumb(row.videoId) : row.thumbnailUrl,
+      thumbnail: null,
       index: null,
       plays: null,
     };
+    return { ...track, thumbnail: coverOf(row, track, art) };
   }
   if (row.localUri) return trackOfRow(row, art);
-  return null;
+  const file = fileOfSong(row);
+  return file ? trackOfRow(file.row, art) : null;
+}
+
+/**
+ * The cover of a streamed song: its own. One that stayed on the phone, or was never known, is the one of the listener's
+ * file of that song; only with no file is it YouTube's picture of the video, which is often not the cover at all.
+ */
+function coverOf(row: TrackRow, track: Track, art: ReadonlyMap<string, string>): string | null {
+  const key = artKeyFromUrl(row.thumbnailUrl);
+  const own = key ? art.get(key) : isPhoneArt(row.thumbnailUrl) ? null : row.thumbnailUrl;
+  if (own) return own;
+  for (const { row: file } of linksOf(track)) {
+    const fileKey = artKeyFromUrl(file.thumbnailUrl);
+    const cover = fileKey && art.get(fileKey);
+    if (cover) return cover;
+  }
+  return isPhoneArt(row.thumbnailUrl) ? streamThumb(row.videoId!) : null;
 }
 
 const NO_ART: ReadonlyMap<string, string> = new Map();
@@ -934,9 +953,12 @@ export function usePlaylistEntries(id: string | undefined): { items: PlaylistIte
     staleTime: Infinity,
   });
   const data = query.data;
+  // A file that comes or goes changes what its song plays and shows.
+  const links = useLinkVersion((v) => v.v);
   const items = useMemo(
     () => (data ?? []).map<PlaylistItem>(({ entry, row }) => ({ entryId: entry.entryId, entry, row, track: row ? trackFromRow(row, art) : null })),
-    [data, art],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data, art, links],
   );
   return { items, loading: query.isPending && !!id, error: query.error };
 }
