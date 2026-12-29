@@ -7,7 +7,7 @@ import { PrefetchLink } from '@/components/PrefetchLink';
 import { Artwork } from '@/components/music/Artwork';
 import { EmptyState } from '@/components/music/States';
 import { PlayingIndicator } from '@/components/music/PlayingIndicator';
-import { isQueueSourceCurrent } from '@/components/music/nowPlayingMatch';
+import { usePlayingListId } from '@/auden/library/lists';
 import { usePlayer } from '@/state/player';
 import { useCoverOf } from '@/auden/playlists/ui/cover';
 import { PinMenuItem } from '@/auden/playlists/ui/PinMenuItem';
@@ -30,7 +30,7 @@ function Cover({ entry }: { entry: PlaylistEntry }) {
 /** Every playlist of the library in one grid of covers. */
 export default function AllPlaylistsPage() {
   const entries = usePlaylistEntries();
-  const activeSource = usePlayer((s) => (s.nowPlaying ? (s.queue[s.index]?.source ?? null) : null));
+  const playingList = usePlayingListId();
   const playing = usePlayer((s) => s.status === 'playing' || s.status === 'buffering');
   const [menu, setMenu] = useState<{ anchor: HTMLElement; id: string; at: MenuPoint } | null>(null);
   const action = 'inline-flex h-8 items-center gap-1 rounded-pill px-3 type-callout-emphasized text-key hover:bg-quinary';
@@ -54,7 +54,7 @@ export default function AllPlaylistsPage() {
       ) : (
         <ul className={`${seeAllGrid} mt-6!`} aria-label={translateUi('pc.playlists')}>
           {entries.map((entry) => {
-            const current = entry.sourceType ? isQueueSourceCurrent(activeSource, entry.sourceType, entry.id) : false;
+            const current = playingList === entry.id;
             const count = entry.local ? translateUi('group_list.song_count', { count: entry.local.count }) : null;
             return (
               <li

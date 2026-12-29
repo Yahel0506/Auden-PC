@@ -3,6 +3,9 @@ import { persist } from 'zustand/middleware';
 import type { QueueEntry, QueueSource } from '@/playback/queue/timeline';
 import { usePlayer } from '@/state/player';
 import { GENERATED_KINDS } from '@/auden/home/topPicks';
+import { LOCAL_PREFIX, PHONE_PREFIX } from '../backup/ids';
+import { findList, type KnownList } from './listName';
+import { startKnownLists, useKnownLists } from './lists';
 
 /**
  * The bar's Recents: the albums, artists and playlists played lately, newest first. Only what was played from its own
@@ -91,11 +94,39 @@ export const useRecents = create<{ lists: RecentList[]; add: (list: RecentList) 
   }),
 );
 
+/**
+ * Desktop 0.2.0 took the phone's name for a list of the library for another list, and left it here as one: each becomes
+ * the list it was, or goes when that one isn't in the library. Only these entries are touched, never a list.
+ */
+export function withoutPhoneCopies(recents: readonly RecentList[], lists: readonly KnownList[]): RecentList[] {
+  const isPhonePage = (r: RecentList) => r.kind === 'local' && (r.id.startsWith(LOCAL_PREFIX + PHONE_PREFIX) || r.id.startsWith('local:offline:'));
+  if (!recents.some(isPhonePage)) return recents as RecentList[];
+  const seen = new Set<string>();
+  return recents.flatMap((r) => {
+    const mine = isPhonePage(r) ? findList(lists, r) : null;
+    if (isPhonePage(r) && !mine) return [];
+    const kept = mine ? { ...r, id: mine.id, title: mine.title } : r;
+    const key = recentKey(kept);
+    if (seen.has(key)) return [];
+    seen.add(key);
+    return [kept];
+  });
+}
+
 let started = false;
 /** Notes each list as it starts playing, signed in or not, online or not. Once per app. */
 export function startRecording() {
   if (started) return;
   started = true;
+  startKnownLists();
+  const tidy = (lists: KnownList[] | null) => {
+    if (!lists) return;
+    const { lists: recents } = useRecents.getState();
+    const next = withoutPhoneCopies(recents, lists);
+    if (next !== recents) useRecents.setState({ lists: next });
+  };
+  tidy(useKnownLists.getState().lists);
+  useKnownLists.subscribe((s) => tidy(s.lists));
   let last = '';
   usePlayer.subscribe((state) => {
     if (!state.nowPlaying) return;

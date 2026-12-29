@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { GENERATED_KINDS } from '@/auden/home/topPicks';
 import type { QueueEntry } from '@/playback/queue/timeline';
-import { cleanRecents, recentHref, recentOf, recentOfEntry, withRecent, type RecentList } from './recents';
+import { cleanRecents, recentHref, recentOf, recentOfEntry, withoutPhoneCopies, withRecent, type RecentList } from './recents';
 
 const list = (id: string): RecentList => ({ kind: 'album', id, title: id, thumbnail: null });
 
@@ -45,5 +45,18 @@ describe('recents', () => {
     expect(withRecent([list('a'), list('b')], list('b')).map((r) => r.id)).toEqual(['b', 'a']);
     const many = Array.from({ length: 20 }, (_, i) => list(`l${i}`));
     expect(withRecent(many, list('new'))).toHaveLength(20);
+  });
+  it('the copies the phone’s names left become the list they were, once, or go', () => {
+    const local = (id: string, title = id): RecentList => ({ kind: 'local', id, title, thumbnail: null });
+    const lists = [{ id: 'local:playlist:7', title: 'Mine', sourceId: null }, { id: 'local:playlist:liked', title: 'Liked', sourceId: null }];
+    const kept = [local('local:playlist:sp_local_7', 'Old name'), list('MPREb1'), local('local:playlist:7', 'Mine'), local('local:playlist:sp_local_9'), local('local:offline:liked'), local('local:offline:all')];
+    expect(withoutPhoneCopies(kept, lists).map((r) => [r.kind, r.id, r.title])).toEqual([
+      ['local', 'local:playlist:7', 'Mine'],
+      ['album', 'MPREb1', 'MPREb1'],
+      ['local', 'local:playlist:liked', 'Liked'],
+    ]);
+    // Nothing of the phone's: the same list, untouched, also where a playlist of it is not in the library.
+    const own = [local('local:playlist:gone')];
+    expect(withoutPhoneCopies(own, lists)).toBe(own);
   });
 });

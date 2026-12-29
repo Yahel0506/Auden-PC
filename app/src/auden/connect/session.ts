@@ -33,6 +33,7 @@ import { useMoods } from '@/auden/autoplay/moodStore';
 import { afterCommand, encodeSide, lettersOf, parseSide, saysNoMoreThan, tiersOf, toConnectSource, toQueueSource, type ConnectNow, type ConnectSource, type SideMessage } from './now';
 import { applyOptimistic } from './optimistic';
 import { remoteClock, remotePlayheadSec, useConnect } from './store';
+import { knownLists, startKnownLists, useKnownLists } from '@/auden/library/lists';
 import { isShareable as isShareableSource } from '@/playback/source';
 
 /**
@@ -172,7 +173,7 @@ function localNow(): ConnectNow | null {
   const audioSec = getAudio()?.duration;
   const lengthSec = p.status !== 'loading' && audioSec && Number.isFinite(audioSec) ? audioSec : p.nowPlaying.durationSec;
   const moods = useMoods.getState();
-  const source = toConnectSource(rows.slice[rows.index]!.source);
+  const source = toConnectSource(rows.slice[rows.index]!.source, knownLists());
   return {
     song: rows.slice[rows.index]!.track.videoId,
     positionMs: Math.max(0, Math.round((head?.sec ?? 0) * 1000)),
@@ -297,7 +298,7 @@ function takeover(state: PlaybackState | null, play: boolean): void {
   // Volume stays this browser's own: the state's is the device that played it.
   usePlayer.setState({ shuffle: state.shuffle, repeat: state.repeat });
   void connectPlayer
-    .load(state.queue.map(toTrack), state.index, state.positionMs / 1000, play, kept?.source ? toQueueSource(kept.source) : CONNECT_SOURCE, kept ? tiersOf(kept.tiers, state.queue.length) : null)
+    .load(state.queue.map(toTrack), state.index, state.positionMs / 1000, play, kept?.source ? toQueueSource(kept.source, knownLists()) : CONNECT_SOURCE, kept ? tiersOf(kept.tiers, state.queue.length) : null)
     .finally(() => {
       applying = false;
       publish();
@@ -334,7 +335,7 @@ const viewOf = (state: PlaybackState, now: ConnectNow | null): MirrorView => ({
     // Its real length, which a radio's row may not have had.
     return i === state.index && now?.song === t.videoId && now.lengthMs ? { ...track, durationSec: now.lengthMs / 1000 } : track;
   }),
-  source: now?.source ? toQueueSource(now.source) : CONNECT_SOURCE,
+  source: now?.source ? toQueueSource(now.source, knownLists()) : CONNECT_SOURCE,
   tiers: now ? tiersOf(now.tiers, state.queue.length) : null,
   index: state.index,
   playing: state.isPlaying,
@@ -421,7 +422,7 @@ const mirrorHooks: MirrorHooks = {
     const from = Math.max(0, at - BEHIND);
     const slice = list.slice(from, at + AHEAD + 1);
     const { activeId, now } = useConnect.getState();
-    const from_ = toConnectSource(source);
+    const from_ = toConnectSource(source, knownLists());
     if (activeId && from_) sendSide(activeId, { k: 'load', song: picked.videoId, source: from_ });
     const sent = remoteCommand({ action: 'load', value: at - from, tracks: slice.map(toConnectTrack) });
     if (sent && now) useConnect.setState((s) => ({ now: s.now && { ...s.now, source: from_ } }));
@@ -515,7 +516,7 @@ function applyCommand(command: Command, from: string): void {
       // A new context, as if it had been started here: shuffle and repeat stay as they were.
       const known = loading && loading.from === from && loading.song === tracks[at]?.videoId && Date.now() - loading.at < LOAD_SOURCE_MS ? loading.source : null;
       loading = null;
-      if (tracks.length) p.playTracks(tracks, at, known ? toQueueSource(known) : CONNECT_SOURCE);
+      if (tracks.length) p.playTracks(tracks, at, known ? toQueueSource(known, knownLists()) : CONNECT_SOURCE);
       break;
     }
     case 'clearUpcoming':
@@ -638,6 +639,9 @@ export function startConnect(room: string, identity: { deviceId?: string; name?:
     if (s.remote !== before.remote || s.activeId !== before.activeId) adoptNow();
     if (s.remote !== before.remote || s.activeId !== before.activeId || s.myId !== before.myId || s.now !== before.now) syncMirror();
   });
+  // A list named before the library was read, or that has just come in, is told apart now.
+  startKnownLists();
+  const offLists = useKnownLists.subscribe(() => syncMirror());
   const offPlayer = usePlayer.subscribe((s, before) => {
     if (iAmActive()) {
       if (
@@ -675,6 +679,7 @@ export function startConnect(room: string, identity: { deviceId?: string; name?:
     setMirrorHooks(null);
     // The session shown here was another device's: with Connect gone it goes too.
     if (isMirrored()) mirrorPlayer.leave(true);
+    offLists();
     offPlayer();
     offMoods();
     clearInterval(drift);
