@@ -28,6 +28,13 @@ vi.mock('./repository', async (original) => ({ ...(await original<typeof import(
 vi.mock('./http', () => ({ onGranted: () => {}, lyricsGet: async () => null, ungrantedOrigins: new Set(), onUngrantedChange: () => () => {} }));
 vi.mock('@/playback/downloadedStore', () => ({ useDownloads: Object.assign((sel: (s: unknown) => unknown) => sel({ downloaded: {} }), { getState: () => ({ downloaded: {} }) }) }));
 
+const beside = vi.fn();
+vi.mock('@/auden/lyrics/own', async (original) => ({
+  ...(await original<typeof import('@/auden/lyrics/own')>()),
+  lyricsBeside: () => (beside.getMockImplementation() ? { rootId: 'root', path: 'Artist/Album/01 Song.lrc' } : null),
+  readLyricsBeside: () => beside(),
+}));
+
 const { useLyrics, useLyricsUi } = await import('./useLyrics');
 
 const lyrics = (source: LyricsResult['source'], text: string): LyricsResult => {
@@ -47,6 +54,8 @@ const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 60
 beforeEach(async () => {
   globalThis.indexedDB = new IDBFactory();
   lookup.mockReset();
+  beside.mockReset();
+  player.setState({ queue: [] });
   queryClient.clear();
   useLyricsUi.setState({ picked: {}, states: {} });
   stopSync = startAudenQuerySync();
@@ -130,5 +139,43 @@ describe('useLyrics with saved lyrics', () => {
     await settle();
     expect(latest.isError).toBe(false);
     expect(latest.data?.lines[0]?.text).toBe('Back again');
+  });
+});
+
+describe('useLyrics with a file beside the song', () => {
+  const songWithFile = async () => {
+    beside.mockImplementation(async () => lyrics('folder', 'from the folder'));
+    lookup.mockResolvedValue(lyrics('lrclib', 'from the network'));
+    await act(async () => player.setState({ queue: [{ track: { videoId: 'abcdefghijk' } }], index: 0 }));
+    await settle();
+  };
+
+  it('shows it, also over what the phone set by itself when it downloaded the song', async () => {
+    await setActiveProvider('abcdefghijk', null);
+    await saveVariant('abcdefghijk', lyrics('kugou', 'the phone’s'), { makeActive: true });
+    await songWithFile();
+    expect(latest.data?.lines[0]!.text).toBe('from the folder');
+    expect(latest).toMatchObject({ saved: true, chosen: 'folder' });
+  });
+
+  it('gives way to what the listener chose, now or before', async () => {
+    await saveVariant('abcdefghijk', lyrics('own', 'mine'), { makeActive: true, chosen: true });
+    await songWithFile();
+    expect(latest.data?.lines[0]!.text).toBe('mine');
+    expect(latest.chosen).toBe('own');
+    await act(async () => useLyricsUi.getState().pick('abcdefghijk', 'folder'));
+    await settle();
+    expect(latest.data?.lines[0]!.text).toBe('from the folder');
+    await act(async () => useLyricsUi.getState().pick('abcdefghijk', 'lrclib'));
+    await settle();
+    expect(latest.data?.lines[0]!.text).toBe('from the network');
+  });
+
+  it('goes on to the providers when the file has nothing in it', async () => {
+    await songWithFile();
+    beside.mockImplementation(async () => null);
+    await act(async () => { await queryClient.invalidateQueries({ queryKey: ['lyrics-file'] }); });
+    await settle();
+    expect(latest.data?.lines[0]!.text).toBe('from the network');
   });
 });

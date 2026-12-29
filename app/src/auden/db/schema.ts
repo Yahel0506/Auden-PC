@@ -110,6 +110,11 @@ export interface SongLyricsPrefRow {
   songKey: string;
   activeProvider: string | null;
   offsetMs: number | null;
+  /**
+   * Web only: when the listener chose [activeProvider] on this computer. The phone sets one by itself on each song it
+   * downloads, so without this it is not a choice over the words that came with the listener's own file.
+   */
+  chosenAt?: number;
 }
 
 /** Declared for parity with Room; Android never writes it (listening lives in `listening`). */

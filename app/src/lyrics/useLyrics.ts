@@ -12,7 +12,9 @@ import { variantToResult } from '@/auden/lyrics/variant';
 import { onGranted } from './http';
 import { forgetLyrics, lookupLyrics, type LyricsResult, type SourceState } from './repository';
 import { useLyricsSettings } from './settings';
-import type { LyricsSourceId } from './sources';
+import { isOwnSource, type LyricsSourceId } from './sources';
+import { lyricsBeside, readLyricsBeside } from '@/auden/lyrics/own';
+import { useLinkVersion } from '@/auden/library/linkIndex';
 import { useDownloads } from '@/playback/downloadedStore';
 
 /** Per track: the provider the user picked in the panel, and how each provider's search went. */
@@ -77,7 +79,8 @@ useNet.subscribe((now, before) => {
 });
 
 /**
- * The playing track's lyrics. The song's saved variant comes first and needs no network: it is the one
+ * The playing track's lyrics. The file beside the listener's own copy of the song comes before any that was not chosen
+ * here (auden/lyrics/own.ts). The song's saved variant comes first and needs no network: it is the one
  * chosen for the song, and only if it is still stored. Otherwise the providers are asked: the one
  * picked now, else the one remembered for the song (falling back to the whole chain when it has
  * nothing, so a dead provider cannot leave a song without lyrics for good), else the chain. A download's
@@ -115,14 +118,32 @@ export function useLyrics(): LyricsState {
     return row ? variantToResult(row) : null;
   }, [remembered, variants.data]);
   const rememberedId = remembered ? fromStoredProvider(remembered) : null;
-  const only = picked ?? (!stored && rememberedId ? rememberedId : undefined);
-  const chosen = picked ?? rememberedId;
+  // The words beside the listener's own file come with the song: they are what it shows, unless another was asked for here.
+  // The provider the phone set by itself on a download is no such ask.
+  useLinkVersion((s) => s.v);
+  const playing = usePlayer((s) => s.queue[s.index]?.track ?? null);
+  const beside = wantsLyrics && playing?.videoId === videoId ? lyricsBeside(playing) : null;
+  const wantsFile = !!beside && (wanted ? wanted === 'folder' : remembered === null || rememberedId === 'folder' || !pref.data?.chosenAt);
+  const file = useQuery({
+    queryKey: ['lyrics-file', beside?.rootId ?? null, beside?.path ?? null],
+    queryFn: () => readLyricsBeside(beside!),
+    enabled: wantsFile,
+    // The file may be written again while the app is open.
+    staleTime: 0,
+    retry: false,
+    networkMode: 'always',
+  });
+  const fromFile = wantsFile ? (file.data ?? null) : null;
+  const waitsForFile = wantsFile && file.isPending;
+  const askable = (id: LyricsSourceId | null | undefined) => (id && !isOwnSource(id) ? id : undefined);
+  const only = askable(picked) ?? (!stored ? askable(rememberedId) : undefined);
+  const chosen = fromFile ? 'folder' : (picked ?? rememberedId);
 
   const network = useQuery<LyricsResult | null>({
     queryKey: ['lyrics', videoId, title, artist, only ?? null, downloadedPath, order, preferSyllables],
     // Not before the database has answered, or the network's answer would paint first and then switch to
     // the saved one; and not at all when a saved variant is shown.
-    enabled: wantsLyrics && dbSettled && !stored,
+    enabled: wantsLyrics && dbSettled && !stored && !fromFile && !waitsForFile,
     staleTime: Infinity,
     gcTime: 30 * 60_000,
     retry: false,
@@ -163,6 +184,8 @@ export function useLyrics(): LyricsState {
     return null;
   }, [picked, variants.data, order]);
 
+  if (dbSettled && fromFile) return { data: fromFile, isPending: false, isFetching: false, isError: false, fetchStatus: 'idle', songKey, saved: true, chosen };
+  if (dbSettled && waitsForFile) return { data: undefined, isPending: true, isFetching: true, isError: false, fetchStatus: 'fetching', songKey, saved: false, chosen };
   if (stored) return { data: stored, isPending: false, isFetching: false, isError: false, fetchStatus: 'idle', songKey, saved: true, chosen };
   if (wantsLyrics && !dbSettled) return { data: undefined, isPending: true, isFetching: true, isError: false, fetchStatus: 'fetching', songKey, saved: false, chosen };
   if (fallback && !network.data && !network.isFetching && (network.isFetched || network.isError || network.fetchStatus === 'paused')) {

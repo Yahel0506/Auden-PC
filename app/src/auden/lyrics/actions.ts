@@ -2,12 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import { useLyricsUi } from '@/lyrics/useLyrics';
 import { lookupLyrics, type LyricsResult, type LyricsTrack } from '@/lyrics/repository';
 import { clampOffset, useLyricsSettings } from '@/lyrics/settings';
-import type { LyricsSourceId } from '@/lyrics/sources';
+import { isOwnSource, type LyricsSourceId } from '@/lyrics/sources';
 import { audenKey } from '../db/queries';
 import { keepExtras } from './batch';
 import { lyricsKeyFor } from './key';
 import { toLrc } from './lrc';
+import { toStoredProvider } from './names';
 import { effectiveOffset } from './offset';
+import { readLyricsFile } from './own';
 import { readPref, removeVariant, saveVariant, setActiveProvider, setSongOffset } from './store';
 
 /** The panel's lyric actions, over the saved-lyrics store. */
@@ -19,7 +21,8 @@ import { readPref, removeVariant, saveVariant, setActiveProvider, setSongOffset 
 export async function chooseProvider(videoId: string, id: LyricsSourceId | null): Promise<void> {
   useLyricsUi.getState().pick(videoId, id);
   const key = await lyricsKeyFor(videoId);
-  if (!id) useLyricsSettings.getState().setFavorite(key, null);
+  // Their own words are chosen for good, not only until the favourite is back.
+  if (!id || isOwnSource(id)) useLyricsSettings.getState().setFavorite(key, null);
   await setActiveProvider(key, id);
 }
 
@@ -28,10 +31,17 @@ export async function chooseProvider(videoId: string, id: LyricsSourceId | null)
  * A 'local' result (a sidecar file on this device) has no provider to name, so it is never saved as a variant.
  */
 export async function saveLyrics(track: LyricsTrack, result: LyricsResult): Promise<void> {
-  if (result.source === 'local') return;
+  if (result.source === 'local' || result.source === 'folder') return;
   const key = await lyricsKeyFor(track.videoId);
-  await saveVariant(key, result, { makeActive: true });
+  await saveVariant(key, result, { makeActive: true, chosen: true });
   void keepExtras(key, track, result.source);
+}
+
+/** Keeps the words of [file] with the song, in place of any the listener brought before, and shows them from now on. */
+export async function addOwnLyrics(videoId: string, file: Blob): Promise<void> {
+  const result = await readLyricsFile(file);
+  await saveVariant(await lyricsKeyFor(videoId), result, { makeActive: true, chosen: true });
+  await chooseProvider(videoId, 'own');
 }
 
 /** Makes an already saved variant the one shown. */
@@ -40,6 +50,7 @@ export async function selectSavedVariant(videoId: string, provider: LyricsSource
 }
 
 export async function deleteSavedVariant(videoId: string, provider: string): Promise<void> {
+  if (provider === toStoredProvider('own') && useLyricsUi.getState().picked[videoId] === 'own') useLyricsUi.getState().pick(videoId, null);
   await removeVariant(await lyricsKeyFor(videoId), provider);
 }
 

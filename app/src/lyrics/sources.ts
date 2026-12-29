@@ -19,27 +19,41 @@ export const LYRICS_SOURCES = [
   { id: 'genius', label: 'Genius', detailKey: 'lyrics_source_genius', wordSynced: false },
 ] as const;
 
-export type LyricsSourceId = (typeof LYRICS_SOURCES)[number]['id'];
+/**
+ * The listener's own words for a song, which no lookup asks for: the file beside the song in their folder of music, and
+ * the one they chose for it, kept with the song (auden/lyrics/own.ts).
+ */
+export const OWN_SOURCES = [
+  { id: 'folder', label: 'File beside the song', labelKey: 'lyrics_source.folder_label', wordSynced: true },
+  { id: 'own', label: 'Your own lyrics', labelKey: 'lyrics_source.own_label', wordSynced: true },
+] as const;
 
-export const sourceById = (id: string) => LYRICS_SOURCES.find((s) => s.id === id);
+/** Who is asked over the network. */
+export type LyricsProviderId = (typeof LYRICS_SOURCES)[number]['id'];
+/** Whose words a song shows. */
+export type LyricsSourceId = LyricsProviderId | (typeof OWN_SOURCES)[number]['id'];
 
-export type LyricsSource = (typeof LYRICS_SOURCES)[number];
+export const isOwnSource = (id: string | null | undefined): id is (typeof OWN_SOURCES)[number]['id'] => OWN_SOURCES.some((s) => s.id === id);
+
+export type LyricsSource = (typeof LYRICS_SOURCES)[number] | (typeof OWN_SOURCES)[number];
+
+export const sourceById = (id: string): LyricsSource | undefined => [...LYRICS_SOURCES, ...OWN_SOURCES].find((s) => s.id === id);
 
 /** The provider's name for the panel, translated where the name is a word (YouTube captions), or nothing when there is no provider. */
 export const sourceLabel = (source: LyricsSource | undefined): string =>
   !source ? '' : 'labelKey' in source ? translateUi(source.labelKey) : source.label;
 
 /** What the provider is, in the app's language. */
-export const sourceDetail = (source: LyricsSource | undefined): string => (!source ? '' : translateUi(source.detailKey));
+export const sourceDetail = (source: LyricsSource | undefined): string => (!source || !('detailKey' in source) ? '' : translateUi(source.detailKey));
 
 /**
  * A saved order brought up to date with this build (LyricsSource.ordered):
  * unknown ids dropped, and a source added since slotted in right after the
  * one it's declared behind, so it lands where a fresh install puts it.
  */
-export function orderedSources(saved: readonly string[]): LyricsSourceId[] {
+export function orderedSources(saved: readonly string[]): LyricsProviderId[] {
   const offered = LYRICS_SOURCES.map((s) => s.id);
-  const result = [...new Set(saved)].filter((id): id is LyricsSourceId => (offered as readonly string[]).includes(id));
+  const result = [...new Set(saved)].filter((id): id is LyricsProviderId => (offered as readonly string[]).includes(id));
   offered.forEach((id, index) => {
     if (result.includes(id)) return;
     const before = offered.slice(0, index).reverse().find((b) => result.includes(b));
