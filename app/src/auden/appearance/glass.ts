@@ -15,8 +15,8 @@ const STYLE_KEY = 'auden:glass:style';
 const STYLE_ID = 'auden-glass';
 
 /**
- * The two glasses, by the phone's names for them (`glass_style`); what the listener reads is `glass.liquid` and
- * `glass.prism` of the messages.
+ * The two glasses, by the phone’s keys for them (`glass_style`); what the listener reads is `glass.dynamic` and
+ * `glass.uniform` of the messages (Dynamic and Uniform).
  */
 export const GLASS_STYLES = ['LIQUID', 'PRISM'] as const;
 export type GlassStyle = (typeof GLASS_STYLES)[number];

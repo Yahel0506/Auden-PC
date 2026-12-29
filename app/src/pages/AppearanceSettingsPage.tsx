@@ -49,7 +49,7 @@ const MOTION_QUALITIES: { value: MotionQuality; label: string }[] = [
   { value: 'low', label: translateUi('pc.low') },
 ];
 
-const GLASS_NAME: Record<GlassStyle, string> = { LIQUID: 'liquid', PRISM: 'prism' };
+const GLASS_NAME: Record<GlassStyle, string> = { LIQUID: 'dynamic', PRISM: 'uniform' };
 const GLASS_TYPES = GLASS_STYLES.map((value) => ({ value, label: translateUi(`glass.${GLASS_NAME[value]}`) }));
 
 const Dot = ({ color }: { color: string }) => <span aria-hidden="true" className="block size-3 flex-none rounded-full" style={{ backgroundColor: color }} />;
