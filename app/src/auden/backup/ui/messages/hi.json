@@ -1104,5 +1104,10 @@
   "acct.save": "सेव करें",
   "ytm.listens": "Sync what you listen to",
   "ytm.listens_detail": "The songs you play in Auden count in your YouTube Music history",
-  "ytm.footer": "It counts from when you turn it on. Local files that YouTube Music doesn't have are left out."
+  "ytm.footer": "It counts from when you turn it on. Local files that YouTube Music doesn't have are left out.",
+  "glass.type": "काँच का प्रकार",
+  "glass.liquid": "लिक्विड",
+  "glass.prism": "प्रिज़्म",
+  "glass.liquid_detail": "यह आकार के साथ बदलता है: बार में साफ़, पैनल में गहरा, और किनारों पर रोशनी।",
+  "glass.prism_detail": "एक दूधिया परत जो किनारों पर रोशनी को रंगों में बाँटती है।"
 }

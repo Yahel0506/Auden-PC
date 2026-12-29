@@ -1104,5 +1104,10 @@
   "acct.save": "Kaydet",
   "ytm.listens": "Sync what you listen to",
   "ytm.listens_detail": "The songs you play in Auden count in your YouTube Music history",
-  "ytm.footer": "It counts from when you turn it on. Local files that YouTube Music doesn't have are left out."
+  "ytm.footer": "It counts from when you turn it on. Local files that YouTube Music doesn't have are left out.",
+  "glass.type": "Cam türü",
+  "glass.liquid": "Sıvı",
+  "glass.prism": "Prizma",
+  "glass.liquid_detail": "Boyutuna göre değişir: çubuklarda saydam, panellerde derin, kenarlarında ışıklarla.",
+  "glass.prism_detail": "Kenarlarında ışığı renklere ayıran sütlü bir katman."
 }

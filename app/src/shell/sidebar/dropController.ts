@@ -307,7 +307,13 @@ export class DropController {
   }
 
   private hideGroup(): void {
-    this.group.style.visibility = 'hidden';
+    this.showGroup('hidden');
+  }
+
+  /** The covers' copy is shown piece by piece inside what is hidden (global.css), so they are told as well. */
+  private showGroup(as: 'visible' | 'hidden'): void {
+    this.group.style.visibility = as;
+    this.group.style.setProperty('--drop-seen', as);
   }
 
   private kick(): void {
@@ -354,10 +360,10 @@ export class DropController {
     this.fill.style.clipPath = outline;
     this.fill.style.opacity = this.shown ? String(1 - m.material) : '0';
     if (m.isFlat) {
-      this.group.style.visibility = 'hidden';
+      this.hideGroup();
       return;
     }
-    this.group.style.visibility = 'visible';
+    this.showGroup('visible');
     this.group.style.width = px(live.w);
     this.group.style.height = px(live.h);
     this.group.style.transform = at;

@@ -1104,5 +1104,10 @@
   "acct.save": "保存",
   "ytm.listens": "Sync what you listen to",
   "ytm.listens_detail": "The songs you play in Auden count in your YouTube Music history",
-  "ytm.footer": "It counts from when you turn it on. Local files that YouTube Music doesn't have are left out."
+  "ytm.footer": "It counts from when you turn it on. Local files that YouTube Music doesn't have are left out.",
+  "glass.type": "ガラスの種類",
+  "glass.liquid": "リキッド",
+  "glass.prism": "プリズム",
+  "glass.liquid_detail": "大きさで変わります。バーでは透明、パネルでは深く、縁に光が入ります。",
+  "glass.prism_detail": "縁で光を色に分ける、乳白色の膜です。"
 }

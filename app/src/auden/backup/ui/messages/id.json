@@ -1104,5 +1104,10 @@
   "acct.save": "Simpan",
   "ytm.listens": "Sync what you listen to",
   "ytm.listens_detail": "The songs you play in Auden count in your YouTube Music history",
-  "ytm.footer": "It counts from when you turn it on. Local files that YouTube Music doesn't have are left out."
+  "ytm.footer": "It counts from when you turn it on. Local files that YouTube Music doesn't have are left out.",
+  "glass.type": "Jenis kaca",
+  "glass.liquid": "Cair",
+  "glass.prism": "Prisma",
+  "glass.liquid_detail": "Berubah menurut ukurannya: bening di bilah, dalam di panel, dengan cahaya di tepinya.",
+  "glass.prism_detail": "Lapisan susu yang memisahkan cahaya menjadi warna di tepinya."
 }

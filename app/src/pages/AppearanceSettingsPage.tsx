@@ -3,7 +3,7 @@ import { ACCENTS, useAccent, type Accent } from '@/auden/accent/accent';
 import { PreviewTiles, backdropArt, themeArt } from '@/auden/appearance/PreviewTiles';
 import { useDisplay } from '@/auden/appearance/display';
 import { FontSettings } from '@/auden/appearance/FontTiles';
-import { OPACITY_MAX, OPACITY_MIN, OPACITY_STEP, opacityPercent, useGlass } from '@/auden/appearance/glass';
+import { GLASS_STYLES, OPACITY_MAX, OPACITY_MIN, OPACITY_STEP, opacityPercent, useGlass, type GlassStyle } from '@/auden/appearance/glass';
 import { t as translateUi } from '@/auden/backup/ui/i18n';
 import { useHomeSettings } from '@/auden/home/settings';
 import { config } from '@/config';
@@ -48,6 +48,9 @@ const MOTION_QUALITIES: { value: MotionQuality; label: string }[] = [
   { value: 'high', label: translateUi('pc.high') },
   { value: 'low', label: translateUi('pc.low') },
 ];
+
+const GLASS_NAME: Record<GlassStyle, string> = { LIQUID: 'liquid', PRISM: 'prism' };
+const GLASS_TYPES = GLASS_STYLES.map((value) => ({ value, label: translateUi(`glass.${GLASS_NAME[value]}`) }));
 
 const Dot = ({ color }: { color: string }) => <span aria-hidden="true" className="block size-3 flex-none rounded-full" style={{ backgroundColor: color }} />;
 const ACCENT_OPTIONS = (Object.keys(ACCENTS) as Accent[]).map((value) => ({ value, label: translateUi(`accent.${value}`), leading: <Dot color={ACCENTS[value]} /> }));
@@ -100,6 +103,14 @@ export function AppearanceRows() {
             />
           }
         />
+        {!glass.solid && (
+          <SettingsRow
+            sub
+            title={translateUi('glass.type')}
+            detail={translateUi(`glass.${GLASS_NAME[glass.style]}_detail`)}
+            trailing={<RowPills label={translateUi('glass.type')} value={glass.style} options={GLASS_TYPES} onChange={glass.setStyle} />}
+          />
+        )}
         {!glass.solid && (
           <SliderRow
             sub

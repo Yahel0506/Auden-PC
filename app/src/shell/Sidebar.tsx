@@ -366,7 +366,7 @@ export function Sidebar() {
     <>
       {/* Below 484px the sidebar is a drawer opened from the top bar's menu button. */}
       <nav
-        className="group/bar nav-inset absolute top-(--sidebar-inset) bottom-(--sidebar-inset) left-(--sidebar-inset) z-(--z-web-chrome) flex w-[calc(var(--web-navigation-width)-var(--sidebar-inset)-var(--sidebar-gap))] flex-col overflow-hidden rounded-(--sidebar-radius) squircle-exact [box-shadow:0_0_0_0.85px_rgb(0_0_0/0.12),0_4px_28px_rgb(0_0_0/0.1)] [contain:layout_style] max-sm:w-[min(280px,calc(100vw-var(--sidebar-inset)*2))] max-sm:-translate-x-[calc(100%+var(--sidebar-inset)*2)] max-sm:transition-[transform,translate] max-sm:duration-(--duration-panel) max-sm:ease-panel max-sm:will-change-transform max-sm:data-[open=true]:translate-none"
+        className="group/bar nav-inset absolute top-(--sidebar-inset) bottom-(--sidebar-inset) left-(--sidebar-inset) z-(--z-web-chrome) flex w-[calc(var(--web-navigation-width)-var(--sidebar-inset)-var(--sidebar-gap))] flex-col overflow-hidden rounded-(--sidebar-radius) squircle-exact [box-shadow:0_0_0_0.85px_var(--sidebar-line,rgb(0_0_0/0.12)),0_4px_28px_rgb(0_0_0/0.1)] [contain:layout_style] max-sm:w-[min(280px,calc(100vw-var(--sidebar-inset)*2))] max-sm:-translate-x-[calc(100%+var(--sidebar-inset)*2)] max-sm:transition-[transform,translate] max-sm:duration-(--duration-panel) max-sm:ease-panel max-sm:will-change-transform max-sm:data-[open=true]:translate-none"
         data-open={drawerOpen}
         data-compact={compact || undefined}
         aria-label={translateUi('pc.main')}
