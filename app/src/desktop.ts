@@ -316,6 +316,8 @@ interface DesktopApi {
   updates?: {
     snapshot(): Promise<UpdateSnapshot | null>;
     check(): Promise<UpdateSnapshot | null>;
+    /** Offers betas or stops, and checks again. */
+    setBetas(on: boolean): Promise<UpdateSnapshot | null>;
     download(): Promise<void>;
     cancel(): Promise<void>;
     install(): Promise<boolean>;
@@ -343,8 +345,10 @@ export interface UpdateSnapshot {
   currentVersion: string;
   available: AvailableUpdate | null;
   download: UpdateDownload;
-  /** How Install works here: nsis (Windows), dmg (macOS), appimage or deb (Linux). */
-  installKind: 'nsis' | 'dmg' | 'appimage' | 'deb';
+  /** How Install works here: nsis (Windows), dmg (macOS), appimage, deb or rpm (Linux); other has no package of ours. */
+  installKind: 'nsis' | 'dmg' | 'appimage' | 'deb' | 'rpm' | 'other';
+  /** Whether betas are offered too. */
+  betas: boolean;
 }
 
 export interface DownloadFolderStatus {

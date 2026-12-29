@@ -1109,5 +1109,13 @@
   "glass.liquid": "Cair",
   "glass.prism": "Prisma",
   "glass.liquid_detail": "Berubah menurut ukurannya: bening di bilah, dalam di panel, dengan cahaya di tepinya.",
-  "glass.prism_detail": "Lapisan susu yang memisahkan cahaya menjadi warna di tepinya."
+  "glass.prism_detail": "Lapisan susu yang memisahkan cahaya menjadi warna di tepinya.",
+  "whats_new.title": "Yang baru di pembaruan ini",
+  "whats_new.installed": "Versimu",
+  "whats_new.version": "Versi",
+  "whats_new.none": "Tidak ada catatan untuk versi ini.",
+  "whats_new.see_update": "Lihat {version}",
+  "whats_new.betas": "Terima pembaruan beta",
+  "whats_new.betas_detail": "Hal baru lebih cepat, dengan lebih banyak bug",
+  "whats_new.updates": "Pembaruan"
 }

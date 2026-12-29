@@ -1,7 +1,7 @@
 {
   "name": "@auden/desktop",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Auden for Windows, macOS and Linux",
   "author": "Yahel0506",
   "main": "out/main.cjs",

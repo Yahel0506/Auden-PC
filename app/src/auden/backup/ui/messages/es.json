@@ -1637,6 +1637,7 @@
   "update.hint_dmg": "Auden se cerrará y abrirá el instalador. Arrastra Auden a Aplicaciones para reemplazar esta versión.",
   "update.hint_appimage": "Auden se reiniciará con la versión nueva.",
   "update.hint_deb": "Se abrirá tu instalador de paquetes para terminar la actualización.",
+  "update.hint_rpm": "Se abrirá tu instalador de paquetes para terminar la actualización.",
   "addon.not_a_manifest": "Esa dirección respondió, pero no con el manifest de un addon",
   "addon.needs_search": "Este addon declara {resources}; Auden necesita búsqueda",
   "addon.empty": "El addon respondió vacío",
@@ -2266,5 +2267,13 @@
   "link.leave_title": "¿Salir en este dispositivo?",
   "link.leave_body": "Este dispositivo deja de ver a los demás y de sincronizarse con ellos. La música de cada uno se queda.",
   "link.leave_yes": "Salir",
-  "link.names_footer": "Cualquier dispositivo puede agregar, quitar y cambiar el nombre de los demás. El nombre se ve igual en todos."
+  "link.names_footer": "Cualquier dispositivo puede agregar, quitar y cambiar el nombre de los demás. El nombre se ve igual en todos.",
+  "whats_new.title": "Novedades de la actualización",
+  "whats_new.installed": "Tu versión",
+  "whats_new.version": "Versión",
+  "whats_new.none": "Sin notas para esta versión.",
+  "whats_new.see_update": "Ver la {version}",
+  "whats_new.betas": "Recibir actualizaciones beta",
+  "whats_new.betas_detail": "Lo nuevo antes, con más errores",
+  "whats_new.updates": "Actualizaciones"
 }

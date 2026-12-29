@@ -44,6 +44,7 @@ import { NewPlaylistDialog } from '@/auden/playlists/ui/NewPlaylistDialog';
 import { SpotifyMatchHost } from './SpotifyMatchDialog';
 import { MatchReviewHost } from '@/auden/playlists/ui/MatchReviewDialog';
 import { SoftwareUpdateHost } from './UpdateDialog';
+import { WhatsNewHost } from './WhatsNewDialog';
 import { Toaster } from '@/components/Toaster';
 import { FullScreenPlayer } from './fullScreenLoader';
 import { installCoverFlight } from './coverFlight';
@@ -267,6 +268,7 @@ export function AppShell() {
       <SpotifyMatchHost />
       <MatchReviewHost />
       {config.desktop && <SoftwareUpdateHost />}
+      <WhatsNewHost />
       <Toaster />
     </div>
   );

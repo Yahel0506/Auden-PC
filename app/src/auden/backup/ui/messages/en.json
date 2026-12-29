@@ -1637,6 +1637,7 @@
   "update.hint_dmg": "Auden will close and open the installer. Drag Auden into Applications to replace this version.",
   "update.hint_appimage": "Auden will restart on the new version.",
   "update.hint_deb": "Your package installer will open to finish the update.",
+  "update.hint_rpm": "Your package installer will open to finish the update.",
   "addon.not_a_manifest": "That address answered, but not with an addon manifest",
   "addon.needs_search": "This addon declares {resources}; Auden needs search",
   "addon.empty": "The addon answered with nothing",
@@ -2266,5 +2267,13 @@
   "link.leave_title": "Leave on this device?",
   "link.leave_body": "This device stops seeing the others and syncing with them. The music stays on each one.",
   "link.leave_yes": "Leave",
-  "link.names_footer": "Any device can add, remove and rename the others. A name shows the same on all of them."
+  "link.names_footer": "Any device can add, remove and rename the others. A name shows the same on all of them.",
+  "whats_new.title": "What’s new in this update",
+  "whats_new.installed": "Your version",
+  "whats_new.version": "Version",
+  "whats_new.none": "No notes for this version.",
+  "whats_new.see_update": "See {version}",
+  "whats_new.betas": "Get beta updates",
+  "whats_new.betas_detail": "New things sooner, with more bugs",
+  "whats_new.updates": "Updates"
 }

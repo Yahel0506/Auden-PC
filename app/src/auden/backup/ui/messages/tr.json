@@ -1109,5 +1109,13 @@
   "glass.liquid": "Sıvı",
   "glass.prism": "Prizma",
   "glass.liquid_detail": "Boyutuna göre değişir: çubuklarda saydam, panellerde derin, kenarlarında ışıklarla.",
-  "glass.prism_detail": "Kenarlarında ışığı renklere ayıran sütlü bir katman."
+  "glass.prism_detail": "Kenarlarında ışığı renklere ayıran sütlü bir katman.",
+  "whats_new.title": "Güncellemedeki yenilikler",
+  "whats_new.installed": "Sürümün",
+  "whats_new.version": "Sürüm",
+  "whats_new.none": "Bu sürüm için not yok.",
+  "whats_new.see_update": "{version} sürümünü gör",
+  "whats_new.betas": "Beta güncellemelerini al",
+  "whats_new.betas_detail": "Yenilikler daha erken, daha çok hatayla",
+  "whats_new.updates": "Güncellemeler"
 }

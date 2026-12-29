@@ -1109,5 +1109,13 @@
   "glass.liquid": "נוזלית",
   "glass.prism": "מנסרה",
   "glass.liquid_detail": "היא משתנה עם הגודל: שקופה בסרגלים ועמוקה בלוחות, עם אור לאורך הקצוות.",
-  "glass.prism_detail": "שכבה חלבית שמפרידה את האור לצבעים בקצוות."
+  "glass.prism_detail": "שכבה חלבית שמפרידה את האור לצבעים בקצוות.",
+  "whats_new.title": "מה חדש בעדכון",
+  "whats_new.installed": "הגרסה שלך",
+  "whats_new.version": "גרסה",
+  "whats_new.none": "אין הערות לגרסה הזו.",
+  "whats_new.see_update": "לגרסה {version}",
+  "whats_new.betas": "קבלת עדכוני בטא",
+  "whats_new.betas_detail": "חידושים מוקדם יותר, עם יותר תקלות",
+  "whats_new.updates": "עדכונים"
 }

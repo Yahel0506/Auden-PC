@@ -1109,5 +1109,13 @@
   "glass.liquid": "Жидкое",
   "glass.prism": "Призма",
   "glass.liquid_detail": "Меняется с размером: прозрачное в полосах, глубокое в панелях, со светом по краям.",
-  "glass.prism_detail": "Молочная плёнка, которая у краёв раскладывает свет на цвета."
+  "glass.prism_detail": "Молочная плёнка, которая у краёв раскладывает свет на цвета.",
+  "whats_new.title": "Что нового в обновлении",
+  "whats_new.installed": "Ваша версия",
+  "whats_new.version": "Версия",
+  "whats_new.none": "Нет заметок об этой версии.",
+  "whats_new.see_update": "Открыть {version}",
+  "whats_new.betas": "Получать бета-обновления",
+  "whats_new.betas_detail": "Новое раньше, но с ошибками",
+  "whats_new.updates": "Обновления"
 }

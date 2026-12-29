@@ -48,6 +48,11 @@ export const useUpdateDialog = create<UpdateDialogState>()(() => ({ open: false,
 export const openUpdateDialog = () => useUpdateDialog.setState({ open: true });
 export const closeUpdateDialog = () => useUpdateDialog.setState({ open: false });
 
+/** What's new in the version that runs, from Settings. */
+export const useWhatsNew = create<{ open: boolean }>()(() => ({ open: false }));
+export const openWhatsNew = () => useWhatsNew.setState({ open: true });
+export const closeWhatsNew = () => useWhatsNew.setState({ open: false });
+
 /** For tests: forget everything this session learned. */
 export function resetSoftwareUpdateForTests(snapshot: UpdateSnapshot | null = null): void {
   started = false;

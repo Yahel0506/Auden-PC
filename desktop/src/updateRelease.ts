@@ -26,7 +26,30 @@ export interface UpdateAsset {
 }
 
 /** How this copy of the app was installed, which decides the installer it takes. */
-export type InstallKind = 'nsis' | 'dmg' | 'appimage' | 'deb';
+export type InstallKind = 'nsis' | 'dmg' | 'appimage' | 'deb' | 'rpm' | 'other';
+
+/** What a Linux copy of the app can tell of itself (updates.ts asks). */
+export interface LinuxClues {
+  /** Runs from an AppImage. */
+  appImage: boolean;
+  /** Which of the system's package databases has the app's own file: the one that installed it. */
+  ownedBy: 'rpm' | 'deb' | null;
+  /** /etc/os-release, for a copy no package manager knows (one unpacked by hand). */
+  osRelease: string;
+}
+
+/**
+ * The kind of package this Linux copy takes. 0.2.0 took the .deb for everything but an AppImage, so a Fedora was offered
+ * one it can't install. A system that takes neither package has none: the dialog sends it to the release page.
+ */
+export function linuxInstallKind({ appImage, ownedBy, osRelease }: LinuxClues): InstallKind {
+  if (appImage) return 'appimage';
+  if (ownedBy) return ownedBy;
+  const names = [...osRelease.matchAll(/^(?:ID|ID_LIKE)=(.*)$/gm)].flatMap((m) => m[1]!.replace(/["']/g, '').toLowerCase().split(/\s+/));
+  if (names.some((n) => ['fedora', 'rhel', 'centos', 'mageia'].includes(n) || /suse/.test(n))) return 'rpm';
+  if (names.some((n) => ['debian', 'ubuntu'].includes(n))) return 'deb';
+  return 'other';
+}
 
 export interface AvailableUpdate {
   /** The release's tag without its `v`, as GitHub shows it: `1.12`. */
@@ -43,7 +66,7 @@ const VERSION_TAG = /^v?\d+(\.\d+)*(-.+)?$/i;
 
 const plain = (tag: string) => tag.trim().replace(/^v/i, '');
 
-/** Whether this build is a beta (a `-suffix` in its version), which follows the betas after it. */
+/** Whether this build is a beta (a `-suffix` in its version), which follows the betas after it unless told not to. */
 export const followsBetas = (version: string) => version.includes('-');
 
 function parseVersion(raw: string): { parts: number[]; suffix: string } {
@@ -107,6 +130,10 @@ function assetPatterns(kind: InstallKind, arch: string): RegExp[] {
       return arch === 'x64' ? [/-linux-x86_64\.AppImage$/i] : [];
     case 'deb':
       return arch === 'x64' ? [/-linux-amd64\.deb$/i] : [];
+    case 'rpm':
+      return arch === 'x64' ? [/-linux-x86_64\.rpm$/i] : [];
+    case 'other':
+      return [];
   }
 }
 
@@ -137,13 +164,13 @@ export function pickAsset(assets: unknown, kind: InstallKind, arch: string): Upd
 }
 
 /**
- * The update [release] (GitHub's `releases/latest` answer, or [highestRelease] of the list for a beta) offers this app,
+ * The update [release] (GitHub's `releases/latest` answer, or [highestRelease] of the list with [betas]) offers this app,
  * or null when it isn't newer than [currentVersion] or isn't a usable release.
  */
-export function readRelease(release: unknown, currentVersion: string, kind: InstallKind, arch: string): AvailableUpdate | null {
+export function readRelease(release: unknown, currentVersion: string, kind: InstallKind, arch: string, betas = followsBetas(currentVersion)): AvailableUpdate | null {
   if (!release || typeof release !== 'object') return null;
   const r = release as Record<string, unknown>;
-  if (r.draft === true || (r.prerelease === true && !followsBetas(currentVersion))) return null;
+  if (r.draft === true || (r.prerelease === true && !betas)) return null;
   if (typeof r.tag_name !== 'string' || typeof r.html_url !== 'string') return null;
   const version = plain(r.tag_name);
   if (!/^\d/.test(version) || !isNewer(version, currentVersion)) return null;

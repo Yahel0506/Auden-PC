@@ -23,7 +23,7 @@ vi.mock('@/lyrics/http', () => ({
   ungrantedOrigins: new Set(),
   lyricsGet: async () => null,
 }));
-vi.mock('@/lyrics/repository', () => ({ lookupLyrics: vi.fn(async () => null), forgetLyrics: () => {} }));
+vi.mock('@/lyrics/repository', async (original) => ({ ...(await original<typeof import('@/lyrics/repository')>()), lookupLyrics: vi.fn(async () => null), forgetLyrics: () => {} }));
 vi.mock('@/auden/lyrics/key', () => ({ lyricsKeyFor: async (videoId: string) => `key-${videoId}` }));
 vi.mock('@/auden/lyrics/batch', () => ({ keepExtras: vi.fn() }));
 vi.mock('@/auden/lyrics/store', () => ({
@@ -103,6 +103,29 @@ describe('LyricsProviderDialog', () => {
     });
 
     expect(setActiveProvider).toHaveBeenCalledWith('key-abc', 'better-lyrics');
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('takes a file of the listener’s own words and keeps it with the song, over a favourite', async () => {
+    const { saveVariant } = await import('@/auden/lyrics/store');
+    useLyricsSettings.getState().setFavorite('key-abc', 'lrclib');
+    const onClose = vi.fn();
+    await renderDialog(onClose);
+    const input = document.body.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const choose = async (name: string, text: string) => {
+      Object.defineProperty(input, 'files', { configurable: true, value: [new File([text], name)] });
+      await act(async () => {
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 20));
+      });
+    };
+    await choose('empty.lrc', '[ti:Song]');
+    expect(document.body.textContent).toContain('There are no lyrics to read in “empty.lrc”.');
+    expect(onClose).not.toHaveBeenCalled();
+    await choose('mine.lrc', '[00:01.00]My line');
+    expect(saveVariant).toHaveBeenCalledWith('key-abc', expect.objectContaining({ source: 'own', synced: true }), { makeActive: true, chosen: true });
+    expect(setActiveProvider).toHaveBeenCalledWith('key-abc', 'own');
+    expect(useLyricsSettings.getState().favorites).toEqual({});
     expect(onClose).toHaveBeenCalled();
   });
 

@@ -2,7 +2,9 @@ import { chosenLanguage, LANGUAGES, locale, setLanguage, t as translateUi } from
 import { setReduceAnimation, useReduceAnimationSetting } from '@/lib/reduceMotion';
 import { usePlayer } from '@/state/player';
 import { SettingsPageFrame } from './SettingsFrame';
-import { ChoiceRow, SettingsGroup, Toggle } from './settingsKit';
+import { desktop } from '@/desktop';
+import { openWhatsNew, useSoftwareUpdate } from '@/shell/softwareUpdate';
+import { ChoiceRow, SettingsGroup, SettingsRow, Toggle } from './settingsKit';
 
 const names = new Intl.DisplayNames([locale], { type: 'language' });
 const LANGUAGE_OPTIONS = [
@@ -22,6 +24,7 @@ export default function DesktopSettingsPage() {
 export function GeneralRows() {
   const nerdStats = usePlayer((s) => s.showNerdStats);
   const reduceAnimation = useReduceAnimationSetting();
+  const update = useSoftwareUpdate();
   return (
     <>
       <SettingsGroup header={translateUi('phone.settings_block_app_language')}>
@@ -32,6 +35,12 @@ export function GeneralRows() {
           value={chosenLanguage ?? ''}
           onChange={(code) => setLanguage(code || null)}
         />
+      </SettingsGroup>
+      <SettingsGroup header={translateUi('whats_new.updates')}>
+        <SettingsRow title={translateUi('whats_new.title')} value={`v${__APP_VERSION__}`} chevron onClick={openWhatsNew} />
+        {update && (
+          <Toggle label={translateUi('whats_new.betas')} detail={translateUi('whats_new.betas_detail')} checked={update.betas} onChange={(on) => void desktop?.updates?.setBetas(on)} />
+        )}
       </SettingsGroup>
       <SettingsGroup header={translateUi('phone.settings_block_effects')}>
         <Toggle label={translateUi('set.reduce_animation')} detail={translateUi('set.reduce_animation_detail')} checked={reduceAnimation} onChange={setReduceAnimation} />

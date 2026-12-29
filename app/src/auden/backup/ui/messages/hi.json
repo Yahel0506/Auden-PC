@@ -1109,5 +1109,13 @@
   "glass.liquid": "लिक्विड",
   "glass.prism": "प्रिज़्म",
   "glass.liquid_detail": "यह आकार के साथ बदलता है: बार में साफ़, पैनल में गहरा, और किनारों पर रोशनी।",
-  "glass.prism_detail": "एक दूधिया परत जो किनारों पर रोशनी को रंगों में बाँटती है।"
+  "glass.prism_detail": "एक दूधिया परत जो किनारों पर रोशनी को रंगों में बाँटती है।",
+  "whats_new.title": "अपडेट में नया क्या है",
+  "whats_new.installed": "आपका वर्शन",
+  "whats_new.version": "वर्शन",
+  "whats_new.none": "इस वर्शन के लिए कोई नोट नहीं।",
+  "whats_new.see_update": "{version} देखें",
+  "whats_new.betas": "बीटा अपडेट पाएँ",
+  "whats_new.betas_detail": "नई चीज़ें पहले, ज़्यादा गड़बड़ियों के साथ",
+  "whats_new.updates": "अपडेट"
 }

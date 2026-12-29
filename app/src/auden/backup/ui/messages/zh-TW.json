@@ -1109,5 +1109,13 @@
   "glass.liquid": "液態",
   "glass.prism": "稜鏡",
   "glass.liquid_detail": "隨大小變化：在列中通透，在面板中深邃，邊緣有光。",
-  "glass.prism_detail": "一層乳白的薄膜，在邊緣把光分成色彩。"
+  "glass.prism_detail": "一層乳白的薄膜，在邊緣把光分成色彩。",
+  "whats_new.title": "此次更新的新內容",
+  "whats_new.installed": "你的版本",
+  "whats_new.version": "版本",
+  "whats_new.none": "此版本沒有說明。",
+  "whats_new.see_update": "查看 {version}",
+  "whats_new.betas": "接收測試版更新",
+  "whats_new.betas_detail": "更早體驗新功能，問題也更多",
+  "whats_new.updates": "更新"
 }

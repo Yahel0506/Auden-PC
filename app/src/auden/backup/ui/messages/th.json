@@ -1109,5 +1109,13 @@
   "glass.liquid": "ลิควิด",
   "glass.prism": "ปริซึม",
   "glass.liquid_detail": "เปลี่ยนไปตามขนาด: ใสในแถบ ลึกในแผง และมีแสงตามขอบ",
-  "glass.prism_detail": "ชั้นขุ่นสีน้ำนมที่แยกแสงเป็นสีตามขอบ"
+  "glass.prism_detail": "ชั้นขุ่นสีน้ำนมที่แยกแสงเป็นสีตามขอบ",
+  "whats_new.title": "มีอะไรใหม่ในการอัปเดต",
+  "whats_new.installed": "เวอร์ชันของคุณ",
+  "whats_new.version": "เวอร์ชัน",
+  "whats_new.none": "ไม่มีบันทึกสำหรับเวอร์ชันนี้",
+  "whats_new.see_update": "ดู {version}",
+  "whats_new.betas": "รับการอัปเดตเบต้า",
+  "whats_new.betas_detail": "ของใหม่ก่อนใคร แต่อาจมีข้อผิดพลาดมากกว่า",
+  "whats_new.updates": "การอัปเดต"
 }

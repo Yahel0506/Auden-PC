@@ -1,12 +1,13 @@
 import { app, ipcMain, net, shell, type BrowserWindow } from 'electron';
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createWriteStream, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
-import { chmod, copyFile, rename, rm } from 'node:fs/promises';
+import { chmod, copyFile, readFile, rename, rm } from 'node:fs/promises';
 import { once } from 'node:events';
 import { join } from 'node:path';
+import { configGet, configSet } from './configStore';
 import { openExternally } from './windows';
-import { followsBetas, highestRelease, LATEST_RELEASE_API, RELEASES_API, RELEASES_PAGE, readRelease, type AvailableUpdate, type InstallKind } from './updateRelease';
+import { followsBetas, highestRelease, LATEST_RELEASE_API, RELEASES_API, linuxInstallKind, RELEASES_PAGE, readRelease, type AvailableUpdate, type InstallKind } from './updateRelease';
 
 /**
  * Software updates, as the Android app does them (AppUpdateChecker): the
@@ -21,7 +22,7 @@ import { followsBetas, highestRelease, LATEST_RELEASE_API, RELEASES_API, RELEASE
  * - macOS: the DMG is opened and the app quits, so the new one can be dragged
  *   over it.
  * - Linux AppImage: the file replaces the running AppImage and the app restarts.
- * - Linux .deb: handed to the system's package installer.
+ * - Linux .rpm or .deb, whichever this copy was installed from: handed to the system's package installer.
  */
 
 export type UpdateDownload =
@@ -36,6 +37,8 @@ export interface UpdateSnapshot {
   download: UpdateDownload;
   /** What Install does here, so the dialog can say so. */
   installKind: InstallKind;
+  /** Whether betas are offered too. */
+  betas: boolean;
 }
 
 type FromPage = (event: { sender: Electron.WebContents; senderFrame?: Electron.WebFrameMain | null }) => boolean;
@@ -44,8 +47,29 @@ const FIRST_CHECK_DELAY_MS = 10_000;
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const PROGRESS_INTERVAL_MS = 150;
 
-const installKind: InstallKind =
-  process.platform === 'win32' ? 'nsis' : process.platform === 'darwin' ? 'dmg' : process.env.APPIMAGE ? 'appimage' : 'deb';
+let installKind: InstallKind = process.platform === 'win32' ? 'nsis' : process.platform === 'darwin' ? 'dmg' : process.env.APPIMAGE ? 'appimage' : 'other';
+
+/** Whether [command] answers that a package of its own has this app's file. */
+const owns = (command: string, args: string[]) =>
+  new Promise<boolean>((resolve) => {
+    execFile(command, [...args, process.execPath], { timeout: 5000 }, (error) => resolve(!error));
+  });
+
+/** Which package this Linux copy came in: asked once, before the first check. */
+const kindKnown: Promise<void> =
+  process.platform === 'linux' && installKind === 'other'
+    ? (async () => {
+        const [rpm, deb, osRelease] = await Promise.all([owns('rpm', ['-qf']), owns('dpkg', ['-S']), readFile('/etc/os-release', 'utf8').catch(() => '')]);
+        installKind = linuxInstallKind({ appImage: false, ownedBy: rpm ? 'rpm' : deb ? 'deb' : null, osRelease });
+      })()
+    : Promise.resolve();
+
+const BETAS_KEY = 'betaUpdates';
+/** The listener's choice; until they make one, a beta follows the betas after it. */
+function wantsBetas(): boolean {
+  const saved = configGet()[BETAS_KEY];
+  return typeof saved === 'boolean' ? saved : followsBetas(app.getVersion());
+}
 
 let available: AvailableUpdate | null = null;
 let download: UpdateDownload = { state: 'idle' };
@@ -57,7 +81,7 @@ let push: (snapshot: UpdateSnapshot) => void = () => {};
 const updatesDir = () => join(app.getPath('userData'), 'updates');
 
 function snapshot(): UpdateSnapshot {
-  return { currentVersion: app.getVersion(), available, download, installKind };
+  return { currentVersion: app.getVersion(), available, download, installKind, betas: wantsBetas() };
 }
 
 function setDownload(next: UpdateDownload): void {
@@ -65,11 +89,12 @@ function setDownload(next: UpdateDownload): void {
   push(snapshot());
 }
 
-/** Asks GitHub for the latest release, or for the newest of them all from a beta; a failed check changes nothing and the next one tries again. */
+/** Asks GitHub for the latest release, or for the newest of them all where betas are wanted; a failed check changes nothing and the next one tries again. */
 export function checkForUpdate(): Promise<void> {
   checking ??= (async () => {
     try {
-      const betas = followsBetas(app.getVersion());
+      await kindKnown;
+      const betas = wantsBetas();
       const response = await net.fetch(betas ? RELEASES_API : LATEST_RELEASE_API, {
         headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
         cache: 'no-store',
@@ -77,7 +102,7 @@ export function checkForUpdate(): Promise<void> {
       // 404: the repository has no release yet.
       if (!response.ok) return;
       const answer: unknown = await response.json();
-      const next = readRelease(betas ? highestRelease(answer) : answer, app.getVersion(), installKind, process.arch);
+      const next = readRelease(betas ? highestRelease(answer) : answer, app.getVersion(), installKind, process.arch, betas);
       if (next?.version === available?.version && next?.asset?.url === available?.asset?.url) return;
       // A newer release than the one being downloaded, or none at all any more.
       if (download.state !== 'idle') cancelDownload();
@@ -193,11 +218,14 @@ async function install(): Promise<boolean> {
       app.quit();
       return true;
     }
+    case 'rpm':
     case 'deb': {
-      const error = await shell.openPath(file);
-      if (error) throw new Error(error);
+      // Where nothing opens packages, the file itself is what there is to give.
+      if (await shell.openPath(file)) shell.showItemInFolder(file);
       return true;
     }
+    case 'other':
+      return false;
   }
 }
 
@@ -211,6 +239,15 @@ export function serveUpdates(window: () => BrowserWindow | null, fromPage: FromP
   ipcMain.handle('bitchord-update:snapshot', (event) => (fromPage(event) ? snapshot() : null));
   ipcMain.handle('bitchord-update:check', async (event) => {
     if (!fromPage(event)) return null;
+    await checkForUpdate();
+    return snapshot();
+  });
+  ipcMain.handle('bitchord-update:betas', async (event, on: unknown) => {
+    if (!fromPage(event) || typeof on !== 'boolean') return null;
+    configSet({ [BETAS_KEY]: on });
+    push(snapshot());
+    // One on its way asked for what was wanted before.
+    if (checking) await checking;
     await checkForUpdate();
     return snapshot();
   });

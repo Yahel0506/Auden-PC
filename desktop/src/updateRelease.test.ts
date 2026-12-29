@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LATEST_RELEASE_API, highestRelease, isNewer, pickAsset, readRelease } from './updateRelease';
+import { LATEST_RELEASE_API, highestRelease, isNewer, linuxInstallKind, pickAsset, readRelease } from './updateRelease';
 
 const asset = (name: string, extra: Record<string, unknown> = {}) => ({
   name,
@@ -16,6 +16,7 @@ const ASSETS = [
   asset('Auden-1.12.0-mac-x64.dmg'),
   asset('Auden-1.12.0-linux-x86_64.AppImage'),
   asset('Auden-1.12.0-linux-amd64.deb'),
+  asset('Auden-1.12.0-linux-x86_64.rpm'),
   asset('SHA256SUMS'),
 ];
 
@@ -55,6 +56,28 @@ describe('updateRelease', () => {
     expect(isNewer('v0.3.0-beta2', '0.3.0-beta2')).toBe(false);
     expect(isNewer('0.3.1-beta1', '0.3.0')).toBe(true);
     expect(isNewer('0.2.9', '0.3.0-beta1')).toBe(false);
+  });
+
+  it('takes the package this Linux copy came in, and the system’s own kind for one unpacked by hand', () => {
+    const FEDORA = 'NAME="Fedora Linux"\nVERSION_ID=43\nID=fedora\nVARIANT_ID=kde\n';
+    const kind = (clues: Partial<Parameters<typeof linuxInstallKind>[0]>) => linuxInstallKind({ appImage: false, ownedBy: null, osRelease: '', ...clues });
+    expect(kind({ ownedBy: 'rpm', osRelease: FEDORA })).toBe('rpm');
+    expect(kind({ ownedBy: 'deb', osRelease: 'ID=linuxmint\nID_LIKE="ubuntu debian"' })).toBe('deb');
+    expect(kind({ appImage: true, osRelease: FEDORA })).toBe('appimage');
+    expect(kind({ osRelease: FEDORA })).toBe('rpm');
+    expect(kind({ osRelease: 'ID="nobara"\nID_LIKE="rhel centos fedora"' })).toBe('rpm');
+    expect(kind({ osRelease: 'ID="opensuse-tumbleweed"\nID_LIKE="opensuse suse"' })).toBe('rpm');
+    expect(kind({ osRelease: 'ID=pop\nID_LIKE="ubuntu debian"' })).toBe('deb');
+    expect(kind({ osRelease: 'ID=arch' })).toBe('other');
+    expect(pickAsset(ASSETS, 'rpm', 'x64')?.name).toBe('Auden-1.12.0-linux-x86_64.rpm');
+    expect(pickAsset(ASSETS, 'other', 'x64')).toBeNull();
+  });
+
+  it('offers betas to who asks for them, and none to a beta that doesn’t', () => {
+    const beta = release({ tag_name: 'v1.13-beta1', prerelease: true });
+    expect(readRelease(beta, '1.12.0', 'rpm', 'x64')).toBeNull();
+    expect(readRelease(beta, '1.12.0', 'rpm', 'x64', true)?.version).toBe('1.13-beta1');
+    expect(readRelease(beta, '1.12.0-beta1', 'rpm', 'x64', false)).toBeNull();
   });
 
   it('offers a beta to a beta only, from the highest of the list', () => {

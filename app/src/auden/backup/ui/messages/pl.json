@@ -1109,5 +1109,13 @@
   "glass.liquid": "Płynne",
   "glass.prism": "Pryzmat",
   "glass.liquid_detail": "Zmienia się z rozmiarem: przejrzyste w paskach, głębokie w panelach, ze światłem na krawędziach.",
-  "glass.prism_detail": "Mleczna warstwa, która na krawędziach rozdziela światło na barwy."
+  "glass.prism_detail": "Mleczna warstwa, która na krawędziach rozdziela światło na barwy.",
+  "whats_new.title": "Nowości w aktualizacji",
+  "whats_new.installed": "Twoja wersja",
+  "whats_new.version": "Wersja",
+  "whats_new.none": "Brak notatek do tej wersji.",
+  "whats_new.see_update": "Zobacz {version}",
+  "whats_new.betas": "Otrzymuj aktualizacje beta",
+  "whats_new.betas_detail": "Nowości wcześniej, z większą liczbą błędów",
+  "whats_new.updates": "Aktualizacje"
 }

@@ -1109,5 +1109,13 @@
   "glass.liquid": "Lỏng",
   "glass.prism": "Lăng kính",
   "glass.liquid_detail": "Thay đổi theo kích thước: trong ở các thanh, sâu ở các bảng, có ánh sáng dọc viền.",
-  "glass.prism_detail": "Một lớp màu sữa tách ánh sáng thành màu ở viền."
+  "glass.prism_detail": "Một lớp màu sữa tách ánh sáng thành màu ở viền.",
+  "whats_new.title": "Có gì mới trong bản cập nhật",
+  "whats_new.installed": "Phiên bản của bạn",
+  "whats_new.version": "Phiên bản",
+  "whats_new.none": "Không có ghi chú cho phiên bản này.",
+  "whats_new.see_update": "Xem {version}",
+  "whats_new.betas": "Nhận bản cập nhật beta",
+  "whats_new.betas_detail": "Cái mới sớm hơn, nhiều lỗi hơn",
+  "whats_new.updates": "Cập nhật"
 }
