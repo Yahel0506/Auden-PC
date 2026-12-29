@@ -45,13 +45,21 @@ const lyrics = (source: LyricsResult['source'], text: string): LyricsResult => {
 let root: Root;
 let latest: ReturnType<typeof useLyrics>;
 let stopSync: () => void;
+let opened = false;
 function Probe() {
   latest = useLyrics();
   return null;
 }
-const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+/** The panel opens on the first call, over what the test saved before it: opened earlier, it could read the song before it was there. */
+const settle = async () => {
+  if (!opened) {
+    opened = true;
+    await act(async () => root.render(createElement(QueryClientProvider, { client: queryClient }, createElement(Probe))));
+  }
+  await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+};
 
-beforeEach(async () => {
+beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
   lookup.mockReset();
   beside.mockReset();
@@ -60,7 +68,7 @@ beforeEach(async () => {
   useLyricsUi.setState({ picked: {}, states: {} });
   stopSync = startAudenQuerySync();
   root = createRoot(document.createElement('div'));
-  await act(async () => root.render(createElement(QueryClientProvider, { client: queryClient }, createElement(Probe))));
+  opened = false;
 });
 afterEach(async () => {
   await act(async () => root.unmount());
