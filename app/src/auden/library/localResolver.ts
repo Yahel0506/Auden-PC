@@ -89,7 +89,7 @@ export function installLocalLibrary(): () => void {
       // An import the last session did not finish goes on where it was: what it had read is already saved. One made
       // by an app that read less of the files is made again.
       const { roots, access } = useRoots.getState();
-      for (const root of roots) if ((!root.scannedAt || isOutdated(root)) && access[root.id] === 'granted') void scanRoot(root.id);
+      for (const root of roots) if ((!root.scannedAt || isOutdated(root)) && access[root.id] === 'granted') void scanRoot(root.id, { ofItself: true });
     });
   setLocalResolver(resolveFile, hasLink);
   const offStores = subscribeToStores((stores) => {

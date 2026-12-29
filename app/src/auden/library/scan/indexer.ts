@@ -52,11 +52,12 @@ async function sourceOf(rootId: string): Promise<{ source: ScanSource; lyrics?: 
  * Scans a root incrementally. One scan per root at a time in this tab, and one across tabs (a Web Lock),
  * so two scans never race on the unique `localUri`. The walk reports batches that are written as they
  * arrive, so an interrupted scan resumes where it left off (the next diff sees what is already indexed).
+ * [ofItself]: the app started it, not the listener; it takes nothing out of the library.
  */
-export function scanRoot(rootId: string): Promise<void> {
+export function scanRoot(rootId: string, { ofItself = false }: { ofItself?: boolean } = {}): Promise<void> {
   const existing = running.get(rootId);
   if (existing) return existing;
-  const run = withLock(`auden-scan:${rootId}`, () => doScan(rootId)).finally(() => running.delete(rootId));
+  const run = withLock(`auden-scan:${rootId}`, () => doScan(rootId, ofItself)).finally(() => running.delete(rootId));
   running.set(rootId, run);
   return run;
 }
@@ -75,7 +76,7 @@ export const isOutdated = (root: LibraryRootRow | undefined): boolean => !!root?
 /** How long the result of an import stays on screen. */
 const RESULT_MS = 8000;
 
-async function doScan(rootId: string): Promise<void> {
+async function doScan(rootId: string, ofItself: boolean): Promise<void> {
   // Said before anything is read: a big folder takes a while, and must not look like a button that did nothing.
   useScan.setState({ scanning: true, rootId, seen: 0, parsed: 0, error: null });
   const from = await sourceOf(rootId);
@@ -153,14 +154,18 @@ async function doScan(rootId: string): Promise<void> {
     const knownPaths = known.map((k) => k.relPath);
     // A picked folder (no handle) is tied to its root by name alone: see plausiblySameFolder.
     const sameFolder = root?.kind !== 'files' || plausiblySameFolder(knownPaths, finished.seen);
-    const trusted = finished.complete && sameFolder;
-    const gone = planGone(knownPaths, finished.seen, trusted);
+    // A walk that finds nothing where there was music is a drive that isn't there, not a library emptied (planGone).
+    const trusted = finished.complete && sameFolder && (finished.seen.length > 0 || !knownPaths.length);
+    // Nobody asked for this one: it reads again what is there, and leaves what it misses to a scan the listener starts.
+    const gone = ofItself ? [] : planGone(knownPaths, finished.seen, trusted);
     const removed = await dropFiles(rootId, gone);
-    if (from.lyrics) await attachLyrics(rootId, from.lyrics);
+    // Read to the end but for a folder or two that can't be: it is not all to be read again at each start.
+    const read = !finished.cancelled && sameFolder && finished.seen.length > 0;
+    if (from.lyrics && read) await attachLyrics(rootId, from.lyrics);
     if (root && trusted) {
       await libraryRoots.put({ ...root, scannedAt: Date.now(), scanVersion: SCAN_VERSION });
       await tidyCovers();
-    }
+    } else if (root?.scannedAt && read) await libraryRoots.put({ ...root, scanVersion: SCAN_VERSION });
     useScan.setState({
       last: { added, changed, removed, complete: trusted },
       error: finished.cancelled
