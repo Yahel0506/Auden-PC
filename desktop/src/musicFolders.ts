@@ -12,17 +12,27 @@ import { basename, dirname, extname, join, relative, resolve, sep } from 'node:p
 const AUDIO = new Set(['.mp3', '.m4a', '.m4b', '.aac', '.flac', '.ogg', '.oga', '.opus', '.wav', '.weba', '.webm', '.wma', '.aif', '.aiff', '.alac', '.mka']);
 const PICTURES = new Set(['.jpg', '.jpeg', '.png', '.webp']);
 /** What an album's picture is called, the likeliest first. */
-const COVER_NAMES = ['cover', 'folder', 'front', 'album', 'portada', 'artwork'];
+const COVER_NAMES = ['cover', 'folder', 'front', 'album', 'portada', 'caratula', 'artwork', 'albumart'];
+/** What a file with a song's words ends in. A `.txt` can be anything: the page takes only one that is named as a song. */
+const LYRICS = new Set(['.ttml', '.lrc', '.elrc', '.srt', '.vtt', '.txt']);
+const LYRICS_FOLDER = /^(lyrics?|letras?|lrc)$/i;
+/** One record on several discs, its picture beside them. */
+const DISC_FOLDER = /^(cd|dis[ck]|disco|vol(ume|umen)?|lado|side)[\s._-]*[\da-z]{1,3}$/i;
+/** A bin, a sync tool's folder, the "._" twin a Mac leaves beside each song. Not "...And Justice for All" nor ".5: The Gray Chapter". */
+const isHidden = (name: string): boolean => /^\._/.test(name) || /^\.[A-Za-z][^\s]*$/.test(name);
 const MIME: Record<string, string> = {
   '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.m4b': 'audio/mp4', '.aac': 'audio/aac', '.flac': 'audio/flac', '.ogg': 'audio/ogg', '.oga': 'audio/ogg',
   '.opus': 'audio/ogg', '.wav': 'audio/wav', '.weba': 'audio/webm', '.webm': 'audio/webm', '.wma': 'audio/x-ms-wma', '.aif': 'audio/aiff', '.aiff': 'audio/aiff',
   '.alac': 'audio/mp4', '.mka': 'audio/x-matroska', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp',
+  '.ttml': 'text/plain', '.lrc': 'text/plain', '.elrc': 'text/plain', '.srt': 'text/plain', '.vtt': 'text/plain', '.txt': 'text/plain',
 };
 
 export interface ListedMusic {
   files: { relPath: string; size: number; modifiedAt: number }[];
   /** The picture of each folder that has one, by the folder's path (empty for the chosen folder itself). */
-  covers: Record<string, string>;
+  covers: Record<string, { relPath: string; modifiedAt: number }>;
+  /** What may be words of the songs of each folder, by the folder's path. */
+  lyrics: Record<string, string[]>;
   /** What could not be read. */
   errors: string[];
 }
@@ -31,9 +41,10 @@ const nameOf = (error: unknown): string => (error as NodeJS.ErrnoException).code
 
 /** Every song under [root], its folders and what they link to; a folder is entered once, however it is reached. */
 export async function listMusic(root: string): Promise<ListedMusic> {
-  const out: ListedMusic = { files: [], covers: {}, errors: [] };
+  const out: ListedMusic = { files: [], covers: {}, lyrics: {}, errors: [] };
   const entered = new Set<string>();
-  const walk = async (dir: string, rel: string): Promise<void> => {
+  /** [covers]: the picture of the record this folder is a disc of. [songsOf]: the folder whose words these are. */
+  const walk = async (dir: string, rel: string, recordCover?: ListedMusic['covers'][string], songsOf?: string): Promise<void> => {
     let entries;
     try {
       const real = await realpath(dir);
@@ -44,37 +55,48 @@ export async function listMusic(root: string): Promise<ListedMusic> {
       out.errors.push(`${rel || '/'}: ${nameOf(error)}`);
       return;
     }
-    const pictures: string[] = [];
+    const pictures: { name: string; modifiedAt: number }[] = [];
+    const folders: { full: string; relPath: string; name: string }[] = [];
     for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : 1))) {
-      // Hidden: a bin, a sync tool's folder, the "._" twin a Mac leaves beside each song.
-      if (entry.name.startsWith('.')) continue;
+      if (isHidden(entry.name)) continue;
       const full = join(dir, entry.name);
       const relPath = rel ? `${rel}/${entry.name}` : entry.name;
       const ext = extname(entry.name).toLowerCase();
       const song = AUDIO.has(ext);
       const picture = PICTURES.has(ext);
+      const words = LYRICS.has(ext);
       if (entry.isDirectory()) {
-        await walk(full, relPath);
+        folders.push({ full, relPath, name: entry.name });
         continue;
       }
-      if (!song && !picture && !entry.isSymbolicLink()) continue;
+      if (!song && !picture && !words && !entry.isSymbolicLink()) continue;
       try {
         const info = await stat(full);
-        if (info.isDirectory()) await walk(full, relPath);
+        if (info.isDirectory()) folders.push({ full, relPath, name: entry.name });
         else if (!info.isFile()) continue;
         else if (song) out.files.push({ relPath, size: info.size, modifiedAt: Math.round(info.mtimeMs) });
-        else if (picture) pictures.push(entry.name);
+        else if (picture) pictures.push({ name: entry.name, modifiedAt: Math.round(info.mtimeMs) });
+        else if (words) (out.lyrics[songsOf ?? rel] ??= []).push(relPath);
       } catch (error) {
         // A link to something that isn't there any more is nobody's song.
         if (!(entry.isSymbolicLink() && nameOf(error) === 'ENOENT')) out.errors.push(`${relPath}: ${nameOf(error)}`);
       }
     }
-    const stem = (name: string) => name.slice(0, name.length - extname(name).length).toLowerCase();
-    const cover = COVER_NAMES.map((wanted) => pictures.find((p) => stem(p) === wanted)).find(Boolean) ?? (pictures.length === 1 ? pictures[0] : undefined);
-    if (cover) out.covers[rel] = rel ? `${rel}/${cover}` : cover;
+    const own = coverOf(pictures, basename(rel));
+    const cover = own ? { relPath: rel ? `${rel}/${own.name}` : own.name, modifiedAt: own.modifiedAt } : recordCover;
+    if (cover) out.covers[rel] = cover;
+    for (const { full, relPath, name } of folders) await walk(full, relPath, DISC_FOLDER.test(name) ? cover : undefined, LYRICS_FOLDER.test(name) ? rel : undefined);
   };
   await walk(root, '');
   return out;
+}
+
+/** The picture of the record among a folder's: by its usual name, by the folder's own, by a name that says so, or the only one. */
+function coverOf<T extends { name: string }>(pictures: readonly T[], folder: string): T | undefined {
+  const stem = (name: string) => name.slice(0, name.length - extname(name).length).normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().trim();
+  const named = (is: (stem: string, wanted: string) => boolean) => COVER_NAMES.map((wanted) => pictures.find((p) => is(stem(p.name), wanted))).find(Boolean);
+  const own = folder.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().trim();
+  return named((s, wanted) => s === wanted) ?? pictures.find((p) => own !== '' && stem(p.name) === own) ?? named((s, wanted) => s.includes(wanted) && !/back|trasera|booklet/.test(s)) ?? (pictures.length === 1 ? pictures[0] : undefined);
 }
 
 export type PickedFolder = { id: string; name: string } | { taken: string };
@@ -136,7 +158,7 @@ export class MusicFolders {
     return path ? listMusic(path) : null;
   }
 
-  /** The song or picture at [name], `<id>/<path inside the folder>`; null for anything else. */
+  /** The song, picture or words at [name], `<id>/<path inside the folder>`; null for anything else. */
   async fileAt(name: string): Promise<{ path: string; mime: string; sizeBytes: number } | null> {
     const slash = name.indexOf('/');
     const root = this.all()[name.slice(0, slash)];

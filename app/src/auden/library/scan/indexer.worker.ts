@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
-import { parseBlob } from 'music-metadata';
-import { artKeyOf, folderOf, isAudioName, needsParse } from './diff';
-import type { ParsedTags, ScanArt, ScanEntry, ScanMessage, ScanRequest } from './protocol';
+import { parseBlob, selectCover } from 'music-metadata';
+import { folderCovers, folderOf, isAudioName, needsParse, type FolderSong } from './diff';
+import type { ParsedTags, ScanArt, ScanEntry, ScanMessage, ScanRequest, SongCover } from './protocol';
 
 /**
  * Walks a folder and reads tags for the files that are new or changed. It never writes to the database
@@ -10,7 +10,7 @@ import type { ParsedTags, ScanArt, ScanEntry, ScanMessage, ScanRequest } from '.
 
 const BATCH = 25;
 const PROGRESS_MS = 250;
-const MAX_COVER_PX = 256;
+const MAX_COVER_PX = 480;
 const cancelled = new Set<number>();
 
 self.onmessage = (event: MessageEvent<ScanRequest | { type: 'cancel'; scanId: number }>) => {
@@ -88,17 +88,19 @@ async function* fromFiles(files: Array<{ relPath: string; file: File }>): AsyncG
 }
 
 async function scan(req: ScanRequest): Promise<void> {
-  const known = new Map(req.known.map(([path, size, modifiedAt]) => [path, { size, modifiedAt }]));
+  const known = new Map(req.known.map((k) => [k.relPath, k]));
   const seen: string[] = [];
   const errors: string[] = [];
   const postedArt = new Set<string>();
   let entries: ScanEntry[] = [];
   let art: ScanArt[] = [];
+  let recovered: SongCover[] = [];
   let parsed = 0;
   const flush = () => {
-    if (entries.length) post({ type: 'batch', scanId: req.scanId, entries, art });
+    if (entries.length || recovered.length) post({ type: 'batch', scanId: req.scanId, entries, art, covers: recovered });
     entries = [];
     art = [];
+    recovered = [];
     progress();
   };
   // Listed first (names only, quick even on a big folder), so the listener sees how much there is to read.
@@ -125,33 +127,90 @@ async function scan(req: ScanRequest): Promise<void> {
   }
   total = files.length;
   progress();
+  // Folder by folder: the picture a song shows depends on the others it is with.
+  const folders = new Map<string, Found[]>();
   for (const found of files) {
-    if (stopped()) return;
-    seen.push(found.relPath);
-    try {
-      const file = await found.file();
-      const size = found.stat?.size ?? file.size;
-      const modifiedAt = found.stat?.modifiedAt ?? file.lastModified;
-      if (!needsParse(known.get(found.relPath), size, modifiedAt)) continue;
-      const { tags, cover: own } = await readTags(file);
-      const artKey = artKeyOf(tags, found.relPath);
-      // The picture in the song, or the one that is beside it.
-      const cover = own ?? (postedArt.has(artKey) ? null : await coverAt(covers[folderOf(found.relPath)]));
-      if (cover && !postedArt.has(artKey)) {
-        postedArt.add(artKey);
-        art.push({ key: artKey, bytes: cover.bytes, mime: cover.mime });
+    const folder = folderOf(found.relPath);
+    const list = folders.get(folder);
+    if (list) list.push(found);
+    else folders.set(folder, [found]);
+  }
+  for (const [folder, songs] of folders) {
+    const beside = covers[folder];
+    /** The pictures inside the songs of this folder, until it is known which are shown. */
+    const inside = new Map<string, { bytes: ArrayBuffer; mime: string }>();
+    const read: FolderSong[] = [];
+    /** What each song was last said to show. */
+    const said = new Map<string, string | null>();
+    let besideRead: boolean | null = null;
+    /** Sends the picture under [key] once, and says whether there is one. */
+    const send = async (key: string): Promise<boolean> => {
+      if (postedArt.has(key)) return true;
+      const cover = key === beside?.key ? await coverAt(beside.url) : inside.get(key);
+      if (cover) {
+        postedArt.add(key);
+        art.push({ key, bytes: cover.bytes, mime: cover.mime });
       }
-      entries.push({ relPath: found.relPath, size, modifiedAt, tags, artKey });
-      parsed++;
-    } catch (error) {
-      // A file that cannot be read (changed under us, NotReadableError) is skipped, and the walk is not complete.
-      errors.push(`${found.relPath}: ${error instanceof Error ? error.name : String(error)}`);
+      return !!cover;
+    };
+    for (const found of songs) {
+      if (stopped()) return;
+      seen.push(found.relPath);
+      const before = known.get(found.relPath);
+      try {
+        const file = await found.file();
+        const size = found.stat?.size ?? file.size;
+        const modifiedAt = found.stat?.modifiedAt ?? file.lastModified;
+        // One that showed the folder's picture, and the folder has none now: its own is asked for again.
+        const lost = !beside && !!before?.artKey?.startsWith('cover:');
+        if (before && !lost && !req.reread && !needsParse(before, size, modifiedAt)) {
+          read.push({ relPath: found.relPath, album: before.album, ownArt: before.artKey?.startsWith('cover:') ? null : before.artKey });
+          said.set(found.relPath, before.artKey);
+          continue;
+        }
+        const { tags, cover: own } = await readTags(file);
+        const ownArt = own && (await keyOfPicture(own.bytes));
+        if (own && ownArt) inside.set(ownArt, own);
+        read.push({ relPath: found.relPath, album: tags?.album ?? null, ownArt });
+        // As it looks so far; the end of the folder has the last word.
+        if (beside && besideRead === null) besideRead = await send(beside.key);
+        const artKey = folderCovers(read, besideRead ? beside!.key : null).at(-1)!.artKey;
+        if (artKey) await send(artKey);
+        said.set(found.relPath, artKey);
+        entries.push({ relPath: found.relPath, size, modifiedAt, tags, artKey });
+        parsed++;
+      } catch (error) {
+        // A file that cannot be read (changed under us, NotReadableError) is skipped, and the walk is not complete.
+        errors.push(`${found.relPath}: ${error instanceof Error ? error.name : String(error)}`);
+      }
+      if (entries.length >= BATCH) flush();
+      else if (Date.now() - told > PROGRESS_MS) progress();
     }
-    if (entries.length >= BATCH) flush();
-    else if (Date.now() - told > PROGRESS_MS) progress();
+    // The songs that were as they were, in a folder with a new picture; and what the last song of a folder told of the first.
+    const changed = beside && read.some((s) => said.get(s.relPath) !== beside.key);
+    if (changed && besideRead === null) besideRead = await send(beside.key);
+    const besideKey = beside && besideRead !== false ? beside.key : null;
+    for (const cover of folderCovers(read, besideKey)) {
+      if (cover.artKey === said.get(cover.relPath)) continue;
+      if (cover.artKey) await send(cover.artKey);
+      recovered.push(cover);
+    }
+    if (entries.length + recovered.length >= BATCH) flush();
   }
   flush();
   post({ type: 'done', scanId: req.scanId, seen, complete: errors.length === 0, errors });
+}
+
+/** The same picture inside every song of a record is kept once; another one is never taken for it. */
+async function keyOfPicture(bytes: ArrayBuffer): Promise<string> {
+  const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return `picture:${[...sum.subarray(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** Who sings it. Several ARTIST tags are several names, and one of them may be all that the plain field holds. */
+function artistOf(artist: string | undefined, artists: readonly string[] | undefined): string | null {
+  const names = [...new Set((artists ?? []).map((a) => a.trim()).filter(Boolean))];
+  return names.length > 1 && !names.every((name) => artist?.includes(name)) ? names.join(', ') : (artist?.trim() || names.join(', ') || null);
 }
 
 async function readTags(file: File): Promise<{ tags: ParsedTags | null; cover: { bytes: ArrayBuffer; mime: string } | null }> {
@@ -160,7 +219,7 @@ async function readTags(file: File): Promise<{ tags: ParsedTags | null; cover: {
     const { common, format } = meta;
     const tags: ParsedTags = {
       title: common.title ?? null,
-      artist: common.artist ?? (common.artists?.length ? common.artists.join(', ') : null),
+      artist: artistOf(common.artist, common.artists),
       album: common.album ?? null,
       albumArtist: common.albumartist ?? null,
       genre: common.genre?.[0] ?? null,
@@ -169,7 +228,8 @@ async function readTags(file: File): Promise<{ tags: ParsedTags | null; cover: {
       discNumber: common.disk?.no ?? null,
       durationSec: format.duration ?? null,
     };
-    const picture = common.picture?.[0];
+    // The front of the record, not its back nor a photo of the band.
+    const picture = selectCover(common.picture);
     const cover = picture ? await shrinkCover(picture.data, picture.format) : null;
     return { tags, cover };
   } catch {
@@ -188,7 +248,7 @@ async function coverAt(url: string | undefined): Promise<{ bytes: ArrayBuffer; m
   }
 }
 
-/** ≤256 px JPEG when the browser can decode it in a Worker; otherwise the original if it is small, else none. */
+/** ≤480 px JPEG when the browser can decode it in a Worker; otherwise the original if it is small, else none. */
 async function shrinkCover(data: Uint8Array, mime: string): Promise<{ bytes: ArrayBuffer; mime: string } | null> {
   const copy = data.slice().buffer as ArrayBuffer;
   try {

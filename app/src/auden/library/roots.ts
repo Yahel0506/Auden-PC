@@ -94,7 +94,7 @@ async function addDesktopFolder(music: NonNullable<NonNullable<typeof desktop>['
 }
 
 async function isSameFolder(rootId: string, folderId: string, music: NonNullable<NonNullable<typeof desktop>['music']>): Promise<boolean> {
-  const known = (await knownFiles(rootId)).map(([path]) => path);
+  const known = (await knownFiles(rootId)).map((k) => k.relPath);
   return plausiblySameFolder(known, ((await music.list(folderId))?.files ?? []).map((f) => f.relPath));
 }
 

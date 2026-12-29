@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { queryClient } from '@/lib/queryClient';
 import { localArt, localUriOf, libraryRoots, newTrack, openAudenDb, tracks, type TrackRow } from '@/auden/db';
-import { artKeyOf, artUrlOf } from '@/auden/library/scan/diff';
+import { artUrlOf, SCAN_VERSION } from '@/auden/library/scan/diff';
 import { refreshCoverFor } from '@/auden/playlists/covers';
 import { cloudDeps } from '@/auden/playlists/cloudDeps';
 import { createPlaylist, listPlaylists, setPlaylistDetails } from '@/auden/playlists/store';
@@ -114,13 +114,13 @@ export const expectedPlaylists = Object.fromEntries(playlistSeeds.map((p) => [p.
 async function seed(): Promise<Record<string, string>> {
   const existing = await libraryRoots.get(ROOT_ID);
   if (!existing) {
-    await libraryRoots.put({ id: ROOT_ID, name: ROOT_NAME, kind: 'files', addedAt: Date.UTC(2026, 11, 1), scannedAt: Date.UTC(2026, 11, 10) });
+    await libraryRoots.put({ id: ROOT_ID, name: ROOT_NAME, kind: 'files', addedAt: Date.UTC(2026, 11, 1), scannedAt: Date.UTC(2026, 11, 10), scanVersion: SCAN_VERSION });
     const rowIds: number[] = [];
-    // One cover per album, stored the way the scanner stores local art (local_art, keyed by artKeyOf).
+    // One cover per album, stored the way the scanner stores local art (local_art, by the folder's picture).
     const albumArt = new Map<string, string>();
     for (const song of songs) {
       if (albumArt.has(song.album)) continue;
-      const key = artKeyOf({ album: song.album, albumArtist: song.artist, artist: song.artist }, `${song.artist}/${song.album}`);
+      const key = `cover:${ROOT_ID}/${song.artist}/${song.album}/cover.jpg@1`;
       await localArt.put({ key, ...(await coverFor(song.album)) });
       albumArt.set(song.album, artUrlOf(key));
     }

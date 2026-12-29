@@ -1,8 +1,10 @@
 import { create } from 'zustand';
 import { libraryRoots } from '../../db/libraryDao';
-import { planGone, plausiblySameFolder } from './diff';
+import { folderArtKey, planGone, plausiblySameFolder, SCAN_VERSION } from './diff';
+import { attachLyrics, tidyCovers } from './sidecars';
 import { applyBatch, dropFiles, knownFiles, tellReaders } from './apply';
-import type { ScanArt, ScanEntry, ScanMessage, ScanRequest, ScanSource } from './protocol';
+import type { ScanArt, ScanEntry, ScanMessage, ScanRequest, ScanSource, SongCover } from './protocol';
+import type { LibraryRootRow } from '../../db/schema';
 import { desktop } from '@/desktop';
 import { musicUrl, sessionFiles, useRoots } from '../roots';
 import { useJobs } from '../../jobs/jobs';
@@ -24,18 +26,26 @@ let nextScanId = 1;
 const running = new Map<string, Promise<void>>();
 
 /** Whether a root can be scanned now: a granted handle, or files picked this session. */
-async function sourceOf(rootId: string): Promise<ScanSource | null> {
+async function sourceOf(rootId: string): Promise<{ source: ScanSource; lyrics?: Record<string, string[]> } | null> {
   const root = await libraryRoots.get(rootId);
   if (!root) return null;
   if (root.kind === 'path') {
     const listed = root.folderId ? await desktop?.music?.list(root.folderId) : null;
     if (!listed) return null;
     const at = (relPath: string) => musicUrl(root.folderId!, relPath);
-    return { kind: 'urls', files: listed.files.map((f) => ({ ...f, url: at(f.relPath) })), covers: Object.fromEntries(Object.entries(listed.covers).map(([folder, relPath]) => [folder, at(relPath)])), errors: listed.errors };
+    return {
+      lyrics: listed.lyrics,
+      source: {
+        kind: 'urls',
+        files: listed.files.map((f) => ({ ...f, url: at(f.relPath) })),
+        covers: Object.fromEntries(Object.entries(listed.covers).map(([folder, c]) => [folder, { url: at(c.relPath), key: folderArtKey(rootId, c) }])),
+        errors: listed.errors,
+      },
+    };
   }
-  if (root.kind === 'fsa') return root.handle && useRoots.getState().access[rootId] === 'granted' ? { kind: 'dir', handle: root.handle } : null;
+  if (root.kind === 'fsa') return root.handle && useRoots.getState().access[rootId] === 'granted' ? { source: { kind: 'dir', handle: root.handle } } : null;
   const files = sessionFiles.get(rootId);
-  return files ? { kind: 'files', files: [...files].map(([relPath, file]) => ({ relPath, file })) } : null;
+  return files ? { source: { kind: 'files', files: [...files].map(([relPath, file]) => ({ relPath, file })) } } : null;
 }
 
 /**
@@ -59,14 +69,17 @@ async function withLock(name: string, fn: () => Promise<void>): Promise<void> {
   });
 }
 
+/** Indexed by an app that read less of the files, or never to the end: every file is read again. */
+export const isOutdated = (root: LibraryRootRow | undefined): boolean => !!root?.scannedAt && (root.scanVersion ?? 1) < SCAN_VERSION;
+
 /** How long the result of an import stays on screen. */
 const RESULT_MS = 8000;
 
 async function doScan(rootId: string): Promise<void> {
   // Said before anything is read: a big folder takes a while, and must not look like a button that did nothing.
   useScan.setState({ scanning: true, rootId, seen: 0, parsed: 0, error: null });
-  const source = await sourceOf(rootId);
-  if (!source) {
+  const from = await sourceOf(rootId);
+  if (!from) {
     useScan.setState({ scanning: false, error: 'The folder isn’t connected.' });
     return;
   }
@@ -96,12 +109,13 @@ async function doScan(rootId: string): Promise<void> {
   const worker = new Worker(new URL('./indexer.worker.ts', import.meta.url), { type: 'module' });
   let added = 0;
   let changed = 0;
-  if (!scanned?.scannedAt) show();
+  if (!scanned?.scannedAt || isOutdated(scanned)) show();
   try {
     const finished = await new Promise<Extract<ScanMessage, { type: 'done' }>>((resolve, reject) => {
       let writes: Promise<unknown> = Promise.resolve();
       const entries: ScanEntry[] = [];
       const art: ScanArt[] = [];
+      const covers: SongCover[] = [];
       worker.onmessage = (event: MessageEvent<ScanMessage>) => {
         const msg = event.data;
         if (msg.scanId !== scanId) return;
@@ -120,10 +134,11 @@ async function doScan(rootId: string): Promise<void> {
           // Reading is faster than saving: what arrived meanwhile is saved together.
           entries.push(...msg.entries);
           art.push(...msg.art);
+          covers.push(...msg.covers);
           writes = writes
             .then(async () => {
-              if (!entries.length) return;
-              const r = await applyBatch(rootId, entries.splice(0), art.splice(0));
+              if (!entries.length && !covers.length) return;
+              const r = await applyBatch(rootId, entries.splice(0), art.splice(0), covers.splice(0));
               added += r.added;
               changed += r.changed;
             })
@@ -131,17 +146,21 @@ async function doScan(rootId: string): Promise<void> {
         } else writes.then(() => resolve(msg), reject);
       };
       worker.onerror = (e) => reject(new Error(e.message || 'The indexer stopped.'));
-      const request: ScanRequest = { type: 'scan', scanId, source, known };
+      const request: ScanRequest = { type: 'scan', scanId, source: from.source, known, reread: isOutdated(scanned) };
       worker.postMessage(request);
     });
     const root = await libraryRoots.get(rootId);
-    const knownPaths = known.map(([path]) => path);
+    const knownPaths = known.map((k) => k.relPath);
     // A picked folder (no handle) is tied to its root by name alone: see plausiblySameFolder.
     const sameFolder = root?.kind !== 'files' || plausiblySameFolder(knownPaths, finished.seen);
     const trusted = finished.complete && sameFolder;
     const gone = planGone(knownPaths, finished.seen, trusted);
     const removed = await dropFiles(rootId, gone);
-    if (root && trusted) await libraryRoots.put({ ...root, scannedAt: Date.now() });
+    if (from.lyrics) await attachLyrics(rootId, from.lyrics);
+    if (root && trusted) {
+      await libraryRoots.put({ ...root, scannedAt: Date.now(), scanVersion: SCAN_VERSION });
+      await tidyCovers();
+    }
     useScan.setState({
       last: { added, changed, removed, complete: trusted },
       error: finished.cancelled

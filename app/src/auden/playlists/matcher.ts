@@ -1,6 +1,6 @@
 // Port of dev/auden/library/io/PlaylistMatcher.kt.
 
-import { normalizeKey } from '../library/identity';
+import { normalizeKey, titleKey } from '../library/identity';
 import { isUrl, type PlaylistEntry, Paths } from './files';
 
 /** The part of a library track the matcher needs. */
@@ -43,7 +43,7 @@ export class PlaylistMatcher {
         this.byPath.set(lowerPath, track);
         push(this.byFileName, Paths.fileName(track.path).toLowerCase(), { track, lowerPath });
       }
-      push(this.byTitle, normalizeKey(track.title), track);
+      push(this.byTitle, titleKey(track.title), track);
     }
   }
 
@@ -61,7 +61,7 @@ export class PlaylistMatcher {
       if (candidates) return closestByTail(candidates, lowerPath);
     }
 
-    const title = entry.title ? normalizeKey(entry.title) : '';
+    const title = entry.title ? titleKey(entry.title) : '';
     if (title === '') return null;
     const artist = entry.artist != null ? normalizeKey(entry.artist) : null;
     const candidates = this.byTitle.get(title) ?? [];

@@ -1,7 +1,8 @@
 import { notifyStores } from '../../db/notify';
 import { localUriOf, parseLocalUri, rootUriPrefix } from '../../db/libraryDao';
 import { openAudenDb, type TrackRow } from '../../db/schema';
-import type { ScanArt, ScanEntry } from './protocol';
+import { artKeyFromUrl, artUrlOf } from './diff';
+import type { KnownSong, ScanArt, ScanEntry, SongCover } from './protocol';
 import { rowFromEntry } from './rows';
 
 /**
@@ -9,7 +10,7 @@ import { rowFromEntry } from './rows';
  * tabs) cannot both decide a file is new and trip the unique `localUri` index; an existing row keeps its
  * id, so `auden:local:<id>` survives a re-index.
  */
-export async function applyBatch(rootId: string, entries: ScanEntry[], art: ScanArt[]): Promise<{ added: number; changed: number }> {
+export async function applyBatch(rootId: string, entries: ScanEntry[], art: ScanArt[], covers: SongCover[] = []): Promise<{ added: number; changed: number }> {
   const db = await openAudenDb();
   const tx = db.transaction(['track', 'local_art', 'library_root'], 'readwrite');
   // A folder removed while its scan was running must not get rows back (they could never be played or removed).
@@ -33,9 +34,16 @@ export async function applyBatch(rootId: string, entries: ScanEntry[], art: Scan
       added++;
     }
   }
+  let recovered = 0;
+  for (const { relPath, artKey } of covers) {
+    const row = await index.get(localUriOf(rootId, relPath));
+    if (!row || !takesCover(row)) continue;
+    await tracks.put({ ...row, thumbnailUrl: artKey ? artUrlOf(artKey) : null });
+    recovered++;
+  }
   for (const cover of art) await tx.objectStore('local_art').put(cover);
   await tx.done;
-  if (added || changed) unread.add('track');
+  if (added || changed || recovered) unread.add('track');
   if (art.length) unread.add('local_art');
   if (unread.size && !timer) timer = setTimeout(tellReaders, READERS_MS);
   return { added, changed };
@@ -55,16 +63,19 @@ export function tellReaders(): void {
   unread.clear();
 }
 
-/** Relative paths of every row the index holds for a root, with the size and mtime it saw. */
-export async function knownFiles(rootId: string): Promise<Array<[string, number, number]>> {
+/** A row that is also a song of YouTube Music shows that song's own cover (Android: the streamed song keeps its cover). */
+const takesCover = (row: TrackRow): boolean => !row.thumbnailUrl || artKeyFromUrl(row.thumbnailUrl) !== null;
+
+/** Every file the index holds for a root, as it saw it. */
+export async function knownFiles(rootId: string): Promise<KnownSong[]> {
   const db = await openAudenDb();
   const prefix = rootUriPrefix(rootId);
   const range = IDBKeyRange.bound(prefix, prefix + '￿');
   const rows = await db.getAllFromIndex('track', 'localUri', range);
-  const out: Array<[string, number, number]> = [];
+  const out: KnownSong[] = [];
   for (const row of rows) {
     const parsed = row.localUri ? parseLocalUri(row.localUri) : null;
-    if (parsed) out.push([parsed.relPath, row.sizeBytes ?? -1, row.modifiedAt ?? -1]);
+    if (parsed) out.push({ relPath: parsed.relPath, size: row.sizeBytes ?? -1, modifiedAt: row.modifiedAt ?? -1, album: row.album, artKey: artKeyFromUrl(row.thumbnailUrl) });
   }
   return out;
 }

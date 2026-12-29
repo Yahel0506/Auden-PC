@@ -3,7 +3,7 @@ import { queryClient } from '@/lib/queryClient';
 import { notifyStores } from '../db/notify';
 import { openAudenDb, type AudenDb, type AudenDBSchema, type PlaylistRow, type StoreName, type StoredBucket, type TrackRow } from '../db/schema';
 import { artKeyFromUrl } from '../library/scan/diff';
-import { normalizeKey, sameSong } from '../library/identity';
+import { sameSong, titleKey } from '../library/identity';
 import { coverImagePrefix, isCustomCover, isReplayCover } from '../playlists/store';
 import { discardPendingListening } from '../stats/listening';
 import { BackupError, LEGACY_APP_TAG, type BackupEntry, type BackupFile, type LibraryData, type PcFiles, type PcPart } from './format';
@@ -304,14 +304,14 @@ function planTracks(prep: Prepared, webRows: readonly TrackRow[], artKeys: reado
   const byVideo = new Map<string, TrackRow>();
   for (const w of [...webRows].sort((a, b) => (a.id ?? 0) - (b.id ?? 0))) if (w.videoId && !byVideo.has(w.videoId)) byVideo.set(w.videoId, w);
   const byTitle = new Map<string, TrackRow[]>();
-  for (const w of webRows) if (w.id !== undefined) byTitle.set(normalizeKey(w.title), [...(byTitle.get(normalizeKey(w.title)) ?? []), w]);
+  for (const w of webRows) if (w.id !== undefined) byTitle.set(titleKey(w.title), [...(byTitle.get(titleKey(w.title)) ?? []), w]);
   const taken = new Set<number>();
   const merged: TrackPlan['merged'] = [];
   const added: PreparedTrack[] = [];
   for (const t of prep.tracks) {
     let w = t.row.videoId ? byVideo.get(t.row.videoId) : undefined;
     if ((w?.id === undefined || taken.has(w.id)) && t.row.androidFile) {
-      w = (byTitle.get(normalizeKey(t.row.title)) ?? []).find((r) => !taken.has(r.id!) && !(r.videoId && t.row.videoId) && sameSong(identityOf(r), identityOf(t.row)));
+      w = (byTitle.get(titleKey(t.row.title)) ?? []).find((r) => !taken.has(r.id!) && !(r.videoId && t.row.videoId) && sameSong(identityOf(r), identityOf(t.row)));
     }
     if (w?.id !== undefined && !taken.has(w.id)) {
       taken.add(w.id);
@@ -343,7 +343,7 @@ function planTracks(prep: Prepared, webRows: readonly TrackRow[], artKeys: reado
     const row =
       byUri.get(f.uri) ??
       (f.path && f.size !== null ? byPath.get(`${f.path}\u0000${f.size}`) : undefined) ??
-      (byTitle.get(normalizeKey(f.title)) ?? []).find((r) => sameSong(identityOf(r), { videoId: null, localUri: null, title: f.title, artist: f.artist, durationSec: f.durationMs === null ? null : f.durationMs / 1000 }));
+      (byTitle.get(titleKey(f.title)) ?? []).find((r) => sameSong(identityOf(r), { videoId: null, localUri: null, title: f.title, artist: f.artist, durationSec: f.durationMs === null ? null : f.durationMs / 1000 }));
     if (row?.id !== undefined) files.set(index, { ...row, id: row.id });
   });
 
