@@ -80,6 +80,7 @@ vi.mock('@/data/music/api', () => ({ fetchRadio: async () => ({ candidates: [], 
 const { chooseMood, usePlayer, getPlayhead, mirrorPlayer } = await import('@/state/player');
 const { startConnect, switchTo, remoteCommand, localState } = await import('./session');
 const { useConnect } = await import('./store');
+const { useKnownLists } = await import('@/auden/library/lists');
 
 const NOW = 1_000_000;
 const ct = (id: string, extra: Partial<ConnectTrack> = {}): ConnectTrack => ({ videoId: id, title: `T${id}`, artist: 'Art', durationSec: 200, ...extra });
@@ -505,6 +506,34 @@ describe('beside the state: the clock, the source, the sections and AutoPlay', (
     // While the next one loads there, the bar waits.
     phoneTells({ moving: false, pos: 0 });
     expect(getPlayhead()).toEqual({ sec: 0, paused: true });
+  });
+
+  it('a list of the library is this library’s own, whoever’s name it came with', async () => {
+    await join();
+    useKnownLists.setState({ lists: [{ id: 'local:playlist:7', title: 'My rock', sourceId: 'PL7' }] });
+    const from = () => usePlayer.getState().queue[1]!.source;
+    const mine = { title: 'My rock', type: 'library', id: 'local:playlist:7' };
+    // The phone's 2.5.1 name for it, its 2.5.2 one, the page it was saved from.
+    for (const source of [{ title: 'Rock', type: 'playlist', id: 'local:playlist:sp_local_7' }, { title: 'Rock', type: 'library', id: 'local:playlist:99', src: 'PL7' }, { title: 'Rock', type: 'playlist', id: 'VLPL7' }]) {
+      phoneTells({ source: { title: 'Else', type: 'playlist' }, tiers: 'ccua' });
+      phoneTells({ source, tiers: 'ccua' });
+      expect(from()).toEqual(mine);
+    }
+    // One that only the phone has is a title, with no page to open.
+    phoneTells({ source: { title: 'Phone only', type: 'library', id: 'local:playlist:sp_local_8' }, tiers: 'ccua' });
+    expect(from()).toEqual({ title: 'Phone only', type: 'library' });
+    // It is recognised when it comes in with the next sync.
+    useKnownLists.setState({ lists: [{ id: 'local:playlist:8', title: 'Now here', sourceId: null }] });
+    expect(from()).toEqual({ title: 'Now here', type: 'library', id: 'local:playlist:8' });
+    // Sent back to the phone, a list goes with what it was saved from.
+    useKnownLists.setState({ lists: [{ id: 'local:playlist:7', title: 'My rock', sourceId: 'PL7' }] });
+    sent.length = 0;
+    usePlayer.getState().playTracks([track('x')], 0, { title: 'My rock', type: 'library', id: 'local:playlist:7' });
+    expect(sides()[0]).toMatchObject({ k: 'load', source: { title: 'My rock', type: 'library', id: 'local:playlist:7', src: 'PL7' } });
+    sent.length = 0;
+    usePlayer.getState().playTracks([track('x')], 0, { title: 'Folder', type: 'library', id: 'local:folders:x' });
+    expect(sides()[0]).toEqual({ to: 'phone', k: 'load', song: 'x', source: { title: 'Folder', type: 'library' } });
+    useKnownLists.setState({ lists: null });
   });
 
   it('the switch and a chip here are asked of the phone and shown at once; a local queue isn’t touched', async () => {

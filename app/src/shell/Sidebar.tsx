@@ -2,6 +2,7 @@ import { GlassRim } from '@/auden/appearance/glass/GlassRim';
 import { MAX_PINNED, usePins } from '@/auden/playlists/pins';
 import { PinMenuItem } from '@/auden/playlists/ui/PinMenuItem';
 import { useEffect, useRef, useState } from 'react';
+import { usePlayingListId } from '@/auden/library/lists';
 import { recentHref, RECENTS_SHOWN, startRecording, useRecents } from '@/auden/library/recents';
 import { Menu, type MenuPoint } from '@/components/Menu';
 import { BcPin, MdAdd, MdMoreHoriz, SfAlbum, SfChevronRight, SfDownload, SfPlaylistPlay, SfExtension } from '@/components/icons/mobile';
@@ -23,7 +24,6 @@ import {
   SidebarIcon,
   type NavIconProps,
 } from '@/components/icons/NavIcons';
-import { isQueueSourceCurrent } from '@/components/music/nowPlayingMatch';
 import { PlayingIndicator } from '@/components/music/PlayingIndicator';
 import { useDjSettings } from '@/auden/dj/settings';
 import { config } from '@/config';
@@ -239,9 +239,8 @@ function RecentsNav({ onNavigate, entries }: { onNavigate: () => void; entries: 
 }
 
 function PlaylistRow({ entry, onNavigate, pinned, onMenu }: { entry: PlaylistEntry; onNavigate: () => void; pinned: boolean; onMenu: (anchor: HTMLElement, id: string, at: MenuPoint) => void }) {
-  const activeSource = usePlayer((s) => (s.nowPlaying ? (s.queue[s.index]?.source ?? null) : null));
   const playing = usePlayer((s) => s.status === 'playing' || s.status === 'buffering');
-  const isCurrent = entry.sourceType ? isQueueSourceCurrent(activeSource, entry.sourceType, entry.id) : false;
+  const isCurrent = usePlayingListId() === entry.id;
   return (
     <li
       onContextMenu={(e) => {

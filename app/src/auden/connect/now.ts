@@ -1,5 +1,7 @@
 import type { Command, PlaybackState } from '@bitchord/shared/auden-connect';
 import { MAX_QUEUE, MAX_TEXT } from '@bitchord/shared/auden-connect';
+import { LOCAL_PREFIX } from '@/auden/backup/ids';
+import { findList, type KnownList } from '@/auden/library/listName';
 import type { QueueSource, QueueSourceType, QueueTier } from '@/playback/queue/timeline';
 
 /*
@@ -13,6 +15,8 @@ export interface ConnectSource {
   title: string;
   type: string;
   id?: string;
+  /** What a list of the library was saved from (`PL…`, `MPREb_…`, `spotify:playlist:…`): it names the list where its own id is not known. */
+  src?: string;
 }
 
 /** AutoPlay on the playing device: the switch, the kinds of songs it offers (by id) and the chosen one. */
@@ -88,7 +92,8 @@ function parseSource(raw: unknown): ConnectSource | undefined {
   const title = raw.title.trim().slice(0, MAX_TEXT);
   if (!title) return undefined;
   const id = text(raw.id, MAX_TEXT);
-  return { title, type: text(raw.type, MAX_ID) ?? 'other', ...(id && { id }) };
+  const src = text(raw.src, MAX_TEXT);
+  return { title, type: text(raw.type, MAX_ID) ?? 'other', ...(id && { id }), ...(src && { src }) };
 }
 
 function parseAuto(raw: unknown): ConnectAuto | undefined {
@@ -147,12 +152,25 @@ export function parseSide(data: string): SideMessage | null {
 
 // ---- To and from the player ----
 
+const isLocalList = (id: string) => id.startsWith(LOCAL_PREFIX);
 const SOURCE_TYPES: readonly QueueSourceType[] = ['album', 'playlist', 'artist', 'library', 'search', 'home', 'radio', 'queue', 'other'];
-export const toQueueSource = (s: ConnectSource): QueueSource => ({ title: s.title, type: SOURCE_TYPES.find((t) => t === s.type) ?? 'other', ...(s.id && { id: s.id }) });
-export function toConnectSource(s: QueueSource | null | undefined): ConnectSource | undefined {
+/**
+ * Where another device says its music comes from, as this one knows it: the list of [lists] (this library's) it names,
+ * with its own id and title. A library list that isn't here has no page to open, so only its title stays.
+ */
+export function toQueueSource(s: ConnectSource, lists: readonly KnownList[] = []): QueueSource {
+  const mine = findList(lists, s);
+  if (mine) return { title: mine.title, type: 'library', id: mine.id };
+  const id = s.id?.startsWith('local:') ? null : s.id;
+  return { title: s.title, type: SOURCE_TYPES.find((t) => t === s.type) ?? 'other', ...(id && { id }) };
+}
+/** What this device tells the others: a list of the library with what it was saved from; a group of its own files, by its title only. */
+export function toConnectSource(s: QueueSource | null | undefined, lists: readonly KnownList[] = []): ConnectSource | undefined {
   const title = s?.title.trim().slice(0, MAX_TEXT);
   if (!s || !title) return undefined;
-  return { title, type: s.type, ...(s.id && s.id.length <= MAX_TEXT && { id: s.id }) };
+  const id = s.id && s.id.length <= MAX_TEXT && !(s.type === 'library' && !isLocalList(s.id)) ? s.id : null;
+  const src = s.type === 'library' && id ? lists.find((l) => l.id === id)?.sourceId : null;
+  return { title, type: s.type, ...(id && { id }), ...(src && src.length <= MAX_TEXT && { src }) };
 }
 
 const LETTER: Record<QueueTier, string> = { context: 'c', user: 'u', autoplay: 'a' };
