@@ -14,6 +14,8 @@ import type { LyricsSourceId } from '@/lyrics/sources';
 export interface SongPref {
   activeProvider: string | null;
   offsetMs: number | null;
+  /** When it was chosen here; absent for a choice that came from the phone. */
+  chosenAt?: number;
 }
 
 const NONE: SongPref = { activeProvider: null, offsetMs: null };
@@ -21,7 +23,7 @@ const NONE: SongPref = { activeProvider: null, offsetMs: null };
 export async function readPref(songKey: string): Promise<SongPref> {
   const db = await openAudenDb();
   const row = await db.get('song_lyrics_pref', songKey);
-  return row ? { activeProvider: row.activeProvider, offsetMs: row.offsetMs } : NONE;
+  return row ? { activeProvider: row.activeProvider, offsetMs: row.offsetMs, ...(row.chosenAt && { chosenAt: row.chosenAt }) } : NONE;
 }
 
 export async function listVariants(songKey: string): Promise<LyricsVariantRow[]> {
@@ -80,7 +82,7 @@ async function patchPref(songKey: string, patch: Partial<SongPref>) {
 
 /** The provider this song shows (null = "Best available"). The variant need not exist yet. */
 export function setActiveProvider(songKey: string, provider: LyricsSourceId | null): Promise<void> {
-  return patchPref(songKey, { activeProvider: provider === null ? null : toStoredProvider(provider) });
+  return patchPref(songKey, { activeProvider: provider === null ? null : toStoredProvider(provider), chosenAt: provider === null ? undefined : Date.now() });
 }
 
 /** This song's own offset in ms; null makes it follow the global one again. */
@@ -88,8 +90,8 @@ export function setSongOffset(songKey: string, offsetMs: number | null): Promise
   return patchPref(songKey, { offsetMs });
 }
 
-/** Keeps [result] for the song; [makeActive] also makes it the one shown. */
-export async function saveVariant(songKey: string, result: LyricsResult, { makeActive }: { makeActive: boolean }): Promise<void> {
+/** Keeps [result] for the song; [makeActive] also makes it the one shown, and [chosen] says the listener asked for it now. */
+export async function saveVariant(songKey: string, result: LyricsResult, { makeActive, chosen = false }: { makeActive: boolean; chosen?: boolean }): Promise<void> {
   const row = resultToVariant(songKey, result);
   const db = await openAudenDb();
   const tx = db.transaction(['lyrics_variant', 'song_lyrics_pref'], 'readwrite');
@@ -97,7 +99,7 @@ export async function saveVariant(songKey: string, result: LyricsResult, { makeA
   if (makeActive) {
     const prefs = tx.objectStore('song_lyrics_pref');
     const current = (await prefs.get(songKey)) ?? { songKey, activeProvider: null, offsetMs: null };
-    await prefs.put({ ...current, activeProvider: row.provider });
+    await prefs.put({ ...current, activeProvider: row.provider, ...(chosen && { chosenAt: Date.now() }) });
   }
   await tx.done;
   notifyStores('lyrics_variant', 'song_lyrics_pref');

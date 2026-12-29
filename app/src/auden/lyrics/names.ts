@@ -1,4 +1,4 @@
-import { type LyricsSourceId, sourceById } from '@/lyrics/sources';
+import { type LyricsSourceId, sourceById, sourceLabel } from '@/lyrics/sources';
 
 /**
  * How a lyrics provider is written in a saved order or a download's record:
@@ -18,6 +18,9 @@ const STORED_NAMES: Record<LyricsSourceId, string> = {
   kugou: 'KUGOU',
   lrclib: 'LRCLIB',
   genius: 'GENIUS',
+  // The phone does not have these two: its app keeps what it does not know and hands it back.
+  folder: 'FOLDER',
+  own: 'OWN',
 };
 
 const IDS_BY_STORED_NAME = new Map<string, LyricsSourceId>(
@@ -35,7 +38,7 @@ export function fromStoredProvider(name: string): LyricsSourceId | null {
 /** "SIMP_MUSIC" reads as "Simp Music" when the web has no source of that name. */
 export function storedProviderLabel(name: string): string {
   const id = fromStoredProvider(name);
-  if (id) return sourceById(id)?.label ?? name;
+  if (id) return sourceLabel(sourceById(id)) || name;
   return name
     .split('_')
     .filter(Boolean)

@@ -5,7 +5,7 @@ import { lyricsGet } from './http';
 import { parseSavedLyrics, type Parsed } from './parse';
 import * as providers from './providers';
 import { enabledSources, useLyricsSettings } from './settings';
-import { artistForLyricsSearch, forLyricsSearch, sourceById, type LyricsSourceId } from './sources';
+import { artistForLyricsSearch, forLyricsSearch, isOwnSource, sourceById, sourceLabel, type LyricsSourceId } from './sources';
 import { writeLrc } from './lrc';
 import { writeTtml } from './ttml';
 import { desktop } from '@/desktop';
@@ -72,12 +72,12 @@ export function forgetLyrics() {
   cache.clear();
 }
 
-function toResult(source: LyricsResultSource, parsed: Parsed): LyricsResult {
+export function toResult(source: LyricsResultSource, parsed: Parsed): LyricsResult {
   const lines = withBackgroundVocals(parsed.lines);
   const rawFormat: 'ttml' | 'lrc' = parsed.ttml !== null ? 'ttml' : 'lrc';
   return {
     source,
-    label: source === 'local' ? translateUi('ui.local_storage') : (sourceById(source)?.label ?? source),
+    label: source === 'local' ? translateUi('ui.local_storage') : isOwnSource(source) ? sourceLabel(sourceById(source)) : (sourceById(source)?.label ?? source),
     lines,
     ttml: parsed.ttml ?? writeTtml(lines),
     lrc: parsed.lrc ?? writeLrc(lines),
@@ -232,6 +232,10 @@ export async function lookupLyrics(
         return providers.lrclib(query);
       case 'genius':
         return providers.genius(query);
+      case 'folder':
+      case 'own':
+        // The listener's own words are not looked up (auden/lyrics/own.ts).
+        return Promise.resolve(null);
     }
   };
 
