@@ -5,6 +5,8 @@
 const LENGTH_TOLERANCE_SEC = 3;
 /** On one album a title names one recording: only a length that is plainly another take tells them apart. */
 const SAME_ALBUM_TOLERANCE_SEC = 12;
+/** What rounding alone does to the length of one recording. */
+const SAME_RECORDING_SEC = 1;
 
 export interface IdentitySong {
   videoId?: string | null;
@@ -175,10 +177,11 @@ export function likeness(a: IdentitySong, b: IdentitySong): number | null {
   const lengthA = known(a.durationSec);
   const lengthB = known(b.durationSec);
   const apart = lengthA === null || lengthB === null ? null : Math.abs(lengthA - lengthB);
+  // Two titles that say nothing, one of them on a concert's record ("MTV Unplugged"): only the very same length makes them one.
+  const recordsDiffer = !album && !sameSet(union(titleA.versions, onA), union(titleB.versions, onB));
   if (apart === null) {
-    // Nothing but the records' names is left to tell a concert from the studio.
-    if (a.album && b.album && !album && !sameSet(union(titleA.versions, onA), union(titleB.versions, onB))) return null;
-  } else if (apart > (album ? SAME_ALBUM_TOLERANCE_SEC : LENGTH_TOLERANCE_SEC)) return null;
+    if (recordsDiffer) return null;
+  } else if (apart > (album ? SAME_ALBUM_TOLERANCE_SEC : recordsDiffer ? SAME_RECORDING_SEC : LENGTH_TOLERANCE_SEC)) return null;
   return (album ? 40 : 0) + (apart === null ? 0 : 20 - apart) + (plain(fold(a.title)) === plain(fold(b.title)) ? 5 : 0);
 }
 

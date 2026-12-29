@@ -115,6 +115,29 @@ describe('sameSong', () => {
     ] as const) expect(sameSong(song({ title: a, durationSec: 200 }), song({ title: b, durationSec: 200 })), `${a} / ${b}`).toBe(false);
   });
 
+  it('never takes a take for another, both ways and whatever is known of their lengths and records', () => {
+    const takes = ['Song', 'Song (Live)', 'Song - Acoustic', 'Song (Remix)', 'Song (Instrumental)', 'Song - Demo', 'Song (Sped Up)', 'Song (Radio Edit)', 'Song - Karaoke', 'Song (Someone Remix) [Extended]'];
+    for (const lengths of [[null, null], [200, null], [200, 200], [200, 202], [200, 206], [200, 260]] as const)
+      for (const albums of [[null, null], ['Album', null], ['Album', 'Album'], ['Album', 'Other']] as const)
+        for (const a of takes)
+          for (const b of takes) {
+            if (a === b) continue;
+            const [x, y] = [song({ title: a, durationSec: lengths[0], album: albums[0] }), song({ title: b, durationSec: lengths[1], album: albums[1] })];
+            expect(sameSong(x, y), `${a} / ${b} / ${lengths} / ${albums}`).toBe(false);
+          }
+  });
+
+  it('keeps a concert’s record from passing for the studio’s, unless the length is the very same', () => {
+    const studio = (durationSec: number | null) => song({ album: 'Dynamo', durationSec });
+    const live = (durationSec: number | null) => song({ album: 'Dynamo en vivo', durationSec });
+    for (const [a, b] of [[studio(200), live(203)], [live(200), studio(202)], [studio(null), live(200)], [studio(200), song({ album: 'MTV Unplugged', durationSec: 240 })], [song({ durationSec: null }), live(null)]] as const) {
+      expect(sameSong(a, b)).toBe(false);
+      expect(sameSong(b, a)).toBe(false);
+    }
+    // A song on a studio record whose name only sounds like one ("Live Through This").
+    expect(sameSong(studio(200), song({ album: 'Live Through This', durationSec: 200 }))).toBe(true);
+  });
+
   it('hears a concert in the name of the record', () => {
     const studio = song({ album: 'Dynamo' });
     const live = song({ album: 'MTV Unplugged' });
