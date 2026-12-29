@@ -39,6 +39,7 @@ let root: Root;
 const snapshot = (download: UpdateSnapshot['download'] = { state: 'idle' }, version = '1.12'): UpdateSnapshot => ({
   currentVersion: '1.11.0',
   installKind: 'nsis',
+  betas: false,
   download,
   available: {
     version,

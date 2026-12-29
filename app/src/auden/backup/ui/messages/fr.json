@@ -1109,5 +1109,13 @@
   "glass.liquid": "Liquide",
   "glass.prism": "Prisme",
   "glass.liquid_detail": "Il change avec sa taille : clair dans les barres, profond dans les panneaux, avec des reflets sur les bords.",
-  "glass.prism_detail": "Un film laiteux qui sépare la lumière en couleurs sur les bords."
+  "glass.prism_detail": "Un film laiteux qui sépare la lumière en couleurs sur les bords.",
+  "whats_new.title": "Nouveautés de la mise à jour",
+  "whats_new.installed": "Ta version",
+  "whats_new.version": "Version",
+  "whats_new.none": "Aucune note pour cette version.",
+  "whats_new.see_update": "Voir la {version}",
+  "whats_new.betas": "Recevoir les mises à jour bêta",
+  "whats_new.betas_detail": "Les nouveautés plus tôt, avec plus de bugs",
+  "whats_new.updates": "Mises à jour"
 }

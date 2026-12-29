@@ -19,6 +19,7 @@ import {
 import { LogoMark } from '@/components/icons/LogoMark';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { desktop } from '@/desktop';
+import { openWhatsNew } from '@/shell/softwareUpdate';
 import { SettingsGroup, SettingsRow, SettingsSearch } from './settingsKit';
 
 const SearchedSettings = lazy(() => import('./SearchedSettings'));
@@ -129,7 +130,7 @@ const CREDITS = [
 function Credits() {
   return (
     <footer className="flex-none rounded-(--sidebar-radius) bg-(--set-card) p-3 text-[13px] leading-[17px] shadow-[inset_0_0_0_0.5px_var(--set-line)]">
-      <p className="flex items-center gap-3 px-1">
+      <button type="button" onClick={openWhatsNew} title={translateUi('whats_new.title')} className="flex w-full items-center gap-3 rounded-[14px] px-1 text-start">
         <span className="grid size-9 flex-none place-items-center rounded-[11px] bg-(--segmentTrack)">
           <LogoMark size={20} />
         </span>
@@ -137,7 +138,7 @@ function Credits() {
           <span className="block font-semibold">Auden</span>
           <span className="block text-[12px] text-(--set-muted)">v{__APP_VERSION__}</span>
         </span>
-      </p>
+      </button>
       <p className="mt-3 grid grid-cols-2 gap-2 [@media(max-height:790px)]:mt-1.5">
         {CREDITS.map((link) => (
           <a

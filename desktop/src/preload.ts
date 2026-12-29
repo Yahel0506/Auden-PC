@@ -167,6 +167,7 @@ contextBridge.exposeInMainWorld('bitchordDesktop', {
   updates: {
     snapshot: () => ipcRenderer.invoke('bitchord-update:snapshot'),
     check: () => ipcRenderer.invoke('bitchord-update:check'),
+    setBetas: (on: boolean) => ipcRenderer.invoke('bitchord-update:betas', on),
     download: () => ipcRenderer.invoke('bitchord-update:download'),
     cancel: () => ipcRenderer.invoke('bitchord-update:cancel'),
     install: () => ipcRenderer.invoke('bitchord-update:install'),

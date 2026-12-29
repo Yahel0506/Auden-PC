@@ -1109,5 +1109,13 @@
   "glass.liquid": "リキッド",
   "glass.prism": "プリズム",
   "glass.liquid_detail": "大きさで変わります。バーでは透明、パネルでは深く、縁に光が入ります。",
-  "glass.prism_detail": "縁で光を色に分ける、乳白色の膜です。"
+  "glass.prism_detail": "縁で光を色に分ける、乳白色の膜です。",
+  "whats_new.title": "アップデートの新機能",
+  "whats_new.installed": "お使いのバージョン",
+  "whats_new.version": "バージョン",
+  "whats_new.none": "このバージョンのメモはありません。",
+  "whats_new.see_update": "{version}を見る",
+  "whats_new.betas": "ベータ版のアップデートを受け取る",
+  "whats_new.betas_detail": "新機能をいち早く、不具合は多めです",
+  "whats_new.updates": "アップデート"
 }

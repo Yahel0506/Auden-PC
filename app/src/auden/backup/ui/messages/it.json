@@ -1109,5 +1109,13 @@
   "glass.liquid": "Liquido",
   "glass.prism": "Prisma",
   "glass.liquid_detail": "Cambia con la sua dimensione: limpido nelle barre, profondo nei pannelli, con luci lungo i bordi.",
-  "glass.prism_detail": "Una pellicola lattiginosa che separa la luce in colori lungo i bordi."
+  "glass.prism_detail": "Una pellicola lattiginosa che separa la luce in colori lungo i bordi.",
+  "whats_new.title": "Novità dell’aggiornamento",
+  "whats_new.installed": "La tua versione",
+  "whats_new.version": "Versione",
+  "whats_new.none": "Nessuna nota per questa versione.",
+  "whats_new.see_update": "Vedi la {version}",
+  "whats_new.betas": "Ricevi aggiornamenti beta",
+  "whats_new.betas_detail": "Le novità prima, con più errori",
+  "whats_new.updates": "Aggiornamenti"
 }

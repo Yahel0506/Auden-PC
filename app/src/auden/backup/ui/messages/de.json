@@ -1109,5 +1109,13 @@
   "glass.liquid": "Flüssig",
   "glass.prism": "Prisma",
   "glass.liquid_detail": "Es ändert sich mit seiner Größe: klar in Leisten, tief in Flächen, mit Licht an den Rändern.",
-  "glass.prism_detail": "Ein milchiger Film, der das Licht an den Rändern in Farben teilt."
+  "glass.prism_detail": "Ein milchiger Film, der das Licht an den Rändern in Farben teilt.",
+  "whats_new.title": "Neuigkeiten des Updates",
+  "whats_new.installed": "Deine Version",
+  "whats_new.version": "Version",
+  "whats_new.none": "Keine Notizen zu dieser Version.",
+  "whats_new.see_update": "Version {version} ansehen",
+  "whats_new.betas": "Beta-Updates erhalten",
+  "whats_new.betas_detail": "Neues früher, mit mehr Fehlern",
+  "whats_new.updates": "Updates"
 }

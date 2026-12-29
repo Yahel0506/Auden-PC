@@ -1109,5 +1109,13 @@
   "glass.liquid": "리퀴드",
   "glass.prism": "프리즘",
   "glass.liquid_detail": "크기에 따라 달라집니다. 막대에서는 맑고 패널에서는 깊으며, 가장자리에 빛이 돕니다.",
-  "glass.prism_detail": "가장자리에서 빛을 색으로 나누는 우윳빛 막입니다."
+  "glass.prism_detail": "가장자리에서 빛을 색으로 나누는 우윳빛 막입니다.",
+  "whats_new.title": "업데이트의 새로운 기능",
+  "whats_new.installed": "현재 버전",
+  "whats_new.version": "버전",
+  "whats_new.none": "이 버전의 메모가 없습니다.",
+  "whats_new.see_update": "{version} 보기",
+  "whats_new.betas": "베타 업데이트 받기",
+  "whats_new.betas_detail": "새 기능을 먼저, 오류는 더 많을 수 있음",
+  "whats_new.updates": "업데이트"
 }
