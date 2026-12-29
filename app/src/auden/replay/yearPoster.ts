@@ -63,6 +63,7 @@ const capital = (text: string) => text.charAt(0).toLocaleUpperCase(appLocale) + 
 const dateText = (iso: string, options: Intl.DateTimeFormatOptions) => capital(new Intl.DateTimeFormat(appLocale, { ...options, timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`)));
 
 class YearPoster extends ReplayPoster {
+  protected override readonly product = AUDEN_REWIND;
   constructor(
     c: CanvasRenderingContext2D,
     private readonly year: ReplayYear,
@@ -126,14 +127,14 @@ class YearPoster extends ReplayPoster {
   }
 
   private tease(title: string, detail: string): void {
-    this.header(AUDEN_REWIND);
+    this.header(this.product);
     this.say([...this.lines(title, this.type.display(124), 0), ...this.lines(detail, this.type.text(48), 104)]);
   }
 
   // ── Cards ───────────────────────────────────────────────────────────────
 
   private opener(): void {
-    this.header(AUDEN_REWIND);
+    this.header(this.product);
     this.fan(FAN_TOP);
     this.say(
       [
@@ -146,7 +147,7 @@ class YearPoster extends ReplayPoster {
   }
 
   private yearMinutes(): void {
-    this.header(AUDEN_REWIND);
+    this.header(this.product);
     this.fan(FAN_TOP);
     const { minutes, hours } = this.summary;
     const days = minutes / 1_440;
@@ -163,7 +164,7 @@ class YearPoster extends ReplayPoster {
   }
 
   private busiestDay(): void {
-    this.header(AUDEN_REWIND);
+    this.header(this.product);
     const { busiestDay, busiestDayMs } = this.summary;
     if (!busiestDay) return;
     const minutes = Math.trunc(busiestDayMs / 60_000);
@@ -179,12 +180,12 @@ class YearPoster extends ReplayPoster {
   private busiestSong(): void {
     const song = this.year.data.busiestDaySong;
     if (!song) return;
-    this.header(AUDEN_REWIND);
+    this.header(this.product);
     this.picture(song.thumbnailUrl, false, [...this.lines(song.title, this.type.display(84), 0, 2), ...this.lines(song.artist, this.type.text(46), 72, 1)], tr('busiest_song_start'));
   }
 
   private clock(): void {
-    this.header(AUDEN_REWIND);
+    this.header(this.product);
     const { peakHour } = this.summary;
     if (peakHour === null) return;
     const chart = 560;
@@ -193,7 +194,7 @@ class YearPoster extends ReplayPoster {
   }
 
   private personality(): void {
-    this.header(AUDEN_REWIND);
+    this.header(this.product);
     if (!this.year.personality) return;
     const key = PERSONALITIES[this.year.personality];
     this.say([
@@ -204,7 +205,7 @@ class YearPoster extends ReplayPoster {
   }
 
   private songTease(): void {
-    this.header(AUDEN_REWIND);
+    this.header(this.product);
     const songs = this.summary.distinctSongs;
     this.say([
       { text: tr('song_tease_start'), ink: this.type.text(48), lead: 0 },
@@ -215,7 +216,7 @@ class YearPoster extends ReplayPoster {
   }
 
   private discovery(): void {
-    this.header(AUDEN_REWIND);
+    this.header(this.product);
     const { distinctSongs, distinctArtists, distinctAlbums } = this.summary;
     this.say([
       { text: tr('discovery_start'), ink: this.type.text(48), lead: 0 },

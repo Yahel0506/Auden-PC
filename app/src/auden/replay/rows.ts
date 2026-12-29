@@ -301,7 +301,7 @@ export function storyHeadline(summary: ReplaySummary, page: ReplayStoryPage, l?:
   const week = summary.period === ReplayPeriod.WEEK;
   switch (page) {
     case 'INTRO':
-      return [say('replay_intro_start'), SPACE, lit('Auden Rewind', true), SPACE, say('replay_intro_end')];
+      return [say('replay_intro_start'), SPACE, lit('Auden Stats', true), SPACE, say('replay_intro_end')];
     case 'MINUTES':
       return [
         say('replay_minutes_start'),

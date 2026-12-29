@@ -1173,6 +1173,18 @@
   pointer-events: none;
   will-change: transform;
 }
+/* Two copies of the list, one over the other: the words and glyphs in the accent, and the covers as they are. */
+.sidebar-drop-ghost > [data-ghost='covers'] {
+  position: absolute;
+  inset: 0 auto auto 0;
+  visibility: hidden;
+}
+.sidebar-drop-ghost > [data-ghost='covers'] [data-cover] {
+  visibility: visible;
+}
+.sidebar-drop-ghost > [data-ghost='glyphs'] [data-cover] {
+  visibility: hidden;
+}
 .sidebar-drop-shadow {
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
   opacity: 0;

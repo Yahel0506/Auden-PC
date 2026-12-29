@@ -235,6 +235,6 @@ describe('headline runs', () => {
 
   it('the intro carries the brand name as a bold literal, not a key', () => {
     const runs = storyHeadline(base(), 'INTRO', 'en-US');
-    expect(runs[2]).toEqual({ bold: true, literal: 'Auden Rewind' });
+    expect(runs[2]).toEqual({ bold: true, literal: 'Auden Stats' });
   });
 });

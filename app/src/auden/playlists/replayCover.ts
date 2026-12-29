@@ -4,11 +4,11 @@ import { REPLAY_TAG, playlistArtKey, writePlaylistArt } from './store';
 
 /**
  * The cover of the playlist a Replay is kept as (Android GeneratedCovers.kt, Layout.REPLAY): the banner it is kept from,
- * square — the warm gradient tinted by the top artist's photograph, "Rewind", the year (or ∞) huge, and the period and
+ * square — the warm gradient tinted by the top artist's photograph, "Auden Stats", the year (or ∞) huge, and the period and
  * the top artists under it. Drawn once, as a picture, and stored as the playlist's own cover.
  */
 export interface ReplayCover {
-  /** "Rewind", in the listener's language. */
+  /** "Auden Stats", in the listener's language. */
   word: string;
   /** The year, or ∞ for all time. */
   big: string;

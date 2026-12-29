@@ -1,4 +1,4 @@
-// The Rewind as pictures to send (ReplayPoster.kt of the phone, number for number): all of it, or one story card, 1080x1920.
+// Auden Stats as pictures to send (ReplayPoster.kt of the phone, number for number): all of it, or one story card, 1080x1920.
 import { t as translateUi, locale as appLocale } from '@/auden/backup/ui/i18n';
 import {
   INK, INK_FAINT, INK_SOFT, SHARE_BOTTOM, SHARE_CENTER, SHARE_CONTENT_W, SHARE_H, SHARE_MARGIN, SHARE_RIGHT, SHARE_TOP, SHARE_W, balanced, drawLiquidBackdrop, fitted, glass,
@@ -10,6 +10,8 @@ import { headlineRuns } from './ui/stories/storyText';
 import { labelText, listeningText, playsText } from './ui/text';
 
 /** What the listening figures are called, the year's story included, in every language. */
+/** The statistics are Auden Stats; Auden Rewind is only the year's recap (yearPoster.ts). */
+export const AUDEN_STATS = 'Auden Stats';
 export const AUDEN_REWIND = 'Auden Rewind';
 
 export const POSTER_ROWS = 5;
@@ -29,6 +31,9 @@ const time = (ms: number) => listeningText(formatListening(ms));
 
 /** The cards' pieces, and the cards themselves; the year's are built from the same ones. */
 export class ReplayPoster {
+  /** The name every card is headed by. */
+  protected readonly product: string = AUDEN_STATS;
+
   constructor(
     protected readonly c: CanvasRenderingContext2D,
     readonly type: ShareType,
@@ -47,7 +52,7 @@ export class ReplayPoster {
     const { c, type, holder } = this;
     const period = labelText(this.summary);
     // Under the name of the thing itself only the period; under any other title, which thing it belongs to.
-    const under = title === AUDEN_REWIND ? period : `${AUDEN_REWIND} · ${period}`;
+    const under = title === this.product ? period : `${this.product} · ${period}`;
     const name = type.text(38, INK_SOFT);
     const nameW = holder.trim() ? Math.min(measure(c, holder, name), SHARE_CONTENT_W * 0.36) : 0;
     if (nameW) line(c, holder, name, SHARE_RIGHT, HEADER, nameW + 1, 'right');
@@ -60,7 +65,7 @@ export class ReplayPoster {
 
   everything(): void {
     const { c, type, summary } = this;
-    this.header(AUDEN_REWIND);
+    this.header(this.product);
     const minutes = formatMinutes(summary.totalMs);
     line(c, minutes, fitted(c, minutes, type.display(212), SHARE_CONTENT_W), SHARE_MARGIN - 8, 480, SHARE_CONTENT_W + 16);
     line(c, translateUi('replay.minutes_listened'), type.title(46), SHARE_MARGIN, 570, SHARE_CONTENT_W);
@@ -145,7 +150,7 @@ export class ReplayPoster {
 
   intro(): void {
     const { c, type, summary } = this;
-    this.header(AUDEN_REWIND);
+    this.header(this.product);
     this.fan(380);
     const said = headlineRuns(summary, storyHeadline(summary, 'INTRO', appLocale)).map((run) => run.text).join('').replace(/\s+/g, ' ').trim();
     const ink = type.display(108);
@@ -159,7 +164,7 @@ export class ReplayPoster {
 
   minutes(): void {
     const { c, type, summary } = this;
-    this.header(AUDEN_REWIND);
+    this.header(this.product);
     this.fan(380);
     const minutes = formatMinutes(summary.totalMs);
     line(c, minutes, fitted(c, minutes, type.display(272), SHARE_CONTENT_W), SHARE_CENTER, 1300, SHARE_CONTENT_W + 20, 'center');
